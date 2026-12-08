@@ -134,7 +134,11 @@ begin
   return new;
 end $$;
 create trigger direct_messages_rate before insert on public.direct_messages for each row execute function public.dm_rate();
-alter publication supabase_realtime add table public.direct_messages;
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    alter publication supabase_realtime add table public.direct_messages;
+  end if;
+end $$;
 
 -- ---------- Library ----------
 create table public.creations (
@@ -217,4 +221,8 @@ end $$;
 revoke execute on function public.find_person(text), public.request_friend(text), public.answer_friend(uuid, boolean), public.remove_friend(uuid), public.block_person(uuid), public.my_friends(), public.count_install(uuid), public.report_creation(uuid, text), public.are_friends(uuid, uuid) from anon, public;
 grant execute on function public.find_person(text), public.request_friend(text), public.answer_friend(uuid, boolean), public.remove_friend(uuid), public.block_person(uuid), public.my_friends(), public.count_install(uuid), public.report_creation(uuid, text), public.are_friends(uuid, uuid) to authenticated;
 revoke execute on function public.dm_rate(), public.creations_limits() from anon, authenticated, public;
-alter publication supabase_realtime add table public.friendships;
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    alter publication supabase_realtime add table public.friendships;
+  end if;
+end $$;
