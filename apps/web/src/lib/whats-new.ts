@@ -1,6 +1,14 @@
 // "What's new" in Settings: recent changes in plain English, newest first. Only things that really shipped.
 export const WHATS_NEW: { version: string; date: string; items: string[] }[] = [
   {
+    version: "0.6.71",
+    date: "December 8, 2026",
+    items: [
+      "Live preview: when Claude Code starts your site (like localhost:5173), it opens in a panel next to the chat instead of another browser. Pick desktop, tablet or phone size, reload, or type /preview 5173 any time.",
+      "A site you start yourself in Code > Terminal offers the same preview.",
+    ],
+  },
+  {
     version: "0.6.70",
     date: "November 19, 2026",
     items: [

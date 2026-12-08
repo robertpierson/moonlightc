@@ -608,6 +608,11 @@ handle("claude:run", (e, id, prompt, sessionId, model, effort, permission) => {
   // A clean environment: settings from another Claude Code session (if MoonlightC was started from one) break its login.
   const inherited = !!(process.env.CLAUDECODE || process.env.CLAUDE_CODE_SESSION_ID);
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE_|CLAUDECODE$)/.test(k) && !(inherited && k === "ANTHROPIC_BASE_URL")));
+  // Sites it builds show in MoonlightC's own preview panel, not in another browser: dev servers that open a browser
+  // by themselves (Vite, Create React App and others) read BROWSER=none, and Claude Code is told the same.
+  env.BROWSER = "none";
+  const note = "You are running inside the MoonlightC app, which shows web previews itself in a panel next to the chat. When you start a dev server or a local web page, run it in the background and print its full address, for example http://localhost:5173. Never open a web browser: do not run start, open, xdg-open, explorer or a browser yourself, and do not pass --open to dev servers.";
+  args.push("--append-system-prompt", process.platform === "win32" ? `"${note}"` : note);
   const child = spawn(CLAUDE, args, { cwd: app.getPath("home"), env, shell: process.platform === "win32", windowsHide: true });
   claudeRuns.set(id, child);
   let rest = "";

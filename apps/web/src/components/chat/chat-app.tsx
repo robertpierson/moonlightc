@@ -11,6 +11,7 @@ import { ConsentPrompt } from "@/components/account/consent";
 import dynamic from "next/dynamic";
 
 // Screens other than chat load on demand, so opening the app only downloads what chat needs.
+const LocalPreviewPanel = dynamic(() => import("@/components/code/local-preview-panel").then((m) => m.LocalPreviewPanel), { loading: () => <div className="flex-1" /> });
 const ArtifactPanel = dynamic(() => import("./artifact-panel").then((m) => m.ArtifactPanel), { loading: () => <div className="flex-1" /> });
 const RemoteView = dynamic(() => import("@/components/remote/remote-view").then((m) => m.RemoteView), { ssr: false, loading: () => <div className="flex-1" /> });
 const Settings = dynamic(() => import("@/components/settings/settings").then((m) => m.Settings), { loading: () => <div className="flex-1" /> });
@@ -35,6 +36,7 @@ import { findModel, getState, patchChat, saveChat, update, useStore, type Chat, 
 import { isAuto } from "@/lib/auto-model";
 import { freePool, isFree } from "@/lib/free-models";
 import type { Artifact } from "@/lib/artifacts";
+import { PREVIEW_EVENT } from "@/lib/local-preview";
 import { availableViews, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
 import { CodeSidebar } from "@/components/code/code-sidebar";
 import { CoworkAccess } from "@/components/cowork/cowork-access";
@@ -157,6 +159,16 @@ function Inner() {
     }
   });
   const [artifact, setArtifact] = useState<Artifact>();
+  // A site on this computer (a dev server Claude Code started, or /preview 5173), shown next to the chat.
+  const [localPreview, setLocalPreview] = useState<string>();
+  useEffect(() => {
+    const open = (e: Event) => {
+      setArtifact(undefined);
+      setLocalPreview((e as CustomEvent<string>).detail);
+    };
+    addEventListener(PREVIEW_EVENT, open);
+    return () => removeEventListener(PREVIEW_EVENT, open);
+  }, []);
   const [modesOpen, setModesOpen] = useState(false);
   const [view, setView] = useState<View>("chat");
   const [workspace, setWorkspace] = useState<Workspace>("chat");
@@ -668,6 +680,11 @@ ${summary}
           {chatView}
           </>)}
         </main>
+        {localPreview && !artifact && (
+          <aside className="fixed inset-0 z-40 md:static md:z-auto md:w-[50%] md:shrink-0 md:border-l">
+            <LocalPreviewPanel key={localPreview} url={localPreview} onChange={setLocalPreview} onClose={() => setLocalPreview(undefined)} />
+          </aside>
+        )}
         {artifact && (
           <aside className="fixed inset-0 z-40 md:static md:z-auto md:w-[45%] md:shrink-0 md:border-l">
             <ArtifactPanel key={artifact.code} artifact={artifact} onClose={() => setArtifact(undefined)} />

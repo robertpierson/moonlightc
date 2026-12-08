@@ -2,6 +2,7 @@
 
 import type { UIMessage, UIMessageChunk } from "ai";
 import { desktop } from "./desktop";
+import { findLocalUrl, showLocalPreview } from "./local-preview";
 import { getState, updateNow } from "./store";
 
 // Desktop app: the Claude Code CLI installed and signed in on this PC, offered as models in Chat, Cowork and Code.
@@ -59,7 +60,13 @@ export function claudePrompt(messages: UIMessage[], sid?: string) {
 }
 
 /** A reply from Claude Code, in the AI SDK's chat format. Each MoonlightC chat keeps its own Claude Code session. */
-type Block = { type: string; text?: string; name?: string; input?: Record<string, unknown> };
+type Block = { type: string; text?: string; name?: string; input?: Record<string, unknown>; content?: string | { type: string; text?: string }[] };
+
+/** Everything Claude Code wrote or got back from its tools, as plain text (to spot a dev server's address). */
+export const blockText = (content: Block[] = []) =>
+  content
+    .map((c) => `${c.text ?? ""}\n${typeof c.content === "string" ? c.content : (c.content ?? []).map((x) => x.text ?? "").join("\n")}`)
+    .join("\n");
 const VERB: Record<string, string> = { Bash: "Ran", Edit: "Edited", MultiEdit: "Edited", Write: "Wrote", Read: "Read", Glob: "Looked for", Grep: "Searched for", WebFetch: "Opened", WebSearch: "Searched the web for", NotebookEdit: "Edited", Task: "Started a helper for", TodoWrite: "Updated its to-do list" };
 /** What Claude Code said and did, as text: its words, plus one short line per step (ran a command, edited a file...). */
 export function claudeText(content: Block[] = []) {
@@ -85,6 +92,8 @@ export function claudeCodeStream(model: string, messages: UIMessage[], chatId: s
       const prompt = claudePrompt(messages, sid);
       let done = false;
       let wrote = false;
+      // The first local site address it starts (a dev server) opens in the preview panel, once per reply.
+      let previewed = "";
       ctl.enqueue({ type: "start" });
       ctl.enqueue({ type: "text-start", id: tid });
       const finish = () => {
@@ -104,6 +113,10 @@ export function claudeCodeStream(model: string, messages: UIMessage[], chatId: s
           return;
         }
         if (e.session_id) remember(chatId, e.session_id);
+        if (!previewed && (e.type === "assistant" || e.type === "user")) {
+          const url = findLocalUrl(blockText(e.message?.content));
+          if (url) previewed = showLocalPreview(url) ?? "";
+        }
         const said = e.type === "assistant" ? claudeText(e.message?.content) : "";
         if (said) {
           ctl.enqueue({ type: "text-delta", id: tid, delta: (wrote ? "\n\n" : "") + said });

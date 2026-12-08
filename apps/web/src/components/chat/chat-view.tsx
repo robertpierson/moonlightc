@@ -39,6 +39,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { showLocalPreview } from "@/lib/local-preview";
 import type { Artifact } from "@/lib/artifacts";
 import { buildInstructions, relevantMemories } from "@/lib/context";
 import { callModTool, modToolName } from "@/lib/mods";
@@ -222,6 +223,13 @@ export function ChatView({
       const on = !getState().webTools;
       update((s) => ({ ...s, webTools: on }));
       return say(on ? "Tools on: the AI can search the web, read links and run Python." : "Tools off.");
+    }
+    if (name === "preview") {
+      if (!arg) {
+        setInput("/preview ");
+        return say("Type the port or address after /preview, like /preview 5173 or /preview localhost:3000.");
+      }
+      return showLocalPreview(arg) ? undefined : toast.error("Only sites on this computer can show in the preview, like /preview 5173.");
     }
     if (name === "theme") {
       const want = /^(light|dark|system)$/i.test(arg) ? arg.toLowerCase() : resolvedTheme === "dark" ? "light" : "dark";

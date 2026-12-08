@@ -60,3 +60,29 @@ test("commands: / opens the menu, prompts fill in, /model switches, your own com
   await expect(page.getByText("Echo from mock-other: Say this loudly: hello")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("/preview shows a site on this computer inside MoonlightC, and refuses the internet", async ({ page, context, isMobile }) => {
+  await page.goto("/app");
+  const box = page.getByLabel("Message", { exact: true });
+  await box.fill("/preview example.com");
+  await box.press("Enter");
+  await expect(page.getByText(/Only sites on this computer/)).toBeVisible();
+
+  // The mock AI server stands in for a dev server on this computer.
+  let popups = 0;
+  context.on("page", () => popups++);
+  await box.fill("/preview 4010");
+  await box.press("Enter");
+  const panel = page.getByRole("region", { name: "Preview" });
+  await expect(panel.getByLabel("Address")).toHaveValue("http://localhost:4010/");
+  await expect(panel.locator('iframe[title="Preview of localhost:4010"]')).toBeVisible();
+  // Screen sizes are for bigger screens (a phone is already phone-sized).
+  if (!isMobile) {
+    await panel.getByRole("radio", { name: "Phone" }).click();
+    await expect(panel.locator("iframe")).toHaveCSS("width", "390px");
+  }
+  await page.screenshot({ path: test.info().outputPath("preview.png") });
+  expect(popups).toBe(0);
+  await panel.getByRole("button", { name: "Close preview" }).click();
+  await expect(panel).toHaveCount(0);
+});

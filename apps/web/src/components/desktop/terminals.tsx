@@ -7,6 +7,8 @@ import { Plus, SquareTerminal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { desktop, type CliTool } from "@/lib/desktop";
+import { findLocalUrl, showLocalPreview } from "@/lib/local-preview";
+import { toast } from "sonner";
 
 interface Tab {
   key: number;
@@ -58,7 +60,21 @@ function TermPane({ tab, active, onExit }: { tab: Tab; active: boolean; onExit: 
     bridge.terminals.create({ command: tab.command, cwd: tab.cwd, cols: term.cols, rows: term.rows }).then((t) => {
       if (disposed) return bridge.terminals.kill(t.id);
       id = t.id;
-      offs.push(bridge.terminals.onData(t.id, (d) => term.write(d)));
+      // A dev server started here (npm run dev...) prints its address: offer to show it inside MoonlightC.
+      const seen = new Set<string>();
+      let tail = "";
+      offs.push(
+        bridge.terminals.onData(t.id, (d) => {
+          term.write(d);
+          // Strip terminal colors before looking for the address.
+          tail = (tail + d.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "")).slice(-2000);
+          const url = findLocalUrl(tail);
+          if (url && !seen.has(url)) {
+            seen.add(url);
+            toast(`Your site is running at ${new URL(url).host}.`, { action: { label: "Preview", onClick: () => showLocalPreview(url) }, duration: 15_000 });
+          }
+        }),
+      );
       offs.push(bridge.terminals.onExit(t.id, () => onExit()));
       term.onData((d) => bridge.terminals.write(t.id, d));
       term.onResize(({ cols, rows }) => bridge.terminals.resize(t.id, cols, rows));

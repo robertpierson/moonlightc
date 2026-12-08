@@ -27,6 +27,7 @@ export const BUILT_IN: ChatCommand[] = [
   { name: "new", does: "Start a new chat", example: "/new", kind: "action", from: "Built in" },
   { name: "model", args: "a model's name", does: "Switch model", example: "/model claude", kind: "action", from: "Built in" },
   { name: "tools", does: "Turn web search, links and Python on or off", example: "/tools", kind: "action", from: "Built in" },
+  { name: "preview", args: "a port or localhost address", does: "Show a site running on this computer", example: "/preview 5173", kind: "action", from: "Built in" },
   { name: "theme", args: "light or dark", does: "Switch light and dark", example: "/theme dark", kind: "action", from: "Built in" },
   {
     name: "summarize",
