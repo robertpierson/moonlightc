@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { getState, isEditing, subscribe, update } from "./store";
 import { supabase } from "./supabase/client";
+import { onCodeChange, syncCode, type CodeSyncBackend, type CodeSyncMeta, type RemoteProject } from "./code-store";
 import { emptyMeta, syncOnce, type RemoteChat, type RemoteConnection, type SyncBackend } from "./sync";
 
 // The real backend for sync: the Supabase tables from supabase/migrations, protected by row-level security.
@@ -51,6 +52,27 @@ function backend(userId: string): SyncBackend {
   };
 }
 
+function codeBackend(userId: string): CodeSyncBackend {
+  const sb = supabase();
+  const check = <T,>(r: { data: T; error: { message: string } | null }) => {
+    if (r.error) throw new Error(r.error.message);
+    return r.data;
+  };
+  return {
+    async pull(since) {
+      let q = sb.from("code_projects").select("id, data, updated_at, deleted_at");
+      if (since) q = q.gt("updated_at", since);
+      return (check(await q.order("updated_at", { ascending: true }).limit(200)) ?? []) as RemoteProject[];
+    },
+    async push(p) {
+      check(await sb.from("code_projects").upsert({ id: p.id, user_id: userId, data: p, deleted_at: null }));
+    },
+    async remove(id, at) {
+      check(await sb.from("code_projects").update({ data: null, deleted_at: at }).eq("id", id));
+    },
+  };
+}
+
 // Sync status for the Account page.
 let status: { at?: number; error?: string; running: boolean } = { running: false };
 const subs = new Set<() => void>();
@@ -79,6 +101,15 @@ export function startSync(userId: string) {
     }
   })();
   const b = backend(userId);
+  const codeKey = `moonc:code-sync:${userId}`;
+  let codeMeta: CodeSyncMeta = (() => {
+    try {
+      return { synced: {}, ...JSON.parse(localStorage.getItem(codeKey) ?? "{}") };
+    } catch {
+      return { synced: {} };
+    }
+  })();
+  const cb = codeBackend(userId);
   let busy = false;
   let again = false;
   const run = async () => {
@@ -97,6 +128,8 @@ export function startSync(userId: string) {
     try {
       meta = await syncOnce(b, getState, update, meta);
       localStorage.setItem(key, JSON.stringify(meta));
+      codeMeta = await syncCode(cb, codeMeta);
+      localStorage.setItem(codeKey, JSON.stringify(codeMeta));
       setStatus({ at: Date.now(), error: undefined });
     } catch (e) {
       setStatus({ error: e instanceof Error ? e.message : String(e) });
@@ -111,17 +144,19 @@ export function startSync(userId: string) {
   };
   runNow = run;
   let timer: ReturnType<typeof setTimeout> | undefined = setTimeout(run, 300);
-  const unsub = subscribe(() => {
+  const later = () => {
     clearTimeout(timer);
     timer = setTimeout(run, 1000);
-  });
+  };
+  const unsub = subscribe(later);
+  const unsubCode = onCodeChange(later);
   // Live: when another device changes a chat, settings or a connection, pull it right away.
   const soon = () => {
     clearTimeout(timer);
     timer = setTimeout(run, 300);
   };
   const live = supabase().channel(`sync:${userId}`);
-  for (const table of ["chats", "user_settings", "connections"]) live.on("postgres_changes", { event: "*", schema: "public", table, filter: `user_id=eq.${userId}` }, soon);
+  for (const table of ["chats", "user_settings", "connections", "code_projects"]) live.on("postgres_changes", { event: "*", schema: "public", table, filter: `user_id=eq.${userId}` }, soon);
   live.subscribe();
   const every = setInterval(run, 60_000);
   const onFocus = () => run();
@@ -130,6 +165,7 @@ export function startSync(userId: string) {
     clearTimeout(timer);
     clearInterval(every);
     unsub();
+    unsubCode();
     removeEventListener("focus", onFocus);
     supabase().removeChannel(live);
     runNow = undefined;

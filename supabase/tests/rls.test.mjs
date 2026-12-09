@@ -68,6 +68,15 @@ test("users see only their own profile and can't make themselves admin", async (
   assert.equal(r.affectedRows, 0);
 });
 
+test("code projects are private to their owner", async () => {
+  const p = "20000000-0000-0000-0000-000000000001";
+  await as(A, "insert into public.code_projects (id, user_id, data) values ($1, $2, '{\"name\":\"x\"}')", [p, A]);
+  assert.equal((await as(A, "select id from public.code_projects")).rows.length, 1);
+  assert.equal((await as(B, "select id from public.code_projects")).rows.length, 0);
+  assert.equal((await as(B, "update public.code_projects set data = '{}' where id = $1", [p])).affectedRows, 0);
+  await assert.rejects(as(B, "insert into public.code_projects (id, user_id, data) values (gen_random_uuid(), $1, '{}')", [A]), /row-level security/);
+});
+
 test("chats and messages are private, and messages can't be planted in someone else's chat", async () => {
   const chatA = "10000000-0000-0000-0000-000000000001";
   await as(A, "insert into public.chats (id, user_id, title) values ($1, $2, 'mine')", [chatA, A]);
