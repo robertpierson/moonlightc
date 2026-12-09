@@ -4,7 +4,7 @@ Do them in order. When done, tell Claude "done, continue".
 
 ## Waiting on your OK: desktop 0.6.72 (live preview + code projects on every device)
 Reply "publish 0.6.72" (it includes everything from the 0.6.71 draft, which can then be deleted if you say so).
-1. Install it on the PC from https://moonlightc.vercel.app/download.
+1. Already installed on your PC (Dec 9). Publishing only matters for other people's downloads.
 2. On the Chromebook, open moonlightc.vercel.app > Code while signed in. Your projects upload by themselves.
 3. On the PC, open Code: the same projects are there. Edit one and it updates on the Chromebook within seconds.
 4. In Code ask Claude Code to "make a small website and run it". It opens next to the chat, not in Edge.
