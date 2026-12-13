@@ -2,12 +2,16 @@
 
 Do them in order. When done, tell Claude "done, continue".
 
+## See your Blackjack game in Code (1 minute)
+1. MoonlightC on the PC > Code > New project > "Start from a folder".
+2. Pick C:\Users\rober\buckshot-blackjack. The game shows in Preview. To change it, pick Claude Code as the model and ask.
+
 ## Try Storage (2 minutes)
 1. On the PC: MoonlightC > Cowork > Storage > switch on "Let my other devices store files on this PC".
 2. On the Chromebook: moonlightc.vercel.app > Cowork > Storage. Your PC opens by itself; drag a file in.
 
-## Waiting on your OK: desktop 0.6.74 (encrypted Storage in Cowork, Code preview fix, projects on every device)
-Reply "publish 0.6.74" so everyone gets it (it includes the 0.6.71-0.6.73 drafts, which can be deleted if you say so).
+## Waiting on your OK: desktop 0.6.75 (start Code projects from a folder, encrypted Storage in Cowork, Code preview fix, projects on every device)
+Reply "publish 0.6.75" so everyone gets it (it includes the 0.6.71-0.6.74 drafts, which can be deleted if you say so).
 In Code, pick Claude Code as the model and ask it to build something: Preview shows the result when it finishes.
 1. Already installed on your PC (Dec 9). Publishing only matters for other people's downloads.
 2. On the Chromebook, open moonlightc.vercel.app > Code while signed in. Your projects upload by themselves.

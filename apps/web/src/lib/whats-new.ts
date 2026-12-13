@@ -1,6 +1,13 @@
 // "What's new" in Settings: recent changes in plain English, newest first. Only things that really shipped.
 export const WHATS_NEW: { version: string; date: string; items: string[] }[] = [
   {
+    version: "0.6.75",
+    date: "December 13, 2026",
+    items: [
+      "Code > New project > Start from a folder: bring in a site or game you already have on this computer (like one Claude Code made elsewhere). It previews right away.",
+    ],
+  },
+  {
     version: "0.6.74",
     date: "December 13, 2026",
     items: [

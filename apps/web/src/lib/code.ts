@@ -168,3 +168,34 @@ export function folderChanges(project: CodeProject, files: Record<string, string
   const deletes = Object.keys(project.files).filter((p) => !keep.has(p));
   return { writes, deletes };
 }
+
+const SKIP_DIR = /(^|\/)(node_modules|\.git|dist|build|\.next|\.vite|\.cache|coverage)\//;
+
+/**
+ * A project from files picked on this computer (a whole folder). The folder's own name is dropped from paths,
+ * dependencies and build output are skipped, and the kind is guessed: a React app (package.json with react and an
+ * App file), otherwise a web page.
+ */
+export function projectFromFiles(picked: { path: string; text: string }[]) {
+  const rel = picked.map((f) => ({ ...f, path: f.path.replace(/\\/g, "/") }));
+  const top = rel.every((f) => f.path.includes("/")) ? rel[0]?.path.split("/")[0] : undefined;
+  const files: Record<string, string> = {};
+  const skipped: string[] = [];
+  let size = 0;
+  for (const f of rel) {
+    const p = `/${top && f.path.startsWith(`${top}/`) ? f.path.slice(top.length + 1) : f.path}`;
+    if (SKIP_DIR.test(p) || f.text.includes("\u0000")) continue;
+    if (size + f.text.length > MAX_PROJECT_CHARS) {
+      skipped.push(p);
+      continue;
+    }
+    size += f.text.length;
+    files[normalizePath(p)] = f.text;
+  }
+  let react = false;
+  try {
+    const pkg = JSON.parse(files["/package.json"] ?? "{}");
+    react = !!(pkg.dependencies?.react || pkg.devDependencies?.react) && ["/App.js", "/App.jsx", "/src/App.js", "/src/App.jsx", "/App.tsx", "/src/App.tsx"].some((a) => a in files);
+  } catch {}
+  return { name: top ?? "", files, skipped, template: (react ? "react" : "static") as Template };
+}

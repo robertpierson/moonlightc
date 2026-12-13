@@ -1,6 +1,6 @@
 import { unzipSync, strFromU8 } from "fflate";
 import { describe, expect, it } from "vitest";
-import { applyChange, codeInstructions, folderChanges, normalizePath, pushToGitHub, revertChange, TEMPLATES, zipProject, type CodeProject } from "./code";
+import { applyChange, codeInstructions, folderChanges, normalizePath, projectFromFiles, pushToGitHub, revertChange, TEMPLATES, zipProject, type CodeProject } from "./code";
 
 const proj = (): CodeProject => ({ id: "p", name: "My App", template: "react", files: { ...TEMPLATES.react.files }, history: [], updatedAt: 0 });
 
@@ -66,5 +66,24 @@ describe("folderChanges", () => {
     const { writes, deletes } = folderChanges(p, { "/index.html": "b", "/game.js": "g" }, ["/big.json"]);
     expect(writes).toEqual([{ path: "/index.html", content: "b" }, { path: "/game.js", content: "g" }]);
     expect(deletes).toEqual(["/old.js"]);
+  });
+});
+
+describe("projectFromFiles", () => {
+  it("drops the folder name, skips dependencies and binaries, and picks a web page for a plain index.html", () => {
+    const r = projectFromFiles([
+      { path: "buckshot-blackjack/index.html", text: "<h1>game</h1>" },
+      { path: "buckshot-blackjack/node_modules/x/index.js", text: "x" },
+      { path: "buckshot-blackjack/preview.png", text: "\u0000PNG" },
+    ]);
+    expect(r).toMatchObject({ name: "buckshot-blackjack", template: "static", files: { "/index.html": "<h1>game</h1>" } });
+    expect(Object.keys(r.files)).toEqual(["/index.html"]);
+  });
+  it("recognises a React app", () => {
+    const r = projectFromFiles([
+      { path: "app/package.json", text: '{"dependencies":{"react":"^19"}}' },
+      { path: "app/src/App.js", text: "export default () => null" },
+    ]);
+    expect(r.template).toBe("react");
   });
 });
