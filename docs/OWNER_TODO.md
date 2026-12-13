@@ -2,8 +2,9 @@
 
 Do them in order. When done, tell Claude "done, continue".
 
-## Waiting on your OK: desktop 0.6.72 (live preview + code projects on every device)
-Reply "publish 0.6.72" (it includes everything from the 0.6.71 draft, which can then be deleted if you say so).
+## Waiting on your OK: desktop 0.6.73 (Code preview fix, projects on every device, 100 GB storage cap)
+Reply "publish 0.6.73" so everyone gets it (it includes the 0.6.71 and 0.6.72 drafts, which can be deleted if you say so).
+In Code, pick Claude Code as the model and ask it to build something: Preview shows the result when it finishes.
 1. Already installed on your PC (Dec 9). Publishing only matters for other people's downloads.
 2. On the Chromebook, open moonlightc.vercel.app > Code while signed in. Your projects upload by themselves.
 3. On the PC, open Code: the same projects are there. Edit one and it updates on the Chromebook within seconds.

@@ -222,3 +222,12 @@ Alternatives: bundle the FreeLLMAPI server in the desktop app (desktop-only, a s
 - What: one "Community" view (browse, Try it, Add, Report; a guided maker per kind with live preview) and one "Friends" view (add by exact username, live 1:1 chat, Ask AI). Supabase tables creations/friendships/direct_messages with RLS; friendship writes only via RPCs; only friends can message; 30 messages/minute; 3 reports hide an item.
 - Why: the owner wants people to make and share their own themes, modes, commands, setups and mods, and to chat with friends.
 - Alternatives: a GitHub-hosted mod registry only (needs coding, not user friendly); a people directory (privacy risk, so exact username only); group chats (later, if wanted).
+
+## 2026-12-12: Claude Code in Code projects works in a real project folder
+- What: ~/MoonlightC Projects/<name>-<id8>; project files written before each run, read back after (text files only, skips node_modules/.git/build, 1 MB caps), applied as one recorded change.
+- Why: Claude Code ran in the home folder and edited files anywhere, so the project and its preview never changed.
+- Alternatives: give Claude Code MoonlightC's write_files tool via MCP (more moving parts); keep home folder (the bug).
+
+## 2026-12-12: Security: post-quantum and headers
+- What: no app-level crypto change. Vercel and Supabase already use hybrid ML-KEM TLS for Chromium clients (the web app and Electron 44). Added X-Frame-Options/frame-ancestors, nosniff, Referrer-Policy. PC storage hard-capped at 100 GB.
+- Why: owner asked for quantum-safe, hard-to-hack. Rolling our own crypto would make things weaker; the real risk is account takeover, already guarded by two-step sign-in for remote control and storage.
