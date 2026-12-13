@@ -2,8 +2,12 @@
 
 Do them in order. When done, tell Claude "done, continue".
 
-## Waiting on your OK: desktop 0.6.73 (Code preview fix, projects on every device, 100 GB storage cap)
-Reply "publish 0.6.73" so everyone gets it (it includes the 0.6.71 and 0.6.72 drafts, which can be deleted if you say so).
+## Try Storage (2 minutes)
+1. On the PC: MoonlightC > Cowork > Storage > switch on "Let my other devices store files on this PC".
+2. On the Chromebook: moonlightc.vercel.app > Cowork > Storage. Your PC opens by itself; drag a file in.
+
+## Waiting on your OK: desktop 0.6.74 (encrypted Storage in Cowork, Code preview fix, projects on every device)
+Reply "publish 0.6.74" so everyone gets it (it includes the 0.6.71-0.6.73 drafts, which can be deleted if you say so).
 In Code, pick Claude Code as the model and ask it to build something: Preview shows the result when it finishes.
 1. Already installed on your PC (Dec 9). Publishing only matters for other people's downloads.
 2. On the Chromebook, open moonlightc.vercel.app > Code while signed in. Your projects upload by themselves.

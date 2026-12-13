@@ -9,7 +9,11 @@ import { canReachPcs } from "@/lib/remote";
 import { accountsEnabled, supabase, useUser } from "@/lib/supabase/client";
 
 // For PC features (quick), the security level decides: password only, the code, or a code from the last 15 minutes.
-async function levelNow(quick?: boolean) {
+async function levelNow(quick?: boolean): Promise<{ current?: string; next?: string }> {
+  // If the check itself fails, treat it as not verified (asks for the code) instead of spinning forever.
+  return readLevel(quick).catch(() => ({}));
+}
+async function readLevel(quick?: boolean) {
   const { data } = await supabase().auth.mfa.getAuthenticatorAssuranceLevel();
   const next = data?.nextLevel ?? undefined;
   if (!quick) return { current: data?.currentLevel ?? undefined, next };
