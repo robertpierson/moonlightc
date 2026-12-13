@@ -20,13 +20,14 @@ const Automations = dynamic(() => import("@/components/desktop/automations").the
 const CodeWorkspace = dynamic(() => import("@/components/code/code-workspace").then((m) => m.CodeWorkspace), { ssr: false, loading: () => <div className="flex-1" /> });
 const Subscriptions = dynamic(() => import("@/components/subscriptions/subscriptions").then((m) => m.Subscriptions), { loading: () => <div className="flex-1" /> });
 const Library = dynamic(() => import("@/components/library/library").then((m) => m.Library), { loading: () => <div className="flex-1" /> });
+const StorageView = dynamic(() => import("@/components/remote/storage-view").then((m) => m.StorageView), { ssr: false, loading: () => <div className="flex-1" /> });
 const Community = dynamic(() => import("@/components/community/community").then((m) => m.Community), { loading: () => <div className="flex-1" /> });
 const Friends = dynamic(() => import("@/components/friends/friends").then((m) => m.Friends), { loading: () => <div className="flex-1" /> });
 const Studio = dynamic(() => import("@/components/studio/studio").then((m) => m.Studio), { loading: () => <div className="flex-1" /> });
 const Projects = dynamic(() => import("@/components/desktop/projects").then((m) => m.Projects), { loading: () => <div className="flex-1" /> });
 const Terminals = dynamic(() => import("@/components/desktop/terminals").then((m) => m.Terminals), { ssr: false, loading: () => <div className="flex-1" /> });
 
-import { Columns2, KeyRound, Menu, MessageSquare, X } from "lucide-react";
+import { Columns2, HardDrive, KeyRound, Menu, MessageSquare, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ThemeToggle } from "@/components/theme";
 import { Button } from "@/components/ui/button";
@@ -69,7 +70,7 @@ import { ModeSelect, ModesDialog, useModes } from "./modes";
 import { CommandPalette } from "./command-palette";
 import { AllChats, Sidebar } from "./sidebar";
 
-const VIEW_TITLES: Record<View, string> = { chat: "Chat", remote: "Your computer", chats: "All chats", cowork: "Cowork", code: "Code", subscriptions: "Subscriptions", library: "Projects", studio: "Studio", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
+const VIEW_TITLES: Record<View, string> = { chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All chats", cowork: "Cowork", code: "Code", subscriptions: "Subscriptions", library: "Projects", studio: "Studio", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
 
 function distroDefaultMode() {
   const s = getState();
@@ -358,7 +359,7 @@ ${summary}
     <ChatView
       key={chat.id}
       actions={{ newChat: () => start(), pickModel }}
-      cowork={view === "cowork" || view === "remote"}
+      cowork={view === "cowork" || view === "remote" || view === "storage"}
       chat={chat}
       model={model}
       mode={mode}
@@ -429,6 +430,14 @@ ${summary}
         <Sidebar
           top={
             workspace === "cowork" && accountsEnabled ? (
+              <>
+              <button
+                onClick={() => go("storage")}
+                aria-current={view === "storage" ? "page" : undefined}
+                className="mb-1 flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm hover:bg-accent aria-[current=page]:bg-accent"
+              >
+                <HardDrive className="size-4 shrink-0" /> Storage
+              </button>
               <YourComputers
                 activeId={view === "remote" ? remoteDevice : undefined}
                 onOpen={(id) => {
@@ -436,6 +445,7 @@ ${summary}
                   go("remote");
                 }}
               />
+              </>
             ) : undefined
           }
           workspace={workspace}
@@ -626,6 +636,7 @@ ${summary}
               onOpenConnectors={() => openSettings("connectors")}
             />
           )}
+          {view === "storage" && <StorageView onSetup={() => openSettings("account")} />}
           {view === "community" && <Community onSignIn={() => openSettings("account")} />}
           {view === "friends" && <Friends onSignIn={() => openSettings("account")} />}
           {view === "studio" && (

@@ -1,6 +1,14 @@
 // "What's new" in Settings: recent changes in plain English, newest first. Only things that really shipped.
 export const WHATS_NEW: { version: string; date: string; items: string[] }[] = [
   {
+    version: "0.6.74",
+    date: "December 13, 2026",
+    items: [
+      "Storage is in Cowork now: your PC as your own cloud drive, on every device. It opens straight away; drag files in, download, make folders.",
+      "Storage is end-to-end encrypted with post-quantum keys (ML-KEM-768 with X25519, AES-256): fresh keys every session, so nobody in between, us included, can read your files, even with a future quantum computer.",
+    ],
+  },
+  {
     version: "0.6.73",
     date: "December 12, 2026",
     items: [

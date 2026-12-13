@@ -6,7 +6,8 @@ import { claudeText } from "./claude-code";
 import { relayInUse } from "./relay-stats";
 import { getState } from "./store";
 import { supabase } from "./supabase/client";
-import { framed, fromBase64, STORAGE_METHODS, toBase64, type StorageMethod } from "./pc-storage";
+import { fromBase64, toBase64, type Answer, type Ask, type StorageMethod } from "./pc-storage";
+import { acceptHandshake, type Hello, type Session } from "./storage-crypto";
 import { gathered, hifiAudio, ICE, iceServers, noRelayReason, routeKinds, type Req } from "./remote";
 
 const OLLAMA = "http://127.0.0.1:11434";
@@ -106,9 +107,28 @@ export function createHostHandler(
   };
   // PC storage: one direct link per device for file bytes (no relay: that one is metered).
   const storagePcs = new Map<string, RTCPeerConnection>();
+  // The end-to-end encrypted session per device (post-quantum handshake). Nothing unsealed is answered.
+  const storageKeys = new Map<string, Session>();
   const closeStorage = (id: string) => {
     storagePcs.get(id)?.close();
     storagePcs.delete(id);
+    storageKeys.delete(id);
+  };
+  /** Opens a sealed request from `from`, runs it, and seals the answer. */
+  const sealedCall = async (from: string, blob: Uint8Array) => {
+    const session = storageKeys.get(from);
+    if (!session) throw new Error("Start a secure storage session first.");
+    const { h, bytes } = await session.open<Ask>(blob);
+    let answer: Answer;
+    let back: Uint8Array | undefined;
+    try {
+      const out = await storageCall(from, h.m, h.p ?? {}, bytes);
+      answer = { id: h.id, ok: true, r: out.r };
+      back = out.bytes;
+    } catch (err) {
+      answer = { id: h.id, ok: false, e: err instanceof Error ? err.message : String(err) };
+    }
+    return session.seal(answer, back);
   };
   const storageCall = async (from: string, m: unknown, p: Record<string, unknown>, bytes?: Uint8Array): Promise<{ r: unknown; bytes?: Uint8Array }> => {
     const s = b.storage;
@@ -168,19 +188,35 @@ export function createHostHandler(
           { level: typeof lv.data === "number" ? lv.data : 3, uid: me.data.user?.id ?? "" },
         );
       }
-      case "storage.rtc": {
+      case "storage.hello": {
         await need(req, "storage");
         closeStorage(req.from);
+        const { reply, session } = await acceptHandshake(p as unknown as Hello);
+        storageKeys.set(req.from, session);
+        return reply;
+      }
+      case "storage.sealed": {
+        await need(req, "storage");
+        if (storageKeys.get(req.from)?.sid !== p.sid) throw new Error("This storage session ended. Open storage again.");
+        return { s: toBase64(await sealedCall(req.from, fromBase64(String(p.s ?? "")))) };
+      }
+      case "storage.rtc": {
+        await need(req, "storage");
+        if (!storageKeys.has(req.from)) throw new Error("Start a secure storage session first.");
+        storagePcs.get(req.from)?.close();
         const pc = new RTCPeerConnection({ iceServers: ICE });
         storagePcs.set(req.from, pc);
         pc.addEventListener("datachannel", (e) => {
-          if (e.channel.label !== "storage") return e.channel.close();
-          const send = framed(e.channel, async (h, bytes) => {
+          const dc = e.channel;
+          if (dc.label !== "storage") return dc.close();
+          dc.binaryType = "arraybuffer";
+          dc.addEventListener("message", async (ev) => {
+            if (typeof ev.data === "string") return; // only sealed messages
             try {
-              const out = await storageCall(req.from, h.m, h.p ?? {}, bytes);
-              send({ id: h.id, ok: true, r: out.r }, out.bytes);
-            } catch (err) {
-              send({ id: h.id, ok: false, e: err instanceof Error ? err.message : String(err) });
+              const out = await sealedCall(req.from, new Uint8Array(ev.data as ArrayBuffer));
+              if (dc.readyState === "open") dc.send(out as Uint8Array<ArrayBuffer>);
+            } catch {
+              // Not sealed with this session's keys: dropped without an answer.
             }
           });
         });
@@ -486,12 +522,9 @@ export function createHostHandler(
         return { started: true };
       }
       default: {
-        // PC storage over the channel (when there's no direct link): file pieces travel as text.
-        const m = req.method.startsWith("storage.") ? req.method.slice(8) : "";
-        if (!(STORAGE_METHODS as readonly string[]).includes(m)) throw new Error("Unknown request.");
-        await need(req, "storage");
-        const out = await storageCall(req.from, m, p, typeof p.data === "string" ? fromBase64(p.data) : undefined);
-        return out.bytes ? { r: out.r, data: toBase64(out.bytes) } : { r: out.r };
+        // Storage requests that aren't end-to-end encrypted (an older MoonlightC on the other device) are refused.
+        if (req.method.startsWith("storage.")) throw new Error("Update MoonlightC on the device you're using: PC storage now needs its encrypted connection.");
+        throw new Error("Unknown request.");
       }
     }
   };
@@ -501,13 +534,13 @@ export function createHostHandler(
     for (const [id, t] of terms) if (!alive.includes(t.owner)) closeTerm(id);
     for (const id of [...rtc.keys()]) if (!alive.includes(id)) closeRtc(id);
     for (const id of [...captures.keys()]) if (!alive.includes(id)) closeShot(id);
-    for (const id of [...storagePcs.keys()]) if (!alive.includes(id)) closeStorage(id);
+    for (const id of new Set([...storagePcs.keys(), ...storageKeys.keys()])) if (!alive.includes(id)) closeStorage(id);
   };
   const closeAll = () => {
     for (const id of [...terms.keys()]) closeTerm(id);
     for (const id of [...rtc.keys()]) closeRtc(id);
     for (const id of [...captures.keys()]) closeShot(id);
-    for (const id of [...storagePcs.keys()]) closeStorage(id);
+    for (const id of new Set([...storagePcs.keys(), ...storageKeys.keys()])) closeStorage(id);
   };
   return { handle, sessionsChanged, closeAll };
 }

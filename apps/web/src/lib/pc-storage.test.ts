@@ -1,7 +1,8 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import type { MooncBridge } from "./desktop";
-import { bytes, downloadFile, framed, fromBase64, SLOW_MAX, StorageLink, toBase64, uploadFile } from "./pc-storage";
+import { bytes, downloadFile, fromBase64, SLOW_MAX, StorageLink, toBase64, uploadFile } from "./pc-storage";
+import { acceptHandshake, startHandshake } from "./storage-crypto";
 import { RemoteClient, type Req } from "./remote";
 import { createHostHandler } from "./remote-host";
 
@@ -15,17 +16,20 @@ vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (X11; CrOS x86_64) Chrome/1
 
 /** A channel shared by the PC and one Chromebook, in memory. */
 function wire() {
+  const traffic: string[] = [];
   const handlers: { side: string; event: string; fn: (m: { payload: unknown }) => void }[] = [];
   const make = (side: string) =>
     ({
       on: (_t: string, f: { event: string }, fn: (m: { payload: unknown }) => void) => void handlers.push({ side, event: f.event, fn }),
       send: ({ event, payload }: { event: string; payload: unknown }) => {
-        const copy = JSON.parse(JSON.stringify(payload)); // like the network: only JSON gets through
+        const text = JSON.stringify(payload);
+        traffic.push(text);
+        const copy = JSON.parse(text); // like the network: only JSON gets through
         for (const h of handlers) if (h.side !== side && h.event === event) queueMicrotask(() => h.fn({ payload: copy }));
         return Promise.resolve("ok");
       },
     }) as unknown as RealtimeChannel;
-  return { pc: make("pc"), book: make("book") };
+  return { pc: make("pc"), book: make("book"), traffic };
 }
 
 /** The PC: a fake desktop bridge whose storage keeps files in memory, with the same session rule as storage.mjs. */
@@ -80,7 +84,7 @@ async function connected() {
     }
   });
   const client = new RemoteClient(w.book, "storage");
-  return { client, ...p };
+  return { client, traffic: w.traffic, ...p };
 }
 
 describe("PC storage", () => {
@@ -93,11 +97,18 @@ describe("PC storage", () => {
   it("refuses storage requests from a device that isn't connected", async () => {
     const { client } = await connected();
     await expect(new StorageLink(client).call("list", { path: "" })).rejects.toThrow(/allowed/);
-    await expect(client.call("storage.open", {})).rejects.toThrow(/Unknown request/);
+    await expect(client.call("storage.open", {})).rejects.toThrow(/Update MoonlightC/);
+  });
+
+  it("refuses storage requests that aren't end-to-end encrypted", async () => {
+    const { client } = await connected();
+    await client.call("connect", { tiers: ["storage"] });
+    await expect(client.call("storage.list", { path: "" })).rejects.toThrow(/encrypted/);
+    await expect(client.call("storage.sealed", { sid: "x", s: "AAAA" })).rejects.toThrow(/session/);
   });
 
   it("uploads and downloads a file over the channel, byte for byte", async () => {
-    const { client, files } = await connected();
+    const { client, files, traffic } = await connected();
     await client.call("connect", { tiers: ["storage"] });
     const link = new StorageLink(client); // no direct link in tests: the channel path
     const data = new Uint8Array(200_000).map((_, i) => (i * 7) % 251);
@@ -113,6 +124,11 @@ describe("PC storage", () => {
     await downloadFile(link, "Chromebook/notes.bin", "notes.bin", data.length, (d) => (seen = d));
     expect(seen).toBe(data.length);
     expect(new Uint8Array(await blob!.arrayBuffer())).toEqual(data);
+    // Everything that crossed the relay was sealed: neither the file's bytes nor its name are readable there.
+    const all = traffic.join("");
+    expect(all).not.toContain(toBase64(data.subarray(0, 3000)).slice(0, 400));
+    expect(all).not.toContain("notes.bin");
+    expect(all).toContain("storage.hello");
   });
 
   it("big files need a direct link", async () => {
@@ -121,16 +137,36 @@ describe("PC storage", () => {
     await expect(uploadFile(new StorageLink(client), "", big)).rejects.toThrow(/direct link/);
   });
 
-  it("frames headers and bytes on a data channel", () => {
-    const sent: (string | Uint8Array)[] = [];
-    let listener: (e: { data: unknown }) => void = () => {};
-    const dc = { readyState: "open", send: (d: string | Uint8Array) => sent.push(d), addEventListener: (_: string, f: typeof listener) => (listener = f) } as unknown as RTCDataChannel;
-    const got: unknown[] = [];
-    const send = framed(dc, (h, b) => got.push([h.id, b && [...b]]));
-    send({ id: "a" }, new Uint8Array([1, 2, 3]));
-    send({ id: "b" });
-    for (const m of sent) listener({ data: typeof m === "string" ? m : m.buffer });
-    expect(got).toEqual([["a", [1, 2, 3]], ["b", undefined]]);
+  it("post-quantum handshake: both sides get the same keys; tampering, replays and other sessions are refused", async () => {
+    const hs = await startHandshake();
+    expect(fromBase64(hs.hello.ek)).toHaveLength(1184); // ML-KEM-768
+    const pcSide = await acceptHandshake(hs.hello);
+    const me = await hs.finish(pcSide.reply);
+    expect(me.sid).toBe(pcSide.session.sid);
+
+    const msg = await me.seal({ id: "1", m: "list" }, new Uint8Array([9, 8, 7]));
+    const got = await pcSide.session.open<{ id: string }>(msg);
+    expect(got.h.id).toBe("1");
+    expect([...got.bytes!]).toEqual([9, 8, 7]);
+    await expect(pcSide.session.open(msg)).rejects.toThrow(/twice/); // replay
+
+    const bad = await me.seal({ id: "2" });
+    bad[20] ^= 1;
+    await expect(pcSide.session.open(bad)).rejects.toThrow(/encryption check/);
+
+    // A different session (another device, or an attacker's own handshake) can't read or forge messages.
+    const other = await acceptHandshake((await startHandshake()).hello);
+    await expect(other.session.open(await me.seal({ id: "3" }))).rejects.toThrow(/encryption check/);
+    // Answers only open on the device that asked.
+    const answer = await pcSide.session.seal({ id: "1", ok: true });
+    expect((await me.open<{ ok: boolean }>(answer)).h.ok).toBe(true);
+    await expect(pcSide.session.open(answer)).rejects.toThrow(/encryption check/);
+  });
+
+  it("a forged PC reply is rejected", async () => {
+    const hs = await startHandshake();
+    const real = await acceptHandshake(hs.hello);
+    await expect(hs.finish({ ...real.reply, sid: "AAAAAAAAAAAAAAAA" })).rejects.toThrow(/didn't match/);
   });
 
   it("base64 and sizes", () => {

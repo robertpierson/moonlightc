@@ -1,19 +1,19 @@
 "use client";
 
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { ChevronRight, Download, File as FileIcon, Folder, FolderPlus, HardDrive, Loader2, Pencil, Trash2, Upload, X, Zap } from "lucide-react";
+import { ChevronRight, Download, File as FileIcon, Folder, FolderPlus, HardDrive, Loader2, Lock, Pencil, Trash2, Upload, X, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { StorageListing } from "@/lib/desktop";
 import { bytes, downloadFile, folderFor, StorageLink, uploadFile } from "@/lib/pc-storage";
-import { joinChannel, leaveChannel, RemoteClient, subscribed, thisClient, whereAmI, type Device } from "@/lib/remote";
+import { isOnline, joinChannel, leaveChannel, RemoteClient, subscribed, thisClient, whereAmI, type Device } from "@/lib/remote";
 
 type Transfer = { id: string; name: string; up: boolean; done: number; total: number; stop: AbortController };
 
 /** Your files in the "MoonlightC Storage" folder on one of your PCs: like a private cloud drive. */
-export function PcStorage({ device }: { device: Device }) {
+export function PcStorage({ device, auto = false }: { device: Device; auto?: boolean }) {
   const [link, setLink] = useState<StorageLink>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -73,6 +73,15 @@ export function PcStorage({ device }: { device: Device }) {
     }
     setBusy(false);
   };
+
+  // Cowork > Storage opens it right away, like any cloud drive.
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (!auto || autoOpened.current || !isOnline(device)) return;
+    autoOpened.current = true;
+    void Promise.resolve().then(connect);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
+  }, [auto, device]);
 
   const here = listing?.path ?? "";
   const join = (name: string) => (here ? `${here}/${name}` : name);
@@ -156,6 +165,9 @@ export function PcStorage({ device }: { device: Device }) {
         <h3 id="pc-storage-h" className="flex min-w-0 items-center gap-2 font-medium">
           <HardDrive className="size-4 shrink-0" /> <span className="truncate">Storage on {device.name}</span>
         </h3>
+        <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground" title="Every file and request is encrypted end to end with fresh post-quantum keys (ML-KEM-768 and X25519, AES-256).">
+          <Lock className="size-3" /> Encrypted
+        </span>
         <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground" title={link.direct ? "Files go straight between your devices." : "Your networks don't allow a direct link, so files over 25 MB can't be sent right now."}>
           {link.direct ? (
             <>

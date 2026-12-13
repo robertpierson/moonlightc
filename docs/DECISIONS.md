@@ -231,3 +231,9 @@ Alternatives: bundle the FreeLLMAPI server in the desktop app (desktop-only, a s
 ## 2026-12-12: Security: post-quantum and headers
 - What: no app-level crypto change. Vercel and Supabase already use hybrid ML-KEM TLS for Chromium clients (the web app and Electron 44). Added X-Frame-Options/frame-ancestors, nosniff, Referrer-Policy. PC storage hard-capped at 100 GB.
 - Why: owner asked for quantum-safe, hard-to-hack. Rolling our own crypto would make things weaker; the real risk is account takeover, already guarded by two-step sign-in for remote control and storage.
+
+## 2026-12-13: PC storage is end-to-end encrypted with post-quantum keys
+- What: every storage session starts with a fresh hybrid handshake (ML-KEM-768 via @noble/post-quantum 0.8 + WebCrypto X25519), HKDF-SHA-256 over both secrets bound to the transcript, one AES-256-GCM key per direction; every request/answer (file bytes included) sealed, replay-checked by counter. PC refuses unsealed storage requests. No long-term keys stored (forward secrecy).
+- Why: owner asked for the most secure storage possible, including against quantum computers. WebRTC DTLS and the Realtime fallback were classical, and the relay could read fallback traffic.
+- Limits: who may connect still rests on the account (two-step sign-in) and the PC; at-rest files are plain on the PC's own disk (use BitLocker for that).
+- Alternatives: long-term PC key published in the DB (the DB host could swap it anyway, so no real gain); ML-DSA signatures (no trust anchor beyond the account).
