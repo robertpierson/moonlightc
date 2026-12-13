@@ -109,9 +109,14 @@ export interface MooncBridge {
   };
   device: { info(): Promise<{ id: string; name: string; os: string; version: string; mac?: string }> };
   clipboard: { readKey(): Promise<string | null>; readText(): Promise<string> };
+  /** A real folder per Code project (~/MoonlightC Projects), so Claude Code works on the project itself. Older apps lack it. */
+  code?: {
+    prepare(id: string, name: string, files: Record<string, string>): Promise<string>;
+    collect(id: string, name: string): Promise<{ files: Record<string, string>; skipped: string[] }>;
+  };
   claude: {
     status(): Promise<{ installed: boolean; version?: string }>;
-    run(id: string, prompt: string, sessionId?: string, model?: string, effort?: string, permission?: string): Promise<boolean>;
+    run(id: string, prompt: string, sessionId?: string, model?: string, effort?: string, permission?: string, project?: { id: string; name: string; template: string }): Promise<boolean>;
     stop(id: string): Promise<boolean>;
     onEvent(cb: (id: string, line: string) => void): () => void;
   };

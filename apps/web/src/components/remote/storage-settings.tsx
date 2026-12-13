@@ -77,8 +77,8 @@ export function StorageSettings({ onSetup }: { onSetup: () => void }) {
               }}
             >
               <div className="grid gap-1.5">
-                <Label htmlFor="storage-limit">Space limit (GB)</Label>
-                <Input id="storage-limit" type="number" min={1} max={freeGB || 100_000} value={limit} onChange={(e) => setLimit(e.target.value)} className="w-32" />
+                <Label htmlFor="storage-limit">Space limit (GB, up to 100)</Label>
+                <Input id="storage-limit" type="number" min={1} max={Math.min(100, freeGB || 100)} value={limit} onChange={(e) => setLimit(e.target.value)} className="w-32" />
               </div>
               <Button type="submit" variant="outline" disabled={!Number(limit) || Number(limit) === st.maxGB}>
                 Save limit
@@ -96,7 +96,7 @@ export function StorageSettings({ onSetup }: { onSetup: () => void }) {
             <li>Nothing in it is ever opened or run by MoonlightC. Files are only saved and read back.</li>
             <li>Every file is marked as downloaded from the internet, so Windows warns you before running one you double-click.</li>
             <li>Only your own devices, signed in with two-step sign-in, can connect. Removed files go to this PC&apos;s Recycle Bin.</li>
-            <li>The space limit and 5 GB of free space are always kept. Every change is in Settings &gt; Remote control &gt; Activity.</li>
+            <li>It never uses more than 100 GB, and the limit can only be changed here on this PC, never from another device. The space limit and 5 GB of free space are always kept. Every change is in Settings &gt; Remote control &gt; Activity.</li>
           </ul>
         </section>
       </div>

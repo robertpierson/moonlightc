@@ -9,7 +9,19 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // The Code preview loads its runtime with CORS so the app's real error messages reach "Fix it" (not "Script error.").
-  headers: async () => [{ source: "/preview-runtime.js", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] }],
+  headers: async () => [
+    { source: "/preview-runtime.js", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
+    {
+      // No other site can frame MoonlightC (clickjacking), guess file types, or read full page addresses.
+      source: "/:path*",
+      headers: [
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ],
+    },
+  ],
   turbopack: {
     rules: {
       "*.css": {

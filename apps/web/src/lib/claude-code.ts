@@ -1,6 +1,8 @@
 "use client";
 
 import type { UIMessage, UIMessageChunk } from "ai";
+import { applyChange, folderChanges } from "./code";
+import { getProject, saveProject } from "./code-store";
 import { desktop } from "./desktop";
 import { findLocalUrl, showLocalPreview } from "./local-preview";
 import { getState, updateNow } from "./store";
@@ -82,8 +84,20 @@ export function claudeText(content: Block[] = []) {
     .join("\n\n");
 }
 
-export function claudeCodeStream(model: string, messages: UIMessage[], chatId: string, signal?: AbortSignal, effort?: string): ReadableStream<UIMessageChunk> {
+/** Brings what Claude Code did in a Code project's folder back into the project (so Preview, Code and Changes show it). */
+async function collect(projectId: string) {
   const b = desktop()!;
+  const cur = getProject(projectId);
+  if (!cur || !b.code) return;
+  const { files, skipped } = await b.code.collect(cur.id, cur.name);
+  const { writes, deletes } = folderChanges(cur, files, skipped);
+  if (writes.length || deletes.length) await saveProject(applyChange(getProject(projectId) ?? cur, "Claude Code changes", writes, deletes));
+}
+
+export function claudeCodeStream(model: string, messages: UIMessage[], chatId: string, signal?: AbortSignal, effort?: string, projectId?: string): ReadableStream<UIMessageChunk> {
+  const b = desktop()!;
+  // In a Code project (and an app new enough to have project folders) Claude Code works in the project's own folder.
+  const project = projectId && b.code ? getProject(projectId) : undefined;
   return new ReadableStream<UIMessageChunk>({
     start(ctl) {
       const id = crypto.randomUUID();
@@ -101,8 +115,12 @@ export function claudeCodeStream(model: string, messages: UIMessage[], chatId: s
         done = true;
         off();
         ctl.enqueue({ type: "text-end", id: tid });
-        ctl.enqueue({ type: "finish" });
-        ctl.close();
+        (project ? collect(project.id) : Promise.resolve())
+          .catch((err) => ctl.enqueue({ type: "error", errorText: `Couldn't bring Claude Code's changes into the project: ${err instanceof Error ? err.message : String(err)}` }))
+          .finally(() => {
+            ctl.enqueue({ type: "finish" });
+            ctl.close();
+          });
       };
       const off = b.claude.onEvent((rid, raw) => {
         if (rid !== id || done) return;
@@ -132,7 +150,16 @@ export function claudeCodeStream(model: string, messages: UIMessage[], chatId: s
         b.claude.stop(id);
         finish();
       });
-      b.claude.run(id, prompt, sid, model, effort, getState().codePermission ?? "auto");
+      const perm = getState().codePermission ?? "auto";
+      if (!project) b.claude.run(id, prompt, sid, model, effort, perm);
+      else
+        b.code!
+          .prepare(project.id, project.name, project.files)
+          .then(() => b.claude.run(id, prompt, sid, model, effort, perm, { id: project.id, name: project.name, template: project.template }))
+          .catch((err) => {
+            ctl.enqueue({ type: "error", errorText: `Couldn't set up the project folder: ${err instanceof Error ? err.message : String(err)}` });
+            finish();
+          });
     },
   });
 }

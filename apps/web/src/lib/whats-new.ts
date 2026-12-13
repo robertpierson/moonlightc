@@ -1,6 +1,15 @@
 // "What's new" in Settings: recent changes in plain English, newest first. Only things that really shipped.
 export const WHATS_NEW: { version: string; date: string; items: string[] }[] = [
   {
+    version: "0.6.73",
+    date: "December 12, 2026",
+    items: [
+      "Claude Code in a Code project now works on that project, in its own folder (your home folder > MoonlightC Projects). When it finishes, Preview, Code and Changes show what it made.",
+      "PC storage never uses more than 100 GB, and the limit can only be changed on the PC itself.",
+      "No other website can show MoonlightC inside its own page (protects against click tricks).",
+    ],
+  },
+  {
     version: "0.6.72",
     date: "December 8, 2026",
     items: [

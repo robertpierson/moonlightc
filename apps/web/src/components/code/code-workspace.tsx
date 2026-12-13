@@ -62,6 +62,8 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
       code: perm === "plan" ? "plan" : true,
       skills: !!skills || undefined,
       mcp: mcpPayload(activeServers(p.connectorIds), perm === "bypass"),
+      // Claude Code (on this PC) works in the project's own folder; never sent to the server.
+      ...(providerId === "claude-code" ? { projectId: p.id } : {}),
     };
   };
   // "Ask first": each change waits here until the person applies or rejects it.

@@ -70,9 +70,13 @@ contextBridge.exposeInMainWorld("moonc", {
   },
   keys: { scan: () => invoke("keys:scan") },
   clipboard: { readKey: () => invoke("clipboard:key"), readText: () => invoke("clipboard:text") },
+  code: {
+    prepare: (id, name, files) => invoke("code:prepare", id, name, files),
+    collect: (id, name) => invoke("code:collect", id, name),
+  },
   claude: {
     status: () => invoke("claude:status"),
-    run: (id, prompt, sessionId, model, effort, permission) => invoke("claude:run", id, prompt, sessionId, model, effort, permission),
+    run: (id, prompt, sessionId, model, effort, permission, project) => invoke("claude:run", id, prompt, sessionId, model, effort, permission, project),
     stop: (id) => invoke("claude:stop", id),
     onEvent: (cb) => {
       const f = (_e, id, line) => cb(id, line);

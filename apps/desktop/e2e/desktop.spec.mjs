@@ -513,3 +513,43 @@ test("finds API keys already set up on this PC (shown masked, added only when pi
   await expect(page.getByRole("list", { name: "Keys found on this PC" })).toContainText("MISTRAL_API_KEY");
   await expect(page.getByRole("list", { name: "Keys found on this PC" })).not.toContainText("0000111122223333");
 });
+
+test("Claude Code in a Code project works in the project's own folder, and its changes come back", async () => {
+  // A stand-in for the claude CLI: writes a page into its working folder and reports success, like stream-json does.
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "moonc-fake-claude-"));
+  const js = path.join(bin, "fake.js");
+  fs.writeFileSync(js, `const fs=require("fs");process.stdin.resume();process.stdin.on("end",()=>{fs.writeFileSync("index.html","<h1>Blackjack</h1>");fs.rmSync("old.js",{force:true});console.log(JSON.stringify({type:"assistant",message:{content:[{type:"text",text:"cwd="+process.cwd()}]}}));console.log(JSON.stringify({type:"result",subtype:"success"}));});`);
+  if (process.platform === "win32") fs.writeFileSync(path.join(bin, "claude.cmd"), `@node "${js}" %*\r\n`);
+  else fs.writeFileSync(path.join(bin, "claude"), `#!/bin/sh\nexec node "${js}" "$@"\n`, { mode: 0o755 });
+  const ud = fs.mkdtempSync(path.join(os.tmpdir(), "moonc-e2e-cc-"));
+  const sep = process.platform === "win32" ? ";" : ":";
+  const a2 = await electron.launch({ args: ["."], env: { ...process.env, PATH: `${bin}${sep}${process.env.PATH}`, Path: `${bin}${sep}${process.env.PATH}`, MOONC_E2E_USER_DATA: ud }, cwd: new URL("..", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1") });
+  try {
+    const p2 = await a2.firstWindow();
+    await p2.waitForURL(/127\.0\.0\.1:\d+\/app/);
+    const id = "ccda67c9-bdc0-4844-a1b5-361373005667";
+    const out = await p2.evaluate(async (id) => {
+      const m = window.moonc;
+      const dir = await m.code.prepare(id, "BlackJack", { "/index.html": "<h1>Hello</h1>", "/old.js": "x" });
+      const lines = [];
+      const done = new Promise((resolve) => {
+        const off = m.claude.onEvent((rid, l) => {
+          if (rid !== "r1") return;
+          lines.push(l);
+          if (l.includes('"exit"')) (off(), resolve());
+        });
+      });
+      await m.claude.run("r1", "make blackjack", undefined, "sonnet", undefined, "auto", { id, name: "BlackJack", template: "static" });
+      await done;
+      return { dir, lines, back: await m.code.collect(id, "BlackJack") };
+    }, id);
+    expect(out.dir).toContain(path.join("MoonlightC Projects", "BlackJack-ccda67c9"));
+    expect(out.lines.join("\n")).toContain("BlackJack-ccda67c9");
+    expect(out.back.files).toEqual({ "/index.html": "<h1>Blackjack</h1>" });
+    // Nothing outside the folder.
+    const refused = await p2.evaluate((id) => window.moonc.code.prepare(id, "x", { "/../escape.txt": "x" }).then(() => "written", (e) => String(e)), id);
+    expect(refused).toMatch(/Refused/);
+  } finally {
+    await a2.evaluate(({ app }) => app.quit());
+  }
+});

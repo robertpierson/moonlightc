@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as computer from "./computer.mjs";
 import * as remote from "./remote.mjs";
+import { folderFor, readFiles, writeFiles } from "./code-folder.mjs";
 import * as storage from "./storage.mjs";
 import * as credentialBox from "./credential-box.mjs";
 import * as health from "./health.mjs";
@@ -602,7 +603,22 @@ handle("claude:status", () =>
 // Settings > Code permission, as Claude Code understands it (the chat can't answer its prompts mid-run):
 // Auto = Claude Code acts on its own with its safety checks, Bypass = everything without asking, Ask/Plan = plan only.
 const CLAUDE_PERMISSION = { auto: "auto", bypass: "bypassPermissions", plan: "plan", ask: "plan" };
-handle("claude:run", (e, id, prompt, sessionId, model, effort, permission) => {
+// Code projects get a real folder, so Claude Code edits the project itself and the preview shows its work.
+// Test copies keep them in their own temporary data folder.
+const PROJECTS = path.join(testRun ? app.getPath("userData") : app.getPath("home"), "MoonlightC Projects");
+handle("code:prepare", async (_e, id, name, files) => {
+  const dir = folderFor(PROJECTS, id, name);
+  writeFiles(dir, files);
+  // The project is the truth when a run starts: text files it no longer has (an undo, a delete) go to the Recycle Bin.
+  for (const p of Object.keys(readFiles(dir).files)) if (!(p in (files ?? {}))) await shell.trashItem(path.join(dir, ...p.split("/").filter(Boolean))).catch(() => {});
+  return dir;
+});
+handle("code:collect", (_e, id, name) => readFiles(folderFor(PROJECTS, id, name)));
+const PROJECT_NOTE = {
+  react: "Your working folder is a MoonlightC React project. MoonlightC previews it itself next to the chat, straight from these files, with no dev server or npm install needed: /App.js is the entry component and /index.js mounts it. Keep the app in this folder and keep /App.js as the entry. Do not start a dev server for it.",
+  static: "Your working folder is a MoonlightC web page project. MoonlightC previews /index.html (with the CSS and JS it links) itself next to the chat, with no dev server needed. Keep everything in this folder with /index.html as the page. Do not start a server for it.",
+};
+handle("claude:run", (e, id, prompt, sessionId, model, effort, permission, project) => {
   const args = ["--print", "--output-format", "stream-json", "--verbose", "--permission-mode", CLAUDE_PERMISSION[permission] ?? "auto", ...(typeof model === "string" && /^(sonnet|opus|haiku|claude-[a-z0-9-]{3,60})$/.test(model) ? ["--model", model] : []), ...(typeof effort === "string" && /^(low|medium|high|xhigh|max)$/.test(effort) ? ["--effort", effort] : []), ...(typeof sessionId === "string" && /^[\w-]{1,80}$/.test(sessionId) ? ["--resume", sessionId] : [])];
   // The message goes in on stdin, never on the command line.
   // A clean environment: settings from another Claude Code session (if MoonlightC was started from one) break its login.
@@ -611,9 +627,14 @@ handle("claude:run", (e, id, prompt, sessionId, model, effort, permission) => {
   // Sites it builds show in MoonlightC's own preview panel, not in another browser: dev servers that open a browser
   // by themselves (Vite, Create React App and others) read BROWSER=none, and Claude Code is told the same.
   env.BROWSER = "none";
-  const note = "You are running inside the MoonlightC app, which shows web previews itself in a panel next to the chat. When you start a dev server or a local web page, run it in the background and print its full address, for example http://localhost:5173. Never open a web browser: do not run start, open, xdg-open, explorer or a browser yourself, and do not pass --open to dev servers.";
+  let cwd = app.getPath("home");
+  let note = "You are running inside the MoonlightC app, which shows web previews itself in a panel next to the chat. When you start a dev server or a local web page, run it in the background and print its full address, for example http://localhost:5173. Never open a web browser: do not run start, open, xdg-open, explorer or a browser yourself, and do not pass --open to dev servers.";
+  if (project && typeof project === "object") {
+    cwd = folderFor(PROJECTS, project.id, project.name);
+    note += ` ${PROJECT_NOTE[project.template] ?? PROJECT_NOTE.static}`;
+  }
   args.push("--append-system-prompt", process.platform === "win32" ? `"${note}"` : note);
-  const child = spawn(CLAUDE, args, { cwd: app.getPath("home"), env, shell: process.platform === "win32", windowsHide: true });
+  const child = spawn(CLAUDE, args, { cwd, env, shell: process.platform === "win32", windowsHide: true });
   claudeRuns.set(id, child);
   let rest = "";
   child.stdout.on("data", (d) => {

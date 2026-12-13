@@ -158,3 +158,13 @@ export async function pushToGitHub(project: CodeProject, token: string, fetchFn:
   }
   return repo;
 }
+
+/** What Claude Code changed in the project's folder: files to write and files it removed (skipped files stay). */
+export function folderChanges(project: CodeProject, files: Record<string, string>, skipped: string[] = []) {
+  const writes = Object.entries(files)
+    .filter(([p, c]) => project.files[p] !== c)
+    .map(([path, content]) => ({ path, content }));
+  const keep = new Set([...Object.keys(files), ...skipped]);
+  const deletes = Object.keys(project.files).filter((p) => !keep.has(p));
+  return { writes, deletes };
+}

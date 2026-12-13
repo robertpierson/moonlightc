@@ -13,6 +13,8 @@ import { cleanName, freeName, inside, PART, usedBytes } from "./storage-core.mjs
 
 const DIR = path.join(os.homedir(), "MoonlightC Storage");
 const CONFIG = () => path.join(app.getPath("userData"), "storage.json");
+// The most this feature will ever use, even if someone raised the setting: the owner wants a hard ceiling.
+export const MAX_GB = 100;
 // Room always left free on the drive, whatever the limit says.
 const KEEP_FREE = 5 * 1024 ** 3;
 const MAX_CHUNK = 256 * 1024;
@@ -20,7 +22,7 @@ const MAX_CHUNK = 256 * 1024;
 const config = () => {
   try {
     const c = JSON.parse(fs.readFileSync(CONFIG(), "utf8"));
-    return { on: c.on === true, maxGB: Number(c.maxGB) > 0 ? Number(c.maxGB) : 100 };
+    return { on: c.on === true, maxGB: Number(c.maxGB) > 0 ? Math.min(MAX_GB, Number(c.maxGB)) : MAX_GB };
   } catch {
     return { on: false, maxGB: 100 };
   }
@@ -71,7 +73,7 @@ export function settings() {
   return { ...c, dir: DIR, used: c.on ? used(true) : 0, free: c.on ? freeDisk() : 0 };
 }
 export function setSettings(next) {
-  const c = { on: next?.on === true, maxGB: Math.min(100_000, Math.max(1, Math.round(Number(next?.maxGB) || 100))) };
+  const c = { on: next?.on === true, maxGB: Math.min(MAX_GB, Math.max(1, Math.round(Number(next?.maxGB) || MAX_GB))) };
   fs.writeFileSync(CONFIG(), JSON.stringify(c), { mode: 0o600 });
   audit(c.on ? "storage.on" : "storage.off", { maxGB: c.maxGB });
   return settings();

@@ -1,6 +1,6 @@
 import { unzipSync, strFromU8 } from "fflate";
 import { describe, expect, it } from "vitest";
-import { applyChange, codeInstructions, normalizePath, pushToGitHub, revertChange, TEMPLATES, zipProject, type CodeProject } from "./code";
+import { applyChange, codeInstructions, folderChanges, normalizePath, pushToGitHub, revertChange, TEMPLATES, zipProject, type CodeProject } from "./code";
 
 const proj = (): CodeProject => ({ id: "p", name: "My App", template: "react", files: { ...TEMPLATES.react.files }, history: [], updatedAt: 0 });
 
@@ -57,5 +57,14 @@ describe("preview error reporter", () => {
     const doc = previewDocument({ id: "p", name: "P", template: "web", files: { "/index.html": "<html><head><title>x</title></head><body></body></html>" }, history: [] } as never, "http://x");
     expect(doc.indexOf("mooncPreviewError")).toBeGreaterThan(0);
     expect(doc.indexOf("mooncPreviewError")).toBeLessThan(doc.indexOf("<title>"));
+  });
+});
+
+describe("folderChanges", () => {
+  it("writes changed and new files, removes deleted ones, keeps skipped ones", () => {
+    const p = { id: "p", name: "p", template: "static" as const, files: { "/index.html": "a", "/old.js": "x", "/big.json": "y" }, history: [], updatedAt: 1 };
+    const { writes, deletes } = folderChanges(p, { "/index.html": "b", "/game.js": "g" }, ["/big.json"]);
+    expect(writes).toEqual([{ path: "/index.html", content: "b" }, { path: "/game.js", content: "g" }]);
+    expect(deletes).toEqual(["/old.js"]);
   });
 });
