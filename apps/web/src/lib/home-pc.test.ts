@@ -22,6 +22,7 @@ vi.mock("./remote", () => ({
       calls.push([method, params]);
       if (method === "connect") return { allowed: true, tiers: params.tiers };
       if (method === "ping" && pingFails) throw new Error(pingFails);
+      if (method === "claude") setTimeout(() => (chatCb?.({ delta: "Fixing it." }), chatCb?.({ delta: "*Edited* `app.ts`", done: true })));
       if (method === "chat") setTimeout(() => (chatCb?.({ delta: "Hi " }), chatCb?.({ delta: "there", done: true })));
       if (method === "files.read") return { name: "a.txt", data: btoa(String.fromCharCode(...new TextEncoder().encode("héllo"))) };
       return { ok: true };
@@ -63,6 +64,17 @@ describe("home PC tools", () => {
     expect(chunks.map((c) => c.type)).toEqual(["start", "text-start", "text-delta", "text-delta", "text-end", "finish"]);
     expect(chunks.flatMap((c) => c.delta ?? []).join("")).toBe("Hi there");
     expect(calls.find(([m]) => m === "chat")?.[1]).toMatchObject({ model: "llama3", messages: [{ role: "user", content: "hello" }] });
+  });
+
+  it("keeps each Claude Code step on its own line", async () => {
+    const reader = homeChatStream("claude-code:sonnet", [{ id: "1", role: "user", parts: [{ type: "text", text: "fix" }] }], undefined, "c1").getReader();
+    let text = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      text += (value as { delta?: string }).delta ?? "";
+    }
+    expect(text).toBe("Fixing it.\n\n*Edited* `app.ts`");
   });
 
   it("keeps the link: alive stays, an old PC app counts as alive, a dropped link is let go", async () => {

@@ -11,7 +11,7 @@ const plugins = { code, math: createMathPlugin({ singleDollarTextMath: true }), 
 
 export default function Markdown({ text, streaming }: { text: string; streaming: boolean }) {
   return (
-    <Streamdown plugins={plugins} isAnimating={streaming} className="min-w-0">
+    <Streamdown plugins={plugins} isAnimating={streaming} className="min-w-0 [&_:not(pre)>code]:[overflow-wrap:anywhere]">
       {text}
     </Streamdown>
   );

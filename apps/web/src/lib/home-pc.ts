@@ -95,10 +95,13 @@ export function homeChatStream(modelId: string, messages: UIMessage[], signal?: 
       const id = `home-${reqId}`;
       ctl.enqueue({ type: "start" });
       ctl.enqueue({ type: "text-start", id });
+      let wrote = false;
       const finished = new Promise<void>((resolve) => {
         const off = c.listenChat(reqId, (d) => {
           if (d.session) remember(key, d.session);
-          if (d.delta) ctl.enqueue({ type: "text-delta", id, delta: d.delta });
+          // Claude Code sends one piece per step: keep each on its own line (local models send word by word).
+          if (d.delta) ctl.enqueue({ type: "text-delta", id, delta: (claude && wrote && !d.delta.startsWith("\n") ? "\n\n" : "") + d.delta });
+          if (d.delta) wrote = true;
           if (d.error) ctl.enqueue({ type: "error", errorText: claude ? friendly(d.error) : d.error });
           if (d.done) {
             off();
