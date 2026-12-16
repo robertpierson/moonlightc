@@ -3,6 +3,7 @@
 import { ChevronRight, Copy, Download, FolderInput, FolderOpen, History, Link2, Lock, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search, Trash2, Undo2 } from "lucide-react";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import { Check } from "lucide-react";
 import { shareChat } from "@/lib/share";
 import { hasPin, lockChat, visible } from "@/lib/chat-lock";
 import { LockedChats, PinDialog } from "./locked";
@@ -136,12 +137,36 @@ export function ChatList({ chats, activeId, onSelect, onDeleted, showProject }: 
                         <FolderInput /> Move to project
                       </DropdownMenuSubTrigger>
                       <DropdownMenuSubContent>
-                        {projects.map((p) => (
-                          <DropdownMenuItem key={p.id} onSelect={() => patchChat(c.id, { projectId: p.id })}>
-                            {p.name}
+                        {projects.map((p) =>
+                          // The chat's own project is marked, so you can see where it is before moving it.
+                          p.id === c.projectId ? (
+                            <DropdownMenuItem key={p.id} disabled>
+                              <Check /> {p.name}
+                            </DropdownMenuItem>
+                          ) : (
+                            <DropdownMenuItem
+                              key={p.id}
+                              onSelect={() => {
+                                const from = c.projectId;
+                                patchChat(c.id, { projectId: p.id });
+                                toast.success(`Moved to ${p.name}.`, { action: { label: "Undo", onClick: () => patchChat(c.id, { projectId: from }) } });
+                              }}
+                            >
+                              {p.name}
+                            </DropdownMenuItem>
+                          ),
+                        )}
+                        {c.projectId && (
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              const from = c.projectId;
+                              patchChat(c.id, { projectId: undefined });
+                              toast.success("Taken out of its project.", { action: { label: "Undo", onClick: () => patchChat(c.id, { projectId: from }) } });
+                            }}
+                          >
+                            No project
                           </DropdownMenuItem>
-                        ))}
-                        {c.projectId && <DropdownMenuItem onSelect={() => patchChat(c.id, { projectId: undefined })}>No project</DropdownMenuItem>}
+                        )}
                       </DropdownMenuSubContent>
                     </DropdownMenuSub>
                   )}
