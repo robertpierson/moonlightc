@@ -1,7 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { openMenu } from "./helpers";
 
-const offerInstall = (page: import("@playwright/test").Page) =>
+// The browser's install offer, faked: Chrome fires this when the app can be installed.
+const offerInstall = (page: Page) =>
   page.evaluate(() => {
     const e = new Event("beforeinstallprompt", { cancelable: true }) as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
     e.prompt = async () => {};
@@ -9,17 +10,22 @@ const offerInstall = (page: import("@playwright/test").Page) =>
     dispatchEvent(e);
   });
 
-test("the sidebar's Install MoonlightC can be hidden, and stays hidden", async ({ page }) => {
+// The sidebar: the side panel on a computer, the slide-out menu on a phone.
+const sidebar = (page: Page, isMobile: boolean) => (isMobile ? page.getByRole("dialog") : page.getByRole("complementary").filter({ has: page.getByRole("navigation", { name: "Chats" }) }));
+
+test("the sidebar's Install MoonlightC can be hidden, and stays hidden", async ({ page, isMobile }) => {
   await page.goto("/app");
+  await expect(page.getByRole("combobox", { name: "Message" })).toBeVisible();
   await openMenu(page);
   await offerInstall(page);
-  await expect(page.getByRole("button", { name: "Install MoonlightC" })).toBeVisible();
-  await page.getByRole("button", { name: "Hide Install MoonlightC" }).click();
-  await expect(page.getByRole("button", { name: "Install MoonlightC" })).toHaveCount(0);
+  await expect(sidebar(page, isMobile).getByRole("button", { name: "Install MoonlightC" })).toBeVisible();
+  await sidebar(page, isMobile).getByRole("button", { name: "Hide Install MoonlightC" }).click();
+  await expect(sidebar(page, isMobile).getByRole("button", { name: "Install MoonlightC" })).toHaveCount(0);
 
   await page.reload();
+  await expect(page.getByRole("combobox", { name: "Message" })).toBeVisible();
   await openMenu(page);
   await offerInstall(page);
-  await expect(page.getByRole("navigation", { name: "Chats" }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Install MoonlightC" })).toHaveCount(0);
+  await expect(sidebar(page, isMobile).getByRole("navigation", { name: "Chats" })).toBeVisible();
+  await expect(sidebar(page, isMobile).getByRole("button", { name: "Install MoonlightC" })).toHaveCount(0);
 });
