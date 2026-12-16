@@ -43,14 +43,18 @@ self.addEventListener("fetch", (e) => {
   }
 
   if (req.mode === "navigate") {
+    const network = fetch(req).then((res) => {
+      // Only a good page is worth showing offline later; a 404 or 500 would replace the last good copy.
+      if (ok(res)) save(req, res.clone());
+      return res;
+    });
+    const saved = () => caches.match(req).then((hit) => hit || caches.match("/app"));
+    // On a connection that's there but barely works (hotel or train wifi), don't leave a blank window: after a few
+    // seconds open the saved copy, and the fresh page still gets saved for next time when it arrives.
+    const slow = new Promise((resolve) => setTimeout(resolve, 4000)).then(saved);
     e.respondWith(
-      fetch(req)
-        .then((res) => {
-          // Only a good page is worth showing offline later; a 404 or 500 would replace the last good copy.
-          if (ok(res)) save(req, res.clone());
-          return res;
-        })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match("/app"))),
+      Promise.race([network, slow.then((hit) => hit || network)]).catch(() => saved().then((hit) => hit || network)),
     );
+    e.waitUntil(network.catch(() => {}));
   }
 });
