@@ -443,7 +443,9 @@ ${summary}
 
   const branch = (messages: UIMessage[]) => {
     const src = getState().chats.find((c) => c.id === chat.id) ?? chat;
-    const c: Chat = { ...newChat(), title: `${src.title || "Chat"} (branch)`, model, modeId: mode.id, messages };
+    // The branch stays where the chat was: in its project (so its instructions and files still apply), with Cowork
+    // sessions, and behind the chat PIN if the chat was locked.
+    const c: Chat = { ...newChat(), title: `${src.title || "Chat"} (branch)`, titled: true, model, modeId: mode.id, projectId: src.projectId, workspace: src.workspace, locked: src.locked, messages };
     saveChat(c);
     setActiveId(c.id);
   };
