@@ -917,6 +917,11 @@ export function ChatView({
               className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm"
             >
               <span className="flex-1">{friendly(error.message)}</span>
+              {/rejected your key/.test(error.message) && (
+                <Button size="sm" variant="outline" onClick={onOpenKeys}>
+                  Update your key
+                </Button>
+              )}
               {MODEL_PROBLEM.test(error.message) && (
                 <Button size="sm" variant="outline" onClick={() => document.getElementById("composer-model")?.click()}>
                   Choose another model
