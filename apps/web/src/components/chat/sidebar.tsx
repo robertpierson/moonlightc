@@ -22,6 +22,7 @@ import { deleteForever, patchChat, restoreChat, trashChat, useStore, type Chat }
 import { chatText } from "@/lib/summarize";
 import { InstallApp } from "@/components/site/install-app";
 import { textOf } from "./message";
+import { openSettingsAt } from "@/lib/open-settings";
 
 /** How many recent chats the sidebar shows; the rest live on the All chats page. */
 export const RECENT_LIMIT = 5;
@@ -139,8 +140,25 @@ ${chatText(c)}`).then(
                       onSelect={async () => {
                         try {
                           const url = await shareChat(c);
-                          await navigator.clipboard.writeText(url).catch(() => {});
-                          toast.success("Share link copied. Anyone with it can read this chat (Settings > Privacy & data to stop sharing).");
+                          // Safari and some phones refuse to copy after waiting on the network, so never claim a copy that didn't happen.
+                          const copied = await navigator.clipboard.writeText(url).then(
+                            () => true,
+                            () => false,
+                          );
+                          if (copied) toast.success("Share link copied. Anyone with it can read this chat.", { action: { label: "Stop sharing", onClick: () => openSettingsAt("privacy") } });
+                          else
+                            toast.success("Share link ready. Anyone with it can read this chat.", {
+                              description: url,
+                              duration: 30_000,
+                              action: {
+                                label: "Copy link",
+                                onClick: () =>
+                                  navigator.clipboard.writeText(url).then(
+                                    () => toast.success("Link copied."),
+                                    () => toast.error("Couldn't copy. Select the link above and copy it."),
+                                  ),
+                              },
+                            });
                         } catch (e) {
                           toast.error(e instanceof Error ? e.message : String(e));
                         }

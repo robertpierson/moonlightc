@@ -7,6 +7,7 @@ import { RemoteHost } from "@/components/remote/remote-host";
 import { SyncRunner } from "@/components/account/sync-runner";
 import { accountsEnabled } from "@/lib/supabase/client";
 import { track, trackSessionStart, watchErrors } from "@/lib/analytics";
+import { OPEN_SETTINGS_EVENT } from "@/lib/open-settings";
 import { ConsentPrompt } from "@/components/account/consent";
 import dynamic from "next/dynamic";
 import { PanelLoading } from "@/components/panel-loading";
@@ -358,6 +359,13 @@ ${summary}
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on open; openSettings only sets state
+  }, []);
+  // Hints elsewhere in the app can open a Settings section directly (see lib/open-settings).
+  useEffect(() => {
+    const open = (e: Event) => openSettings((e as CustomEvent<SettingsSection>).detail);
+    window.addEventListener(OPEN_SETTINGS_EVENT, open);
+    return () => window.removeEventListener(OPEN_SETTINGS_EVENT, open);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- openSettings only sets state
   }, []);
   // Drop ?distro= from the address once read, so reloading doesn't offer it again.
   useEffect(() => {
