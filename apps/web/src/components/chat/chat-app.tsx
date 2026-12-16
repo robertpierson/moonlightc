@@ -7,6 +7,7 @@ import { RemoteHost } from "@/components/remote/remote-host";
 import { SyncRunner } from "@/components/account/sync-runner";
 import { accountsEnabled } from "@/lib/supabase/client";
 import { track, trackSessionStart, watchErrors } from "@/lib/analytics";
+import { OPEN_SETTINGS_EVENT } from "@/lib/open-settings";
 import { ConsentPrompt } from "@/components/account/consent";
 import dynamic from "next/dynamic";
 
@@ -38,7 +39,6 @@ import { isAuto } from "@/lib/auto-model";
 import { freePool, isFree } from "@/lib/free-models";
 import type { Artifact } from "@/lib/artifacts";
 import { PREVIEW_EVENT } from "@/lib/local-preview";
-import { OPEN_SETTINGS_EVENT } from "@/lib/open-settings";
 import { availableViews, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
 import { Resizer } from "@/components/ui/resizer";
 import { CodeSidebar } from "@/components/code/code-sidebar";
