@@ -7,8 +7,10 @@ import { AppPreview } from "@/components/customize/preview";
 import { currentLook, setLook } from "@/components/customize/look";
 import { Review } from "@/components/mods/mods-view";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { add, browse, countInstall, KINDS, mine, modFor, report, unshare, type Creation, type Kind } from "@/lib/community";
 import type { InstalledMod } from "@/lib/mods";
 import { getState } from "@/lib/store";
@@ -157,8 +159,10 @@ function Card({ c, own, onAdd, onRemoved, onSignIn, signedIn }: { c: Creation; o
     setLook(p.kind === "theme" ? { theme: p.look.theme, overrides: p.look.overrides, radius: p.look.radius } : { ...p.kind === "setup" ? p.distro.look : {}, wallpaper: before.wallpaper });
     toast(`Trying ${c.name}.`, { action: { label: "Undo", onClick: () => setLook(before) }, duration: 10_000, icon: <Undo2 className="size-4" /> });
   };
+  const [reporting, setReporting] = useState(false);
   return (
     <li className="flex flex-col gap-2 rounded-xl border p-3">
+      <ReportDialog name={c.name} id={c.id} open={reporting} onOpenChange={setReporting} />
       {look ? (
         <AppPreview look={look} />
       ) : (
@@ -189,11 +193,7 @@ function Card({ c, own, onAdd, onRemoved, onSignIn, signedIn }: { c: Creation; o
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem
-                onSelect={() => {
-                  if (!signedIn) return onSignIn();
-                  const why = prompt(`What's wrong with ${c.name}? (Three reports hide it until it's reviewed.)`);
-                  if (why !== null) report(c.id, why).then(() => toast.success("Thanks. Reported."), err);
-                }}
+                onSelect={() => (signedIn ? setReporting(true) : onSignIn())}
               >
                 <Flag /> Report
               </DropdownMenuItem>
@@ -213,5 +213,43 @@ function Card({ c, own, onAdd, onRemoved, onSignIn, signedIn }: { c: Creation; o
         )}
       </div>
     </li>
+  );
+}
+
+/** Report a shared creation. A dialog on the page, not the browser's prompt() pop-up (which the desktop app doesn't have). */
+function ReportDialog({ id, name, open, onOpenChange }: { id: string; name: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [why, setWhy] = useState("");
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try {
+      await report(id, why.trim());
+      toast.success("Thanks. Your report was sent.");
+      setWhy("");
+      onOpenChange(false);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't send the report.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Report {name}?</DialogTitle>
+          <DialogDescription>Three reports hide it until someone reviews it.</DialogDescription>
+        </DialogHeader>
+        <Textarea aria-label="What's wrong with it?" placeholder="What's wrong with it? For example, it's offensive or doesn't work." value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} />
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button onClick={send} disabled={busy}>
+            {busy && <Loader2 className="animate-spin" />} Send report
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
