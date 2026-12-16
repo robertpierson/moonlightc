@@ -165,6 +165,15 @@ function restoreCodeChat(id: string) {
   update((s) => ({ ...s, codeTrash: (s.codeTrash ?? []).filter((x) => x.chat.id !== id) }));
 }
 
+/** Delete one Code chat for good, with a few seconds to take it back in case the wrong row was clicked. */
+function forgetCodeChat(t: NonNullable<ReturnType<typeof getState>["codeTrash"]>[number]) {
+  update((s) => ({ ...s, codeTrash: (s.codeTrash ?? []).filter((x) => x.chat.id !== t.chat.id) }));
+  toast(`Deleted "${t.chat.title || "New chat"}" for good.`, {
+    duration: 8000,
+    action: { label: "Undo", onClick: () => update((s) => ({ ...s, codeTrash: [t, ...(s.codeTrash ?? []).filter((x) => x.chat.id !== t.chat.id)] })) },
+  });
+}
+
 /** The Code Trash: chats deleted from code projects, kept for 30 days. */
 export function CodeTrash() {
   const trash = useStore((s) => s.codeTrash) ?? [];
@@ -181,7 +190,7 @@ export function CodeTrash() {
             <Button size="icon-xs" variant="ghost" aria-label={`Restore ${t.chat.title}`} onClick={() => restoreCodeChat(t.chat.id)}>
               <Undo2 />
             </Button>
-            <Button size="icon-xs" variant="ghost" aria-label={`Delete ${t.chat.title} for good`} onClick={() => update((s) => ({ ...s, codeTrash: (s.codeTrash ?? []).filter((x) => x.chat.id !== t.chat.id) }))}>
+            <Button size="icon-xs" variant="ghost" aria-label={`Delete ${t.chat.title} for good`} onClick={() => forgetCodeChat(t)}>
               <Trash2 />
             </Button>
           </li>
