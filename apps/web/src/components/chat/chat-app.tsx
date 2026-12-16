@@ -30,6 +30,7 @@ const Terminals = dynamic(() => import("@/components/desktop/terminals").then((m
 import { Columns2, HardDrive, KeyRound, Menu, MessageSquare, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ThemeToggle } from "@/components/theme";
+import { OfflineBanner } from "@/components/offline-banner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -511,6 +512,7 @@ ${summary}
 
         <main className="flex min-w-0 flex-1 flex-col">
           <ComputerBanner />
+          <OfflineBanner />
           {view !== "chat" && view !== "cowork" && !quick && (
             <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2 md:hidden">
               <Button variant="ghost" size="icon" aria-label="Open chats" onClick={() => setNavOpen(true)}>
