@@ -33,7 +33,7 @@ test("scrolling up while a reply streams stays put, and Jump to latest brings yo
   await send(page, "slow");
   await expect(page.getByText(/word5\b/)).toBeVisible();
 
-  const scroller = page.locator('div.overflow-y-auto[aria-live="polite"]').first();
+  const scroller = page.locator('div[data-slot="chat-scroll"]').first();
   await scroller.evaluate((el) => {
     el.scrollTop = 0;
   });
@@ -49,4 +49,10 @@ test("scrolling up while a reply streams stays put, and Jump to latest brings yo
   await expect
     .poll(() => scroller.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight))
     .toBeLessThan(80);
+});
+
+test("a screen reader hears the finished reply once, not every word as it streams", async ({ page }) => {
+  await connectMock(page);
+  await send(page, "read me out");
+  await expect(page.getByRole("status").filter({ hasText: /^Reply: Echo from mock-fast:/ })).toContainText("read me out");
 });

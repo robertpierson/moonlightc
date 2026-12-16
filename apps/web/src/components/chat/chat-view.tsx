@@ -715,12 +715,16 @@ export function ChatView({
 
   // A reply finished while you were elsewhere: a notification (Settings > General), clicking it comes back here.
   const wasStreaming = useRef(false);
+  const said = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     const finished = wasStreaming.current && !streaming;
     wasStreaming.current = streaming;
-    if (!finished || !document.hidden || !getState().notifyDone || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    if (!finished) return;
     const m = messages.at(-1);
     const text = m?.role === "assistant" ? m.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join(" ").trim() : "";
+    // Screen readers hear the finished reply once, instead of every few words while it streams in.
+    if (said.current) said.current.textContent = text ? `Reply: ${text}` : "The reply is ready.";
+    if (!document.hidden || !getState().notifyDone || typeof Notification === "undefined" || Notification.permission !== "granted") return;
     const n = new Notification(chat.title || "MoonlightC", { body: text ? `${text.slice(0, 140)}${text.length > 140 ? "…" : ""}` : "The reply is ready.", tag: chat.id });
     n.onclick = () => {
       window.focus();
@@ -747,6 +751,7 @@ export function ChatView({
         addFiles(e.dataTransfer.files);
       }}
     >
+      <p ref={said} role="status" className="sr-only" />
       {dragging && (
         <div className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-2xl border-2 border-dashed border-primary bg-background/80 text-lg font-medium">
           Drop files to attach
@@ -754,7 +759,7 @@ export function ChatView({
       )}
       <div
         className="min-h-0 flex-1 overflow-y-auto"
-        aria-live="polite"
+        data-slot="chat-scroll"
         onScroll={(e) => {
           const el = e.currentTarget;
           const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
