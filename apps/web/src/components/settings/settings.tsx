@@ -218,7 +218,8 @@ function Page({ title, description, children }: { title: string; description?: s
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4 last:border-b-0">
-      <div className="grid min-w-0 gap-0.5">
+      {/* Grows to fill the row, so its control stays beside it on wide screens and drops below only when there isn't room. */}
+      <div className="grid min-w-0 flex-1 basis-64 gap-0.5">
         <span className="text-sm font-medium">{label}</span>
         {hint && <span className="text-sm text-muted-foreground">{hint}</span>}
       </div>
