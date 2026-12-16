@@ -557,7 +557,7 @@ function SharedLinks() {
           <li key={l.id} className="flex flex-wrap items-center gap-2">
             <span className="min-w-0 flex-1 truncate">{l.title}</span>
             <span className="text-muted-foreground">{new Date(l.created_at).toLocaleDateString()}</span>
-            <Button size="sm" variant="ghost" onClick={() => navigator.clipboard.writeText(shareUrl(l.id)).then(() => toast.success("Link copied."))}>
+            <Button size="sm" variant="ghost" onClick={() => navigator.clipboard.writeText(shareUrl(l.id)).then(() => toast.success("Link copied."), () => toast.error(`Couldn't copy. The link is ${shareUrl(l.id)}`))}>
               Copy link
             </Button>
             <Button

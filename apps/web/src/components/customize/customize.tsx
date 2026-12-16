@@ -185,8 +185,10 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
                   onClick={async () => {
                     const link = `${location.origin}/app?distro=${encodeDistro(current())}`;
                     if (link.length > 8000) return toast.error("This setup has a big wallpaper, so it's too large for a link. Export a file instead.");
-                    await navigator.clipboard.writeText(link);
-                    toast.success("Link copied. Anyone who opens it can choose to apply this setup.");
+                    await navigator.clipboard.writeText(link).then(
+                      () => toast.success("Link copied. Anyone who opens it can choose to apply this setup."),
+                      () => toast.error("Couldn't copy the link. Export a file instead."),
+                    );
                   }}
                 >
                   <Link2 /> Copy share link
