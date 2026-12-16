@@ -29,6 +29,12 @@ import { findModel, getState, useStore, type ModelRef } from "@/lib/store";
 // The terminal only exists in the PC app, so its code loads only when it's opened there.
 const ProjectTerminal = dynamic(() => import("./project-terminal").then((m) => m.ProjectTerminal), { ssr: false, loading: () => <div className="flex-1" /> });
 
+/** No model yet: open Models and keys instead of a dead-end error. What they typed stays in the box. */
+function needModel() {
+  toast("Connect a model to send this. Your message is kept.");
+  dispatchEvent(new Event("moonc:open-keys"));
+}
+
 function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; chatId?: string; onChange: (p: CodeProject) => void; onChat: (id: string) => void }) {
   // Each project holds several chats; this panel shows one (or a new one, saved after its first message).
   const [id] = useState(() => chatId ?? crypto.randomUUID());
@@ -130,7 +136,7 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
   useEffect(() => {
     const on = (e: Event) => {
       if (busyRef.current) return void toast("The assistant is still working. Try Fix it again when it's done.");
-      if (!findModel(modelRef.current)) return void toast.error("Pick a model first (add a key in Models and keys).");
+      if (!findModel(modelRef.current)) return void needModel();
       sendMessage({ text: `The preview shows this error:
 
 ${(e as CustomEvent<string>).detail}
@@ -205,7 +211,7 @@ Find the cause, explain it in one plain sentence, then fix it.` });
         onSubmit={(e) => {
           e.preventDefault();
           if (!input.trim() || busy) return;
-          if (!findModel(model)) return toast.error("Pick a model first (add a key in Models and keys).");
+          if (!findModel(model)) return needModel();
           sendMessage({ text: input.trim() });
           setInput("");
         }}
@@ -217,7 +223,11 @@ Find the cause, explain it in one plain sentence, then fix it.` });
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) e.currentTarget.form?.requestSubmit();
+            // On a phone or tablet the return key adds a line, as in most phone apps; the arrow button sends.
+            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || (!e.ctrlKey && !e.metaKey && matchMedia("(pointer: coarse) and (hover: none)").matches)) return;
+            // Enter sends; without this it also adds a new line, which stays when the send can't happen yet.
+            e.preventDefault();
+            e.currentTarget.form?.requestSubmit();
           }}
           placeholder="What should the app do?"
         />

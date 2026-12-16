@@ -113,7 +113,23 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
         <Command>
           <CommandInput placeholder="Search models…" value={search} onValueChange={setSearch} />
           <CommandList className="max-h-[60dvh]">
-            <CommandEmpty>No model matches.</CommandEmpty>
+            {conns.length === 0 ? (
+              // Nothing connected yet: "No model matches" reads like a broken search. Say why and offer the fix.
+              <div className="grid justify-items-center gap-2 px-4 py-6 text-center text-sm">
+                <p>No models connected yet.</p>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setOpen(false);
+                    dispatchEvent(new Event("moonc:open-keys"));
+                  }}
+                >
+                  Connect a model
+                </Button>
+              </div>
+            ) : (
+              <CommandEmpty>No model matches.</CommandEmpty>
+            )}
             {!search && (!browsing || conns.length === 1) && autoReady && !plain && (
               <CommandGroup>
                 <CommandItem value="auto best model for each message" onSelect={() => pick(AUTO)} className="gap-2">
@@ -148,7 +164,7 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
               </CommandGroup>
             )}
             {!search && (!browsing || conns.length === 1) && favRows.length > 0 && <CommandGroup heading="Favorites">{favRows}</CommandGroup>}
-            {!search && !browsing && (
+            {!search && !browsing && conns.length > 0 && (
               <CommandGroup heading="Companies">
                 {conns.map((c) => (
                   <CommandItem key={c.id} value={`company ${c.label}`} onSelect={() => setProvider(c.id)} className="gap-2">
