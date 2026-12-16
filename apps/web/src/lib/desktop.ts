@@ -116,6 +116,8 @@ export interface MooncBridge {
   };
   claude: {
     status(): Promise<{ installed: boolean; version?: string }>;
+    /** Opens Claude's sign-in page in the browser; true once signed in. Missing in older PC apps. */
+    signIn?(): Promise<boolean>;
     run(id: string, prompt: string, sessionId?: string, model?: string, effort?: string, permission?: string, project?: { id: string; name: string; template: string }): Promise<boolean>;
     stop(id: string): Promise<boolean>;
     onEvent(cb: (id: string, line: string) => void): () => void;

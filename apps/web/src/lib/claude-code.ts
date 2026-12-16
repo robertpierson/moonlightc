@@ -44,9 +44,10 @@ export const remember = (chat: string, sid: string) => {
   } catch {}
 };
 
-export const friendly = (msg = "") =>
+export const SIGNED_OUT = "Claude Code needs you to sign in again.";
+export const friendly = (msg = "", otherDevice = false) =>
   /authenticat|log ?in|expired/i.test(msg)
-    ? "Claude Code needs you to sign in again: in Code > Terminal type claude, press Enter, then type /login."
+    ? `${SIGNED_OUT} ${otherDevice ? "On your PC, send Claude Code a message in MoonlightC and press Sign in." : "Press Sign in and approve it in your browser."}`
     : /usage credits/i.test(msg)
       ? "That model needs extra usage credits on your Claude plan. Pick Sonnet 5.5 or Haiku 5.5."
       : msg || "Claude Code stopped.";

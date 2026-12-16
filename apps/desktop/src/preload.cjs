@@ -76,6 +76,7 @@ contextBridge.exposeInMainWorld("moonc", {
   },
   claude: {
     status: () => invoke("claude:status"),
+    signIn: () => invoke("claude:signIn"),
     run: (id, prompt, sessionId, model, effort, permission, project) => invoke("claude:run", id, prompt, sessionId, model, effort, permission, project),
     stop: (id) => invoke("claude:stop", id),
     onEvent: (cb) => {

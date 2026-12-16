@@ -243,3 +243,8 @@ Alternatives: bundle the FreeLLMAPI server in the desktop app (desktop-only, a s
 - Why: no re-rendering while dragging, no new dependency, works for every panel. Comparing with the last common copy means neither side deletes the other's new files.
 - Limits: if the same file changes in both places within 2 s, the folder's version wins (the history entry can undo it).
 - Alternatives: react-resizable-panels (wraps the whole layout); a native file watcher (more code in the PC app, same merge needed).
+
+## 2026-12-16: Sign in button for Claude Code instead of a stored one-year token
+- What: when Claude Code is signed out, the chat offers Sign in. It runs Claude Code's own `claude auth login`; the browser is usually signed in already, so it is one approval.
+- Why: MoonlightC never sees or stores the login.
+- Alternatives: `claude setup-token` (lasts a year, but MoonlightC would have to keep a long-lived secret; needs the owner's OK).

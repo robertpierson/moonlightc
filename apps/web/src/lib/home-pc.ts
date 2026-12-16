@@ -102,7 +102,7 @@ export function homeChatStream(modelId: string, messages: UIMessage[], signal?: 
           // Claude Code sends one piece per step: keep each on its own line (local models send word by word).
           if (d.delta) ctl.enqueue({ type: "text-delta", id, delta: (claude && wrote && !d.delta.startsWith("\n") ? "\n\n" : "") + d.delta });
           if (d.delta) wrote = true;
-          if (d.error) ctl.enqueue({ type: "error", errorText: claude ? friendly(d.error) : d.error });
+          if (d.error) ctl.enqueue({ type: "error", errorText: claude ? friendly(d.error, true) : d.error });
           if (d.done) {
             off();
             resolve();
