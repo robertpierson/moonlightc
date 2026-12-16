@@ -4,6 +4,7 @@ import { Plug, Puzzle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useStore } from "@/lib/store";
+import { count } from "@/lib/count";
 
 export type ProjectTools = { connectorIds: string[]; pluginIds: string[] };
 
@@ -26,7 +27,7 @@ export function ProjectToolsPicker({ value, onChange, onOpenConnectors }: { valu
           <Plug className="size-4" /> Connectors
         </h3>
         {servers.length ? (
-          servers.map((s) => row("connectorIds", s.id, s.name, s.enabled ? "on everywhere" : `${s.tools.length} tools`))
+          servers.map((s) => row("connectorIds", s.id, s.name, s.enabled ? "on everywhere" : count(s.tools.length, "tool")))
         ) : (
           <p className="text-sm text-muted-foreground">No connectors yet.</p>
         )}
@@ -39,7 +40,7 @@ export function ProjectToolsPicker({ value, onChange, onOpenConnectors }: { valu
           <Puzzle className="size-4" /> Skills and plugins
         </h3>
         {plugins.length ? (
-          plugins.map((p) => row("pluginIds", p.id, p.displayName ?? p.name, `${p.skills.length} skills · ${p.commands.length} commands`))
+          plugins.map((p) => row("pluginIds", p.id, p.displayName ?? p.name, `${count(p.skills.length, "skill")} · ${count(p.commands.length, "command")}`))
         ) : (
           <p className="text-sm text-muted-foreground">No plugins installed. Add them in Settings &gt; Plugins &amp; mods.</p>
         )}

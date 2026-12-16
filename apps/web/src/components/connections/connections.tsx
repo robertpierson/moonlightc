@@ -15,6 +15,7 @@ import { beginMcpSignIn } from "@/lib/mcp-auth-client";
 import { GitHubDashboard } from "./github";
 import { AccountCards } from "./google";
 import { XCard } from "./x";
+import { count } from "@/lib/count";
 
 const GITHUB_MCP = "https://api.githubcopilot.com/mcp/";
 
@@ -156,7 +157,7 @@ function ConnectorCard({ s }: { s: McpServer }) {
       <div className="flex flex-wrap items-center gap-2">
         <Plug className="size-4" />
         <span className="font-medium">{s.name}</span>
-        <Badge variant="secondary">{s.tools.length} tools</Badge>
+        <Badge variant="secondary">{count(s.tools.length, "tool")}</Badge>
         {s.oauth && (
           <Button size="xs" variant="outline" onClick={() => beginMcpSignIn({ id: s.id, name: s.name, url: s.url! }, s.oauth).catch((e: Error) => toast.error(e.message))}>
             Sign in again

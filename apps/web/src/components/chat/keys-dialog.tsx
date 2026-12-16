@@ -27,6 +27,7 @@ import { freeChoices, freeCompanies, freeId, inFree } from "@/lib/free-models";
 import { Switch } from "@/components/ui/switch";
 import { startOpenRouterSignIn } from "@/lib/openrouter-auth";
 import { update, updateNow, useStore, type SavedConnection } from "@/lib/store";
+import { count } from "@/lib/count";
 
 async function fetchModels(c: {
   providerId: string;
@@ -386,7 +387,7 @@ export function KeysPanel() {
       toast.success(
         provider.media
           ? `${label} connected. Use it in the Studio.`
-          : `${label} connected: ${models.length} models unlocked.`,
+          : `${label} connected: ${count(models.length, "model")} unlocked.`,
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -405,7 +406,7 @@ export function KeysPanel() {
           c.id === conn.id ? { ...c, models } : c,
         ),
       }));
-      toast.success(`${conn.label}: ${models.length} models.`);
+      toast.success(`${conn.label}: ${count(models.length, "model")}.`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -439,7 +440,7 @@ export function KeysPanel() {
                 <div className="text-muted-foreground">
                   {getProvider(c.providerId).media
                     ? "Studio"
-                    : `${c.models.length} models`}{" "}
+                    : count(c.models.length, "model")}{" "}
                   · key ending {c.apiKey.slice(-4) || "(none)"}
                 </div>
               </div>
