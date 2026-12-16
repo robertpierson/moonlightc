@@ -75,7 +75,7 @@ export default function Models() {
       <FeatureList
         id="free"
         title="Start for free."
-        body="Six of these companies have free plans. Add a key from one or more and pick Free in the model menu. MoonlightC handles the rest."
+        body="Eleven companies have free plans with no card. Add a key from one or more and pick Free in the model menu. MoonlightC handles the rest."
         columns={4}
         items={[
           { icon: Gift, title: "Free plans, together", body: "Google Gemini, Groq, Cerebras, NVIDIA, Mistral, Cohere, Ollama Cloud, Z.ai, SEA-LION, LongCat, and the free models on OpenRouter." },

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { MORE, PAGES } from "./pages";
+import { HEADER, HEADER_REST, MORE, PAGES } from "./pages";
 
 /** Closes a drop-down when the page changes, when you click outside it, or press Escape. */
 function useAutoClose(ref: React.RefObject<HTMLDetailsElement | null>) {
@@ -45,10 +45,11 @@ export function NavLinks() {
   const path = usePathname();
   const more = useRef<HTMLDetailsElement>(null);
   useAutoClose(more);
-  const inMore = MORE.some(([href]) => href === path);
+  const moreItems = [...HEADER_REST, ...MORE];
+  const inMore = moreItems.some(([href]) => href === path);
   return (
     <nav aria-label="Main" className="hidden items-center gap-6 text-sm text-[var(--mist)] lg:flex">
-      {PAGES.map(([href, label]) => (
+      {HEADER.map(([href, label]) => (
         <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className="nav-link transition-colors hover:text-[var(--ink)]">
           {label}
         </Link>
@@ -61,7 +62,7 @@ export function NavLinks() {
           </svg>
         </summary>
         <div className="menu-panel absolute top-9 left-1/2 grid w-52 -translate-x-1/2 gap-0.5 metal rounded-2xl p-2 text-[15px] shadow-xl ring-1 ring-[var(--line)]">
-          {MORE.map(([href, label]) => (
+          {moreItems.map(([href, label]) => (
             <MoreLink key={href} href={href} label={label} className={ITEM} />
           ))}
         </div>

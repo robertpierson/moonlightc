@@ -102,7 +102,7 @@ export default function Learn() {
           ))}
         </div>
         <p className="mx-auto mt-16 max-w-3xl px-4 text-center text-sm text-[var(--faint)]">
-          The lessons are filmed in the real web app. The answers come from a sample server, so no AI company was paid to make them.
+          The lessons are filmed in the real web app. The answers in the films are samples.
         </p>
       </section>
 

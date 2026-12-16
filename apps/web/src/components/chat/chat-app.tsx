@@ -545,7 +545,7 @@ ${summary}
             ) : undefined
           }
           workspace={workspace}
-          activeId={saved ? chat.id : undefined}
+          activeId={saved && view === workspace ? chat.id : undefined}
           onSelect={(id) => {
             if (blocked()) return;
             setActiveId(id);
