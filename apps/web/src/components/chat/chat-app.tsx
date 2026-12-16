@@ -38,7 +38,7 @@ import { isAuto } from "@/lib/auto-model";
 import { freePool, isFree } from "@/lib/free-models";
 import type { Artifact } from "@/lib/artifacts";
 import { PREVIEW_EVENT } from "@/lib/local-preview";
-import { availableViews, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
+import { availableViews, paletteSections, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
 import { Resizer } from "@/components/ui/resizer";
 import { CodeSidebar } from "@/components/code/code-sidebar";
 import { CoworkAccess } from "@/components/cowork/cowork-access";
@@ -729,7 +729,9 @@ ${summary}
           openKeys: () => setKeysOpen(true),
           openModes: () => setModesOpen(true),
           openSettings: () => openSettings("general"),
+          goTo: (id) => (id === "chat" || id === "cowork" || id === "code" ? switchWorkspace(id) : go(id as View)),
         }}
+        sections={paletteSections(look.hidden)}
       />
     </TooltipProvider>
   );
