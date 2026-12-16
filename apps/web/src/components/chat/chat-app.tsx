@@ -90,7 +90,7 @@ export function ChatApp() {
 /** Server-rendered frame with the same layout as the app, so the first paint isn't blank and nothing jumps. */
 function Shell() {
   return (
-    <div className="flex h-dvh min-h-0" aria-busy="true">
+    <div className="safe-area flex h-dvh min-h-0" aria-busy="true">
       <aside className="hidden w-72 shrink-0 border-r bg-sidebar md:block" />
       <main className="flex min-w-0 flex-1 flex-col">
         <header className="h-14 shrink-0 border-b" />
@@ -494,7 +494,7 @@ ${summary}
           </Button>
         </div>
       )}
-      <div className={`flex h-dvh min-h-0 ${look.sidebarSide === "right" ? "flex-row-reverse" : ""}`}>
+      <div className={`safe-area flex h-dvh min-h-0 ${look.sidebarSide === "right" ? "flex-row-reverse" : ""}`}>
         {!quick && !(view === "code" && navHidden) && (
           <aside className={`relative hidden w-[min(var(--size-sidebar,18rem),45vw)] shrink-0 md:block bg-sidebar ${look.sidebarSide === "right" ? "border-l" : "border-r"}`}>
             {sidebar}
