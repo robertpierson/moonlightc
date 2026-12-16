@@ -1,6 +1,14 @@
 // "What's new" in Settings: recent changes in plain English, newest first. Only things that really shipped.
 export const WHATS_NEW: { version: string; date: string; items: string[] }[] = [
   {
+    version: "0.6.76",
+    date: "December 16, 2026",
+    items: [
+      "Claude Code's steps are easier to read: each on its own line, in plain words, with file names instead of long paths.",
+      "Hovering MoonlightC on the Windows taskbar while it's minimized no longer shows a zoomed-in corner of the moon.",
+    ],
+  },
+  {
     version: "0.6.75",
     date: "December 13, 2026",
     items: [

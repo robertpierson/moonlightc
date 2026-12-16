@@ -244,7 +244,7 @@ const startHidden = process.argv.includes("--hidden");
 const webPreferences = { preload: path.join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false };
 
 function createWindow() {
-  win = new BrowserWindow({ width: 1280, height: 840, minWidth: 360, minHeight: 500, backgroundColor: "#0e1220", title: "MoonlightC", icon: iconPath(), show: !testRun && !startHidden, webPreferences: { ...webPreferences, backgroundThrottling: false } });
+  win = new BrowserWindow({ width: 1280, height: 840, minWidth: 360, minHeight: 500, backgroundColor: "#0e1220", title: "MoonlightC", icon: windowIcon(), show: !testRun && !startHidden, webPreferences: { ...webPreferences, backgroundThrottling: false } });
   lockDown(win);
   win.loadURL(appURL + "/app");
   health.watchWindow(win);
@@ -320,6 +320,12 @@ function showMini() {
 
 function iconPath() {
   return path.join(here, "..", "build", "icon.png");
+}
+
+/** Windows draws this at its real size in the taskbar preview of a minimized window: at 512 px only a corner of the moon showed. */
+function windowIcon() {
+  const icon = nativeImage.createFromPath(iconPath());
+  return process.platform === "win32" ? icon.resize({ width: 48, height: 48, quality: "best" }) : icon;
 }
 
 function createTray() {
