@@ -42,7 +42,15 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
   const [initial] = useState(() => project.chats?.find((c) => c.id === id)?.messages ?? []);
   const lastModel = useStore((s) => s.lastModel);
   const [model, setModel] = useState<ModelRef | undefined>(lastModel);
-  const [input, setInput] = useState("");
+  // Unsent text stays when you switch away and come back (per project chat, on this device), like Chat.
+  const draftKey = `moonc:code-draft:${project.id}:${chatId ?? "new"}`;
+  const [input, setInput] = useState(() => (typeof localStorage === "undefined" ? "" : (localStorage.getItem(draftKey) ?? "")));
+  useEffect(() => {
+    try {
+      if (input) localStorage.setItem(draftKey, input);
+      else localStorage.removeItem(draftKey);
+    } catch {}
+  }, [input, draftKey]);
   const projectRef = useRef(project);
   useEffect(() => {
     projectRef.current = project;
