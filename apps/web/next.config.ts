@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA ?? "" },
   cacheComponents: true,
   partialPrefetching: true,
+  // MoonlightC has no prices of its own, so /pricing goes to the answer about cost instead of a 404.
+  redirects: async () => [{ source: "/pricing", destination: "/questions", permanent: false }],
   // The Code preview loads its runtime with CORS so the app's real error messages reach "Fix it" (not "Script error.").
   headers: async () => [
     { source: "/preview-runtime.js", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },

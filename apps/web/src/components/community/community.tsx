@@ -118,7 +118,7 @@ export function Community({ onSignIn }: { onSignIn: () => void }) {
           </ul>
         ) : (
           <div className="grid justify-items-start gap-2 rounded-xl border p-5 text-sm">
-            <p>{tab === "yours" ? "You haven't shared anything yet." : q ? "Nothing matches that yet." : `No ${kind ? KINDS.find((k) => k.id === kind)!.name.toLowerCase() : "creations"} yet. Be the first.`}</p>
+            <p>{tab === "yours" ? "You haven't shared anything yet." : q ? "Nothing matches that yet." : kind ? `No ${KINDS.find((k) => k.id === kind)!.name.toLowerCase()} shared yet. Make one and everyone can add it.` : "Nothing shared yet. Make a theme, mode or command and everyone can add it."}</p>
             <Button size="sm" variant="outline" onClick={() => setMaking(true)}>
               <Plus /> Make one
             </Button>

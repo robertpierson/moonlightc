@@ -9,6 +9,12 @@ export const PAGES = [
   ["/download", "Download"],
 ] as const;
 
+/** The few pages shown across the top on wide screens; the logo goes home and the rest sit under More. */
+export const HEADER = PAGES.filter(([href]) => ["/models", "/code", "/remote", "/download"].includes(href));
+
+/** Pages that aren't in the header, listed first under More. */
+export const HEADER_REST = PAGES.filter(([href]) => href !== "/" && !HEADER.some(([h]) => h === href));
+
 /** AI companies MoonlightC connects to with a key. */
 export const COMPANIES = ["Anthropic", "OpenAI", "Google Gemini", "xAI", "Mistral", "DeepSeek", "Groq", "Together AI", "Perplexity", "Cohere", "OpenRouter", "Azure OpenAI", "AWS Bedrock"];
 

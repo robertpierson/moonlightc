@@ -30,7 +30,7 @@ const EVERYTHING = [
 const LATEST = [
   { date: "November 18, 2026", title: "Commands", body: "Type / and a plain word: /translate spanish good morning, /summarize, /model claude. Make your own in one line.", href: "/course/commands", action: "How commands work" },
   { date: "November 18, 2026", title: "The free course", body: "Everything in the app in short lessons, from your first chat to putting your own website online with Vercel and Supabase.", href: "/course", action: "Start the course" },
-  { date: "November 12, 2026", title: "Free AI, built in", body: "Free goes through every free model at eleven companies. When one is busy, the next one answers.", href: "/course/free", action: "Use AI for free" },
+  { date: "November 12, 2026", title: "Free AI with free keys", body: "Add a free key from Google, Groq or another company with a free plan, then pick Free. When one model is busy, the next one answers.", href: "/course/free", action: "Use AI for free" },
 ];
 
 export function Landing() {
