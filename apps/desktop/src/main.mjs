@@ -624,12 +624,31 @@ const PROJECT_NOTE = {
   react: "Your working folder is a MoonlightC React project. MoonlightC previews it itself next to the chat, straight from these files, with no dev server or npm install needed: /App.js is the entry component and /index.js mounts it. Keep the app in this folder and keep /App.js as the entry. Do not start a dev server for it.",
   static: "Your working folder is a MoonlightC web page project. MoonlightC previews /index.html (with the CSS and JS it links) itself next to the chat, with no dev server needed. Keep everything in this folder with /index.html as the page. Do not start a server for it.",
 };
+// A clean environment: settings from another Claude Code session (if MoonlightC was started from one) break its login.
+const claudeEnv = () => {
+  const inherited = !!(process.env.CLAUDECODE || process.env.CLAUDE_CODE_SESSION_ID);
+  return Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE_|CLAUDECODE$)/.test(k) && !(inherited && k === "ANTHROPIC_BASE_URL")));
+};
+// Claude Code's own sign-in: it opens Anthropic's page in the browser and saves the login itself. MoonlightC never sees it.
+let claudeSignIn;
+handle("claude:signIn", () =>
+  (claudeSignIn ??= new Promise((done) => {
+    const child = spawn(CLAUDE, ["auth", "login", "--claudeai"], { cwd: app.getPath("home"), env: claudeEnv(), shell: process.platform === "win32", windowsHide: true, stdio: ["pipe", "ignore", "ignore"] });
+    // Nobody finished in the browser: stop waiting. On Windows the shell's child has to go too.
+    const giveUp = setTimeout(() => (process.platform === "win32" ? execFile("taskkill", ["/pid", String(child.pid), "/t", "/f"], { windowsHide: true }, () => {}) : child.kill()), 5 * 60_000);
+    const end = (ok) => {
+      clearTimeout(giveUp);
+      claudeSignIn = undefined;
+      done(ok);
+    };
+    child.on("error", () => end(false));
+    child.on("close", (code) => end(code === 0));
+  })),
+);
 handle("claude:run", (e, id, prompt, sessionId, model, effort, permission, project) => {
   const args = ["--print", "--output-format", "stream-json", "--verbose", "--permission-mode", CLAUDE_PERMISSION[permission] ?? "auto", ...(typeof model === "string" && /^(sonnet|opus|haiku|claude-[a-z0-9-]{3,60})$/.test(model) ? ["--model", model] : []), ...(typeof effort === "string" && /^(low|medium|high|xhigh|max)$/.test(effort) ? ["--effort", effort] : []), ...(typeof sessionId === "string" && /^[\w-]{1,80}$/.test(sessionId) ? ["--resume", sessionId] : [])];
   // The message goes in on stdin, never on the command line.
-  // A clean environment: settings from another Claude Code session (if MoonlightC was started from one) break its login.
-  const inherited = !!(process.env.CLAUDECODE || process.env.CLAUDE_CODE_SESSION_ID);
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE_|CLAUDECODE$)/.test(k) && !(inherited && k === "ANTHROPIC_BASE_URL")));
+  const env = claudeEnv();
   // Sites it builds show in MoonlightC's own preview panel, not in another browser: dev servers that open a browser
   // by themselves (Vite, Create React App and others) read BROWSER=none, and Claude Code is told the same.
   env.BROWSER = "none";

@@ -554,6 +554,37 @@ test("Claude Code in a Code project works in the project's own folder, and its c
   }
 });
 
+test("signed out of Claude Code: Sign in in the chat fixes it and sends the message again", async () => {
+  test.setTimeout(90_000);
+  // A stand-in for the claude CLI that is signed out until `claude auth login` runs. It opens no browser.
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "moonc-fake-claude-"));
+  const js = path.join(bin, "fake.js");
+  fs.writeFileSync(js, `const fs=require("fs"),a=process.argv.slice(2).join(" "),f=__dirname+"/in";if(a==="--version")console.log("9.9.9 (Claude Code)");else if(a==="auth login --claudeai")fs.writeFileSync(f,"1");else{process.stdin.resume();process.stdin.on("end",()=>{const ok=fs.existsSync(f);if(ok)console.log(JSON.stringify({type:"assistant",message:{content:[{type:"text",text:"Hello from Claude"}]}}));console.log(JSON.stringify(ok?{type:"result",subtype:"success"}:{type:"result",subtype:"success",is_error:true,result:"Failed to authenticate: OAuth session expired and could not be refreshed"}));});}`);
+  if (process.platform === "win32") fs.writeFileSync(path.join(bin, "claude.cmd"), `@node "${js}" %*\r\n`);
+  else fs.writeFileSync(path.join(bin, "claude"), `#!/bin/sh\nexec node "${js}" "$@"\n`, { mode: 0o755 });
+  const ud = fs.mkdtempSync(path.join(os.tmpdir(), "moonc-e2e-si-"));
+  const sep = process.platform === "win32" ? ";" : ":";
+  const a2 = await electron.launch({ args: ["."], env: { ...process.env, PATH: `${bin}${sep}${process.env.PATH}`, Path: `${bin}${sep}${process.env.PATH}`, MOONC_E2E_USER_DATA: ud, MOONC_E2E_CLAUDE: "1" }, cwd: new URL("..", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1") });
+  try {
+    const p2 = await a2.firstWindow();
+    await p2.waitForURL(/127\.0\.0\.1:\d+\/app/);
+    await p2.getByRole("combobox", { name: "Choose model" }).click();
+    const company = p2.getByRole("option", { name: /Claude Code \(your plan\)/ });
+    const sonnet = p2.getByRole("option", { name: /Sonnet 5\.5/ });
+    await expect(company.or(sonnet).first()).toBeVisible({ timeout: 20_000 });
+    if (!(await sonnet.isVisible())) await company.click();
+    await sonnet.click();
+    await p2.getByLabel("Message", { exact: true }).fill("hi");
+    await p2.getByRole("button", { name: "Send message" }).click();
+    await expect(p2.getByText("Claude Code needs you to sign in again.")).toBeVisible({ timeout: 20_000 });
+    await p2.getByRole("alert").getByRole("button", { name: "Sign in" }).click();
+    await expect(p2.getByText("Hello from Claude")).toBeVisible({ timeout: 20_000 });
+    await expect(p2.getByText("Claude Code needs you to sign in again.")).toHaveCount(0);
+  } finally {
+    await a2.evaluate(({ app }) => app.quit());
+  }
+});
+
 test("a Code project's terminal runs in its own folder, and files changed there show up in the project", async () => {
   test.setTimeout(90_000);
   await page.reload();

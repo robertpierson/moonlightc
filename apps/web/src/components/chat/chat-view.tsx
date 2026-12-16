@@ -47,6 +47,7 @@ import { buildInstructions, relevantMemories } from "@/lib/context";
 import { callModTool, modToolName } from "@/lib/mods";
 import { fillCommand } from "@moonc/mods-sdk";
 import { desktop, type ComputerAction } from "@/lib/desktop";
+import { SIGNED_OUT } from "@/lib/claude-code";
 import { refreshMcpTokens } from "@/lib/mcp-auth-client";
 import { googleToken, oauthToken } from "@/lib/oauth-client";
 import { runPython } from "@/lib/python";
@@ -228,6 +229,7 @@ export function ChatView({
   );
   // One budget reminder per chat screen is enough.
   const budgetWarned = useRef(false);
+  const [signingIn, setSigningIn] = useState(false);
   const [menuAt, setMenuAt] = useState(0);
   const [menuShut, setMenuShut] = useState(false);
   const menu = menuShut ? [] : suggest(input, commands);
@@ -970,6 +972,22 @@ export function ChatView({
               {MODEL_PROBLEM.test(error.message) && (
                 <Button size="sm" variant="outline" onClick={() => document.getElementById("composer-model")?.click()}>
                   Choose another model
+                </Button>
+              )}
+              {error.message.startsWith(SIGNED_OUT) && desktop()?.claude.signIn && (
+                <Button
+                  size="sm"
+                  disabled={signingIn}
+                  onClick={async () => {
+                    setSigningIn(true);
+                    const ok = await desktop()!.claude.signIn!().catch(() => false);
+                    setSigningIn(false);
+                    if (!ok) return toast.error("Claude didn't finish signing in. Press Sign in to try again.");
+                    clearError();
+                    regenerate(request());
+                  }}
+                >
+                  {signingIn ? "Waiting for your browser…" : "Sign in"}
                 </Button>
               )}
               {/credit/.test(error.message) && freeModel && freeModel.modelId !== model?.modelId && (

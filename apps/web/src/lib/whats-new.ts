@@ -1,6 +1,11 @@
 // "What's new" in Settings: recent changes in plain English, newest first. Only things that really shipped.
 export const WHATS_NEW: { version: string; date: string; items: string[] }[] = [
   {
+    version: "0.6.78",
+    date: "December 16, 2026",
+    items: ["If Claude Code gets signed out, the chat shows a Sign in button: approve it in your browser and your message is sent again. No terminal needed."],
+  },
+  {
     version: "0.6.77",
     date: "December 16, 2026",
     items: [
