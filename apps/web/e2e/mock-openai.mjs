@@ -39,6 +39,11 @@ createServer(async (req, res) => {
       res.setHeader("content-type", "application/json");
       return res.end(JSON.stringify({ error: { message: "Rate limit exceeded: free-models-per-min", code: 429 } }));
     }
+    if (/badkey/.test(prompt)) {
+      res.statusCode = 401;
+      res.setHeader("content-type", "application/json");
+      return res.end(JSON.stringify({ error: { message: "Incorrect API key provided", code: 401 } }));
+    }
     if (credit && /broke/.test(prompt) && !String(body.model).endsWith(":free")) {
       res.statusCode = 402;
       res.setHeader("content-type", "application/json");

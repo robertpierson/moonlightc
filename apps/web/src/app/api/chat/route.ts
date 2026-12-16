@@ -232,7 +232,7 @@ function readPool(raw: unknown) {
 function friendlyError(e: unknown, provider: string): string {
   if (e instanceof ProviderError) return e.message;
   if (APICallError.isInstance(e)) {
-    if (e.statusCode === 401 || e.statusCode === 403) return `${provider} rejected your key. Open Settings → Models and paste a fresh key.`;
+    if (e.statusCode === 401 || e.statusCode === 403) return `${provider} rejected your key. Paste a fresh key in Models and keys, then retry.`;
     if (e.statusCode === 402) return `${provider} says your account is out of credit. Add credit on their site, then retry.`;
     const detail = `${e.message} ${e.responseBody ?? ""}`;
     if (e.statusCode === 404) return `${provider} doesn't recognize this model. Pick another model and retry.`;
