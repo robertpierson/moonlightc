@@ -8,7 +8,7 @@ import { activePlugins, activeServers, mcpPayload } from "@/lib/project-tools";
 import { askForFileSearch, CodePanel } from "./code-panel";
 import { PermissionMode } from "./permission-mode";
 import { PreviewPane } from "./preview-pane";
-import { ArrowUp, Columns2, Download, ExternalLink, FileCode2, FolderDown, Loader2, MessageSquare, MoreHorizontal, PanelLeft, PanelRightClose, PanelRightOpen, Plug, Plus, Square, Trash2, Upload } from "lucide-react";
+import { ArrowUp, Columns2, Download, ExternalLink, FileCode2, FolderDown, Loader2, MessageSquare, MoreHorizontal, PanelLeft, PanelRightClose, PanelRightOpen, Paperclip, Plug, Plus, Square, Trash2, Upload, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { PanelLoading } from "@/components/panel-loading";
 import { useEffect, useRef, useState } from "react";
@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ModelPicker } from "@/components/chat/model-picker";
 import { ThinkingSelect } from "@/components/chat/thinking-select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { composeText, isSupported, MAX_TOTAL_BYTES, readAttachment, type Attachment } from "@/lib/attachments";
 import { Message } from "@/components/chat/message";
 import { ProjectToolsDialog } from "@/components/library/project-tools";
 import { applyChange, codeInstructions, pushToGitHub, zipProject, type CodeProject } from "@/lib/code";
@@ -118,6 +119,21 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
     },
   });
   const busy = status === "streaming" || status === "submitted";
+  // Screenshots and files to send with the next message (pasted, dropped or picked), as in Chat.
+  const [attached, setAttached] = useState<Attachment[]>([]);
+  const picker = useRef<HTMLInputElement>(null);
+  const attach = async (files: FileList | File[]) => {
+    const list = Array.from(files);
+    const bad = list.filter((f) => !isSupported(f));
+    if (bad.length) toast.error(`Can't attach ${bad.map((f) => f.name).join(", ")}. Images, PDFs and text or code files work.`);
+    const read = await Promise.all(list.filter(isSupported).map(readAttachment));
+    setAttached((prev) => {
+      const next = [...prev, ...read];
+      if (next.reduce((n, a) => n + a.size, 0) <= MAX_TOTAL_BYTES) return next;
+      toast.error("Attachments are limited to 3 MB per message for now. Remove a file or use a smaller one.");
+      return prev;
+    });
+  };
   // Save the chat into its project whenever a reply finishes.
   useEffect(() => {
     if (busy || !messages.length) return;
@@ -239,39 +255,83 @@ Find the cause, explain it in one plain sentence, then fix it.` });
         </div>
       )}
       <form
-        className="flex items-end gap-2 border-t p-2"
+        className="flex flex-col gap-2 border-t p-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (!input.trim() || busy) return;
           if (!findModel(model)) return needModel();
-          sendMessage({ text: input.trim() });
+          sendMessage({ text: composeText(input.trim(), attached), files: attached.flatMap((a) => (a.kind === "file" ? [a.part] : [])) });
           setInput("");
+          setAttached([]);
+        }}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          if (!e.dataTransfer.files.length) return;
+          e.preventDefault();
+          void attach(e.dataTransfer.files);
         }}
       >
-        <Textarea
-          aria-label="Describe a change"
-          rows={2}
-          className="min-h-12 resize-none"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            // On a phone or tablet the return key adds a line, as in most phone apps; the arrow button sends.
-            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || (!e.ctrlKey && !e.metaKey && matchMedia("(pointer: coarse) and (hover: none)").matches)) return;
-            // Enter sends; without this it also adds a new line, which stays when the send can't happen yet.
-            e.preventDefault();
-            e.currentTarget.form?.requestSubmit();
-          }}
-          placeholder="What should the app do?"
-        />
-        {busy ? (
-          <Button type="button" size="icon-lg" aria-label="Stop" onClick={() => stop()}>
-            <Square className="fill-current" />
-          </Button>
-        ) : (
-          <Button type="submit" size="icon-lg" aria-label="Send to code assistant" disabled={!input.trim()}>
-            <ArrowUp />
-          </Button>
+        {attached.length > 0 && (
+          <ul aria-label="Attachments" className="flex flex-wrap gap-1.5">
+            {attached.map((a, i) => {
+              const name = a.kind === "file" ? (a.part.filename ?? "Picture") : a.name;
+              return (
+                <li key={i} className="flex items-center gap-1 rounded-md border py-0.5 pr-0.5 pl-2 text-xs">
+                  <span className="max-w-40 truncate">{name}</span>
+                  <Button type="button" size="icon-xs" variant="ghost" aria-label={`Remove ${name}`} onClick={() => setAttached((x) => x.filter((_, j) => j !== i))}>
+                    <X />
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
         )}
+        <div className="flex items-end gap-2">
+          <input
+            ref={picker}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => {
+              if (e.target.files?.length) void attach(e.target.files);
+              e.target.value = "";
+            }}
+          />
+          <Button type="button" size="icon-lg" variant="ghost" aria-label="Attach a screenshot or file" title="Attach a screenshot or file (you can also paste or drop one)" onClick={() => picker.current?.click()}>
+            <Paperclip />
+          </Button>
+          <Textarea
+            onPaste={(e) => {
+              if (!e.clipboardData.files.length) return;
+              e.preventDefault();
+              void attach(e.clipboardData.files);
+            }}
+            aria-label="Describe a change"
+            rows={2}
+            className="max-h-48 min-h-12 resize-none"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              // On a phone or tablet the return key adds a line, as in most phone apps; the arrow button sends.
+              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || (!e.ctrlKey && !e.metaKey && matchMedia("(pointer: coarse) and (hover: none)").matches)) return;
+              // Enter sends; without this it also adds a new line, which stays when the send can't happen yet.
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }}
+            placeholder="What should the app do?"
+          />
+          {busy ? (
+            <Button type="button" size="icon-lg" aria-label="Stop" onClick={() => stop()}>
+              <Square className="fill-current" />
+            </Button>
+          ) : (
+            <Button type="submit" size="icon-lg" aria-label="Send to code assistant" disabled={!input.trim()}>
+              <ArrowUp />
+            </Button>
+          )}
+        </div>
       </form>
     </section>
   );
