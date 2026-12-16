@@ -413,6 +413,7 @@ export function ChatView({
     status,
     stop,
     regenerate,
+    setMessages,
     error,
     clearError,
     addToolOutput,
@@ -924,8 +925,20 @@ export function ChatView({
                 );
               }}
               onRegenerate={() => {
+                // A new answer replaces the old one, so for a little while the old one can come back.
+                const before = messages;
                 clearError();
                 regenerate(request());
+                toast("Writing a new answer.", {
+                  duration: 10000,
+                  action: {
+                    label: "Keep the old one",
+                    onClick: async () => {
+                      await stop();
+                      setMessages(before);
+                    },
+                  },
+                });
               }}
               onOpenArtifact={onOpenArtifact}
               onApproval={(id, approved) =>
