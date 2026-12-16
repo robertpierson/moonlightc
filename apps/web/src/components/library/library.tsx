@@ -10,7 +10,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -187,7 +187,22 @@ export function Library({
 }) {
   const projects = useStore((s) => s.projects) ?? [];
   const chats = useStore((s) => s.chats);
-  const [editing, setEditing] = useState<Project>();
+  const [editing, setEditingState] = useState<Project>();
+  // Where focus was when the editor opened, so closing it puts keyboard users back there
+  // instead of at the top of the page.
+  const opener = useRef<HTMLElement | null>(null);
+  const setEditing = (p: Project | undefined) => {
+    if (p) {
+      opener.current = document.activeElement as HTMLElement | null;
+      setEditingState(p);
+      return;
+    }
+    setEditingState(undefined);
+    const el = opener.current;
+    requestAnimationFrame(() => {
+      if (el?.isConnected) el.focus();
+    });
+  };
   const selected = projects.find((p) => p.id === selectedId);
   if (selected) {
     const inside = chats
