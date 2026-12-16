@@ -369,6 +369,13 @@ ${summary}
           })
           .catch(() => toast.error("Couldn't reach your PC's details. Check your connection and try again."));
     }
+    // Links straight to a section, like /app?open=studio, so a section can be shared or bookmarked.
+    const open = query.get("open");
+    if (open && open !== "remote" && (open === "settings" || paletteSections().some((s) => s.id === open))) {
+      history.replaceState(null, "", location.pathname);
+      // After this render, so the switch doesn't cascade inside the effect.
+      queueMicrotask(() => go(open as View));
+    }
     if (isOpenRouterReturn(query)) {
       history.replaceState(null, "", location.pathname);
       finishOpenRouter(query);
