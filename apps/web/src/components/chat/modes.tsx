@@ -2,7 +2,7 @@
 
 import { MODE_LIBRARY } from "@/lib/mode-library";
 import { ChevronDown, Pencil, Pin, PinOff, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -133,8 +133,17 @@ export function ModesDialog({
   open: boolean;
   onOpenChange: (o: boolean) => void;
 }) {
+  // A stray click outside or Escape shouldn't throw away a mode someone is writing.
+  const [dirty, setDirty] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o && dirty && !window.confirm("Close without saving this mode?")) return;
+        if (!o) setDirty(false);
+        onOpenChange(o);
+      }}
+    >
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Modes</DialogTitle>
@@ -143,18 +152,21 @@ export function ModesDialog({
             modes can&apos;t be changed; make your own.
           </DialogDescription>
         </DialogHeader>
-        <ModesManager />
+        <ModesManager onDirtyChange={setDirty} />
       </DialogContent>
     </Dialog>
   );
 }
 
 /** Pin modes to the main menu, and create, edit or delete your own. Used in the dialog and in Settings. */
-export function ModesManager() {
+export function ModesManager({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void } = {}) {
   const custom = useStore((s) => s.modes);
   const modes = useModes();
   const pinned = useStore((s) => s.pinnedModes) ?? DEFAULT_PINNED_MODES;
   const [editing, setEditing] = useState<Mode>();
+  const saved = editing && custom.find((x) => x.id === editing.id);
+  const dirty = !!editing && (saved ? JSON.stringify(saved) !== JSON.stringify(editing) : !!(editing.name.trim() || editing.instructions.trim()));
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
   const togglePin = (id: string) =>
     update((s) => {
       const cur = s.pinnedModes ?? DEFAULT_PINNED_MODES;

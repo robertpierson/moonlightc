@@ -102,8 +102,15 @@ export function Maker({ initialKind, onClose, onShared, onSignIn }: { initialKin
     setBusy(false);
   };
 
+  // Close on a stray click outside or Escape only after asking, once something has been made.
+  const dirty =
+    !!(name.trim() || about.trim() || instructions.trim() || cmdName.trim() || cmdPrompt.trim()) ||
+    pick.themes.length + pick.modes.length + pick.commands.length > 0 ||
+    look.theme !== now.theme ||
+    look.radius !== now.radius ||
+    JSON.stringify(look.overrides) !== JSON.stringify(now.overrides ?? {});
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && (!dirty || window.confirm("Close without keeping it? What you made here will be lost.")) && onClose()}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Make something</DialogTitle>
