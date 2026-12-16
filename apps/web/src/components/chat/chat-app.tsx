@@ -255,6 +255,32 @@ function Inner() {
   useEffect(() => {
     startRef.current = start;
   });
+
+  // Back (the phone's back gesture, the browser's button, a mouse's side button) returns to the section you came
+  // from, instead of leaving the app. The address stays /app; each section only adds a history step.
+  const blockedRef = useRef(blocked);
+  useEffect(() => {
+    blockedRef.current = blocked;
+  });
+  useEffect(() => {
+    // After Back, the step we're on already names this section, so nothing is added.
+    const here = (history.state as { moonView?: View } | null)?.moonView;
+    if (here === undefined) history.replaceState({ ...history.state, moonView: view }, "");
+    else if (here !== view) history.pushState({ ...history.state, moonView: view }, "");
+  }, [view]);
+  useEffect(() => {
+    const back = (e: PopStateEvent) => {
+      const v = (e.state as { moonView?: View } | null)?.moonView;
+      if (!v) return;
+      // Unsaved settings: stay put (the Save / Reset bar shakes) and keep the step so Back works after saving.
+      if (blockedRef.current()) return history.pushState({ ...history.state, moonView: "settings" }, "");
+      setView(v);
+      setWorkspace((w) => workspaceOf(v, w));
+      setNavOpen(false);
+    };
+    addEventListener("popstate", back);
+    return () => removeEventListener("popstate", back);
+  }, []);
   useEffect(() => {
     const go = async (e: Event) => {
       const old = getState().chats.find((c) => c.id === (e as CustomEvent<string>).detail);
