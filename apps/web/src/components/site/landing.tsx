@@ -50,11 +50,12 @@ export function Landing() {
             <p className="fade-up mt-6 max-w-[40ch] text-lg text-[var(--mist)] sm:text-xl" style={{ "--d": "0.6s" } as React.CSSProperties}>
               Claude, GPT, Gemini, Grok and hundreds more in one app, with your own keys. Free and open source.
             </p>
-            <div className="fade-up mt-8 flex flex-wrap justify-center gap-3" style={{ "--d": "0.8s" } as React.CSSProperties}>
-              <Link href="/download" className="btn-primary px-7 py-3 text-base">
+            {/* No entrance animation here: the buttons are the one thing a visitor must see right away. */}
+            <div className="hero-ctas mt-8 flex flex-wrap justify-center gap-3">
+              <Link href="/download" className="cta-download btn-primary px-7 py-3 text-base">
                 Download
               </Link>
-              <Link prefetch={false} href="/app" className="btn-silver px-7 py-3 text-base">
+              <Link prefetch={false} href="/app" className="cta-web btn-silver px-7 py-3 text-base">
                 Open web app
               </Link>
             </div>
@@ -87,7 +88,7 @@ export function Landing() {
               />
               <p className="scene-caption mt-3 text-center text-xs">
                 <span className="on-night-soft">
-                  Filmed in the real web app. The AI&apos;s answers are written samples, so no AI company was paid to make it.
+                  Filmed in the real web app, with a sample conversation.
                 </span>
               </p>
             </div>

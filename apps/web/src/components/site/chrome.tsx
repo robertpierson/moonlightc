@@ -118,7 +118,7 @@ export function PageHero({ title, body, children }: { title: string; body: strin
           {body}
         </p>
         {children && (
-          <div className="fade-up mt-9 flex flex-wrap justify-center gap-3" style={{ "--d": "0.65s" } as React.CSSProperties}>
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
             {children}
           </div>
         )}
@@ -137,7 +137,9 @@ export function Statement({ text }: { text: string }) {
   const words = text.split(" ");
   return (
     <section className="statement mx-auto max-w-5xl px-4 py-[22vh] sm:px-6">
-      <p className="text-[clamp(2rem,4.6vw,3.6rem)] leading-[1.12] font-[550] tracking-[-0.035em] text-[var(--ink)]">
+      {/* Screen readers get the sentence once; the word-by-word version is only for the eye. */}
+      <p className="sr-only">{text}</p>
+      <p aria-hidden className="text-[clamp(2rem,4.6vw,3.6rem)] leading-[1.12] font-[550] tracking-[-0.035em] text-[var(--ink)]">
         {words.map((w, i) => (
           <span key={i}>
             {i > 0 && " "}

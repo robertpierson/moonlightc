@@ -135,6 +135,24 @@ html[data-night] .site-header {
   transform: translateY(0) scale(0.98);
 }
 
+/* On phones the desktop download is no use, so the web app becomes the main button and comes first. */
+@media (max-width: 639px) {
+  .hero-ctas .cta-web {
+    order: -1;
+    background: #1b2744;
+    color: #fff;
+    box-shadow: none;
+  }
+  .hero-ctas .cta-download {
+    background: var(--brush), var(--silver-0);
+    color: var(--ink);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.9),
+      0 1px 2px rgb(14 22 40 / 0.08),
+      0 0 0 1px rgb(14 22 40 / 0.14);
+  }
+}
+
 /* Hero: a pale silver sky, and a moon wider than the screen rising over its bottom half. */
 .sky {
   background: var(--grain), linear-gradient(180deg, #c6d0de 0%, #d6dde8 45%, #e2e7ee 100%);
@@ -218,13 +236,13 @@ html[data-night] .site-header {
 /* Headline: each word arrives out of a blur, one after another. */
 .word {
   display: inline-block;
-  animation: word-in 1s var(--ease) both;
-  animation-delay: calc(var(--i) * 90ms + 150ms);
+  animation: word-in 0.6s var(--ease) both;
+  animation-delay: calc(var(--i) * 60ms + 80ms);
 }
 @keyframes word-in {
   from {
     opacity: 0;
-    filter: blur(14px);
+    filter: blur(8px);
     transform: translateY(0.3em);
   }
 }
