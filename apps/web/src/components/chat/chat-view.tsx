@@ -716,7 +716,7 @@ export function ChatView({
   useEffect(() => {
     if (!streaming) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector('[role="dialog"], [role="menu"]')) return;
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector('[role="dialog"][data-state="open"], [role="menu"][data-state="open"]')) return;
       stop();
     };
     addEventListener("keydown", onKey);
