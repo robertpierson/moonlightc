@@ -8,22 +8,24 @@ test("on a wide screen each settings button sits beside its text, not under it",
   await openMenu(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Privacy & data", exact: true }).click();
-  for (const [label, button] of [
+  for (const [label, button] of <[string | RegExp, string][]>[
     ["Export your data", "Export"],
-    ["Import chats from ChatGPT or Claude", "Import"],
+    // Its wording may change as more kinds of file are read.
+    [/^Import chats/, "Import"],
     ["Empty all Trash", "Empty all Trash"],
     ["Delete everything on this device", "Delete all data"],
   ]) {
+    const name = String(label);
     // The label comes before the button in the page, so first() is the label even where both say the same thing.
-    const text = page.getByText(label, { exact: true }).first().locator("xpath=..");
+    const text = page.getByText(label, { exact: typeof label === "string" }).first().locator("xpath=..");
     const row = text.locator("xpath=..");
     const control = row.locator(":scope > :last-child");
-    await expect(control, label).toContainText(button);
+    await expect(control, name).toContainText(button);
     const t = await text.boundingBox();
     const b = await control.boundingBox();
-    expect(t && b, label).toBeTruthy();
+    expect(t && b, name).toBeTruthy();
     // The button starts above the bottom of the text block and to its right.
-    expect(b!.y, label).toBeLessThan(t!.y + t!.height);
-    expect(b!.x, label).toBeGreaterThanOrEqual(t!.x + t!.width - 1);
+    expect(b!.y, name).toBeLessThan(t!.y + t!.height);
+    expect(b!.x, name).toBeGreaterThanOrEqual(t!.x + t!.width - 1);
   }
 });
