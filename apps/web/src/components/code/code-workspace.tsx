@@ -10,6 +10,7 @@ import { PermissionMode } from "./permission-mode";
 import { PreviewPane } from "./preview-pane";
 import { ArrowUp, Columns2, Download, ExternalLink, FileCode2, FolderDown, Loader2, MessageSquare, MoreHorizontal, PanelLeft, PanelRightClose, PanelRightOpen, Plug, Plus, Square, Trash2, Upload } from "lucide-react";
 import dynamic from "next/dynamic";
+import { PanelLoading } from "@/components/panel-loading";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ import { desktop } from "@/lib/desktop";
 import { findModel, getState, useStore, type ModelRef } from "@/lib/store";
 
 // The terminal only exists in the PC app, so its code loads only when it's opened there.
-const ProjectTerminal = dynamic(() => import("./project-terminal").then((m) => m.ProjectTerminal), { ssr: false, loading: () => <div className="flex-1" /> });
+const ProjectTerminal = dynamic(() => import("./project-terminal").then((m) => m.ProjectTerminal), { ssr: false, loading: () => <PanelLoading /> });
 
 function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; chatId?: string; onChange: (p: CodeProject) => void; onChat: (id: string) => void }) {
   // Each project holds several chats; this panel shows one (or a new one, saved after its first message).
