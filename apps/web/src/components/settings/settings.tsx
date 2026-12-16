@@ -257,6 +257,8 @@ function Profile() {
                   className="sr-only"
                   onChange={async (e) => {
                     const f = e.target.files?.[0];
+                    // Clear it so the same picture can be picked again after Remove.
+                    e.target.value = "";
                     if (!f) return;
                     try {
                       set({ avatar: await squareAvatar(f) });
