@@ -44,8 +44,23 @@ function fromClaude(c: ClaudeChat): Chat | undefined {
   return messages.length ? { id, title: (c.name || "Imported chat").slice(0, 200), messages, updatedAt: time(c.updated_at ?? c.created_at), titled: true } : undefined;
 }
 
-/** Chats in an export's conversations.json (ChatGPT or Claude). */
-export function parseExport(json: unknown): { from: "ChatGPT" | "Claude"; chats: Chat[] } {
+/** Chats in MoonlightC's own export (Settings > Privacy & data > Export), so they can move to another device. */
+function fromMoonlightC(json: { chats: unknown[] }): Chat[] {
+  return json.chats.flatMap((c) => {
+    if (!c || typeof c !== "object") return [];
+    const chat = c as Partial<Chat>;
+    if (typeof chat.id !== "string" || !Array.isArray(chat.messages) || !chat.messages.length) return [];
+    // Projects aren't imported, and a lock needs this device's PIN, so neither comes along.
+    const { projectId: _project, locked: _locked, ...rest } = chat as Chat;
+    return [{ ...rest, title: typeof chat.title === "string" ? chat.title : "Imported chat", updatedAt: typeof chat.updatedAt === "number" ? chat.updatedAt : Date.now() }];
+  });
+}
+
+/** Chats in an export's conversations.json (ChatGPT or Claude), or in a MoonlightC export. */
+export function parseExport(json: unknown): { from: "ChatGPT" | "Claude" | "MoonlightC"; chats: Chat[] } {
+  if (json && typeof json === "object" && !Array.isArray(json) && Array.isArray((json as { chats?: unknown }).chats)) {
+    return { from: "MoonlightC", chats: fromMoonlightC(json as { chats: unknown[] }) };
+  }
   const list = Array.isArray(json) ? json : [];
   const claude = list.some((c) => c && typeof c === "object" && "chat_messages" in c);
   const chats = list.flatMap((c) => (c && typeof c === "object" ? [claude ? fromClaude(c as ClaudeChat) : fromChatGpt(c as GptChat)] : [])).filter((c): c is Chat => !!c);

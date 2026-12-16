@@ -602,7 +602,7 @@ function Privacy() {
             <Download /> Export
           </Button>
         </Row>
-        <Row label="Import chats from ChatGPT or Claude" hint="In ChatGPT or Claude: Settings > Data controls > Export data. Pick the .zip they email you (or conversations.json from it). It's read on this device; nothing is uploaded.">
+        <Row label="Import chats" hint="From ChatGPT or Claude: Settings > Data controls > Export data, then pick the .zip they email you (or conversations.json from it). From another device: pick the file Export saved there. It's read on this device; nothing is uploaded.">
           <Button variant="outline" asChild>
             <label>
               <Upload /> Import
