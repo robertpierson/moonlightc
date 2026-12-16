@@ -17,6 +17,8 @@ export function CoworkAccess({ onOpenSettings, onOpenScreen }: { onOpenSettings:
   const b = desktop();
   const [folders, setFolders] = useState<string[]>([]);
   const [ext] = useState(hasExtension);
+  const [phone, setPhone] = useState(false);
+  useEffect(() => setPhone(matchMedia("(pointer: coarse) and (hover: none)").matches), []);
   const home = useHomePc();
   const homeScreen = !!home.client && home.tiers.includes("view") && home.tiers.includes("control");
   const getApp = (
@@ -55,7 +57,19 @@ export function CoworkAccess({ onOpenSettings, onOpenScreen }: { onOpenSettings:
           {b ? "Screen: turn on Use this PC below (you approve each session)" : homeScreen ? "Screen: the AI can see and use your home PC" : accountsEnabled ? "Screen: connect your home PC to let the AI use it" : "Your screen: needs the desktop app"}
         </span>
         {!b && !accountsEnabled && getApp}
+        {!b && accountsEnabled && !homeScreen && (
+          <Button size="xs" variant="outline" onClick={() => onOpenSettings("account")}>
+            Set up
+          </Button>
+        )}
       </div>
+      {/* Phones can't install Chrome extensions, so there's nothing to set up there. */}
+      {phone && !ext && !b ? (
+        <div className={chip}>
+          <Globe />
+          <span className="min-w-0 flex-1 text-muted-foreground">Browser tabs: works with Chrome on a computer</span>
+        </div>
+      ) : (
       <div className={chip}>
         <Globe />
         <span className="min-w-0 flex-1 truncate text-muted-foreground">{ext ? "Browser: share a tab from the extension icon" : b ? "Browser tabs: use the Chrome extension in Chrome" : "Browser tabs: needs the Chrome extension"}</span>
@@ -65,6 +79,7 @@ export function CoworkAccess({ onOpenSettings, onOpenScreen }: { onOpenSettings:
           </Button>
         )}
       </div>
+      )}
     </section>
   );
 }
