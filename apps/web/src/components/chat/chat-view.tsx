@@ -695,6 +695,21 @@ export function ChatView({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, right after the model changed
   }, [model]);
 
+  // Start typing anywhere in a chat and it goes to the message box, so there's no need to click it first.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.key.length !== 1 || e.key === " ") return;
+      const at = document.activeElement;
+      if (at && at !== document.body && at.closest("input, textarea, select, button, a, [contenteditable], [role=dialog], [role=menu], [role=listbox], [role=option]")) return;
+      if (document.querySelector('[role="dialog"], [role="menu"], [role="alertdialog"]')) return;
+      const box = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
+      if (!box || box.disabled) return;
+      box.focus();
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, []);
+
   // Esc stops a reply that's being written (unless a dialog or menu is open and wants Esc itself).
   useEffect(() => {
     if (!streaming) return;
