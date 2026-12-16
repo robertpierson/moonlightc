@@ -360,7 +360,7 @@ function General() {
             <ModelPicker value={lastModel} onChange={(r) => update((s) => ({ ...s, lastModel: r }))} label="Default model" />
           </Row>
         )}
-        <Row label="Web tools" hint="Let the AI search the web and read pages (needs a search key in Models and keys).">
+        <Row label="Web tools" hint="Let the AI read links and run Python. Add a search key in Models and keys and it can search the web too.">
           <Switch aria-label="Web tools" checked={webTools} onCheckedChange={(v) => update((s) => ({ ...s, webTools: v }))} />
         </Row>
         {typeof Notification !== "undefined" && (
