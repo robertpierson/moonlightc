@@ -112,10 +112,11 @@ export function DemoVideo({ from = 0, chapters = DEMO_CHAPTERS, className = "", 
             e.currentTarget.play().catch(() => {});
           }}
         />
+        {/* Top corner: at the bottom it sat on the filmed app's own send button and looked like part of it. */}
         <button
           onClick={toggle}
           aria-label={paused ? "Play the demo" : "Pause the demo"}
-          className="absolute right-3 bottom-3 grid size-10 place-items-center rounded-full bg-white/90 text-[var(--ink)] shadow-lg backdrop-blur transition hover:bg-white"
+          className="absolute top-3 right-3 grid size-10 place-items-center rounded-full bg-white/90 text-[var(--ink)] shadow-lg backdrop-blur transition hover:bg-white"
         >
           {paused ? (
             <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
