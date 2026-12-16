@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { nav } from "./helpers";
 
 // Code mode with no model connected: the way forward is one click away, never a dead-end error.
-test("asking the code assistant with no model opens key setup and keeps the request", async ({ page }) => {
+test("asking the code assistant with no model opens key setup and keeps the request", async ({ page, isMobile }) => {
   await page.goto("/app");
   await nav(page, "Code");
   await page.getByRole("button", { name: "New code project" }).click();
@@ -11,10 +11,12 @@ test("asking the code assistant with no model opens key setup and keeps the requ
 
   const box = page.getByLabel("Describe a change");
   await box.fill("a tip calculator");
-  await box.press("Enter");
+  // With a keyboard Enter sends; on a phone the return key adds a line, so the arrow button sends.
+  if (isMobile) await page.getByRole("button", { name: "Send to code assistant" }).click();
+  else await box.press("Enter");
   await expect(page.getByRole("dialog", { name: "Models and keys" })).toBeVisible();
   await page.keyboard.press("Escape");
-  // Enter sends; it must not also leave a stray new line behind.
+  // Sending must not also leave a stray new line behind.
   await expect(box).toHaveValue("a tip calculator");
 });
 
