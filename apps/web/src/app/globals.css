@@ -142,7 +142,6 @@
   }
   /* iPhone home-screen app: the clock and battery sit on top of the page, the home bar under it. Zero everywhere else.
      The app's frame is the full-height box that holds <main>. */
-  .safe-area,
   .h-dvh:has(> main) {
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
