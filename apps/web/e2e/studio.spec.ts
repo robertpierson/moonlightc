@@ -25,6 +25,10 @@ test("studio needs a media key first", async ({ page }) => {
   await page.goto("/app");
   await openMenu(page);
   await page.getByRole("button", { name: "Studio" }).click();
+  // Nothing made yet, so no filters to pick from.
+  const gallery = page.getByRole("region", { name: "Gallery" });
+  await expect(gallery.getByText("Everything you make is saved here on this device.")).toBeVisible();
+  await expect(gallery.getByRole("button")).toHaveCount(0);
   await page.getByRole("button", { name: "Add a key" }).click();
   await expect(page.getByRole("dialog", { name: "Models and keys" })).toBeVisible();
 });
@@ -48,6 +52,10 @@ test("generate an image, keep it in the gallery, remix and send to chat", async 
   await openMenu(page);
   await page.getByRole("button", { name: "Studio" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "a moon over the sea" })).toBeVisible();
+  const gallery = page.getByRole("region", { name: "Gallery" });
+  await gallery.getByRole("button", { name: "Video" }).click();
+  await expect(gallery.getByText("No videos yet.")).toBeVisible();
+  await gallery.getByRole("button", { name: "All" }).click();
 
   await page.getByRole("listitem").filter({ hasText: "a moon over the sea" }).getByRole("button", { name: "Send to chat" }).click();
   await expect(page.getByRole("list", { name: "Attachments" })).toBeVisible();

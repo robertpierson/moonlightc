@@ -415,14 +415,18 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
             <h3 id="gallery-h" className="mr-auto font-semibold">
               Gallery
             </h3>
-            {(["all", "image", "video", "speech"] as const).map((f) => (
+            {/* Filters only help once there is something to filter. */}
+            {gallery.length > 0 &&
+              (["all", "image", "video", "speech"] as const).map((f) => (
               <Button key={f} size="sm" variant={filter === f ? "secondary" : "ghost"} aria-pressed={filter === f} onClick={() => setFilter(f)}>
                 {f === "all" ? "All" : f === "speech" ? "Voice" : f[0].toUpperCase() + f.slice(1)}
               </Button>
             ))}
           </div>
           {shown.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Everything you make is saved here on this device.</p>
+            <p className="text-sm text-muted-foreground">
+              {gallery.length === 0 ? "Everything you make is saved here on this device." : `No ${filter === "speech" ? "voice clips" : `${filter}s`} yet.`}
+            </p>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {shown.slice(0, limit).map((g) => (
