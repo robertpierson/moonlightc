@@ -91,17 +91,23 @@ function Preview({ item, className }: { item: GalleryItem; className?: string })
   return <audio src={url} controls className="w-full" aria-label={item.prompt} />;
 }
 
+const PROMPT_KEY = "moonc:studio-prompt";
+const KIND_KEY = "moonc:studio-kind";
+
 export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; onSendToChat: (item: GalleryItem) => void }) {
   const connections = useStore((s) => s.connections);
   const gallery = useGallery();
-  const [kind, setKind] = useState<MediaKind>("image");
+  const [kind, setKind] = useState<MediaKind>(() => {
+    const k = typeof localStorage === "undefined" ? null : localStorage.getItem(KIND_KEY);
+    return k === "video" || k === "speech" ? k : "image";
+  });
   const usable = connections.filter((c) => STUDIO_PROVIDERS.find((p) => p.id === c.providerId)?.kinds.includes(kind));
   const [connId, setConnId] = useState<string>();
   const current = usable.find((c) => c.id === connId) ?? usable[0];
   const [models, setModels] = useState<MediaModel[]>([]);
   const [loadingModels, setLoadingModels] = useState(false);
   const [modelId, setModelId] = useState("");
-  const [prompt, setPrompt] = useState("");
+  const [prompt, setPrompt] = useState(() => (typeof localStorage === "undefined" ? "" : (localStorage.getItem(PROMPT_KEY) ?? "")));
   const [ratio, setRatio] = useState("1:1");
   const [voice, setVoice] = useState("");
   const [startImage, setStartImage] = useState<string>();
@@ -115,6 +121,14 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
   const [filter, setFilter] = useState<MediaKind | "all">("all");
   const [limit, setLimit] = useState(24);
   const cancelled = useRef(false);
+  // What you were writing, and whether it was an image, video or voice, are still there when you come back to Studio.
+  useEffect(() => {
+    try {
+      if (prompt) localStorage.setItem(PROMPT_KEY, prompt);
+      else localStorage.removeItem(PROMPT_KEY);
+      localStorage.setItem(KIND_KEY, kind);
+    } catch {}
+  }, [prompt, kind]);
 
   const currentKey = current ? `${current.id}:${kind}` : "";
   useEffect(() => {
