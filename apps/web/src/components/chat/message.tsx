@@ -258,7 +258,17 @@ export function Message({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key !== "Escape" || e.nativeEvent.isComposing) return;
+            if (e.nativeEvent.isComposing) return;
+            // Enter sends the edit, like the message box; Shift+Enter is a new line. On phones Enter stays a new line.
+            if (e.key === "Enter" && !e.shiftKey && !matchMedia("(pointer: coarse) and (hover: none)").matches) {
+              e.preventDefault();
+              if (draft.trim()) {
+                stopEdit();
+                onEdit?.(blocks + draft.trim());
+              }
+              return;
+            }
+            if (e.key !== "Escape") return;
             // This Esc is used up here, so it doesn't also stop a reply that's being written.
             e.preventDefault();
             stopEdit();
