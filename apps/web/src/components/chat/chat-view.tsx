@@ -701,7 +701,9 @@ export function ChatView({
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.key.length !== 1 || e.key === " ") return;
       const at = document.activeElement;
       if (at && at !== document.body && at.closest("input, textarea, select, button, a, [contenteditable], [role=dialog], [role=menu], [role=listbox], [role=option]")) return;
-      if (document.querySelector('[role="dialog"], [role="menu"], [role="alertdialog"]')) return;
+      // An open window or menu keeps its keys. (Only ones that are open: the usage-stats note at the bottom is also a
+      // "dialog", but it waits quietly and shouldn't stop typing.)
+      if (document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"]')) return;
       const box = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
       if (!box || box.disabled) return;
       box.focus();
