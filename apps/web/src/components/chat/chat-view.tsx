@@ -546,15 +546,9 @@ export function ChatView({
     messagesRef.current = messages;
   }, [messages]);
 
-  // Persist whenever a turn settles (including after Stop, which keeps the partial answer).
-  useEffect(() => {
-    if (streaming || messages.length === 0 || mode.private) return;
+  const saveMessages = (messages: UIMessage[]) => {
     const first = messages.find((m) => m.role === "user");
-    const stored = getState().chats.find((c) => c.id === chat.id);
-    const saved = stored ?? chat;
-    // Just opening a chat changes nothing, so it keeps its place in the list; only new messages move it up.
-    const tail = (m?: UIMessage) => m && JSON.stringify([m.id, m.parts]);
-    if (stored && stored.messages.length === messages.length && tail(stored.messages.at(-1)) === tail(messages.at(-1))) return;
+    const saved = getState().chats.find((c) => c.id === chat.id) ?? chat;
     saveChat({
       ...saved,
       title: saved.title || (first ? textOf(first).slice(0, 60) : "New chat"),
@@ -564,6 +558,41 @@ export function ChatView({
       messages,
       updatedAt: Date.now(),
     });
+  };
+
+  // While an answer is coming in, save it every few seconds and whenever the page is hidden,
+  // so closing the tab, reloading or switching apps on a phone keeps the question and the answer so far.
+  const savedMidway = useRef(false);
+  useEffect(() => {
+    if (!streaming || mode.private) return;
+    const save = () => {
+      if (!messagesRef.current.length) return;
+      savedMidway.current = true;
+      saveMessages(messagesRef.current);
+    };
+    const onHidden = () => document.visibilityState === "hidden" && save();
+    const timer = setInterval(save, 3000);
+    document.addEventListener("visibilitychange", onHidden);
+    addEventListener("pagehide", save);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onHidden);
+      removeEventListener("pagehide", save);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [streaming, mode.private]);
+
+  // Persist whenever a turn settles (including after Stop, which keeps the partial answer).
+  useEffect(() => {
+    if (streaming || messages.length === 0 || mode.private) return;
+    const stored = getState().chats.find((c) => c.id === chat.id);
+    // Just opening a chat changes nothing, so it keeps its place in the list; only new messages move it up.
+    const tail = (m?: UIMessage) => m && JSON.stringify([m.id, m.parts]);
+    const unchanged = stored && stored.messages.length === messages.length && tail(stored.messages.at(-1)) === tail(messages.at(-1));
+    // A turn saved midway may already match; it still needs its title below.
+    if (unchanged && !savedMidway.current) return;
+    savedMidway.current = false;
+    if (!unchanged) saveMessages(messages);
     // After the first answer, the AI gives the chat a short title (instead of its first words).
     const now = getState().chats.find((c) => c.id === chat.id);
     if (now && !now.titled && messages.some((m) => m.role === "assistant" && textOf(m).trim())) {
