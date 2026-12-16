@@ -16,10 +16,15 @@ test("sending with no model opens key setup and keeps the message", async ({ pag
 });
 
 test("pressing Enter with no model also opens key setup", async ({ page }, info) => {
-  // On a phone Enter makes a new line and Send sends, which the test above covers.
-  test.skip(info.project.name === "mobile", "Enter makes a new line on phones");
   await page.goto("/app");
-  await page.getByLabel("Message", { exact: true }).fill("hello");
+  const box = page.getByLabel("Message", { exact: true });
+  await box.fill("hello");
   await page.keyboard.press("Enter");
+  if (info.project.name === "mobile") {
+    // On a phone Enter makes a new line; Send (covered above) opens key setup.
+    await expect(box).toHaveValue("hello\n");
+    await expect(page.getByRole("dialog", { name: "Models and keys" })).toHaveCount(0);
+    return;
+  }
   await expect(page.getByRole("dialog", { name: "Models and keys" })).toBeVisible();
 });
