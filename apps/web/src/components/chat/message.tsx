@@ -11,6 +11,7 @@ import { utterance } from "@/lib/voice";
 import { Textarea } from "@/components/ui/textarea";
 import { extractArtifacts, type Artifact } from "@/lib/artifacts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { toast } from "sonner";
 
 // The markdown renderer (code highlighting, math, diagrams) is large, so it loads only once there is an answer to show.
 const Markdown = dynamic(() => import("./markdown"), { ssr: false, loading: () => <div className="h-5" /> });
@@ -230,7 +231,12 @@ export function Message({
   }));
 
   const copy = async () => {
-    await navigator.clipboard.writeText(text);
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // The browser can refuse (no permission, or the page isn't focused): say so instead of doing nothing.
+      return toast.error("Couldn't copy. Select the text and copy it instead.");
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
