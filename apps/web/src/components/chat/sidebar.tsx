@@ -18,14 +18,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { useLook } from "@/components/customize/look";
+import { prettyShortcut } from "@/lib/customize";
 import { deleteForever, patchChat, restoreChat, trashChat, useStore, type Chat } from "@/lib/store";
 import { chatText } from "@/lib/summarize";
 import { InstallApp } from "@/components/site/install-app";
 import { textOf } from "./message";
-import { useLook } from "@/components/customize/look";
-import { prettyShortcut } from "@/lib/customize";
-
-const noSubscribe = () => () => {};
 
 /** How many recent chats the sidebar shows; the rest live on the All chats page. */
 export const RECENT_LIMIT = 5;
@@ -185,6 +183,8 @@ ${chatText(c)}`).then(
     </ul>
   );
 }
+
+const noSubscribe = () => () => {};
 
 /** The Chat sidebar: new chat, search, project folders, and only the most recent chats. */
 export function Sidebar({
