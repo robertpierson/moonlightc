@@ -518,6 +518,19 @@ ${summary}
           </Button>
         </div>
       )}
+      {/* Keyboard users land here first, so they don't have to Tab through the whole sidebar to start typing. */}
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-md focus:ring-3 focus:ring-ring/50"
+        onClick={(e) => {
+          e.preventDefault();
+          const box = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
+          if (box) box.focus();
+          else document.getElementById("main")?.focus();
+        }}
+      >
+        {view === "chat" || view === "cowork" ? "Skip to message box" : "Skip to main content"}
+      </a>
       <div className={`flex h-dvh min-h-0 ${look.sidebarSide === "right" ? "flex-row-reverse" : ""}`}>
         {!quick && !(view === "code" && navHidden) && (
           <aside className={`relative hidden w-[min(var(--size-sidebar,18rem),45vw)] shrink-0 md:block bg-sidebar ${look.sidebarSide === "right" ? "border-l" : "border-r"}`}>
@@ -533,7 +546,7 @@ ${summary}
           </SheetContent>
         </Sheet>
 
-        <main className="flex min-w-0 flex-1 flex-col">
+        <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
           <ComputerBanner />
           <OfflineBanner />
           {view !== "chat" && view !== "cowork" && !quick && (
