@@ -279,10 +279,11 @@ function Conversation({ friend, onBack, onGone }: { friend: Friend; onBack: () =
           className="max-h-40 min-h-10 resize-none"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              if (text.trim()) submit();
-            }
+            // Not while an input method (Japanese, Chinese, Korean…) is still composing a word, and on a phone or
+            // tablet the return key adds a line, as in most phone apps; the Send button sends.
+            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || (!e.ctrlKey && !e.metaKey && matchMedia("(pointer: coarse) and (hover: none)").matches)) return;
+            e.preventDefault();
+            if (text.trim()) submit();
           }}
         />
         <Button type="button" variant="outline" onClick={ask} disabled={thinking} title="Sends the last few messages to your own AI model; its answer shows here for both of you">
