@@ -426,8 +426,35 @@ export function KeysPanel() {
     toast(`${conn.label} key removed from this browser.`);
   }
 
+  const gemini = PROVIDERS.find((p) => p.id === "google")!;
   return (
     <div className="grid gap-4">
+      {/* One clear first step for someone with nothing connected; every other way in stays below. */}
+      {connections.length === 0 && (
+        <section aria-label="Recommended" className="grid gap-2 rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm">
+          <h3 className="font-medium">Recommended: start free with Google Gemini</h3>
+          <p className="text-xs text-muted-foreground">
+            Google gives a free key with no card. Make one on its page, copy it, and come back here. MoonlightC picks it up and connects.
+          </p>
+          <a
+            className="inline-flex items-center gap-1.5 justify-self-start rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:opacity-90"
+            href={gemini.keyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => {
+              setProviderId("google");
+              setError("");
+              setPicked("google");
+              setWaiting("google");
+            }}
+          >
+            Get a free Gemini key <ExternalLink className="size-3.5" />
+          </a>
+          {waiting === "google" && (
+            <p className="text-xs text-muted-foreground">Waiting for the key you copy. You can also paste it in the API key box below.</p>
+          )}
+        </section>
+      )}
       {!connections.some((c) => c.providerId === "openrouter") && <OpenRouterSignIn />}
       {desktop() && <ScanKeys />}
       {connections.length > 0 && (
