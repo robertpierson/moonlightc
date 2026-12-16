@@ -50,6 +50,10 @@ export function UsagePanel() {
   return (
     <div className="grid gap-8">
       <Plans />
+      {s.total.messages === 0 && s.byModel.length === 0 ? (
+        <p className="rounded-xl border p-4 text-sm text-muted-foreground">No messages in the last 30 days. Once you chat, this shows messages, tokens and estimated cost per day and per model.</p>
+      ) : (
+        <>
       <section aria-label="Last 30 days" className="grid gap-3">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
@@ -103,6 +107,8 @@ export function UsagePanel() {
           <p className="text-sm text-muted-foreground">No usage yet. Send a message and it shows up here.</p>
         )}
       </section>
+        </>
+      )}
 
       <section aria-label="Limits and credits" className="grid gap-3">
         <h3 className="font-medium">Limits and credits</h3>
@@ -155,7 +161,7 @@ function Plans() {
       <div className="grid gap-3 sm:grid-cols-3">
         {[
           ["You pay for AI", `${currency(planTotal + v.spent, "USD")} this month`, `${plans.length ? `${currency(planTotal, "USD")} in plans` : "No plans added"} + ${money(v.spent)} on API keys`],
-          ["Tokens this month", `${bigNumber(v.tokens)} tokens`, `${v.tokens.toLocaleString()} exactly`],
+          ["Tokens this month", `${bigNumber(v.tokens)} tokens`, v.tokens >= 1000 ? `${v.tokens.toLocaleString()} exactly` : "Counted from replies on this device"],
           ["Worth at list prices", money(v.listValue), v.estimated ? `Models without a listed price counted at $${REFERENCE_PRICE.input}/$${REFERENCE_PRICE.output} per million tokens in/out` : "What these tokens cost at the companies' API prices"],
         ].map(([k, big, small]) => (
           <div key={k} className="grid gap-1 rounded-xl border p-4">
