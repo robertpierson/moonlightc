@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, MessageSquare, Moon, Plus, Sparkles, SunMoon , Settings } from "lucide-react";
+import { ArrowRight, KeyRound, MessageSquare, Moon, Plus, Sparkles, SunMoon , Settings } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState, useMemo } from "react";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
@@ -16,9 +16,11 @@ export interface PaletteActions {
   openKeys: () => void;
   openModes: () => void;
   openSettings: () => void;
+  /** Jump to a mode or section, like clicking it in the sidebar. */
+  goTo: (id: string) => void;
 }
 
-export function CommandPalette({ actions }: { actions: PaletteActions }) {
+export function CommandPalette({ actions, sections = [] }: { actions: PaletteActions; sections?: { id: string; label: string }[] }) {
   const [open, setOpen] = useState(false);
   const all = useStore((s) => s.chats);
   const chats = useMemo(() => visible(all), [all]);
@@ -64,6 +66,15 @@ export function CommandPalette({ actions }: { actions: PaletteActions }) {
             {resolvedTheme === "dark" ? <SunMoon /> : <Moon />} Switch to {resolvedTheme === "dark" ? "light" : "dark"} mode
           </CommandItem>
         </CommandGroup>
+        {sections.length > 0 && (
+          <CommandGroup heading="Go to">
+            {sections.map((sec) => (
+              <CommandItem key={sec.id} value={`go to ${sec.label}`} onSelect={run(() => actions.goTo(sec.id))}>
+                <ArrowRight /> {sec.label}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
         {chats.length > 0 && (
           <CommandGroup heading="Chats">
             {chats.slice(0, 50).map((c) => (

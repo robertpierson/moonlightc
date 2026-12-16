@@ -37,6 +37,20 @@ const CODE_ITEMS: Item[] = [
 /** Sections this device can show (desktop-only ones need the desktop app), for Settings > Appearance. */
 export const availableViews = (): ViewId[] => ["chat", "code", ...[...CHAT_ITEMS, ...CODE_ITEMS].filter((i) => (!!desktop() || !i.desktopOnly) && (accountsEnabled || !i.needsAccounts)).map((i) => i.id as ViewId)];
 
+/** Every place the command palette can jump to on this device, in sidebar order, minus sections hidden in Appearance. */
+export function paletteSections(hidden: string[] = []): { id: View; label: string }[] {
+  const isDesktop = !!desktop();
+  const modes: { id: View; label: string }[] = [
+    { id: "chat", label: "Chat" },
+    { id: "cowork", label: "Cowork" },
+    { id: "code", label: "Code" },
+  ];
+  const items = [...CHAT_ITEMS, ...CODE_ITEMS]
+    .filter((i) => (isDesktop || !i.desktopOnly) && (accountsEnabled || !i.needsAccounts))
+    .map((i) => ({ id: i.id, label: i.label }));
+  return [...modes, ...items].filter((i) => i.id === "chat" || !hidden.includes(i.id));
+}
+
 /** Chat / Cowork / Code, like Claude. */
 export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspace: Workspace; onChange: (w: Workspace) => void; hidden?: string[] }) {
   const tabs = [
