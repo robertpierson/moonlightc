@@ -39,6 +39,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { networkProblem } from "@/components/offline-banner";
 import { showLocalPreview } from "@/lib/local-preview";
 import type { Artifact } from "@/lib/artifacts";
 import { buildInstructions, relevantMemories } from "@/lib/context";
@@ -1134,6 +1135,8 @@ function WebToggle() {
 
 // Route errors arrive as JSON bodies; show just the message.
 function friendly(msg: string) {
+  const net = networkProblem(msg);
+  if (net) return net;
   try {
     return (JSON.parse(msg) as { error?: string }).error ?? msg;
   } catch {
