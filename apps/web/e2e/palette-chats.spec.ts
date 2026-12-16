@@ -10,8 +10,14 @@ test("the command palette finds an older chat by name", async ({ page, isMobile 
     localStorage.setItem("moonc:v1", JSON.stringify({ chats, connections: [], favorites: [], modes: [] }));
   });
   await page.goto("/app");
-  await page.keyboard.press("Control+k");
-  await page.getByPlaceholder("Type a command, chat or model…").fill("garden plan");
+  // Wait until the app is running, so the shortcut has something listening for it.
+  await expect(page.getByText("Note 0").first()).toBeVisible();
+  const box = page.getByPlaceholder("Type a command, chat or model…");
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(box).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await box.fill("garden plan");
   await expect(page.getByRole("option", { name: "Garden plan" })).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page.getByText("where do the tomatoes go")).toBeVisible();
