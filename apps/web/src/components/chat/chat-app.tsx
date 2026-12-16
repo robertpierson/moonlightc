@@ -220,6 +220,10 @@ function Inner() {
     go("settings");
   };
   const modes = useModes();
+  // The browser tab and history say which section is open, not always "Chat".
+  useEffect(() => {
+    document.title = `${VIEW_TITLES[view]} · MoonlightC`;
+  }, [view]);
 
   // A new chat is saved after its first message; read the saved copy from then on so mode and model changes stick.
   const chat = chats.find((c) => c.id === (activeId ?? draft.id)) ?? draft;
