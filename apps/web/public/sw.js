@@ -1,6 +1,17 @@
 // Offline shell: pages are network-first with a cached fallback; build assets are cache-first. API calls are never cached.
-const CACHE = "moonc-v1";
 const SHELL = ["/app", "/"];
+// v2: drops anything v1 may have saved from an error page.
+const CACHE = "moonc-v2";
+// Each release adds new build files; keep only the newest ones so the cache doesn't grow forever.
+const MAX_ENTRIES = 300;
+const ok = (res) => res.ok && res.type === "basic";
+const save = (req, res) =>
+  caches.open(CACHE).then(async (c) => {
+    await c.put(req, res);
+    // The app's own pages are the offline fallback, so they're never trimmed.
+    const keys = (await c.keys()).filter((k) => !SHELL.includes(new URL(k.url).pathname));
+    await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_ENTRIES)).map((k) => c.delete(k)));
+  });
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -23,8 +34,7 @@ self.addEventListener("fetch", (e) => {
         (hit) =>
           hit ||
           fetch(req).then((res) => {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
+            if (ok(res)) save(req, res.clone());
             return res;
           }),
       ),
@@ -36,8 +46,8 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
+          // Only a good page is worth showing offline later; a 404 or 500 would replace the last good copy.
+          if (ok(res)) save(req, res.clone());
           return res;
         })
         .catch(() => caches.match(req).then((hit) => hit || caches.match("/app"))),
