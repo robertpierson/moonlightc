@@ -268,7 +268,35 @@ function load() {
   }
 }
 
-function persist(prev: State) {
+// Pictures and PDFs ride in chats as data URLs, and browsers give a site only about 5 MB of storage.
+const BIG_INLINE = 50_000;
+
+/** A copy of the state that fits in less space: big inline files in chats become a short note; text stays. */
+export function slimForStorage(s: State): State {
+  const slim = <C extends Chat>(c: C): C => ({
+    ...c,
+    messages: c.messages.map((m) => ({
+      ...m,
+      parts: m.parts.map((p) =>
+        p.type === "file" && p.url.startsWith("data:") && p.url.length > BIG_INLINE
+          ? { type: "text" as const, text: `(${p.filename ?? "A file"} wasn't kept: this device's storage was full.)` }
+          : p,
+      ),
+    })),
+  });
+  return { ...s, chats: s.chats.map(slim), trash: s.trash?.map(slim) };
+}
+
+/** Saving hit the storage limit. "slimmed": saved without big files. "full": not saved at all. */
+export type StorageProblem = "slimmed" | "full";
+let lastProblem: StorageProblem | undefined;
+function storageProblem(kind: StorageProblem) {
+  if (lastProblem === kind || typeof window === "undefined") return;
+  lastProblem = kind;
+  dispatchEvent(new CustomEvent<StorageProblem>("moonc:storage", { detail: kind }));
+}
+
+function persist(prev: State, slim = false) {
   const b = bridge();
   let saved: State = state;
   if (b) {
@@ -300,6 +328,7 @@ function persist(prev: State) {
   }
   // While Settings has unsaved edits, storage keeps the last saved values for those settings.
   if (staged) saved = { ...saved, ...staged };
+  if (slim) saved = slimForStorage(saved);
   localStorage.setItem(KEY, JSON.stringify(saved));
 }
 
@@ -309,8 +338,16 @@ export function update(fn: (s: State) => State) {
   state = fn(state);
   try {
     persist(prev);
+    lastProblem = undefined;
   } catch {
-    // Storage full or blocked: keep working in memory.
+    // Storage full: save without big inline files so the conversations themselves survive a restart.
+    try {
+      persist(prev, true);
+      storageProblem("slimmed");
+    } catch {
+      // Still too big (or storage is blocked): keep working in memory, and say so instead of losing work silently.
+      storageProblem("full");
+    }
   }
   listeners.forEach((l) => l());
 }
