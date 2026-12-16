@@ -54,5 +54,6 @@ test("scrolling up while a reply streams stays put, and Jump to latest brings yo
 test("a screen reader hears the finished reply once, not every word as it streams", async ({ page }) => {
   await connectMock(page);
   await send(page, "read me out");
-  await expect(page.getByRole("status").filter({ hasText: /^Reply: Echo from mock-fast:/ })).toContainText("read me out");
+  await expect(page.getByText("Echo from mock-fast: read me out")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "The reply is ready." })).toHaveCount(1);
 });

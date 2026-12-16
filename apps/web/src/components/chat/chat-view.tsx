@@ -722,8 +722,9 @@ export function ChatView({
     if (!finished) return;
     const m = messages.at(-1);
     const text = m?.role === "assistant" ? m.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join(" ").trim() : "";
-    // Screen readers hear the finished reply once, instead of every few words while it streams in.
-    if (said.current) said.current.textContent = text ? `Reply: ${text}` : "The reply is ready.";
+    // Screen readers hear once that the reply is done, instead of every few words while it streams in. (The reply
+    // itself is the last message; repeating its text here would put it on the page twice.)
+    if (said.current) said.current.textContent = "The reply is ready.";
     if (!document.hidden || !getState().notifyDone || typeof Notification === "undefined" || Notification.permission !== "granted") return;
     const n = new Notification(chat.title || "MoonlightC", { body: text ? `${text.slice(0, 140)}${text.length > 140 ? "…" : ""}` : "The reply is ready.", tag: chat.id });
     n.onclick = () => {
