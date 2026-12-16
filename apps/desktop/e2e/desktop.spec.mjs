@@ -508,7 +508,7 @@ test("finds API keys already set up on this PC (shown masked, added only when pi
   const k = found.find((x) => x.source === "MISTRAL_API_KEY");
   expect(k).toMatchObject({ provider: "mistral", masked: "test…3333" });
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Models & API keys" }).click();
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Models and keys" }).click();
   await page.getByRole("button", { name: "Scan this PC for API keys" }).click();
   await expect(page.getByRole("list", { name: "Keys found on this PC" })).toContainText("MISTRAL_API_KEY");
   await expect(page.getByRole("list", { name: "Keys found on this PC" })).not.toContainText("0000111122223333");

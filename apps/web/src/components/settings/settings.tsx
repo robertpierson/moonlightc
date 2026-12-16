@@ -7,7 +7,7 @@ import { RemoteSettings } from "@/components/remote/remote-settings";
 import { StorageSettings } from "@/components/remote/storage-settings";
 import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ModelPicker } from "@/components/chat/model-picker";
 import { KeysPanel } from "@/components/chat/keys-dialog";
@@ -45,7 +45,7 @@ const SECTIONS: { id: SettingsSection; label: string; icon: React.ReactNode; des
   { id: "general", label: "General", icon: <SlidersHorizontal /> },
   { id: "usage", label: "Usage", icon: <Gauge /> },
   { id: "memory", label: "Memory", icon: <Brain /> },
-  { id: "models", label: "Models & API keys", icon: <KeyRound /> },
+  { id: "models", label: "Models and keys", icon: <KeyRound /> },
   { id: "auto", label: "Auto model", icon: <Sparkles /> },
   { id: "modes", label: "Modes", icon: <Wand2 /> },
   { id: "commands", label: "Commands", icon: <SquareSlash /> },
@@ -77,6 +77,11 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
       .then(({ data }) => setAdmin(!!data?.is_admin));
   }, [user]);
   const sections = SECTIONS.filter((s) => (isDesktop ? !s.webOnly : !s.desktopOnly) && (accountsEnabled || !s.needsAccounts) && (admin || !s.adminOnly));
+  // On phones the sections are one scrolling row; keep the open one in view (it can start off-screen, like Models).
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    navRef.current?.querySelector("[aria-current=page]")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [section]);
   // Edits made here wait for Save (or Reset) in the bar at the bottom.
   useEffect(() => {
     beginEditing();
@@ -84,7 +89,7 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
   }, []);
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-      <nav aria-label="Settings" className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 md:w-56 md:flex-col md:overflow-visible md:border-r md:border-b-0">
+      <nav ref={navRef} aria-label="Settings" className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 [scrollbar-width:none] md:w-56 md:flex-col md:overflow-visible md:border-r md:border-b-0">
         <div className="hidden items-center justify-between px-2 pb-2 md:flex">
           <h1 className="text-lg font-semibold">Settings</h1>
           <Button variant="ghost" size="icon" aria-label="Close settings" onClick={onClose}>
@@ -123,7 +128,7 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
           </div>
         )}
         {section === "models" && (
-          <Page title="Models & API keys" description="Every provider you've connected, with its key (only the last 4 characters are shown). Keys stay on this device.">
+          <Page title="Models and keys" description="Every provider you've connected, with its key (only the last 4 characters are shown). Keys stay on this device.">
             <KeysPanel />
           </Page>
         )}
@@ -355,7 +360,7 @@ function General() {
             <ModelPicker value={lastModel} onChange={(r) => update((s) => ({ ...s, lastModel: r }))} label="Default model" />
           </Row>
         )}
-        <Row label="Web tools" hint="Let the AI search the web and read pages (needs a search key in Models & API keys).">
+        <Row label="Web tools" hint="Let the AI search the web and read pages (needs a search key in Models and keys).">
           <Switch aria-label="Web tools" checked={webTools} onCheckedChange={(v) => update((s) => ({ ...s, webTools: v }))} />
         </Row>
         {typeof Notification !== "undefined" && (
