@@ -8,5 +8,5 @@ test("New project puts the cursor in the name box", async ({ page }) => {
   await expect(page.getByLabel("Project name")).toBeFocused();
   await page.keyboard.type("Bakery website");
   await page.getByRole("button", { name: "Save project" }).click();
-  await expect(page.getByRole("region", { name: "Projects" })).toContainText("Bakery website");
+  await expect(page.getByRole("region", { name: "Projects", exact: true })).toContainText("Bakery website");
 });
