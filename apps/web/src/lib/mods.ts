@@ -38,6 +38,13 @@ export async function fetchMod(manifestUrl: string): Promise<InstalledMod> {
 
 export const installMod = (m: InstalledMod) => update((s) => ({ ...s, mods: [...(s.mods ?? []).filter((x) => x.manifest.id !== m.manifest.id), m] }));
 export const removeMod = (id: string) => update((s) => ({ ...s, mods: (s.mods ?? []).filter((x) => x.manifest.id !== id) }));
+/** Put a removed mod back where it was in the list (for Undo). */
+export const restoreMod = (m: InstalledMod, at: number) =>
+  update((s) => {
+    const now = s.mods ?? [];
+    if (now.some((x) => x.manifest.id === m.manifest.id)) return s;
+    return { ...s, mods: [...now.slice(0, at), m, ...now.slice(at)] };
+  });
 export const setModEnabled = (id: string, enabled: boolean) => update((s) => ({ ...s, mods: (s.mods ?? []).map((x) => (x.manifest.id === id ? { ...x, enabled } : x)) }));
 
 /** Name the AI sees for a mod tool. */
