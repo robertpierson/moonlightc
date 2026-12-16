@@ -7,7 +7,7 @@ const extraHTTPHeaders = process.env.BASE_URL && bypass ? { "x-vercel-protection
 
 export default defineConfig({
   testDir: "e2e",
-  use: { baseURL, extraHTTPHeaders, screenshot: "only-on-failure", launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] } },
+  use: { baseURL, extraHTTPHeaders, screenshot: "only-on-failure", trace: "retain-on-failure", launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] } },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },

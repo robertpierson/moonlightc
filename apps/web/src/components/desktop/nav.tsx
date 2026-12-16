@@ -83,7 +83,11 @@ export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspac
 /** The extra sections for the current mode (chat things in Chat, code things in Code). */
 export function SectionNav({ workspace, view, onChange, hidden = [] }: { workspace: Workspace; view: View; onChange: (v: View) => void; hidden?: string[] }) {
   const isDesktop = !!desktop();
-  const items = (workspace === "code" ? CODE_ITEMS : workspace === "chat" ? CHAT_ITEMS : []).filter((i) => (isDesktop || !i.desktopOnly) && (accountsEnabled || !i.needsAccounts) && !hidden.includes(i.id));
+  const user = useUser();
+  // Friends is only a sign-in screen until you're signed in, so signed-out visitors don't see it in the list.
+  const items = (workspace === "code" ? CODE_ITEMS : workspace === "chat" ? CHAT_ITEMS : []).filter(
+    (i) => (isDesktop || !i.desktopOnly) && (accountsEnabled || !i.needsAccounts) && !(i.id === "friends" && user === null) && !hidden.includes(i.id),
+  );
   if (!items.length) return null;
   return (
     <nav aria-label="Sections" className="grid gap-0.5">

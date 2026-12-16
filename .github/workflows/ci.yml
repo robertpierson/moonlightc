@@ -26,7 +26,10 @@ jobs:
         if: failure()
         with:
           name: playwright-report
-          path: apps/web/playwright-report
+          # The list reporter writes no HTML report; the screenshots and traces of failed tests are in test-results.
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
 
   desktop:
     runs-on: windows-latest
