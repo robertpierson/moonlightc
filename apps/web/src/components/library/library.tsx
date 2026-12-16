@@ -55,6 +55,9 @@ function ProjectEditor({
           id="project-name"
           required
           maxLength={60}
+          // A brand-new project starts with an empty name: put the cursor there so people can just type.
+          autoFocus={!project.name}
+          placeholder="Bakery website"
           value={p.name}
           onChange={(e) => setP({ ...p, name: e.target.value })}
         />
