@@ -89,6 +89,7 @@ import { reportError } from "@/lib/analytics";
 import { Message, textOf, type MessageHandle, type Usage } from "./message";
 import { MicButton } from "./mic-button";
 import { TalkButton } from "./talk-button";
+import { openSettingsAt } from "@/lib/open-settings";
 
 function costLabel(m: UIMessage): string | undefined {
   const meta = m.metadata as { usage?: Usage; modelId?: string } | undefined;
@@ -248,7 +249,7 @@ export function ChatView({
         return say("Switched to Free.");
       }
       if (/^auto$/i.test(arg)) {
-        if (!findModel(s.autoPicks?.everyday)) return toast.error("Pick Auto's models in Settings > Auto model first.");
+        if (!findModel(s.autoPicks?.everyday)) return toast.error("Pick Auto's models first.", { action: { label: "Open Auto model", onClick: () => openSettingsAt("auto") } });
         actions?.pickModel(AUTO);
         return say("Switched to Auto.");
       }

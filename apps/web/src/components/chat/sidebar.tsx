@@ -22,6 +22,7 @@ import { deleteForever, patchChat, restoreChat, trashChat, useStore, type Chat }
 import { chatText } from "@/lib/summarize";
 import { InstallApp } from "@/components/site/install-app";
 import { textOf } from "./message";
+import { openSettingsAt } from "@/lib/open-settings";
 
 /** How many recent chats the sidebar shows; the rest live on the All chats page. */
 export const RECENT_LIMIT = 5;
@@ -140,7 +141,7 @@ ${chatText(c)}`).then(
                         try {
                           const url = await shareChat(c);
                           await navigator.clipboard.writeText(url).catch(() => {});
-                          toast.success("Share link copied. Anyone with it can read this chat (Settings > Privacy & data to stop sharing).");
+                          toast.success("Share link copied. Anyone with it can read this chat.", { action: { label: "Stop sharing", onClick: () => openSettingsAt("privacy") } });
                         } catch (e) {
                           toast.error(e instanceof Error ? e.message : String(e));
                         }

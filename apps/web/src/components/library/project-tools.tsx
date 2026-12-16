@@ -4,11 +4,12 @@ import { Plug, Puzzle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useStore } from "@/lib/store";
+import { openSettingsAt } from "@/lib/open-settings";
 
 export type ProjectTools = { connectorIds: string[]; pluginIds: string[] };
 
 /** Pick which connectors (Vercel, Supabase, Canva, GitHub…) and Claude plugins/skills a project always has. */
-export function ProjectToolsPicker({ value, onChange, onOpenConnectors }: { value: ProjectTools; onChange: (v: ProjectTools) => void; onOpenConnectors: () => void }) {
+export function ProjectToolsPicker({ value, onChange, onOpenConnectors, onLeave }: { value: ProjectTools; onChange: (v: ProjectTools) => void; onOpenConnectors: () => void; onLeave?: () => void }) {
   const servers = useStore((s) => s.mcpServers) ?? [];
   const plugins = useStore((s) => s.plugins) ?? [];
   const toggle = (key: keyof ProjectTools, id: string) => onChange({ ...value, [key]: value[key].includes(id) ? value[key].filter((x) => x !== id) : [...value[key], id] });
@@ -41,8 +42,20 @@ export function ProjectToolsPicker({ value, onChange, onOpenConnectors }: { valu
         {plugins.length ? (
           plugins.map((p) => row("pluginIds", p.id, p.displayName ?? p.name, `${p.skills.length} skills · ${p.commands.length} commands`))
         ) : (
-          <p className="text-sm text-muted-foreground">No plugins installed. Add them in Settings &gt; Plugins &amp; mods.</p>
+          <p className="text-sm text-muted-foreground">No plugins installed.</p>
         )}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="justify-self-start"
+          onClick={() => {
+            onLeave?.();
+            openSettingsAt("plugins");
+          }}
+        >
+          Find plugins
+        </Button>
       </section>
     </div>
   );
@@ -63,6 +76,7 @@ export function ProjectToolsDialog({ open, onOpenChange, title, value, onChange,
             onOpenChange(false);
             onOpenConnectors();
           }}
+          onLeave={() => onOpenChange(false)}
         />
       </DialogContent>
     </Dialog>

@@ -38,6 +38,7 @@ import { isAuto } from "@/lib/auto-model";
 import { freePool, isFree } from "@/lib/free-models";
 import type { Artifact } from "@/lib/artifacts";
 import { PREVIEW_EVENT } from "@/lib/local-preview";
+import { OPEN_SETTINGS_EVENT } from "@/lib/open-settings";
 import { availableViews, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
 import { Resizer } from "@/components/ui/resizer";
 import { CodeSidebar } from "@/components/code/code-sidebar";
@@ -334,6 +335,13 @@ ${summary}
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on open; openSettings only sets state
+  }, []);
+  // Hints elsewhere in the app can open a Settings section directly (see lib/open-settings).
+  useEffect(() => {
+    const open = (e: Event) => openSettings((e as CustomEvent<SettingsSection>).detail);
+    window.addEventListener(OPEN_SETTINGS_EVENT, open);
+    return () => window.removeEventListener(OPEN_SETTINGS_EVENT, open);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- openSettings only sets state
   }, []);
   // Drop ?distro= from the address once read, so reloading doesn't offer it again.
   useEffect(() => {
