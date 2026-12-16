@@ -183,9 +183,18 @@ function Conversation({ friend, onBack, onGone }: { friend: Friend; onBack: () =
   const [text, setText] = useState("");
   const [thinking, setThinking] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const seen = useRef(0);
+  // Follow new messages, but don't pull you away from older ones you scrolled up to read, unless you sent it.
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [messages.length]);
+    const list = end.current?.closest<HTMLElement>(".overflow-y-auto");
+    const first = seen.current === 0;
+    seen.current = messages.length;
+    const last = messages.at(-1);
+    // Measured without the newest message, which has already been added below where you were.
+    const added = (end.current?.previousElementSibling as HTMLElement | null)?.offsetHeight ?? 0;
+    const nearBottom = !list || list.scrollHeight - list.scrollTop - list.clientHeight - added < 120;
+    if (first || nearBottom || last?.sender === me) end.current?.scrollIntoView({ block: "end" });
+  }, [messages, me]);
 
   const submit = async () => {
     const t = text;
