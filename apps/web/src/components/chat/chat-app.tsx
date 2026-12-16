@@ -373,7 +373,8 @@ ${summary}
     const open = query.get("open");
     if (open && open !== "remote" && (open === "settings" || paletteSections().some((s) => s.id === open))) {
       history.replaceState(null, "", location.pathname);
-      go(open as View);
+      // After this render, so the switch doesn't cascade inside the effect.
+      queueMicrotask(() => go(open as View));
     }
     if (isOpenRouterReturn(query)) {
       history.replaceState(null, "", location.pathname);
