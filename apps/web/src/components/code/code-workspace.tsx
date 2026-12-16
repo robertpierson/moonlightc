@@ -5,7 +5,7 @@ import { NewProject } from "./new-project";
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithApprovalResponses, lastAssistantMessageIsCompleteWithToolCalls } from "ai";
 import { findSkill, skillsInstructions } from "@/lib/claude-plugins";
 import { activePlugins, activeServers, mcpPayload } from "@/lib/project-tools";
-import { CodePanel } from "./code-panel";
+import { askForFileSearch, CodePanel } from "./code-panel";
 import { PermissionMode } from "./permission-mode";
 import { PreviewPane } from "./preview-pane";
 import { ArrowUp, Columns2, Download, ExternalLink, FileCode2, FolderDown, Loader2, MessageSquare, MoreHorizontal, PanelLeft, PanelRightClose, PanelRightOpen, Plug, Plus, Square, Trash2, Upload } from "lucide-react";
@@ -279,7 +279,7 @@ export function CodeWorkspace({
       if ((k === "p" && !e.shiftKey) || (k === "f" && e.shiftKey)) {
         setTab("code");
         setSide(true);
-        dispatchEvent(new Event("moonc:code-search"));
+        askForFileSearch();
       } else if (k === "b" && !e.shiftKey) sidebarRef.current();
       else return;
       e.preventDefault();
