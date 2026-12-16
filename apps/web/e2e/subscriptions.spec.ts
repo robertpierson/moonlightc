@@ -28,7 +28,7 @@ test("scan Gmail receipts for subscriptions, see the monthly total, get a renewa
   await expect(page.getByRole("region", { name: "Monthly total" })).toContainText("15.49");
 
   // Add one renewing tomorrow: a reminder shows after reload.
-  await page.getByText("Add one yourself").click();
+  // The form starts open because the list was empty when the page opened.
   await page.getByLabel("Service").fill("Gym");
   await page.getByLabel("Price").fill("30");
   const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString("en-CA"); // local YYYY-MM-DD
