@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { toast } from "sonner";
-import { desktop } from "@/lib/desktop";
+import { desktop } from "../lib/desktop";
 
 const MINE = process.env.NEXT_PUBLIC_BUILD_ID;
 const EVERY = 30 * 60_000;
