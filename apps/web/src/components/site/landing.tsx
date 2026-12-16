@@ -88,7 +88,7 @@ export function Landing() {
               />
               <p className="scene-caption mt-3 text-center text-xs">
                 <span className="on-night-soft">
-                  Filmed in the real web app. The AI&apos;s answers are written samples, so no AI company was paid to make it.
+                  Filmed in the real web app, with a sample conversation.
                 </span>
               </p>
             </div>
