@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, Copy, Download, FolderInput, FolderOpen, History, Link2, Lock, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search, Trash2, Undo2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { shareChat } from "@/lib/share";
 import { hasPin, lockChat, visible } from "@/lib/chat-lock";
@@ -22,6 +22,10 @@ import { deleteForever, patchChat, restoreChat, trashChat, useStore, type Chat }
 import { chatText } from "@/lib/summarize";
 import { InstallApp } from "@/components/site/install-app";
 import { textOf } from "./message";
+import { useLook } from "@/components/customize/look";
+import { prettyShortcut } from "@/lib/customize";
+
+const noSubscribe = () => () => {};
 
 /** How many recent chats the sidebar shows; the rest live on the All chats page. */
 export const RECENT_LIMIT = 5;
@@ -212,11 +216,15 @@ export function Sidebar({
   const found = useMemo(() => (q.trim() ? chats.filter((c) => matches(c, q)).sort(byRecent) : []), [chats, q]);
   const recent = useMemo(() => [...chats].sort(byRecent).slice(0, RECENT_LIMIT), [chats]);
   const label = workspace === "cowork" ? "task" : "chat";
+  // The keyboard shortcut, shown on the button so people with a keyboard learn it (only where there's a mouse).
+  const mac = useSyncExternalStore(noSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform), () => false);
+  const keys = prettyShortcut(useLook().shortcuts.newChat, mac);
 
   return (
     <nav aria-label="Chats" className="flex min-h-0 flex-1 flex-col gap-2 p-2">
-      <Button onClick={onNew} className="justify-start">
+      <Button onClick={onNew} className="justify-start" title={`New ${label} (${keys})`}>
         <Plus /> New {label}
+        <kbd aria-hidden className="ml-auto hidden font-sans text-xs opacity-60 pointer-fine:inline">{keys}</kbd>
       </Button>
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
