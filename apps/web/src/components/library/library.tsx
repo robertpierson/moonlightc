@@ -363,22 +363,7 @@ export function Library({
                       variant="ghost"
                       size="icon-sm"
                       aria-label={`Delete ${p.name}`}
-                      onClick={() =>
-                        confirm(
-                          `Delete the project "${p.name}"? Its chats stay, outside any project.`,
-                        ) &&
-                        update((s) => ({
-                          ...s,
-                          projects: (s.projects ?? []).filter(
-                            (x) => x.id !== p.id,
-                          ),
-                          chats: s.chats.map((c) =>
-                            c.projectId === p.id
-                              ? { ...c, projectId: undefined }
-                              : c,
-                          ),
-                        }))
-                      }
+                      onClick={() => deleteProject(p)}
                     >
                       <Trash2 />
                     </Button>
@@ -602,4 +587,35 @@ export function MemoryManager() {
       )}
     </section>
   );
+}
+
+/** Delete a chat project right away, with Undo instead of an "are you sure?" box. Its chats stay, outside any project. */
+function deleteProject(p: Project) {
+  let at = 0;
+  let moved: string[] = [];
+  update((s) => {
+    at = (s.projects ?? []).findIndex((x) => x.id === p.id);
+    moved = s.chats.filter((c) => c.projectId === p.id).map((c) => c.id);
+    return {
+      ...s,
+      projects: (s.projects ?? []).filter((x) => x.id !== p.id),
+      chats: s.chats.map((c) => (c.projectId === p.id ? { ...c, projectId: undefined } : c)),
+    };
+  });
+  toast(`Deleted ${p.name}. Its chats are still in your chat list.`, {
+    duration: 10_000,
+    action: {
+      label: "Undo",
+      onClick: () =>
+        update((s) => {
+          const now = s.projects ?? [];
+          if (now.some((x) => x.id === p.id)) return s;
+          return {
+            ...s,
+            projects: [...now.slice(0, Math.max(at, 0)), p, ...now.slice(Math.max(at, 0))],
+            chats: s.chats.map((c) => (moved.includes(c.id) && !c.projectId ? { ...c, projectId: p.id } : c)),
+          };
+        }),
+    },
+  });
 }
