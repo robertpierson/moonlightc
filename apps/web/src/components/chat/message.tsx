@@ -368,7 +368,7 @@ export function Message({
         </div>
       )}
       {!streaming && text && (
-        <div className="flex items-center gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+        <div className="flex items-center gap-0.5 opacity-100 transition-opacity mouse:opacity-0 mouse:group-hover:opacity-100 mouse:group-focus-within:opacity-100">
           <Action label={copied ? "Copied" : "Copy"} onClick={copy}>
             {copied ? <Check /> : <Copy />}
           </Action>

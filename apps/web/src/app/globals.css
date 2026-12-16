@@ -7,6 +7,8 @@
 @source "../../node_modules/@streamdown/mermaid/dist/*.js";
 
 @custom-variant dark (&:is(.dark *));
+/* A mouse or trackpad. Buttons hidden until hover use this, so touch screens of any size (phones, tablets, touch laptops) always show them. */
+@custom-variant mouse (@media (hover: hover) and (pointer: fine));
 
 @theme inline {
   --color-background: var(--background);

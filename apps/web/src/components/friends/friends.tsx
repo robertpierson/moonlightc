@@ -253,7 +253,7 @@ function Conversation({ friend, onBack, onGone }: { friend: Friend; onBack: () =
                   {m.body}
                 </div>
                 {mineMsg && (
-                  <Button size="icon-xs" variant="ghost" className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100" aria-label="Unsend" onClick={() => unsend(m.id).catch(err)}>
+                  <Button size="icon-xs" variant="ghost" className="mouse:opacity-0 mouse:group-hover:opacity-100 mouse:focus-visible:opacity-100" aria-label="Unsend" onClick={() => unsend(m.id).catch(err)}>
                     <X />
                   </Button>
                 )}
