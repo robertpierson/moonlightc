@@ -106,6 +106,8 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
   const [voice, setVoice] = useState("");
   const [startImage, setStartImage] = useState<string>();
   const [busy, setBusy] = useState<string>();
+  // Why the last try failed, kept on screen: a video can fail minutes in, after the toast is long gone.
+  const [failed, setFailed] = useState<string>();
   const [result, setResult] = useState<GalleryItem>();
   // Compare: the same prompt on up to 3 image models at once, side by side with how long each took.
   const [comparing, setComparing] = useState(false);
@@ -180,6 +182,7 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
     setCompared([]);
     cancelled.current = false;
     setResult(undefined);
+    setFailed(undefined);
     const base = { connection: conn(current), kind, modelId, prompt, aspectRatio: kind === "speech" ? undefined : ratio };
     try {
       let blob: Blob;
@@ -218,7 +221,9 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
       setResult(item);
       toast.success("Saved to your gallery.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      const msg = (err instanceof Error ? err.message : String(err)) || "That didn't work.";
+      setFailed(msg);
+      toast.error(msg);
     } finally {
       setBusy(undefined);
     }
@@ -385,6 +390,14 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
                 <p role="status" className="text-sm text-muted-foreground">
                   {busy}
                 </p>
+              )}
+              {failed && !busy && (
+                <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2 text-sm">
+                  <span className="min-w-0 flex-1 break-words">{failed}</span>
+                  <Button type="submit" size="sm" variant="outline">
+                    Try again
+                  </Button>
+                </div>
               )}
             </form>
           )}

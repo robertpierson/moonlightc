@@ -116,3 +116,21 @@ test("improve a prompt, then compare it on three image models side by side", asy
   await expect(results.getByText("Model C is busy.")).toBeVisible();
   expect(asked.sort()).toEqual(["fal-ai/m-A", "fal-ai/m-B", "fal-ai/m-C"]);
 });
+
+test("a failed try stays on screen with Try again", async ({ page }) => {
+  let tries = 0;
+  await page.route("**/api/studio/generate", async (r) => {
+    tries++;
+    if (tries === 1) return r.fulfill({ status: 400, json: { error: "The model is busy right now." } });
+    await r.fulfill({ json: { mediaType: "image/png", base64: PNG } });
+  });
+  await withFalKey(page);
+  await page.getByLabel("Describe what you want").fill("a lighthouse at dusk");
+  await page.getByRole("button", { name: "Generate" }).click();
+  const alert = page.getByRole("alert").filter({ hasText: "The model is busy right now." });
+  await expect(alert).toBeVisible();
+  await alert.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Saved to your gallery.")).toBeVisible();
+  await expect(alert).toHaveCount(0);
+  expect(tries).toBe(2);
+});
