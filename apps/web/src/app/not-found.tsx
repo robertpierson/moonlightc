@@ -3,6 +3,7 @@ import { SITE_VIEWPORT, SitePage } from "@/components/site/chrome";
 import { SiteLight } from "@/components/site/site-light";
 
 export const viewport = SITE_VIEWPORT;
+export const metadata = { title: "Page not found · MoonlightC" };
 
 /** Any address that doesn't exist: say so plainly and offer the two places people usually want. */
 export default function NotFound() {

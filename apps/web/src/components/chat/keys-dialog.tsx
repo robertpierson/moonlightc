@@ -351,6 +351,8 @@ export function KeysPanel() {
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
+    // Say what's missing in our own words, next to the form, instead of the browser's generic bubble.
+    if (!keyless && !apiKey.trim()) return setError(`Paste your ${provider.name} key in the box above first.`);
     setBusy(true);
     setError("");
     try {
@@ -558,7 +560,7 @@ export function KeysPanel() {
         )}
       </section>
 
-      <form ref={form} onSubmit={add} className="grid gap-3">
+      <form ref={form} onSubmit={add} noValidate className="grid gap-3">
         <div className="grid gap-1.5">
           <Label htmlFor="provider">Provider</Label>
           <Select
