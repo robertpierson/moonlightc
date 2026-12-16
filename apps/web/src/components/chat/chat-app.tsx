@@ -419,6 +419,22 @@ ${summary}
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   });
+  // A file dropped anywhere but a drop zone (the chat, a file picker) made the browser open it in place of the app,
+  // throwing away whatever was on screen. Refuse those drops instead.
+  useEffect(() => {
+    const refuse = (e: DragEvent) => {
+      if (e.defaultPrevented || !e.dataTransfer?.types.includes("Files")) return;
+      if (e.target instanceof Element && e.target.closest('input[type="file"]')) return;
+      e.preventDefault();
+      if (e.type === "dragover") e.dataTransfer.dropEffect = "none";
+    };
+    addEventListener("dragover", refuse);
+    addEventListener("drop", refuse);
+    return () => {
+      removeEventListener("dragover", refuse);
+      removeEventListener("drop", refuse);
+    };
+  }, []);
 
   const branch = (messages: UIMessage[]) => {
     const src = getState().chats.find((c) => c.id === chat.id) ?? chat;
