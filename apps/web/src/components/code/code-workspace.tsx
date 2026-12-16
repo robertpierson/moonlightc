@@ -110,6 +110,9 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
     const first = messages.find((m) => m.role === "user");
     const text = first?.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim() ?? "";
     const old = cur.chats?.find((c) => c.id === id);
+    // A first message that failed isn't saved yet: saving opens the chat under its new id, which
+    // would wipe the error and its Retry button. It's saved once a try works.
+    if (!old && status === "error") return;
     if (old && old.messages.length === messages.length && old.messages.at(-1)?.id === messages.at(-1)?.id) return;
     const chat = { id, title: old?.title || text.slice(0, 60) || "New chat", messages, updatedAt: Date.now() };
     const next = { ...cur, chats: [chat, ...(cur.chats ?? []).filter((c) => c.id !== id)] };
