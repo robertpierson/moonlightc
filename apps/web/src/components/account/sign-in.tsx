@@ -30,7 +30,7 @@ export function SignIn() {
 
 function Form() {
   const [enabled, setEnabled] = useState<Provider[]>([]);
-  const [step, setStep] = useState<Step>("signin");
+  const [step, showStep] = useState<Step>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,6 +47,14 @@ function Form() {
       .catch(() => {});
     return desktop()?.onDeepLink((url) => void handleAuthLink(url));
   }, []);
+
+  // Moving between sign in, create account, reset and email link starts fresh: an error or
+  // "we sent a link" note from the last screen would read as if it were about this one.
+  const setStep = (s: Step) => {
+    showStep(s);
+    setError("");
+    setNotice("");
+  };
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);

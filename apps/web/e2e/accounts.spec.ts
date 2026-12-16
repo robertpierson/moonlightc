@@ -21,6 +21,8 @@ test("sign-in page works and explains a wrong password", async ({ page }) => {
   await page.getByRole("button", { name: "Back to sign in" }).click();
   await page.getByRole("button", { name: "Forgot password?" }).click();
   await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
+  // The sign-in error belonged to the first screen, so it went away when the screen changed.
+  await expect(page.getByRole("alert").filter({ hasText: "don't match" })).toHaveCount(0);
 });
 
 test("owner-only and signed-in pages send you to sign in", async ({ page }) => {
