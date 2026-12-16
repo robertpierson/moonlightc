@@ -122,6 +122,9 @@ const COWORK_STARTERS = [
 
 const MODEL_PROBLEM = /doesn't recognize this model|isn't on your .{1,40} plan|out of credit/;
 
+// Whether a chat was already on screen since the app opened (see the focus effect in ChatView).
+let shownOnce = false;
+
 export function ChatView({
   chat,
   model,
@@ -163,6 +166,19 @@ export function ChatView({
       else localStorage.removeItem(draftKey);
     } catch {}
   }, [input, draftKey]);
+  // New chat or another chat picked: the message box is ready for typing, like in other chat apps.
+  // Not on the first screen after opening the app (the first Tab still reaches the skip link), not on phones
+  // (the keyboard would pop up), and never away from a box or dialog someone is using.
+  useEffect(() => {
+    if (!shownOnce) {
+      shownOnce = true;
+      return;
+    }
+    if (matchMedia("(pointer: coarse) and (hover: none)").matches) return;
+    const a = document.activeElement;
+    if (a?.matches("input, textarea, select, [contenteditable='true']") || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]')?.focus({ preventScroll: true }));
+  }, []);
   const [computerOn, setComputerOn] = useState(false);
   // Cowork on another device: a change or command on the home PC waits for the person's OK here.
   const [ask, setAsk] = useState<{ what: string; decide: (ok: boolean) => void }>();
