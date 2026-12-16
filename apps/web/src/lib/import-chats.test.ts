@@ -37,4 +37,20 @@ describe("importing chats", () => {
     expect(chats[0].title).toBe("Essay");
     expect(chats[0].messages[1].role).toBe("assistant");
   });
+
+  it("reads MoonlightC's own export, leaving out projects and locks", () => {
+    const { from, chats } = parseExport({
+      settings: {},
+      chats: [
+        { id: "a", title: "Trip", messages: [{ id: "m", role: "user", parts: [{ type: "text", text: "Hi" }] }], updatedAt: 5, projectId: "p1", locked: true, pinned: true },
+        { id: "b", title: "Empty", messages: [], updatedAt: 6 },
+        "junk",
+      ],
+    });
+    expect(from).toBe("MoonlightC");
+    expect(chats).toHaveLength(1);
+    expect(chats[0]).toMatchObject({ id: "a", title: "Trip", updatedAt: 5, pinned: true });
+    expect(chats[0].projectId).toBeUndefined();
+    expect(chats[0].locked).toBeUndefined();
+  });
 });
