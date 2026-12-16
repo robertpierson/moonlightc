@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Resizer } from "@/components/ui/resizer";
 import { Textarea } from "@/components/ui/textarea";
 import { answerFriend, askFriend, blockPerson, removeFriend, useConversation, useFriends, useUnread, type Friend } from "@/lib/friends";
 import { askInChat } from "@/lib/summarize";
@@ -75,7 +76,9 @@ export function Friends({ onSignIn }: { onSignIn: () => void }) {
 
   return (
     <div className="flex min-h-0 flex-1">
-      <aside className={`min-h-0 w-full flex-col gap-4 overflow-y-auto border-r p-4 md:flex md:w-80 ${current ? "hidden" : "flex"}`}>
+      <aside className={`relative min-h-0 w-full flex-col border-r md:flex md:w-[min(var(--size-friends,20rem),60%)] md:shrink-0 ${current ? "hidden" : "flex"}`}>
+        <Resizer name="friends" label="Resize the friends list" edge="right" min={220} max={700} />
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
         <div>
           <h2 className="text-lg font-semibold">Friends</h2>
           {mine && (
@@ -163,6 +166,7 @@ export function Friends({ onSignIn }: { onSignIn: () => void }) {
             ))}
           </details>
         )}
+      </div>
       </aside>
 
       {current ? (

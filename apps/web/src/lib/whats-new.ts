@@ -1,6 +1,17 @@
 // "What's new" in Settings: recent changes in plain English, newest first. Only things that really shipped.
 export const WHATS_NEW: { version: string; date: string; items: string[] }[] = [
   {
+    version: "0.6.77",
+    date: "December 16, 2026",
+    items: [
+      "Drag the edge of any panel to resize it: the sidebar, the assistant, the preview, the file list, the console. Sizes are remembered; double-click an edge to reset it.",
+      "Full screen for previews, and tablet and phone sizes in Code.",
+      "Code for developers: a console for your app, search in all files (Ctrl+P), new, rename and delete files, the code beside the preview, every past change, and Ctrl+B to hide the sidebar.",
+      "In the PC app, each Code project has its own Terminal tab, opened in the project's folder. Files you change there show up in the project.",
+      "Long messages in Code no longer get cut off at the side.",
+    ],
+  },
+  {
     version: "0.6.76",
     date: "December 16, 2026",
     items: [

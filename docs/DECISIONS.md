@@ -237,3 +237,9 @@ Alternatives: bundle the FreeLLMAPI server in the desktop app (desktop-only, a s
 - Why: owner asked for the most secure storage possible, including against quantum computers. WebRTC DTLS and the Realtime fallback were classical, and the relay could read fallback traffic.
 - Limits: who may connect still rests on the account (two-step sign-in) and the PC; at-rest files are plain on the PC's own disk (use BitLocker for that).
 - Alternatives: long-term PC key published in the DB (the DB host could swap it anyway, so no real gain); ML-DSA signatures (no trust anchor beyond the account).
+
+## 2026-12-16: own drag handle for panels; folder sync for the project terminal
+- What: one small Resizer component sets a CSS variable per panel. While a project terminal is open, the folder and the project are compared every 2 s against their last common copy: a file changed on disk wins, otherwise the project's copy is written.
+- Why: no re-rendering while dragging, no new dependency, works for every panel. Comparing with the last common copy means neither side deletes the other's new files.
+- Limits: if the same file changes in both places within 2 s, the folder's version wins (the history entry can undo it).
+- Alternatives: react-resizable-panels (wraps the whole layout); a native file watcher (more code in the PC app, same merge needed).

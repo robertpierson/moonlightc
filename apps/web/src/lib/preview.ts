@@ -8,14 +8,68 @@ const rel = (p: string) => "/" + p.replace(/^\.?\//, "");
 
 /** Reports the app's errors to MoonlightC (the page can only send a message; it can't reach anything else). */
 const ERROR_REPORTER = `<script>(function(){var last="";function send(m){m=String(m||"").slice(0,600);if(!m||m===last)return;last=m;try{parent.postMessage({mooncPreviewError:m},"*")}catch(e){}}addEventListener("error",function(e){send((e.message||"Error")+(e.lineno?" (line "+e.lineno+")":""))});addEventListener("unhandledrejection",function(e){var r=e.reason;send(r&&r.message?r.message:r)});new MutationObserver(function(){var b=document.getElementById("__moonc_error");if(b)send(b.textContent)}).observe(document.documentElement,{childList:true,subtree:true,characterData:true})})()</script>`;
-const withReporter = (html: string) => (/<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + ERROR_REPORTER) : ERROR_REPORTER + html);
+/**
+ * Runs inside the preview: passes console lines on (in small batches, so a game logging every frame can't flood the
+ * app) and runs what's typed in the Console. Plain text on purpose: the build must not rewrite it.
+ */
+const CONSOLE_LINK = String.raw`(function () {
+  var queue = [], timer = 0;
+  function show(v) {
+    if (typeof v === "string") return v;
+    if (v instanceof Error) return v.stack || String(v);
+    if (v === undefined || /^(function|symbol|bigint)$/.test(typeof v)) return String(v);
+    if (v instanceof Element) return v.outerHTML.slice(0, 500);
+    var seen = new Set();
+    try {
+      return JSON.stringify(v, function (k, x) {
+        if (typeof x === "bigint") return String(x);
+        if (typeof x === "object" && x !== null) {
+          if (seen.has(x)) return "[seen above]";
+          seen.add(x);
+        }
+        return x;
+      }, 2);
+    } catch (e) {
+      return String(v);
+    }
+  }
+  function add(level, args) {
+    if (queue.length < 200) queue.push({ level: level, text: args.map(show).join(" ").slice(0, 5000) });
+    timer = timer || setTimeout(function () {
+      parent.postMessage({ mooncPreviewLog: queue }, "*");
+      queue = [];
+      timer = 0;
+    }, 100);
+  }
+  ["log", "info", "debug", "warn", "error"].forEach(function (level) {
+    var real = console[level];
+    console[level] = function () {
+      real.apply(console, arguments);
+      add(level, Array.prototype.slice.call(arguments));
+    };
+  });
+  addEventListener("error", function (e) { add("error", [e.error || e.message]); });
+  addEventListener("unhandledrejection", function (e) { add("error", [e.reason]); });
+  addEventListener("message", async function (e) {
+    if (e.source !== parent || !e.data || typeof e.data.mooncPreviewRun !== "string") return;
+    e.stopImmediatePropagation();
+    add("input", [e.data.mooncPreviewRun]);
+    try {
+      add("result", [await (0, eval)(e.data.mooncPreviewRun)]);
+    } catch (err) {
+      add("error", [String(err)]);
+    }
+  });
+})()`;
+const REPORTERS = `${ERROR_REPORTER}<script>${CONSOLE_LINK}</script>`;
+const withReporter = (html: string) => (/<head(\s[^>]*)?>/i.test(html) ? html.replace(/<head(\s[^>]*)?>/i, (m) => m + REPORTERS) : REPORTERS + html);
 
 /** A complete HTML document that shows the project. */
-export function previewDocument(project: CodeProject, origin: string): string {
+export function previewDocument(project: Pick<CodeProject, "files" | "template">, origin: string): string {
   return withReporter(buildDocument(project, origin));
 }
 
-function buildDocument(project: CodeProject, origin: string): string {
+function buildDocument(project: Pick<CodeProject, "files" | "template">, origin: string): string {
   const files = project.files;
   if (project.template === "react") {
     let main = "/index.js";

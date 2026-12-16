@@ -2,6 +2,11 @@
 
 Do them in order. When done, tell Claude "done, continue".
 
+## Try the new Code screen (2 minutes, PC app 0.6.77)
+1. Open BlackJack in Code. Drag the line between the chat and the game, and the sidebar's edge. Double-click a line to reset it.
+2. Press the square-corners button above the game (top right) for full screen. Esc leaves.
+3. Click Console, Terminal, and Code > Split with preview.
+
 ## See your Blackjack game in Code (1 minute)
 1. MoonlightC on the PC > Code > New project > "Start from a folder".
 2. Pick C:\Users\rober\buckshot-blackjack. The game shows in Preview. To change it, pick Claude Code as the model and ask.
@@ -10,8 +15,8 @@ Do them in order. When done, tell Claude "done, continue".
 1. On the PC: MoonlightC > Cowork > Storage > switch on "Let my other devices store files on this PC".
 2. On the Chromebook: moonlightc.vercel.app > Cowork > Storage. Your PC opens by itself; drag a file in.
 
-## Waiting on your OK: desktop 0.6.76 (readable Claude Code steps, taskbar preview fix, start Code projects from a folder, encrypted Storage in Cowork, Code preview fix, projects on every device)
-Reply "publish 0.6.76" so everyone gets it (it includes the 0.6.71-0.6.75 drafts, which can be deleted if you say so).
+## Waiting on your OK: desktop 0.6.77 (resizable panels, full screen and developer tools in Code, readable Claude Code steps, taskbar preview fix, start Code projects from a folder, encrypted Storage in Cowork, Code preview fix, projects on every device)
+Reply "publish 0.6.77" so everyone gets it (it includes the 0.6.71-0.6.76 drafts, which can be deleted if you say so).
 In Code, pick Claude Code as the model and ask it to build something: Preview shows the result when it finishes.
 1. Already installed on your PC (Dec 9). Publishing only matters for other people's downloads.
 2. On the Chromebook, open moonlightc.vercel.app > Code while signed in. Your projects upload by themselves.

@@ -39,6 +39,7 @@ import { freePool, isFree } from "@/lib/free-models";
 import type { Artifact } from "@/lib/artifacts";
 import { PREVIEW_EVENT } from "@/lib/local-preview";
 import { availableViews, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
+import { Resizer } from "@/components/ui/resizer";
 import { CodeSidebar } from "@/components/code/code-sidebar";
 import { CoworkAccess } from "@/components/cowork/cowork-access";
 import type { SettingsSection } from "@/components/settings/settings";
@@ -111,6 +112,8 @@ function Inner() {
   const [draft, setDraft] = useState<Chat>(newChat);
   const [activeId, setActiveId] = useState<string>();
   const [navOpen, setNavOpen] = useState(false);
+  // Code can use the whole window (the sidebar comes back in every other section).
+  const [navHidden, setNavHidden] = useState(false);
   // ?keys=1 (from onboarding) opens the key form straight away.
   const [keysOpen, setKeysOpen] = useState(() => new URLSearchParams(location.search).has("keys"));
   // Desktop: Claude Code on this PC shows up as models (Chat, Cowork and Code).
@@ -492,7 +495,12 @@ ${summary}
         </div>
       )}
       <div className={`flex h-dvh min-h-0 ${look.sidebarSide === "right" ? "flex-row-reverse" : ""}`}>
-        {!quick && <aside className={`hidden w-72 shrink-0 md:block bg-sidebar ${look.sidebarSide === "right" ? "border-l" : "border-r"}`}>{sidebar}</aside>}
+        {!quick && !(view === "code" && navHidden) && (
+          <aside className={`relative hidden w-[min(var(--size-sidebar,18rem),45vw)] shrink-0 md:block bg-sidebar ${look.sidebarSide === "right" ? "border-l" : "border-r"}`}>
+            {sidebar}
+            <Resizer name="sidebar" label="Resize the sidebar" edge={look.sidebarSide === "right" ? "left" : "right"} min={200} max={640} />
+          </aside>
+        )}
         <Sheet open={navOpen} onOpenChange={setNavOpen}>
           {/* The close button sits just outside the panel, so it never covers the Chat / Cowork / Code switcher. */}
           <SheetContent side="left" className="w-72 p-0 bg-sidebar [&_[data-slot=sheet-close]]:-right-11 [&_[data-slot=sheet-close]]:bg-background [&_[data-slot=sheet-close]]:shadow-md">
@@ -576,7 +584,8 @@ ${summary}
                 </div>
               )}
               {view === "remote" && sideChat && (
-                <aside aria-label="Chat beside remote control" className="fixed inset-y-0 right-0 z-30 flex w-full max-w-sm flex-col border-l bg-background md:static md:z-auto md:w-96">
+                <aside aria-label="Chat beside remote control" className="fixed inset-y-0 right-0 z-30 flex w-full max-w-sm flex-col border-l bg-background md:relative md:inset-auto md:z-auto md:w-[min(var(--size-sidechat,24rem),60%)] md:max-w-none">
+                  <Resizer name="sidechat" label="Resize the chat" edge="left" min={260} max={1200} />
                   <div className="flex justify-end border-b p-1 md:hidden">
                     <Button size="sm" variant="ghost" onClick={() => setSideChat(false)}>
                       Close chat
@@ -590,6 +599,8 @@ ${summary}
           {view === "code" && <CodeWorkspace
               projectId={codeProjectId}
               chatId={codeChatId}
+              sidebarHidden={navHidden}
+              onToggleSidebar={() => setNavHidden((v) => !v)}
               onSelect={(id, chatId) => {
                 setCodeProjectId(id);
                 setCodeChatId(chatId);
@@ -692,12 +703,14 @@ ${summary}
           </>)}
         </main>
         {localPreview && !artifact && (
-          <aside className="fixed inset-0 z-40 md:static md:z-auto md:w-[50%] md:shrink-0 md:border-l">
+          <aside className="fixed inset-0 z-40 md:relative md:inset-auto md:z-auto md:w-[min(var(--size-site,50%),75%)] md:shrink-0 md:border-l">
+            <Resizer name="site" label="Resize the preview" edge="left" min={280} max={2400} />
             <LocalPreviewPanel key={localPreview} url={localPreview} onChange={setLocalPreview} onClose={() => setLocalPreview(undefined)} />
           </aside>
         )}
         {artifact && (
-          <aside className="fixed inset-0 z-40 md:static md:z-auto md:w-[45%] md:shrink-0 md:border-l">
+          <aside className="fixed inset-0 z-40 md:relative md:inset-auto md:z-auto md:w-[min(var(--size-artifact,45%),75%)] md:shrink-0 md:border-l">
+            <Resizer name="artifact" label="Resize the artifact" edge="left" min={280} max={2400} />
             <ArtifactPanel key={artifact.code} artifact={artifact} onClose={() => setArtifact(undefined)} />
           </aside>
         )}

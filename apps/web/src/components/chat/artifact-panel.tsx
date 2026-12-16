@@ -4,11 +4,13 @@ import { Code2, Download, Eye, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { FullScreenButton, Stage } from "@/components/code/stage";
 import { artifactDocument, downloadArtifact, type Artifact } from "@/lib/artifacts";
 
 export function ArtifactPanel({ artifact, onClose }: { artifact: Artifact; onClose: () => void }) {
   const [code, setCode] = useState(artifact.code);
   const [tab, setTab] = useState<"preview" | "code">("preview");
+  const [full, setFull] = useState(false);
   const current = { ...artifact, code };
 
   return (
@@ -23,6 +25,7 @@ export function ArtifactPanel({ artifact, onClose }: { artifact: Artifact; onClo
             <Code2 /> Code
           </Button>
         </div>
+        {tab === "preview" && <FullScreenButton onClick={() => setFull(true)} />}
         <Button variant="ghost" size="icon" aria-label="Download artifact" onClick={() => downloadArtifact(current)}>
           <Download />
         </Button>
@@ -32,7 +35,9 @@ export function ArtifactPanel({ artifact, onClose }: { artifact: Artifact; onClo
       </header>
       {tab === "preview" ? (
         // No allow-same-origin: the artifact runs in an opaque origin and can't touch MoonlightC's storage or keys.
-        <iframe title={artifact.title} sandbox="allow-scripts allow-modals allow-forms" srcDoc={artifactDocument(current)} className="min-h-0 flex-1 bg-white" />
+        <Stage full={full} onExit={() => setFull(false)}>
+          <iframe title={artifact.title} sandbox="allow-scripts allow-modals allow-forms allow-pointer-lock" allow="fullscreen" srcDoc={artifactDocument(current)} className="block h-full w-full border-0 bg-white" />
+        </Stage>
       ) : (
         <Textarea aria-label="Artifact code" value={code} onChange={(e) => setCode(e.target.value)} spellCheck={false} className="min-h-0 flex-1 resize-none rounded-none border-0 font-mono text-xs" />
       )}

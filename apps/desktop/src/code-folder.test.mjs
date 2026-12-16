@@ -35,3 +35,9 @@ test("a junction inside the folder can't lead outside it", () => {
   assert.equal(fs.existsSync(path.join(outside, "x.txt")), false);
   assert.deepEqual(readFiles(dir).files, {});
 });
+
+test("text saved by Windows PowerShell (UTF-16) is read as text", () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, "made.txt"), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("made here\r\n", "utf16le")]));
+  assert.deepEqual(readFiles(dir).files, { "/made.txt": "made here\r\n" });
+});

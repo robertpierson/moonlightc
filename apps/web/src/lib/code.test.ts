@@ -1,6 +1,6 @@
 import { unzipSync, strFromU8 } from "fflate";
 import { describe, expect, it } from "vitest";
-import { applyChange, codeInstructions, folderChanges, normalizePath, projectFromFiles, pushToGitHub, revertChange, TEMPLATES, zipProject, type CodeProject } from "./code";
+import { applyChange, codeInstructions, folderChanges, mergeFolder, normalizePath, projectFromFiles, pushToGitHub, revertChange, searchFiles, TEMPLATES, zipProject, type CodeProject } from "./code";
 
 const proj = (): CodeProject => ({ id: "p", name: "My App", template: "react", files: { ...TEMPLATES.react.files }, history: [], updatedAt: 0 });
 
@@ -85,5 +85,46 @@ describe("projectFromFiles", () => {
       { path: "app/src/App.js", text: "export default () => null" },
     ]);
     expect(r.template).toBe("react");
+  });
+});
+
+describe("a project and its folder stay the same", () => {
+  const base = { "/a.js": "1", "/b.js": "1", "/c.js": "1" };
+  const p = (files: Record<string, string>): CodeProject => ({ ...proj(), files });
+
+  it("takes what changed in the folder, writes what changed in the project, and leaves the rest", () => {
+    const m = mergeFolder(p({ "/a.js": "1", "/b.js": "mine", "/new.js": "n" }), base, { "/a.js": "disk", "/b.js": "1", "/c.js": "1", "/made.js": "m" });
+    expect(m.project?.files).toEqual({ "/a.js": "disk", "/b.js": "mine", "/new.js": "n", "/made.js": "m" });
+    expect(m.target).toEqual({ "/a.js": "disk", "/b.js": "mine", "/new.js": "n", "/made.js": "m" });
+    expect(mergeFolder(m.project!, m.base, m.target!)).toMatchObject({ project: undefined, target: undefined });
+  });
+
+  it("the folder wins when both changed, and a file deleted there is deleted here", () => {
+    const m = mergeFolder(p({ ...base, "/a.js": "mine" }), base, { "/a.js": "disk", "/b.js": "1" });
+    expect(m.project?.files).toEqual({ "/a.js": "disk", "/b.js": "1" });
+    expect(m.target).toBeUndefined();
+  });
+
+  it("never removes files it can't hold (odd names, too big)", () => {
+    const m = mergeFolder(p({ ...base, "/a.js": "mine", "/big.js": "x" }), { ...base, "/big.js": "x" }, { ...base, "/caf\u00e9.js": "1" }, ["/big.js"]);
+    expect(m.target).toEqual({ ...base, "/a.js": "mine", "/caf\u00e9.js": "1" });
+    expect(m.project).toBeUndefined();
+  });
+
+  it("keeps one history entry for a stretch of edits, and undo goes back to the start of it", () => {
+    const one = mergeFolder(p(base), base, { ...base, "/a.js": "2" });
+    const two = mergeFolder(one.project!, one.base, { ...base, "/a.js": "3" });
+    expect(two.project?.history).toHaveLength(1);
+    expect(revertChange(two.project!, two.project!.history[0]).files).toEqual(base);
+  });
+
+  it("allows the file names frameworks use", () => {
+    for (const ok of ["/app/[slug]/page.tsx", "/app/(site)/page.tsx", "/routes/+page.ts", "/@types/x.ts"]) expect(normalizePath(ok)).toBe(ok);
+  });
+
+  it("searches names and lines", () => {
+    expect(searchFiles({ "/cards.js": "let x\nDeal()", "/b.js": "deal()" }, "DEAL")).toEqual([{ path: "/b.js", line: 1, text: "deal()" }, { path: "/cards.js", line: 2, text: "Deal()" }]);
+    expect(searchFiles({ "/cards.js": "" }, "card")).toEqual([{ path: "/cards.js" }]);
+    expect(searchFiles({ "/a": "a" }, " ")).toEqual([]);
   });
 });

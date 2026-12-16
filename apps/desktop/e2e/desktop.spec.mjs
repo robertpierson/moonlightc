@@ -553,3 +553,40 @@ test("Claude Code in a Code project works in the project's own folder, and its c
     await a2.evaluate(({ app }) => app.quit());
   }
 });
+
+test("a Code project's terminal runs in its own folder, and files changed there show up in the project", async () => {
+  test.setTimeout(90_000);
+  await page.reload();
+  await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Code" }).click();
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Term Test");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("tab", { name: "Terminal", exact: true }).click();
+  await expect(page.getByTitle(/Term Test-/)).toBeVisible({ timeout: 15_000 });
+  const term = page.getByTestId("terminal").last();
+  await expect(term).toContainText(/Term Test-/, { timeout: 30_000 });
+  await term.click();
+  await page.keyboard.type("echo made-here > made.txt");
+  await page.keyboard.press("Enter");
+  await page.getByRole("tab", { name: "Code", exact: true }).click();
+  const files = page.getByRole("list", { name: "Files" });
+  await expect(files.getByRole("button", { name: "made.txt" })).toBeVisible({ timeout: 20_000 });
+  // And the other way: a file added in MoonlightC lands in the folder; nothing that was there goes missing.
+  await page.getByRole("button", { name: "New file" }).click();
+  await page.getByLabel("New file name").fill("from-app.txt");
+  await page.getByLabel("New file name").press("Enter");
+  const root = path.join(userData, "MoonlightC Projects");
+  const dir = path.join(root, fs.readdirSync(root).find((d) => d.startsWith("Term Test-")));
+  await expect.poll(() => fs.existsSync(path.join(dir, "from-app.txt")), { timeout: 15_000 }).toBe(true);
+  expect(fs.existsSync(path.join(dir, "made.txt")) && fs.existsSync(path.join(dir, "App.js"))).toBe(true);
+});
+
+test("the preview can go full screen in the app (CI only: shows a window)", async () => {
+  test.skip(!process.env.CI, "puts a window on the screen");
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].show());
+  await page.getByRole("tab", { name: "Preview", exact: true }).click();
+  await page.getByRole("button", { name: "Full screen" }).click();
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement), { timeout: 10_000 }).toBe(true);
+  await page.getByRole("button", { name: "Exit full screen" }).click();
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement), { timeout: 10_000 }).toBe(false);
+});

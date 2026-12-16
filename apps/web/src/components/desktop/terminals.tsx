@@ -17,7 +17,7 @@ interface Tab {
   cwd?: string;
 }
 
-function TermPane({ tab, active, onExit }: { tab: Tab; active: boolean; onExit: () => void }) {
+export function TermPane({ tab, active, onExit }: { tab: Tab; active: boolean; onExit: () => void }) {
   const el = useRef<HTMLDivElement>(null);
   const fitRef = useRef<FitAddon>(undefined);
   useEffect(() => {

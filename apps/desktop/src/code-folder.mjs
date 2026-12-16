@@ -70,8 +70,10 @@ export function readFiles(dir) {
         continue;
       }
       const buf = fs.readFileSync(full);
-      if (buf.includes(0)) continue; // binary (images, fonts): stays in the folder only
-      const text = buf.toString("utf8");
+      // Windows PowerShell's "echo hi > file.txt" saves UTF-16 text (it starts with FF FE).
+      const utf16 = buf[0] === 0xff && buf[1] === 0xfe;
+      const text = utf16 ? buf.toString("utf16le", 2) : buf.toString("utf8");
+      if (text.includes("\0")) continue; // binary (images, fonts): stays in the folder only
       if (total + text.length > MAX_TOTAL) {
         skipped.push(r);
         continue;

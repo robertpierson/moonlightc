@@ -236,7 +236,7 @@ function lockDown(w) {
       if (/^https?:/.test(url)) shell.openExternal(url);
     }
   });
-  w.webContents.session.setPermissionRequestHandler((_wc, permission, cb) => cb(["media", "clipboard-sanitized-write", "notifications"].includes(permission)));
+  w.webContents.session.setPermissionRequestHandler((_wc, permission, cb) => cb(["media", "clipboard-sanitized-write", "notifications", "fullscreen", "pointerLock"].includes(permission)));
 }
 
 // --hidden: start in the tray (used when starting with Windows, and after quiet updates).

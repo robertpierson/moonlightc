@@ -59,7 +59,7 @@ export const TEMPLATES: Record<Template, { label: string; files: Record<string, 
 /** "/src/App.js" style paths only: no "..", no backslashes, no drive letters. */
 export function normalizePath(p: string): string {
   const clean = ("/" + String(p).trim().replace(/^\/+/, "")).replace(/\/+/g, "/");
-  if (!/^\/[A-Za-z0-9._\-/ ]+$/.test(clean) || clean.split("/").some((seg) => seg === ".." || seg === ".")) throw new Error(`Not an allowed file path: ${p}`);
+  if (!/^\/[A-Za-z0-9._\-/ ()[\]@+~$]+$/.test(clean) || clean.split("/").some((seg) => seg === ".." || seg === ".")) throw new Error(`Not an allowed file path: ${p}`);
   if (clean.length > 200) throw new Error("File path too long.");
   return clean;
 }
@@ -167,6 +167,62 @@ export function folderChanges(project: CodeProject, files: Record<string, string
   const keep = new Set([...Object.keys(files), ...skipped]);
   const deletes = Object.keys(project.files).filter((p) => !keep.has(p));
   return { writes, deletes };
+}
+
+const ON_DISK = "Edited on this computer";
+
+/**
+ * Keeps a project and its folder on this computer the same while a terminal is open there. `base` is what both had
+ * last time: a file that changed in the folder since then wins, otherwise the project's copy goes to the folder.
+ * Returns the project with the folder's changes (if any), what the folder should hold (if it needs writing), and the
+ * next `base`. Files a project can't hold (odd names, too big) are left alone.
+ */
+export function mergeFolder(project: CodeProject, base: Record<string, string>, folder: Record<string, string>, skipped: string[] = []) {
+  const skip = new Set(skipped);
+  const target = { ...folder };
+  const writes: { path: string; content: string }[] = [];
+  const deletes: string[] = [];
+  let push = false;
+  for (const p of new Set([...Object.keys(base), ...Object.keys(folder), ...Object.keys(project.files)])) {
+    if (skip.has(p)) continue;
+    try {
+      if (normalizePath(p) !== p) continue;
+    } catch {
+      continue;
+    }
+    const [disk, was, mine] = [folder[p], base[p], project.files[p]];
+    if (disk === mine) continue;
+    if (disk !== was) {
+      if (disk === undefined) deletes.push(p);
+      else writes.push({ path: p, content: disk });
+    } else {
+      push = true;
+      if (mine === undefined) delete target[p];
+      else target[p] = mine;
+    }
+  }
+  let next: CodeProject | undefined;
+  if (writes.length || deletes.length) {
+    next = applyChange(project, ON_DISK, writes, deletes);
+    // One entry for a stretch of edits, so saving often doesn't push the AI's changes out of the history.
+    const [now, last, ...older] = next.history;
+    if (last?.summary === ON_DISK) next.history = [{ ...now, before: { ...now.before, ...last.before }, after: { ...last.after, ...now.after } }, ...older];
+  }
+  return { project: next, target: push ? target : undefined, base: push ? target : folder };
+}
+
+/** Lines in the project's files that contain `query` (any letter case), and files whose name does. */
+export function searchFiles(files: Record<string, string>, query: string, limit = 200) {
+  const q = query.trim().toLowerCase();
+  const hits: { path: string; line?: number; text?: string }[] = [];
+  if (!q) return hits;
+  const paths = Object.keys(files).sort();
+  for (const path of paths) if (path.toLowerCase().includes(q)) hits.push({ path });
+  for (const path of paths) {
+    const lines = files[path].split("\n");
+    for (let i = 0; i < lines.length && hits.length < limit; i++) if (lines[i].toLowerCase().includes(q)) hits.push({ path, line: i + 1, text: lines[i].trim().slice(0, 200) });
+  }
+  return hits.slice(0, limit);
 }
 
 const SKIP_DIR = /(^|\/)(node_modules|\.git|dist|build|\.next|\.vite|\.cache|coverage)\//;
