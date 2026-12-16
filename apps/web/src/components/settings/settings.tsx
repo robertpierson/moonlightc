@@ -259,7 +259,7 @@ function Profile() {
                 <input
                   type="file"
                   accept="image/*"
-                  hidden
+                  className="sr-only"
                   onChange={async (e) => {
                     const f = e.target.files?.[0];
                     if (!f) return;
@@ -614,7 +614,7 @@ function Privacy() {
               <input
                 type="file"
                 accept=".zip,.json,application/zip,application/json"
-                hidden
+                className="sr-only"
                 onChange={async (e) => {
                   const f = e.target.files?.[0];
                   e.target.value = "";

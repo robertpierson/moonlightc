@@ -976,7 +976,7 @@ function Files({ client }: { client: RemoteClient }) {
             <Upload /> Upload here
             <input
               type="file"
-              hidden
+              className="sr-only"
               onChange={async (e) => {
                 const f = e.target.files?.[0];
                 e.target.value = "";
