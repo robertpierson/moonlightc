@@ -18,14 +18,14 @@ test("the sidebar's Install MoonlightC can be hidden, and stays hidden", async (
   await expect(page.getByRole("combobox", { name: "Message" })).toBeVisible();
   await openMenu(page);
   await offerInstall(page);
-  await expect(sidebar(page, isMobile).getByRole("button", { name: "Install MoonlightC" })).toBeVisible();
+  await expect(sidebar(page, isMobile).getByRole("button", { name: "Install MoonlightC", exact: true })).toBeVisible();
   await sidebar(page, isMobile).getByRole("button", { name: "Hide Install MoonlightC" }).click();
-  await expect(sidebar(page, isMobile).getByRole("button", { name: "Install MoonlightC" })).toHaveCount(0);
+  await expect(sidebar(page, isMobile).getByRole("button", { name: "Install MoonlightC", exact: true })).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByRole("combobox", { name: "Message" })).toBeVisible();
   await openMenu(page);
   await offerInstall(page);
   await expect(sidebar(page, isMobile).getByRole("navigation", { name: "Chats" })).toBeVisible();
-  await expect(sidebar(page, isMobile).getByRole("button", { name: "Install MoonlightC" })).toHaveCount(0);
+  await expect(sidebar(page, isMobile).getByRole("button", { name: "Install MoonlightC", exact: true })).toHaveCount(0);
 });
