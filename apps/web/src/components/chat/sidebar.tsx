@@ -93,7 +93,7 @@ export function ChatList({ chats, activeId, onSelect, onDeleted, showProject }: 
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Options for ${c.title}`}
-                    className="absolute top-1/2 right-1 -translate-y-1/2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 data-[state=open]:opacity-100"
+                    className="absolute top-1/2 right-1 -translate-y-1/2 opacity-100 mouse:opacity-0 mouse:group-hover:opacity-100 mouse:focus-visible:opacity-100 data-[state=open]:opacity-100"
                   >
                     <MoreHorizontal />
                   </Button>
