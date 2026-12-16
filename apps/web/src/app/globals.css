@@ -199,3 +199,9 @@ html[data-motion="calm"] *::after {
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
+
+/* In the app (the full-height frame that holds <main>), pulling down at the top of a list just stops there. It no
+   longer drags the whole page or, in a phone browser, reloads it in the middle of a reply (Chrome's pull to refresh). */
+.h-dvh:has(main) .overflow-y-auto {
+  overscroll-behavior-y: contain;
+}
