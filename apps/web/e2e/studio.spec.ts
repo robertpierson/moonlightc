@@ -33,7 +33,9 @@ test("studio needs a media key first", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Models and keys" })).toBeVisible();
 });
 
-test("generate an image, keep it in the gallery, remix and send to chat", async ({ page }) => {
+test("generate an image, keep it in the gallery, remix and send to chat", async ({ page, isMobile }) => {
+  // Short window, so the gallery sits below the fold.
+  if (!isMobile) await page.setViewportSize({ width: 1280, height: 600 });
   let sent: Record<string, unknown> = {};
   await page.route("**/api/studio/generate", async (r) => {
     sent = r.request().postDataJSON();
@@ -56,6 +58,12 @@ test("generate an image, keep it in the gallery, remix and send to chat", async 
   await gallery.getByRole("button", { name: "Video" }).click();
   await expect(gallery.getByText("No videos yet.")).toBeVisible();
   await gallery.getByRole("button", { name: "All" }).click();
+
+  // Remix, from down in the gallery, fills in the prompt and brings it into view.
+  await page.getByLabel("Describe what you want").fill("");
+  await page.getByRole("listitem").filter({ hasText: "a moon over the sea" }).getByRole("button", { name: "Remix" }).click();
+  await expect(page.getByLabel("Describe what you want")).toHaveValue("a moon over the sea");
+  await expect(page.getByLabel("Describe what you want")).toBeInViewport();
 
   await page.getByRole("listitem").filter({ hasText: "a moon over the sea" }).getByRole("button", { name: "Send to chat" }).click();
   await expect(page.getByRole("list", { name: "Attachments" })).toBeVisible();

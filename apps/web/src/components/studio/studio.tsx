@@ -232,7 +232,12 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
     const c = connections.find((x) => x.providerId === item.providerId);
     if (c) setConnId(c.id);
     setModelId(item.modelId);
-    scrollTo({ top: 0, behavior: "smooth" });
+    // The page scrolls inside Studio's own panel, not the window, so bring the prompt itself into view.
+    requestAnimationFrame(() => {
+      const box = document.getElementById("studio-prompt");
+      box?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (!matchMedia("(pointer: coarse) and (hover: none)").matches) box?.focus({ preventScroll: true });
+    });
   };
 
   const shown = gallery.filter((g) => filter === "all" || g.kind === filter);
