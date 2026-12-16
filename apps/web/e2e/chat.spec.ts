@@ -217,6 +217,8 @@ test("command palette switches model and opens dialogs", async ({ page, isMobile
 test("web tools: the model reads a link", async ({ page }) => {
   await connectMock(page);
   await page.getByRole("button", { name: "Tools" }).click();
+  // The switch says what it did (its tooltip never shows on a phone).
+  await expect(page.getByText("Tools on. The AI can read links and run Python.")).toBeVisible();
   await send(page, "read https://example.com");
   await expect(page.getByText("Read Example Domain")).toBeVisible({ timeout: 20000 });
   await expect(page.locator('[data-role="assistant"]').last()).toContainText("Tool says:");

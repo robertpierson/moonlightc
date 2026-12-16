@@ -1160,7 +1160,16 @@ function WebToggle() {
           ? "Let the AI search the web, read links and run Python"
           : "Let the AI read links and run Python (add a search key in Models and keys to search the web too)"
       }
-      onClick={() => update((s) => ({ ...s, webTools: !s.webTools }))}
+      onClick={() => {
+        update((s) => ({ ...s, webTools: !s.webTools }));
+        // The title above never shows on a phone, so say what the switch did.
+        if (on) toast("Tools off. The AI will answer from what it already knows.", { id: "tools" });
+        else
+          toast.success(hasSearch ? "Tools on. The AI can search the web, read links and run Python." : "Tools on. The AI can read links and run Python.", {
+            id: "tools",
+            description: hasSearch ? undefined : "To let it search the web too, add a search key in Models and keys.",
+          });
+      }}
     >
       <Wrench /> Tools
     </Button>
