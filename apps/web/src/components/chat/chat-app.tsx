@@ -276,6 +276,12 @@ ${summary}
     addEventListener("moonc:continue", go);
     return () => removeEventListener("moonc:continue", go);
   }, []);
+  // Any screen (Code, the model list) can ask for Models and keys without being handed a callback.
+  useEffect(() => {
+    const open = () => setKeysOpen(true);
+    addEventListener("moonc:open-keys", open);
+    return () => removeEventListener("moonc:open-keys", open);
+  }, []);
   const switchWorkspace = (w: Workspace) => {
     if (w === "code") return go("code");
     const isCowork = chat.workspace === "cowork";
