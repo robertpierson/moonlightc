@@ -324,7 +324,22 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
                     </Button>
                   )}
                 </div>
-                <Textarea id="studio-prompt" className="min-h-24" value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={kind === "speech" ? "Hello! This is my new voice." : "A lighthouse on a cliff under a full moon, oil painting"} />
+                <Textarea
+                  id="studio-prompt"
+                  className="min-h-24"
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  // Enter makes it, like sending a chat message, and Shift+Enter adds a line. On a phone the keyboard's
+                  // return key adds a line and the button makes it. Nothing happens while the button can't be pressed.
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                    if (!(e.ctrlKey || e.metaKey) && matchMedia("(pointer: coarse) and (hover: none)").matches) return;
+                    e.preventDefault();
+                    const go = e.currentTarget.form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+                    if (go && !go.disabled) go.click();
+                  }}
+                  placeholder={kind === "speech" ? "Hello! This is my new voice." : "A lighthouse on a cliff under a full moon, oil painting"}
+                />
               </div>
               <div className="flex flex-wrap items-end gap-3">
                 {kind !== "speech" ? (
