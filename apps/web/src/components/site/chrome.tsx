@@ -95,15 +95,23 @@ export function SiteFooter() {
   );
 }
 
+/** Words that arrive one by one for the eye; screen readers hear the whole phrase once. */
 export function Words({ text, start = 0 }: { text: string; start?: number }) {
-  return text.split(" ").map((w, i) => (
-    <span key={i}>
-      {i > 0 && " "}
-      <span className="word" style={{ "--i": start + i } as React.CSSProperties}>
-        {w}
+  return (
+    <>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden>
+        {text.split(" ").map((w, i) => (
+          <span key={i}>
+            {i > 0 && " "}
+            <span className="word" style={{ "--i": start + i } as React.CSSProperties}>
+              {w}
+            </span>
+          </span>
+        ))}
       </span>
-    </span>
-  ));
+    </>
+  );
 }
 
 /** The top of every feature page: a big title that arrives word by word, over a silver sky with the moon rising below. */

@@ -6,7 +6,7 @@ test("home page: hero, links and footer all work", async ({ page, request }) => 
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await expect(page).toHaveTitle("MoonlightC");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Every AI,\s*one window\./);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(/Every AI,\s*one window\./);
 
   // Every internal link on the page resolves.
   const hrefs = await page.locator("a[href^='/']").evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")!))]);
@@ -87,7 +87,7 @@ test("every website page loads, links to the others, and the demo video is serve
     ["/extension", /Let the AI use your browser\./],
   ] as const) {
     await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(title);
     const hrefs = await page.locator("a[href^='/']").evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")!))]);
     for (const h of hrefs) expect((await request.get(h)).status(), `${path} -> ${h}`).toBe(200);
   }
