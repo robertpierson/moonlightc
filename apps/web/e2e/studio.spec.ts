@@ -25,11 +25,17 @@ test("studio needs a media key first", async ({ page }) => {
   await page.goto("/app");
   await openMenu(page);
   await page.getByRole("button", { name: "Studio" }).click();
+  // Nothing made yet, so no filters to pick from.
+  const gallery = page.getByRole("region", { name: "Gallery" });
+  await expect(gallery.getByText("Everything you make is saved here on this device.")).toBeVisible();
+  await expect(gallery.getByRole("button")).toHaveCount(0);
   await page.getByRole("button", { name: "Add a key" }).click();
   await expect(page.getByRole("dialog", { name: "Models and keys" })).toBeVisible();
 });
 
-test("generate an image, keep it in the gallery, remix and send to chat", async ({ page }) => {
+test("generate an image, keep it in the gallery, remix and send to chat", async ({ page, isMobile }) => {
+  // Short window, so the gallery sits below the fold.
+  if (!isMobile) await page.setViewportSize({ width: 1280, height: 600 });
   let sent: Record<string, unknown> = {};
   await page.route("**/api/studio/generate", async (r) => {
     sent = r.request().postDataJSON();
@@ -48,6 +54,16 @@ test("generate an image, keep it in the gallery, remix and send to chat", async 
   await openMenu(page);
   await page.getByRole("button", { name: "Studio" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "a moon over the sea" })).toBeVisible();
+  const gallery = page.getByRole("region", { name: "Gallery" });
+  await gallery.getByRole("button", { name: "Video" }).click();
+  await expect(gallery.getByText("No videos yet.")).toBeVisible();
+  await gallery.getByRole("button", { name: "All" }).click();
+
+  // Remix, from down in the gallery, fills in the prompt and brings it into view.
+  await page.getByLabel("Describe what you want").fill("");
+  await page.getByRole("listitem").filter({ hasText: "a moon over the sea" }).getByRole("button", { name: "Remix" }).click();
+  await expect(page.getByLabel("Describe what you want")).toHaveValue("a moon over the sea");
+  await expect(page.getByLabel("Describe what you want")).toBeInViewport();
 
   await page.getByRole("listitem").filter({ hasText: "a moon over the sea" }).getByRole("button", { name: "Send to chat" }).click();
   await expect(page.getByRole("list", { name: "Attachments" })).toBeVisible();
@@ -115,4 +131,22 @@ test("improve a prompt, then compare it on three image models side by side", asy
   await expect(results.getByText(/Model A in [\d.]+s/)).toBeVisible();
   await expect(results.getByText("Model C is busy.")).toBeVisible();
   expect(asked.sort()).toEqual(["fal-ai/m-A", "fal-ai/m-B", "fal-ai/m-C"]);
+});
+
+test("a failed try stays on screen with Try again", async ({ page }) => {
+  let tries = 0;
+  await page.route("**/api/studio/generate", async (r) => {
+    tries++;
+    if (tries === 1) return r.fulfill({ status: 400, json: { error: "The model is busy right now." } });
+    await r.fulfill({ json: { mediaType: "image/png", base64: PNG } });
+  });
+  await withFalKey(page);
+  await page.getByLabel("Describe what you want").fill("a lighthouse at dusk");
+  await page.getByRole("button", { name: "Generate" }).click();
+  const alert = page.getByRole("alert").filter({ hasText: "The model is busy right now." });
+  await expect(alert).toBeVisible();
+  await alert.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Saved to your gallery.")).toBeVisible();
+  await expect(alert).toHaveCount(0);
+  expect(tries).toBe(2);
 });

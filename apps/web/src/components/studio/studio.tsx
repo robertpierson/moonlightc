@@ -11,10 +11,13 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { mediaFileName } from "@/lib/media-name";
 import { addItem, removeItem, useGallery, type GalleryItem } from "@/lib/gallery";
+import { deletedToast } from "@/lib/undo";
 import { useStore, type SavedConnection } from "@/lib/store";
 import { improvePrompt } from "@/lib/summarize";
 import { Switch } from "@/components/ui/switch";
+import { keepKeyboardDown } from "@/lib/touch";
 
 const KINDS: { id: MediaKind; label: string }[] = [
   { id: "image", label: "Image" },
@@ -52,7 +55,7 @@ function ModelSelect({ models, value, onChange, loading }: { models: MediaModel[
           {loading ? <Loader2 className="animate-spin" /> : <ChevronsUpDown className="opacity-50" />}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[min(92vw,28rem)] p-0" align="start">
+      <PopoverContent className="w-[min(92vw,28rem)] p-0" align="start" onOpenAutoFocus={keepKeyboardDown}>
         <Command>
           <CommandInput placeholder="Search models…" />
           <CommandList className="max-h-[50dvh]">
@@ -75,7 +78,7 @@ function ModelSelect({ models, value, onChange, loading }: { models: MediaModel[
 function download(g: GalleryItem) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(g.blob);
-  a.download = `moonlightc-${g.kind}-${g.id.slice(0, 8)}.${g.mediaType.split("/")[1]?.split(";")[0] ?? "bin"}`;
+  a.download = mediaFileName(g);
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -91,21 +94,29 @@ function Preview({ item, className }: { item: GalleryItem; className?: string })
   return <audio src={url} controls className="w-full" aria-label={item.prompt} />;
 }
 
+const PROMPT_KEY = "moonc:studio-prompt";
+const KIND_KEY = "moonc:studio-kind";
+
 export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; onSendToChat: (item: GalleryItem) => void }) {
   const connections = useStore((s) => s.connections);
   const gallery = useGallery();
-  const [kind, setKind] = useState<MediaKind>("image");
+  const [kind, setKind] = useState<MediaKind>(() => {
+    const k = typeof localStorage === "undefined" ? null : localStorage.getItem(KIND_KEY);
+    return k === "video" || k === "speech" ? k : "image";
+  });
   const usable = connections.filter((c) => STUDIO_PROVIDERS.find((p) => p.id === c.providerId)?.kinds.includes(kind));
   const [connId, setConnId] = useState<string>();
   const current = usable.find((c) => c.id === connId) ?? usable[0];
   const [models, setModels] = useState<MediaModel[]>([]);
   const [loadingModels, setLoadingModels] = useState(false);
   const [modelId, setModelId] = useState("");
-  const [prompt, setPrompt] = useState("");
+  const [prompt, setPrompt] = useState(() => (typeof localStorage === "undefined" ? "" : (localStorage.getItem(PROMPT_KEY) ?? "")));
   const [ratio, setRatio] = useState("1:1");
   const [voice, setVoice] = useState("");
   const [startImage, setStartImage] = useState<string>();
   const [busy, setBusy] = useState<string>();
+  // Why the last try failed, kept on screen: a video can fail minutes in, after the toast is long gone.
+  const [failed, setFailed] = useState<string>();
   const [result, setResult] = useState<GalleryItem>();
   // Compare: the same prompt on up to 3 image models at once, side by side with how long each took.
   const [comparing, setComparing] = useState(false);
@@ -115,6 +126,14 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
   const [filter, setFilter] = useState<MediaKind | "all">("all");
   const [limit, setLimit] = useState(24);
   const cancelled = useRef(false);
+  // What you were writing, and whether it was an image, video or voice, are still there when you come back to Studio.
+  useEffect(() => {
+    try {
+      if (prompt) localStorage.setItem(PROMPT_KEY, prompt);
+      else localStorage.removeItem(PROMPT_KEY);
+      localStorage.setItem(KIND_KEY, kind);
+    } catch {}
+  }, [prompt, kind]);
 
   const currentKey = current ? `${current.id}:${kind}` : "";
   useEffect(() => {
@@ -180,6 +199,7 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
     setCompared([]);
     cancelled.current = false;
     setResult(undefined);
+    setFailed(undefined);
     const base = { connection: conn(current), kind, modelId, prompt, aspectRatio: kind === "speech" ? undefined : ratio };
     try {
       let blob: Blob;
@@ -218,7 +238,9 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
       setResult(item);
       toast.success("Saved to your gallery.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      const msg = (err instanceof Error ? err.message : String(err)) || "That didn't work.";
+      setFailed(msg);
+      toast.error(msg);
     } finally {
       setBusy(undefined);
     }
@@ -230,7 +252,12 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
     const c = connections.find((x) => x.providerId === item.providerId);
     if (c) setConnId(c.id);
     setModelId(item.modelId);
-    scrollTo({ top: 0, behavior: "smooth" });
+    // The page scrolls inside Studio's own panel, not the window, so bring the prompt itself into view.
+    requestAnimationFrame(() => {
+      const box = document.getElementById("studio-prompt");
+      box?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (!matchMedia("(pointer: coarse) and (hover: none)").matches) box?.focus({ preventScroll: true });
+    });
   };
 
   const shown = gallery.filter((g) => filter === "all" || g.kind === filter);
@@ -324,7 +351,22 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
                     </Button>
                   )}
                 </div>
-                <Textarea id="studio-prompt" className="min-h-24" value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={kind === "speech" ? "Hello! This is my new voice." : "A lighthouse on a cliff under a full moon, oil painting"} />
+                <Textarea
+                  id="studio-prompt"
+                  className="min-h-24"
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  // Enter makes it, like sending a chat message, and Shift+Enter adds a line. On a phone the keyboard's
+                  // return key adds a line and the button makes it. Nothing happens while the button can't be pressed.
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                    if (!(e.ctrlKey || e.metaKey) && matchMedia("(pointer: coarse) and (hover: none)").matches) return;
+                    e.preventDefault();
+                    const go = e.currentTarget.form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+                    if (go && !go.disabled) go.click();
+                  }}
+                  placeholder={kind === "speech" ? "Hello! This is my new voice." : "A lighthouse on a cliff under a full moon, oil painting"}
+                />
               </div>
               <div className="flex flex-wrap items-end gap-3">
                 {kind !== "speech" ? (
@@ -364,7 +406,7 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
                       <Button type="button" variant="outline" asChild>
                         <label>
                           <ImagePlus /> Choose image
-                          <input type="file" accept="image/*" hidden onChange={async (e) => e.target.files?.[0] && setStartImage(await fileToDataURL(e.target.files[0]))} />
+                          <input type="file" accept="image/*" className="sr-only" onChange={async (e) => e.target.files?.[0] && setStartImage(await fileToDataURL(e.target.files[0]))} />
                         </label>
                       </Button>
                     )}
@@ -385,6 +427,14 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
                 <p role="status" className="text-sm text-muted-foreground">
                   {busy}
                 </p>
+              )}
+              {failed && !busy && (
+                <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2 text-sm">
+                  <span className="min-w-0 flex-1 break-words">{failed}</span>
+                  <Button type="submit" size="sm" variant="outline">
+                    Try again
+                  </Button>
+                </div>
               )}
             </form>
           )}
@@ -415,14 +465,18 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
             <h3 id="gallery-h" className="mr-auto font-semibold">
               Gallery
             </h3>
-            {(["all", "image", "video", "speech"] as const).map((f) => (
+            {/* Filters only help once there is something to filter. */}
+            {gallery.length > 0 &&
+              (["all", "image", "video", "speech"] as const).map((f) => (
               <Button key={f} size="sm" variant={filter === f ? "secondary" : "ghost"} aria-pressed={filter === f} onClick={() => setFilter(f)}>
                 {f === "all" ? "All" : f === "speech" ? "Voice" : f[0].toUpperCase() + f.slice(1)}
               </Button>
             ))}
           </div>
           {shown.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Everything you make is saved here on this device.</p>
+            <p className="text-sm text-muted-foreground">
+              {gallery.length === 0 ? "Everything you make is saved here on this device." : `No ${filter === "speech" ? "voice clips" : `${filter}s`} yet.`}
+            </p>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {shown.slice(0, limit).map((g) => (
@@ -445,7 +499,7 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
                     <Button size="xs" variant="outline" onClick={() => download(g)}>
                       <Download /> Download
                     </Button>
-                    <Button size="icon-xs" variant="ghost" aria-label="Delete from gallery" onClick={() => removeItem(g.id)}>
+                    <Button size="icon-xs" variant="ghost" aria-label="Delete from gallery" onClick={() => removeItem(g.id).then(() => deletedToast("it from your gallery", () => addItem(g)))}>
                       <Trash2 />
                     </Button>
                   </div>

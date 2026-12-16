@@ -6,8 +6,9 @@ import { beginEditing, endEditing, emptyAllTrash } from "@/lib/store";
 import { RemoteSettings } from "@/components/remote/remote-settings";
 import { StorageSettings } from "@/components/remote/storage-settings";
 import dynamic from "next/dynamic";
+import { PanelLoading } from "@/components/panel-loading";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ModelPicker } from "@/components/chat/model-picker";
 import { KeysPanel } from "@/components/chat/keys-dialog";
@@ -32,10 +33,10 @@ import { WHATS_NEW } from "@/lib/whats-new";
 import { sharedLinks, shareUrl, unshare, type SharedLink } from "@/lib/share";
 import type { ViewId } from "@/lib/customize";
 
-const Connections = dynamic(() => import("@/components/connections/connections").then((m) => m.Connections), { loading: () => <div className="flex-1" /> });
-const Customize = dynamic(() => import("@/components/customize/customize").then((m) => m.Customize), { loading: () => <div className="flex-1" /> });
-const ModsView = dynamic(() => import("@/components/mods/mods-view").then((m) => m.ModsView), { loading: () => <div className="flex-1" /> });
-const LocalModels = dynamic(() => import("@/components/desktop/local-models").then((m) => m.LocalModels), { loading: () => <div className="flex-1" /> });
+const Connections = dynamic(() => import("@/components/connections/connections").then((m) => m.Connections), { loading: () => <PanelLoading /> });
+const Customize = dynamic(() => import("@/components/customize/customize").then((m) => m.Customize), { loading: () => <PanelLoading /> });
+const ModsView = dynamic(() => import("@/components/mods/mods-view").then((m) => m.ModsView), { loading: () => <PanelLoading /> });
+const LocalModels = dynamic(() => import("@/components/desktop/local-models").then((m) => m.LocalModels), { loading: () => <PanelLoading /> });
 
 export type SettingsSection = "profile" | "account" | "general" | "usage" | "memory" | "models" | "auto" | "modes" | "commands" | "connectors" | "plugins" | "files" | "remote" | "storage" | "browser" | "local" | "appearance" | "privacy" | "new" | "staff";
 
@@ -45,7 +46,7 @@ const SECTIONS: { id: SettingsSection; label: string; icon: React.ReactNode; des
   { id: "general", label: "General", icon: <SlidersHorizontal /> },
   { id: "usage", label: "Usage", icon: <Gauge /> },
   { id: "memory", label: "Memory", icon: <Brain /> },
-  { id: "models", label: "Models & API keys", icon: <KeyRound /> },
+  { id: "models", label: "Models and keys", icon: <KeyRound /> },
   { id: "auto", label: "Auto model", icon: <Sparkles /> },
   { id: "modes", label: "Modes", icon: <Wand2 /> },
   { id: "commands", label: "Commands", icon: <SquareSlash /> },
@@ -77,6 +78,11 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
       .then(({ data }) => setAdmin(!!data?.is_admin));
   }, [user]);
   const sections = SECTIONS.filter((s) => (isDesktop ? !s.webOnly : !s.desktopOnly) && (accountsEnabled || !s.needsAccounts) && (admin || !s.adminOnly));
+  // On phones the sections are one scrolling row; keep the open one in view (it can start off-screen, like Models).
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    navRef.current?.querySelector("[aria-current=page]")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [section]);
   // Edits made here wait for Save (or Reset) in the bar at the bottom.
   useEffect(() => {
     beginEditing();
@@ -84,7 +90,7 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
   }, []);
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-      <nav aria-label="Settings" className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 md:w-56 md:flex-col md:overflow-visible md:border-r md:border-b-0">
+      <nav ref={navRef} aria-label="Settings" className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 [scrollbar-width:none] md:w-56 md:flex-col md:overflow-visible md:border-r md:border-b-0">
         <div className="hidden items-center justify-between px-2 pb-2 md:flex">
           <h1 className="text-lg font-semibold">Settings</h1>
           <Button variant="ghost" size="icon" aria-label="Close settings" onClick={onClose}>
@@ -103,13 +109,13 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
         ))}
       </nav>
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        {section === "profile" && <Profile />}
+        {section === "profile" && <Profile onSection={onSection} />}
         {section === "account" && (
           <Page title="Account" description="Sign-in methods, two-step sign-in and your account data.">
             <AccountPanel />
           </Page>
         )}
-        {section === "general" && <General />}
+        {section === "general" && <General onSection={onSection} />}
         {section === "usage" && (
           <Page title="Usage" description="How much you've used each model, what it's likely cost, and live limits where providers share them.">
             <UsagePanel />
@@ -123,7 +129,7 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
           </div>
         )}
         {section === "models" && (
-          <Page title="Models & API keys" description="Every provider you've connected, with its key (only the last 4 characters are shown). Keys stay on this device.">
+          <Page title="Models and keys" description="Every provider you've connected, with its key (only the last 4 characters are shown). Keys stay on this device.">
             <KeysPanel />
           </Page>
         )}
@@ -212,7 +218,8 @@ function Page({ title, description, children }: { title: string; description?: s
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4 last:border-b-0">
-      <div className="grid min-w-0 gap-0.5">
+      {/* Grows to fill the row, so its control stays beside it on wide screens and drops below only when there isn't room. */}
+      <div className="grid min-w-0 flex-1 basis-64 gap-0.5">
         <span className="text-sm font-medium">{label}</span>
         {hint && <span className="text-sm text-muted-foreground">{hint}</span>}
       </div>
@@ -239,7 +246,7 @@ function squareAvatar(file: File): Promise<string> {
 }
 
 
-function Profile() {
+function Profile({ onSection }: { onSection: (s: SettingsSection) => void }) {
   const profile = useStore((s) => s.profile) ?? {};
   const set = (p: Partial<NonNullable<typeof profile>>) => update((s) => ({ ...s, profile: { ...s.profile, ...p } }));
   return (
@@ -254,9 +261,11 @@ function Profile() {
                 <input
                   type="file"
                   accept="image/*"
-                  hidden
+                  className="sr-only"
                   onChange={async (e) => {
                     const f = e.target.files?.[0];
+                    // Clear it so the same picture can be picked again after Remove.
+                    e.target.value = "";
                     if (!f) return;
                     try {
                       set({ avatar: await squareAvatar(f) });
@@ -285,14 +294,16 @@ function Profile() {
           />
         </Row>
         <Row label="Theme" hint="Pick a theme, edit its colors, and save your own in Appearance.">
-          <span className="text-sm text-muted-foreground">Settings &gt; Appearance</span>
+          <Button variant="outline" size="sm" onClick={() => onSection("appearance")}>
+            Open Appearance
+          </Button>
         </Row>
       </div>
     </Page>
   );
 }
 
-function General() {
+function General({ onSection }: { onSection: (s: SettingsSection) => void }) {
   const notifyDone = useStore((s) => s.notifyDone);
   const { theme, setTheme } = useTheme();
   const lastModel = useStore((s) => s.lastModel);
@@ -355,7 +366,7 @@ function General() {
             <ModelPicker value={lastModel} onChange={(r) => update((s) => ({ ...s, lastModel: r }))} label="Default model" />
           </Row>
         )}
-        <Row label="Web tools" hint="Let the AI search the web and read pages (needs a search key in Models & API keys).">
+        <Row label="Web tools" hint="Let the AI read links and run Python. Add a search key in Models and keys and it can search the web too.">
           <Switch aria-label="Web tools" checked={webTools} onCheckedChange={(v) => update((s) => ({ ...s, webTools: v }))} />
         </Row>
         {typeof Notification !== "undefined" && (
@@ -370,8 +381,13 @@ function General() {
             />
           </Row>
         )}
-        <Row label="Memory" hint="Let the AI remember facts you tell it, across chats. Manage them in Settings > Memory.">
-          <Switch aria-label="Memory" checked={memory} onCheckedChange={(v) => update((s) => ({ ...s, memory: { enabled: v, items: s.memory?.items ?? [] } }))} />
+        <Row label="Memory" hint="Let the AI remember facts you tell it, across chats.">
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => onSection("memory")}>
+              See what it remembers
+            </Button>
+            <Switch aria-label="Memory" checked={memory} onCheckedChange={(v) => update((s) => ({ ...s, memory: { enabled: v, items: s.memory?.items ?? [] } }))} />
+          </div>
         </Row>
         {keepRunning !== undefined && (
           <Row label="Always on" hint="Keeps the window open: the X won't close it, and if something else ends MoonlightC it comes back within a few seconds. To really close it, turn this off first.">
@@ -557,7 +573,7 @@ function SharedLinks() {
           <li key={l.id} className="flex flex-wrap items-center gap-2">
             <span className="min-w-0 flex-1 truncate">{l.title}</span>
             <span className="text-muted-foreground">{new Date(l.created_at).toLocaleDateString()}</span>
-            <Button size="sm" variant="ghost" onClick={() => navigator.clipboard.writeText(shareUrl(l.id)).then(() => toast.success("Link copied."))}>
+            <Button size="sm" variant="ghost" onClick={() => navigator.clipboard.writeText(shareUrl(l.id)).then(() => toast.success("Link copied."), () => toast.error(`Couldn't copy. The link is ${shareUrl(l.id)}`))}>
               Copy link
             </Button>
             <Button
@@ -580,6 +596,7 @@ function SharedLinks() {
 
 function Privacy() {
   const [confirm, setConfirm] = useState(false);
+  const inTrash = useStore((s) => (s.trash?.length ?? 0) + (s.codeTrash?.length ?? 0));
   const exportData = () => {
     const json = JSON.stringify(getState(), (k, v) => (SECRET_FIELDS.has(k) ? undefined : v), 2);
     const a = document.createElement("a");
@@ -602,14 +619,14 @@ function Privacy() {
             <Download /> Export
           </Button>
         </Row>
-        <Row label="Import chats from ChatGPT or Claude" hint="In ChatGPT or Claude: Settings > Data controls > Export data. Pick the .zip they email you (or conversations.json from it). It's read on this device; nothing is uploaded.">
+        <Row label="Import chats" hint="From ChatGPT or Claude: Settings > Data controls > Export data, then pick the .zip they email you (or conversations.json from it). From another device: pick the file Export saved there. It's read on this device; nothing is uploaded.">
           <Button variant="outline" asChild>
             <label>
               <Upload /> Import
               <input
                 type="file"
                 accept=".zip,.json,application/zip,application/json"
-                hidden
+                className="sr-only"
                 onChange={async (e) => {
                   const f = e.target.files?.[0];
                   e.target.value = "";
@@ -622,7 +639,8 @@ function Privacy() {
                     const add = [...chats].sort((a, b) => b.updatedAt - a.updatedAt).filter((c) => !have.has(c.id) && (room -= JSON.stringify(c).length) > 0);
                     if (add.length) updateNow((st) => ({ ...st, chats: [...st.chats, ...add].sort((a, b) => b.updatedAt - a.updatedAt) }));
                     const skipped = chats.filter((c) => !have.has(c.id)).length - add.length;
-                    toast.success(`Imported ${add.length} chat${add.length === 1 ? "" : "s"} from ${from}.${skipped > 0 ? ` ${skipped} older ones didn't fit in this browser's storage.` : ""}`);
+                    if (!add.length && !skipped) toast.success(`Those ${from} chats are already here.`);
+                    else toast.success(`Imported ${add.length} chat${add.length === 1 ? "" : "s"} from ${from}.${skipped > 0 ? ` ${skipped} older ones didn't fit in this browser's storage.` : ""}`);
                   } catch (err) {
                     toast.error(err instanceof Error && !(err instanceof SyntaxError) ? err.message : "That file isn't a ChatGPT or Claude export.");
                   }
@@ -632,10 +650,12 @@ function Privacy() {
           </Button>
         </Row>
         <SharedLinks />
-        <Row label="Empty all Trash" hint="Deletes everything in the Chat, Cowork and Code Trash for good.">
+        <Row label="Empty all Trash" hint={inTrash ? `Deletes the ${inTrash} item${inTrash === 1 ? "" : "s"} in the Chat, Cowork and Code Trash for good.` : "The Chat, Cowork and Code Trash are empty."}>
           <Button
             variant="outline"
+            disabled={!inTrash}
             onClick={() => {
+              if (!window.confirm(`Delete ${inTrash} item${inTrash === 1 ? "" : "s"} in Trash for good? This can't be undone.`)) return;
               emptyAllTrash();
               toast.success("Trash emptied.");
             }}

@@ -183,9 +183,18 @@ function Conversation({ friend, onBack, onGone }: { friend: Friend; onBack: () =
   const [text, setText] = useState("");
   const [thinking, setThinking] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const seen = useRef(0);
+  // Follow new messages, but don't pull you away from older ones you scrolled up to read, unless you sent it.
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [messages.length]);
+    const list = end.current?.closest<HTMLElement>(".overflow-y-auto");
+    const first = seen.current === 0;
+    seen.current = messages.length;
+    const last = messages.at(-1);
+    // Measured without the newest message, which has already been added below where you were.
+    const added = (end.current?.previousElementSibling as HTMLElement | null)?.offsetHeight ?? 0;
+    const nearBottom = !list || list.scrollHeight - list.scrollTop - list.clientHeight - added < 120;
+    if (first || nearBottom || last?.sender === me) end.current?.scrollIntoView({ block: "end" });
+  }, [messages, me]);
 
   const submit = async () => {
     const t = text;
@@ -253,7 +262,14 @@ function Conversation({ friend, onBack, onGone }: { friend: Friend; onBack: () =
                   {m.body}
                 </div>
                 {mineMsg && (
-                  <Button size="icon-xs" variant="ghost" className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100" aria-label="Unsend" onClick={() => unsend(m.id).catch(err)}>
+                  <Button size="icon-xs" variant="ghost" className="mouse:opacity-0 mouse:group-hover:opacity-100 mouse:focus-visible:opacity-100" aria-label="Unsend"
+                    // One tap removes it for both of you, so give a moment to take a mis-tap back.
+                    onClick={() =>
+                      unsend(m.id)
+                        .then(() => toast("Message unsent.", { duration: 8000, action: { label: "Undo", onClick: () => void send(m.body, m.kind).catch(err) } }))
+                        .catch(err)
+                    }
+                  >
                     <X />
                   </Button>
                 )}
@@ -279,10 +295,11 @@ function Conversation({ friend, onBack, onGone }: { friend: Friend; onBack: () =
           className="max-h-40 min-h-10 resize-none"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              if (text.trim()) submit();
-            }
+            // Not while an input method (Japanese, Chinese, Korean…) is still composing a word, and on a phone or
+            // tablet the return key adds a line, as in most phone apps; the Send button sends.
+            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || (!e.ctrlKey && !e.metaKey && matchMedia("(pointer: coarse) and (hover: none)").matches)) return;
+            e.preventDefault();
+            if (text.trim()) submit();
           }}
         />
         <Button type="button" variant="outline" onClick={ask} disabled={thinking} title="Sends the last few messages to your own AI model; its answer shows here for both of you">

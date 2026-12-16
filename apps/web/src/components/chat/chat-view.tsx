@@ -28,6 +28,7 @@ import {
   type UIMessage,
 } from "ai";
 import {
+  ArrowDown,
   ArrowUp,
   FileText,
   MousePointerClick,
@@ -39,6 +40,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { networkProblem } from "@/components/offline-banner";
 import { showLocalPreview } from "@/lib/local-preview";
 import type { Artifact } from "@/lib/artifacts";
 import { buildInstructions, relevantMemories } from "@/lib/context";
@@ -90,6 +92,7 @@ import { reportError } from "@/lib/analytics";
 import { Message, textOf, type MessageHandle, type Usage } from "./message";
 import { MicButton } from "./mic-button";
 import { TalkButton } from "./talk-button";
+import { openSettingsAt } from "@/lib/open-settings";
 
 function costLabel(m: UIMessage): string | undefined {
   const meta = m.metadata as { usage?: Usage; modelId?: string } | undefined;
@@ -122,6 +125,9 @@ const COWORK_STARTERS = [
 ] as const;
 
 const MODEL_PROBLEM = /doesn't recognize this model|isn't on your .{1,40} plan|out of credit/;
+
+// Whether a chat was already on screen since the app opened (see the focus effect in ChatView).
+let shownOnce = false;
 
 export function ChatView({
   chat,
@@ -164,6 +170,19 @@ export function ChatView({
       else localStorage.removeItem(draftKey);
     } catch {}
   }, [input, draftKey]);
+  // New chat or another chat picked: the message box is ready for typing, like in other chat apps.
+  // Not on the first screen after opening the app (the first Tab still reaches the skip link), not on phones
+  // (the keyboard would pop up), and never away from a box or dialog someone is using.
+  useEffect(() => {
+    if (!shownOnce) {
+      shownOnce = true;
+      return;
+    }
+    if (matchMedia("(pointer: coarse) and (hover: none)").matches) return;
+    const a = document.activeElement;
+    if (a?.matches("input, textarea, select, [contenteditable='true']") || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]')?.focus({ preventScroll: true }));
+  }, []);
   const [computerOn, setComputerOn] = useState(false);
   // Cowork on another device: a change or command on the home PC waits for the person's OK here.
   const [ask, setAsk] = useState<{ what: string; decide: (ok: boolean) => void }>();
@@ -177,6 +196,10 @@ export function ChatView({
   const hasSearchKey = useStore((s) => !!s.searchKey);
   const userName = useStore((s) => s.profile?.name?.trim().split(/\s+/)[0]);
   const bottom = useRef<HTMLDivElement>(null);
+  // Only follow new text while the reader is at the bottom, so scrolling up to read
+  // isn't yanked back down on every streamed word.
+  const pinned = useRef(true);
+  const [away, setAway] = useState(false);
   // The key and model travel with each request, so switching models mid-chat just works.
   const messagesRef = useRef<UIMessage[]>(chat.messages);
   const lastUserText = () => {
@@ -250,7 +273,7 @@ export function ChatView({
         return say("Switched to Free.");
       }
       if (/^auto$/i.test(arg)) {
-        if (!findModel(s.autoPicks?.everyday)) return toast.error("Pick Auto's models in Settings > Auto model first.");
+        if (!findModel(s.autoPicks?.everyday)) return toast.error("Pick Auto's models first.", { action: { label: "Open Auto model", onClick: () => openSettingsAt("auto") } });
         actions?.pickModel(AUTO);
         return say("Switched to Auto.");
       }
@@ -392,6 +415,7 @@ export function ChatView({
     status,
     stop,
     regenerate,
+    setMessages,
     error,
     clearError,
     addToolOutput,
@@ -548,15 +572,9 @@ export function ChatView({
     messagesRef.current = messages;
   }, [messages]);
 
-  // Persist whenever a turn settles (including after Stop, which keeps the partial answer).
-  useEffect(() => {
-    if (streaming || messages.length === 0 || mode.private) return;
+  const saveMessages = (messages: UIMessage[]) => {
     const first = messages.find((m) => m.role === "user");
-    const stored = getState().chats.find((c) => c.id === chat.id);
-    const saved = stored ?? chat;
-    // Just opening a chat changes nothing, so it keeps its place in the list; only new messages move it up.
-    const tail = (m?: UIMessage) => m && JSON.stringify([m.id, m.parts]);
-    if (stored && stored.messages.length === messages.length && tail(stored.messages.at(-1)) === tail(messages.at(-1))) return;
+    const saved = getState().chats.find((c) => c.id === chat.id) ?? chat;
     saveChat({
       ...saved,
       title: saved.title || (first ? textOf(first).slice(0, 60) : "New chat"),
@@ -566,6 +584,41 @@ export function ChatView({
       messages,
       updatedAt: Date.now(),
     });
+  };
+
+  // While an answer is coming in, save it every few seconds and whenever the page is hidden,
+  // so closing the tab, reloading or switching apps on a phone keeps the question and the answer so far.
+  const savedMidway = useRef(false);
+  useEffect(() => {
+    if (!streaming || mode.private) return;
+    const save = () => {
+      if (!messagesRef.current.length) return;
+      savedMidway.current = true;
+      saveMessages(messagesRef.current);
+    };
+    const onHidden = () => document.visibilityState === "hidden" && save();
+    const timer = setInterval(save, 3000);
+    document.addEventListener("visibilitychange", onHidden);
+    addEventListener("pagehide", save);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onHidden);
+      removeEventListener("pagehide", save);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [streaming, mode.private]);
+
+  // Persist whenever a turn settles (including after Stop, which keeps the partial answer).
+  useEffect(() => {
+    if (streaming || messages.length === 0 || mode.private) return;
+    const stored = getState().chats.find((c) => c.id === chat.id);
+    // Just opening a chat changes nothing, so it keeps its place in the list; only new messages move it up.
+    const tail = (m?: UIMessage) => m && JSON.stringify([m.id, m.parts]);
+    const unchanged = stored && stored.messages.length === messages.length && tail(stored.messages.at(-1)) === tail(messages.at(-1));
+    // A turn saved midway may already match; it still needs its title below.
+    if (unchanged && !savedMidway.current) return;
+    savedMidway.current = false;
+    if (!unchanged) saveMessages(messages);
     // After the first answer, the AI gives the chat a short title (instead of its first words).
     const now = getState().chats.find((c) => c.id === chat.id);
     if (now && !now.titled && messages.some((m) => m.role === "assistant" && textOf(m).trim())) {
@@ -579,7 +632,9 @@ export function ChatView({
   }, [messages, streaming]);
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "end" });
+    // A message the reader just sent always brings them back down.
+    if (messages.at(-1)?.role === "user") pinned.current = true;
+    if (pinned.current) bottom.current?.scrollIntoView({ block: "end" });
   }, [messages]);
 
   const needsSearch = !!mode.research && !hasSearchKey;
@@ -610,16 +665,15 @@ export function ChatView({
     const read = await Promise.all(
       list.filter(isSupported).map(readAttachment),
     );
-    setAttachments((prev) => {
-      const next = [...prev, ...read];
-      if (next.reduce((n, a) => n + a.size, 0) > MAX_TOTAL_BYTES) {
-        toast.error(
-          "Attachments are limited to 3 MB per message for now. Remove a file or use a smaller one.",
-        );
-        return prev;
-      }
-      return next;
-    });
+    // Attach every file that fits in the 3 MB per message, and name the ones that don't, instead of refusing them all.
+    let room = MAX_TOTAL_BYTES - attachments.reduce((n, a) => n + a.size, 0);
+    const fit = read.filter((a) => (a.size <= room ? ((room -= a.size), true) : false));
+    const left = read.filter((a) => !fit.includes(a));
+    if (fit.length) setAttachments((prev) => [...prev, ...fit]);
+    if (left.length)
+      toast.error(
+        `${left.map((a) => (a.kind === "file" ? a.part.filename : a.name)).join(", ")} didn't fit. Attachments are limited to 3 MB per message, so send ${left.length === 1 ? "it" : "them"} in the next message or use a smaller file.`,
+      );
   };
 
   const submit = async (e?: React.FormEvent, said?: string) => {
@@ -628,7 +682,13 @@ export function ChatView({
     const typed = parse(text);
     const cmd = typed && find(typed.name, commands);
     if (cmd?.kind === "action") return runAction(cmd.name, typed!.input);
-    if ((!text && attachments.length === 0) || streaming || !canSend) return;
+    if ((!text && attachments.length === 0) || streaming) return;
+    // No model yet: don't swallow the message. Keep it in the box and open the key setup it needs.
+    if (!canSend) {
+      toast(needsSearch ? "Add a web search key to send this. Your message is kept." : "Connect a model to send this. Your message is kept.");
+      onOpenKeys();
+      return;
+    }
     if (cmd && (cmd.from === "Built in" || cmd.from === "Yours")) text = fill(cmd, typed!.input);
     // Monthly budget (Settings > Usage): stop paid messages once it's reached, if you asked for that.
     const b = getState().budget;
@@ -697,11 +757,28 @@ export function ChatView({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, right after the model changed
   }, [model]);
 
+  // Start typing anywhere in a chat and it goes to the message box, so there's no need to click it first.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.key.length !== 1 || e.key === " ") return;
+      const at = document.activeElement;
+      if (at && at !== document.body && at.closest("input, textarea, select, button, a, [contenteditable], [role=dialog], [role=menu], [role=listbox], [role=option]")) return;
+      // An open window or menu keeps its keys. (Only ones that are open: the usage-stats note at the bottom is also a
+      // "dialog", but it waits quietly and shouldn't stop typing.)
+      if (document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"]')) return;
+      const box = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
+      if (!box || box.disabled) return;
+      box.focus();
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, []);
+
   // Esc stops a reply that's being written (unless a dialog or menu is open and wants Esc itself).
   useEffect(() => {
     if (!streaming) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector('[role="dialog"], [role="menu"]')) return;
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector('[role="dialog"][data-state="open"], [role="menu"][data-state="open"]')) return;
       stop();
     };
     addEventListener("keydown", onKey);
@@ -710,12 +787,17 @@ export function ChatView({
 
   // A reply finished while you were elsewhere: a notification (Settings > General), clicking it comes back here.
   const wasStreaming = useRef(false);
+  const said = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     const finished = wasStreaming.current && !streaming;
     wasStreaming.current = streaming;
-    if (!finished || !document.hidden || !getState().notifyDone || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    if (!finished) return;
     const m = messages.at(-1);
     const text = m?.role === "assistant" ? m.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join(" ").trim() : "";
+    // Screen readers hear once that the reply is done, instead of every few words while it streams in. (The reply
+    // itself is the last message; repeating its text here would put it on the page twice.)
+    if (said.current) said.current.textContent = "The reply is ready.";
+    if (!document.hidden || !getState().notifyDone || typeof Notification === "undefined" || Notification.permission !== "granted") return;
     const n = new Notification(chat.title || "MoonlightC", { body: text ? `${text.slice(0, 140)}${text.length > 140 ? "…" : ""}` : "The reply is ready.", tag: chat.id });
     n.onclick = () => {
       window.focus();
@@ -742,12 +824,22 @@ export function ChatView({
         addFiles(e.dataTransfer.files);
       }}
     >
+      <p ref={said} role="status" className="sr-only" />
       {dragging && (
         <div className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-2xl border-2 border-dashed border-primary bg-background/80 text-lg font-medium">
           Drop files to attach
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto" aria-live="polite">
+      <div
+        className="min-h-0 flex-1 overflow-y-auto"
+        data-slot="chat-scroll"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+          pinned.current = atBottom;
+          setAway(!atBottom);
+        }}
+      >
         <QuoteSelection onQuote={(t) => setInput((v) => `${t.split("\n").map((l) => `> ${l}`).join("\n")}\n\n${v}`)} />
         <div className="mx-auto flex w-full max-w-[var(--chat-width,48rem)] flex-col gap-6 px-4 py-6">
           {messages.length === 0 && (
@@ -834,8 +926,20 @@ export function ChatView({
                 );
               }}
               onRegenerate={() => {
+                // A new answer replaces the old one, so for a little while the old one can come back.
+                const before = messages;
                 clearError();
                 regenerate(request());
+                toast("Writing a new answer.", {
+                  duration: 10000,
+                  action: {
+                    label: "Keep the old one",
+                    onClick: async () => {
+                      await stop();
+                      setMessages(before);
+                    },
+                  },
+                });
               }}
               onOpenArtifact={onOpenArtifact}
               onApproval={(id, approved) =>
@@ -860,6 +964,11 @@ export function ChatView({
               className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm"
             >
               <span className="flex-1">{friendly(error.message)}</span>
+              {/rejected your key/.test(error.message) && (
+                <Button size="sm" variant="outline" onClick={onOpenKeys}>
+                  Update your key
+                </Button>
+              )}
               {MODEL_PROBLEM.test(error.message) && (
                 <Button size="sm" variant="outline" onClick={() => document.getElementById("composer-model")?.click()}>
                   Choose another model
@@ -907,6 +1016,25 @@ export function ChatView({
           <div ref={bottom} />
         </div>
       </div>
+
+      {away && messages.length > 0 && (
+        <div className="pointer-events-none relative">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="pointer-events-auto absolute -top-12 left-1/2 -translate-x-1/2 rounded-full shadow-sm"
+            onClick={() => {
+              pinned.current = true;
+              setAway(false);
+              bottom.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+            }}
+          >
+            <ArrowDown className="size-4" />
+            Jump to latest
+          </Button>
+        </div>
+      )}
 
       <form onSubmit={submit} className="mx-auto w-full max-w-[var(--chat-width,48rem)] px-4 pb-4">
         {ask && (
@@ -1033,10 +1161,14 @@ export function ChatView({
                     return;
                   }
                 }
+                // On a phone the keyboard's return key makes a new line, like
+                // other chat apps, and the Send button sends. Ctrl or Cmd +
+                // Enter still sends from a keyboard plugged into a phone.
                 if (
                   e.key === "Enter" &&
                   !e.shiftKey &&
-                  !e.nativeEvent.isComposing
+                  !e.nativeEvent.isComposing &&
+                  (e.ctrlKey || e.metaKey || !touchKeyboard())
                 )
                   submit(e);
                 if (
@@ -1067,9 +1199,7 @@ export function ChatView({
                 type="submit"
                 size="icon-lg"
                 aria-label="Send message"
-                disabled={
-                  (!input.trim() && attachments.length === 0) || !canSend
-                }
+                disabled={!input.trim() && attachments.length === 0}
               >
                 <ArrowUp />
               </Button>
@@ -1139,7 +1269,16 @@ function WebToggle() {
           ? "Let the AI search the web, read links and run Python"
           : "Let the AI read links and run Python (add a search key in Models and keys to search the web too)"
       }
-      onClick={() => update((s) => ({ ...s, webTools: !s.webTools }))}
+      onClick={() => {
+        update((s) => ({ ...s, webTools: !s.webTools }));
+        // The title above never shows on a phone, so say what the switch did.
+        if (on) toast("Tools off. The AI will answer from what it already knows.", { id: "tools" });
+        else
+          toast.success(hasSearch ? "Tools on. The AI can search the web, read links and run Python." : "Tools on. The AI can read links and run Python.", {
+            id: "tools",
+            description: hasSearch ? undefined : "To let it search the web too, add a search key in Models and keys.",
+          });
+      }}
     >
       <Wrench /> Tools
     </Button>
@@ -1148,6 +1287,8 @@ function WebToggle() {
 
 // Route errors arrive as JSON bodies; show just the message.
 function friendly(msg: string) {
+  const net = networkProblem(msg);
+  if (net) return net;
   try {
     return (JSON.parse(msg) as { error?: string }).error ?? msg;
   } catch {
@@ -1219,4 +1360,9 @@ function QuoteSelection({ onQuote }: { onQuote: (text: string) => void }) {
       <MessageSquareQuote /> Ask about this
     </Button>
   );
+}
+
+/** True on phones and tablets with no mouse, where people type on a screen keyboard. */
+function touchKeyboard() {
+  return typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse) and (hover: none)").matches;
 }

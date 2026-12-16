@@ -17,7 +17,7 @@ async function connectMock(page: Page) {
 async function send(page: Page, text: string) {
   const box = page.getByLabel("Message", { exact: true });
   await box.fill(text);
-  await box.press("Enter");
+  await page.getByRole("button", { name: "Send message" }).click();
 }
 
 test("memory meter: a nearly full chat offers to continue in a new chat with a summary", async ({ page }) => {

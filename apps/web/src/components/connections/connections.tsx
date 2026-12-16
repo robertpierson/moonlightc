@@ -10,11 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { desktop } from "@/lib/desktop";
-import { update, useStore, type McpServer } from "@/lib/store";
+import { getState, update, useStore, type McpServer } from "@/lib/store";
 import { beginMcpSignIn } from "@/lib/mcp-auth-client";
 import { GitHubDashboard } from "./github";
 import { AccountCards } from "./google";
 import { XCard } from "./x";
+import { count } from "@/lib/count";
 
 const GITHUB_MCP = "https://api.githubcopilot.com/mcp/";
 
@@ -48,7 +49,7 @@ function AddConnector({ preset, onDone }: { preset?: "github"; onDone: () => voi
     try {
       const parts = command.trim().split(/\s+/);
       const base: Partial<McpServer> =
-        kind === "http" ? { id: crypto.randomUUID(), name: name.trim(), kind, url: url.trim(), token: token.trim() || undefined } : { id: crypto.randomUUID(), name: name.trim(), kind, command: parts[0], args: parts.slice(1) };
+        kind === "http" ? { id: crypto.randomUUID(), name: name.trim(), kind, url: withScheme(url), token: token.trim() || undefined } : { id: crypto.randomUUID(), name: name.trim(), kind, command: parts[0], args: parts.slice(1) };
       if (kind === "stdio" && !(await desktop()!.mcp.approve(base.command!, base.args!))) {
         setBusy(false);
         return setError("Not allowed. The connector wasn't added.");
@@ -104,7 +105,7 @@ function AddConnector({ preset, onDone }: { preset?: "github"; onDone: () => voi
           {kind === "http" ? (
             <div className="grid gap-1.5">
               <Label htmlFor="mcp-url">Server URL</Label>
-              <Input id="mcp-url" required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/mcp" />
+              <Input id="mcp-url" required inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} value={url} onChange={(e) => setUrl(e.target.value)} onBlur={() => url.trim() && setUrl(withScheme(url))} placeholder="https://example.com/mcp" />
             </div>
           ) : (
             <div className="grid gap-1.5">
@@ -137,6 +138,9 @@ function AddConnector({ preset, onDone }: { preset?: "github"; onDone: () => voi
   );
 }
 
+/** "example.com/mcp" works too: a server address typed without https:// gets it, like in a browser's address bar. */
+const withScheme = (u: string) => (/^[a-z][a-z0-9+.-]*:\/\//i.test(u.trim()) ? u.trim() : `https://${u.trim()}`);
+
 function ConnectorCard({ s }: { s: McpServer }) {
   const [busy, setBusy] = useState(false);
   const refresh = async () => {
@@ -156,7 +160,7 @@ function ConnectorCard({ s }: { s: McpServer }) {
       <div className="flex flex-wrap items-center gap-2">
         <Plug className="size-4" />
         <span className="font-medium">{s.name}</span>
-        <Badge variant="secondary">{s.tools.length} tools</Badge>
+        <Badge variant="secondary">{count(s.tools.length, "tool")}</Badge>
         {s.oauth && (
           <Button size="xs" variant="outline" onClick={() => beginMcpSignIn({ id: s.id, name: s.name, url: s.url! }, s.oauth).catch((e: Error) => toast.error(e.message))}>
             Sign in again
@@ -169,7 +173,22 @@ function ConnectorCard({ s }: { s: McpServer }) {
         <Button variant="ghost" size="xs" aria-label={`Check ${s.name}`} title="Check that it works and refresh its tools" onClick={refresh} disabled={busy}>
           <RefreshCw className={busy ? "animate-spin" : ""} /> Check
         </Button>
-        <Button variant="ghost" size="icon-sm" aria-label={`Remove ${s.name}`} onClick={() => update((st) => ({ ...st, mcpServers: (st.mcpServers ?? []).filter((x) => x.id !== s.id) }))}>
+        <Button variant="ghost" size="icon-sm" aria-label={`Remove ${s.name}`} onClick={() => {
+          const at = (getState().mcpServers ?? []).findIndex((x) => x.id === s.id);
+          update((st) => ({ ...st, mcpServers: (st.mcpServers ?? []).filter((x) => x.id !== s.id) }));
+          // A connector can carry a sign-in that takes a while to set up again, so offer Undo.
+          toast(`Removed ${s.name}.`, {
+            action: {
+              label: "Undo",
+              onClick: () =>
+                update((st) => {
+                  const list = st.mcpServers ?? [];
+                  if (list.some((x) => x.id === s.id)) return st;
+                  return { ...st, mcpServers: [...list.slice(0, Math.max(0, at)), s, ...list.slice(Math.max(0, at))] };
+                }),
+            },
+          });
+        }}>
           <Trash2 />
         </Button>
       </div>
@@ -195,7 +214,51 @@ function ConnectorCard({ s }: { s: McpServer }) {
           ))}
         </ul>
       </details>
+      {s.kind === "http" && !s.oauth && <NewToken s={s} />}
     </li>
+  );
+}
+
+/** Swap in a new access token (say the old one expired) without removing the connector and losing its permissions. */
+function NewToken({ s }: { s: McpServer }) {
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const next = token.trim();
+    if (!next) return;
+    setBusy(true);
+    try {
+      // Check the new token first, so a typo doesn't replace one that works.
+      const tools = await fetchTools({ ...s, token: next });
+      patch(s.id, { token: next, tools });
+      setToken("");
+      toast.success(`New token saved. ${s.name} works: ${tools.length} tool${tools.length === 1 ? "" : "s"} ready.`);
+    } catch (err) {
+      const why = err instanceof Error ? err.message : String(err);
+      toast.error(`${s.name} didn't accept that token, so the old one is kept.${why ? ` ${why}` : ""}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <details>
+      <summary className="cursor-pointer text-sm text-muted-foreground">Access token</summary>
+      <form onSubmit={save} className="mt-2 flex flex-wrap items-center gap-2">
+        <Input
+          type="password"
+          aria-label={`New access token for ${s.name}`}
+          placeholder={s.token ? "Paste a new token to replace the current one" : "Paste a token"}
+          autoComplete="off"
+          value={token}
+          onChange={(e) => setToken(e.target.value)}
+          className="min-w-0 flex-1"
+        />
+        <Button type="submit" size="sm" variant="outline" disabled={busy || !token.trim()}>
+          {busy && <Loader2 className="animate-spin" />} Save token
+        </Button>
+      </form>
+    </details>
   );
 }
 

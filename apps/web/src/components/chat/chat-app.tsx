@@ -5,40 +5,43 @@ import { hasUnsavedChanges, nudgeUnsaved } from "@/lib/store";
 import { YourComputers } from "@/components/remote/your-computers";
 import { RemoteHost } from "@/components/remote/remote-host";
 import { SyncRunner } from "@/components/account/sync-runner";
-import { accountsEnabled } from "@/lib/supabase/client";
+import { accountsEnabled, supabase } from "@/lib/supabase/client";
 import { track, trackSessionStart, watchErrors } from "@/lib/analytics";
+import { OPEN_SETTINGS_EVENT } from "@/lib/open-settings";
 import { ConsentPrompt } from "@/components/account/consent";
 import dynamic from "next/dynamic";
+import { PanelLoading } from "@/components/panel-loading";
 
 // Screens other than chat load on demand, so opening the app only downloads what chat needs.
-const LocalPreviewPanel = dynamic(() => import("@/components/code/local-preview-panel").then((m) => m.LocalPreviewPanel), { loading: () => <div className="flex-1" /> });
-const ArtifactPanel = dynamic(() => import("./artifact-panel").then((m) => m.ArtifactPanel), { loading: () => <div className="flex-1" /> });
-const RemoteView = dynamic(() => import("@/components/remote/remote-view").then((m) => m.RemoteView), { ssr: false, loading: () => <div className="flex-1" /> });
-const Settings = dynamic(() => import("@/components/settings/settings").then((m) => m.Settings), { loading: () => <div className="flex-1" /> });
-const LocalModels = dynamic(() => import("@/components/desktop/local-models").then((m) => m.LocalModels), { loading: () => <div className="flex-1" /> });
-const Automations = dynamic(() => import("@/components/desktop/automations").then((m) => m.Automations), { loading: () => <div className="flex-1" /> });
-const CodeWorkspace = dynamic(() => import("@/components/code/code-workspace").then((m) => m.CodeWorkspace), { ssr: false, loading: () => <div className="flex-1" /> });
-const Subscriptions = dynamic(() => import("@/components/subscriptions/subscriptions").then((m) => m.Subscriptions), { loading: () => <div className="flex-1" /> });
-const Library = dynamic(() => import("@/components/library/library").then((m) => m.Library), { loading: () => <div className="flex-1" /> });
-const StorageView = dynamic(() => import("@/components/remote/storage-view").then((m) => m.StorageView), { ssr: false, loading: () => <div className="flex-1" /> });
-const Community = dynamic(() => import("@/components/community/community").then((m) => m.Community), { loading: () => <div className="flex-1" /> });
-const Friends = dynamic(() => import("@/components/friends/friends").then((m) => m.Friends), { loading: () => <div className="flex-1" /> });
-const Studio = dynamic(() => import("@/components/studio/studio").then((m) => m.Studio), { loading: () => <div className="flex-1" /> });
-const Projects = dynamic(() => import("@/components/desktop/projects").then((m) => m.Projects), { loading: () => <div className="flex-1" /> });
-const Terminals = dynamic(() => import("@/components/desktop/terminals").then((m) => m.Terminals), { ssr: false, loading: () => <div className="flex-1" /> });
+const LocalPreviewPanel = dynamic(() => import("@/components/code/local-preview-panel").then((m) => m.LocalPreviewPanel), { loading: () => <PanelLoading /> });
+const ArtifactPanel = dynamic(() => import("./artifact-panel").then((m) => m.ArtifactPanel), { loading: () => <PanelLoading /> });
+const RemoteView = dynamic(() => import("@/components/remote/remote-view").then((m) => m.RemoteView), { ssr: false, loading: () => <PanelLoading /> });
+const Settings = dynamic(() => import("@/components/settings/settings").then((m) => m.Settings), { loading: () => <PanelLoading /> });
+const LocalModels = dynamic(() => import("@/components/desktop/local-models").then((m) => m.LocalModels), { loading: () => <PanelLoading /> });
+const Automations = dynamic(() => import("@/components/desktop/automations").then((m) => m.Automations), { loading: () => <PanelLoading /> });
+const CodeWorkspace = dynamic(() => import("@/components/code/code-workspace").then((m) => m.CodeWorkspace), { ssr: false, loading: () => <PanelLoading /> });
+const Subscriptions = dynamic(() => import("@/components/subscriptions/subscriptions").then((m) => m.Subscriptions), { loading: () => <PanelLoading /> });
+const Library = dynamic(() => import("@/components/library/library").then((m) => m.Library), { loading: () => <PanelLoading /> });
+const StorageView = dynamic(() => import("@/components/remote/storage-view").then((m) => m.StorageView), { ssr: false, loading: () => <PanelLoading /> });
+const Community = dynamic(() => import("@/components/community/community").then((m) => m.Community), { loading: () => <PanelLoading /> });
+const Friends = dynamic(() => import("@/components/friends/friends").then((m) => m.Friends), { loading: () => <PanelLoading /> });
+const Studio = dynamic(() => import("@/components/studio/studio").then((m) => m.Studio), { loading: () => <PanelLoading /> });
+const Projects = dynamic(() => import("@/components/desktop/projects").then((m) => m.Projects), { loading: () => <PanelLoading /> });
+const Terminals = dynamic(() => import("@/components/desktop/terminals").then((m) => m.Terminals), { ssr: false, loading: () => <PanelLoading /> });
 
 import { Columns2, HardDrive, KeyRound, Menu, MessageSquare, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ThemeToggle } from "@/components/theme";
+import { OfflineBanner } from "@/components/offline-banner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { findModel, getState, patchChat, saveChat, update, useStore, type Chat, type ModelRef } from "@/lib/store";
+import { findModel, getState, patchChat, saveChat, update, useStore, type Chat, type ModelRef, type StorageProblem } from "@/lib/store";
 import { isAuto } from "@/lib/auto-model";
 import { freePool, isFree } from "@/lib/free-models";
 import type { Artifact } from "@/lib/artifacts";
 import { PREVIEW_EVENT } from "@/lib/local-preview";
-import { availableViews, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
+import { availableViews, paletteSections, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
 import { Resizer } from "@/components/ui/resizer";
 import { CodeSidebar } from "@/components/code/code-sidebar";
 import { CoworkAccess } from "@/components/cowork/cowork-access";
@@ -186,12 +189,18 @@ function Inner() {
   const [pendingFiles, setPendingFiles] = useState<FileUIPart[]>();
   // "/app?q=..." (from the website's "Ask anything" box) puts that question in the message box. It's never sent by
   // itself; the person reads it and presses Send.
-  const [pendingText, setPendingText] = useState<string | undefined>(() => new URLSearchParams(location.search).get("q")?.trim().slice(0, 2000) || undefined);
+  // Sharing to the installed app from another app (Android's Share menu) arrives as title, text and url.
+  const [pendingText, setPendingText] = useState<string | undefined>(() => {
+    const p = new URLSearchParams(location.search);
+    const shared = [...new Set(["title", "text", "url"].map((k) => p.get(k)?.trim()).filter(Boolean))].join("\n");
+    return (p.get("q")?.trim() || shared).slice(0, 2000) || undefined;
+  });
   // Then drop it from the address, so a reload doesn't put it back.
   useEffect(() => {
     const u = new URL(location.href);
-    if (!u.searchParams.has("q")) return;
-    u.searchParams.delete("q");
+    const keys = ["q", "title", "text", "url"].filter((k) => u.searchParams.has(k));
+    if (!keys.length) return;
+    for (const k of keys) u.searchParams.delete(k);
     history.replaceState(history.state, "", u.pathname + u.search + u.hash);
   }, []);
   const [sideChat, setSideChat] = useState(false);
@@ -201,6 +210,18 @@ function Inner() {
   const [draftProject, setDraftProject] = useState<string>();
   const projects = useStore((s) => s.projects) ?? [];
   const [quick] = useState(() => new URLSearchParams(location.search).has("quick"));
+  // Storage is full: say so once, plainly, so nobody loses chats without knowing.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const kind = (e as CustomEvent<StorageProblem>).detail;
+      if (kind === "slimmed")
+        toast.warning("This device's storage is full, so pictures and PDFs in your chats aren't kept after you close MoonlightC. Your messages are still saved.", { id: "storage", duration: 15000 });
+      else
+        toast.error("This device's storage is full, so new changes won't be saved after you close MoonlightC. Empty the Trash or delete old chats to free space.", { id: "storage", duration: Infinity });
+    };
+    addEventListener("moonc:storage", on);
+    return () => removeEventListener("moonc:storage", on);
+  }, []);
   // Like Discord: you can't leave Settings with unsaved changes; the Save / Reset bar shakes instead.
   const blocked = () => {
     if (view !== "settings" || !hasUnsavedChanges()) return false;
@@ -220,6 +241,10 @@ function Inner() {
     go("settings");
   };
   const modes = useModes();
+  // The browser tab and history say which section is open, not always "Chat".
+  useEffect(() => {
+    document.title = `${VIEW_TITLES[view]} · MoonlightC`;
+  }, [view]);
 
   // A new chat is saved after its first message; read the saved copy from then on so mode and model changes stick.
   const chat = chats.find((c) => c.id === (activeId ?? draft.id)) ?? draft;
@@ -255,6 +280,32 @@ function Inner() {
   useEffect(() => {
     startRef.current = start;
   });
+
+  // Back (the phone's back gesture, the browser's button, a mouse's side button) returns to the section you came
+  // from, instead of leaving the app. The address stays /app; each section only adds a history step.
+  const blockedRef = useRef(blocked);
+  useEffect(() => {
+    blockedRef.current = blocked;
+  });
+  useEffect(() => {
+    // After Back, the step we're on already names this section, so nothing is added.
+    const here = (history.state as { moonView?: View } | null)?.moonView;
+    if (here === undefined) history.replaceState({ ...history.state, moonView: view }, "");
+    else if (here !== view) history.pushState({ ...history.state, moonView: view }, "");
+  }, [view]);
+  useEffect(() => {
+    const back = (e: PopStateEvent) => {
+      const v = (e.state as { moonView?: View } | null)?.moonView;
+      if (!v) return;
+      // Unsaved settings: stay put (the Save / Reset bar shakes) and keep the step so Back works after saving.
+      if (blockedRef.current()) return history.pushState({ ...history.state, moonView: "settings" }, "");
+      setView(v);
+      setWorkspace((w) => workspaceOf(v, w));
+      setNavOpen(false);
+    };
+    addEventListener("popstate", back);
+    return () => removeEventListener("popstate", back);
+  }, []);
   useEffect(() => {
     const go = async (e: Event) => {
       const old = getState().chats.find((c) => c.id === (e as CustomEvent<string>).detail);
@@ -275,6 +326,12 @@ ${summary}
     };
     addEventListener("moonc:continue", go);
     return () => removeEventListener("moonc:continue", go);
+  }, []);
+  // Any screen (Code, the model list) can ask for Models and keys without being handed a callback.
+  useEffect(() => {
+    const open = () => setKeysOpen(true);
+    addEventListener("moonc:open-keys", open);
+    return () => removeEventListener("moonc:open-keys", open);
   }, []);
   const switchWorkspace = (w: Workspace) => {
     if (w === "code") return go("code");
@@ -297,14 +354,20 @@ ${summary}
     // The app icon's "Remote control my PC" shortcut.
     if (query.get("open") === "remote") {
       history.replaceState(null, "", location.pathname);
-      if (accountsEnabled)
-        findHomePc()
-          .then((pc) => {
+      // Every outcome says something, so the shortcut never just opens a blank chat.
+      if (!accountsEnabled) toast("Remote control isn't available in this version of MoonlightC.");
+      else
+        supabase()
+          .auth.getUser()
+          .then(async ({ data }) => {
+            if (!data.user)
+              return toast("Sign in to remote control your PC.", { action: { label: "Sign in", onClick: () => location.assign(`/signin?next=${encodeURIComponent("/app?open=remote")}`) } });
+            const pc = await findHomePc();
             if (!pc) return toast("Set a home PC first: on the PC, Settings > Remote control > Make this my home PC.");
             setRemoteDevice(pc.id);
             go("remote");
           })
-          .catch(() => {});
+          .catch(() => toast.error("Couldn't reach your PC's details. Check your connection and try again."));
     }
     if (isOpenRouterReturn(query)) {
       history.replaceState(null, "", location.pathname);
@@ -335,6 +398,13 @@ ${summary}
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on open; openSettings only sets state
   }, []);
+  // Hints elsewhere in the app can open a Settings section directly (see lib/open-settings).
+  useEffect(() => {
+    const open = (e: Event) => openSettings((e as CustomEvent<SettingsSection>).detail);
+    window.addEventListener(OPEN_SETTINGS_EVENT, open);
+    return () => window.removeEventListener(OPEN_SETTINGS_EVENT, open);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- openSettings only sets state
+  }, []);
   // Drop ?distro= from the address once read, so reloading doesn't offer it again.
   useEffect(() => {
     if (new URLSearchParams(location.search).has("distro")) history.replaceState(null, "", location.pathname);
@@ -345,14 +415,37 @@ ${summary}
         e.preventDefault();
         start();
       }
+      // Ctrl+, (Cmd+, on a Mac) opens Settings, as in most desktop apps.
+      if (matchShortcut(e, "mod+,")) {
+        e.preventDefault();
+        openSettings(section);
+      }
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   });
+  // A file dropped anywhere but a drop zone (the chat, a file picker) made the browser open it in place of the app,
+  // throwing away whatever was on screen. Refuse those drops instead.
+  useEffect(() => {
+    const refuse = (e: DragEvent) => {
+      if (e.defaultPrevented || !e.dataTransfer?.types.includes("Files")) return;
+      if (e.target instanceof Element && e.target.closest('input[type="file"]')) return;
+      e.preventDefault();
+      if (e.type === "dragover") e.dataTransfer.dropEffect = "none";
+    };
+    addEventListener("dragover", refuse);
+    addEventListener("drop", refuse);
+    return () => {
+      removeEventListener("dragover", refuse);
+      removeEventListener("drop", refuse);
+    };
+  }, []);
 
   const branch = (messages: UIMessage[]) => {
     const src = getState().chats.find((c) => c.id === chat.id) ?? chat;
-    const c: Chat = { ...newChat(), title: `${src.title || "Chat"} (branch)`, model, modeId: mode.id, messages };
+    // The branch stays where the chat was: in its project (so its instructions and files still apply), with Cowork
+    // sessions, and behind the chat PIN if the chat was locked.
+    const c: Chat = { ...newChat(), title: `${src.title || "Chat"} (branch)`, titled: true, model, modeId: mode.id, projectId: src.projectId, workspace: src.workspace, locked: src.locked, messages };
     saveChat(c);
     setActiveId(c.id);
   };
@@ -494,6 +587,19 @@ ${summary}
           </Button>
         </div>
       )}
+      {/* Keyboard users land here first, so they don't have to Tab through the whole sidebar to start typing. */}
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-md focus:ring-3 focus:ring-ring/50"
+        onClick={(e) => {
+          e.preventDefault();
+          const box = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
+          if (box) box.focus();
+          else document.getElementById("main")?.focus();
+        }}
+      >
+        {view === "chat" || view === "cowork" ? "Skip to message box" : "Skip to main content"}
+      </a>
       <div className={`flex h-dvh min-h-0 ${look.sidebarSide === "right" ? "flex-row-reverse" : ""}`}>
         {!quick && !(view === "code" && navHidden) && (
           <aside className={`relative hidden w-[min(var(--size-sidebar,18rem),45vw)] shrink-0 md:block bg-sidebar ${look.sidebarSide === "right" ? "border-l" : "border-r"}`}>
@@ -509,11 +615,12 @@ ${summary}
           </SheetContent>
         </Sheet>
 
-        <main className="flex min-w-0 flex-1 flex-col">
+        <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
           <ComputerBanner />
+          <OfflineBanner />
           {view !== "chat" && view !== "cowork" && !quick && (
             <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2 md:hidden">
-              <Button variant="ghost" size="icon" aria-label="Open chats" onClick={() => setNavOpen(true)}>
+              <Button variant="ghost" size="icon" aria-label="Open menu" onClick={() => setNavOpen(true)}>
                 <Menu />
               </Button>
               <span className="font-semibold">{VIEW_TITLES[view]}</span>
@@ -679,7 +786,7 @@ ${summary}
           )}
           {(view === "chat" || view === "cowork") && (<>
           <header className="flex h-14 shrink-0 items-center gap-1 border-b px-2">
-            <Button variant="ghost" size="icon" className={quick ? "hidden" : "md:hidden"} aria-label="Open chats" onClick={() => setNavOpen(true)}>
+            <Button variant="ghost" size="icon" className={quick ? "hidden" : "md:hidden"} aria-label="Open menu" onClick={() => setNavOpen(true)}>
               <Menu />
             </Button>
             <span className="min-w-0 truncate px-2 font-semibold">{saved && chat.title ? chat.title : "MoonlightC"}</span>
@@ -729,7 +836,9 @@ ${summary}
           openKeys: () => setKeysOpen(true),
           openModes: () => setModesOpen(true),
           openSettings: () => openSettings("general"),
+          goTo: (id) => (id === "chat" || id === "cowork" || id === "code" ? switchWorkspace(id) : go(id as View)),
         }}
+        sections={paletteSections(look.hidden)}
       />
     </TooltipProvider>
   );

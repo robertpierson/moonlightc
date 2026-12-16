@@ -72,6 +72,16 @@ test("ArrowUp in the empty message box edits the last message you sent, Esc canc
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Echo from mock-fast: second")).toBeVisible();
   await expect(page.getByText("Echo from mock-fast: first")).toHaveCount(0);
+
+  // Enter sends an edit, like the message box. Shift+Enter is a new line.
+  await expect(page.getByRole("button", { name: "Send message" })).toBeVisible();
+  await page.keyboard.press("ArrowUp");
+  await edit.fill("third");
+  await page.keyboard.press("Shift+Enter");
+  await expect(edit).toHaveValue("third\n");
+  await page.keyboard.press("Enter");
+  await expect(edit).toHaveCount(0);
+  await expect(page.getByText("Echo from mock-fast: third")).toBeVisible();
 });
 
 test("ArrowUp does nothing while a reply is being written", async ({ page, isMobile }) => {

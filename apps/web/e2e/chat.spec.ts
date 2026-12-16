@@ -83,6 +83,18 @@ test("stop keeps the partial answer", async ({ page }) => {
   expect(text).not.toContain("word99");
 });
 
+test("reloading in the middle of an answer keeps the question and the answer so far", async ({ page }) => {
+  await connectMock(page);
+  await send(page, "be slow please");
+  await expect(page.getByText(/word3/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("combobox", { name: "Message" })).toBeVisible();
+  await openMenu(page);
+  await page.getByRole("button", { name: "be slow please", exact: true }).click();
+  await expect(page.locator('[data-role="user"]').last()).toContainText("be slow please");
+  await expect(page.locator('[data-role="assistant"]').last()).toContainText("word3");
+});
+
 test("a rejected key shows a clear fix", async ({ page }) => {
   await page.goto("/app");
   await page.getByRole("button", { name: "Connect a model" }).click();
@@ -103,6 +115,8 @@ test("private URLs are refused when not testing", async ({ request }) => {
 test("private mode never saves, custom modes send their instructions", async ({ page }) => {
   await connectMock(page);
   await page.getByRole("button", { name: "Mode", exact: true }).click();
+  // Built-in modes say in a line what they do.
+  await expect(page.getByRole("menuitemradio", { name: "Private" })).toContainText("Not saved, and no memories used");
   await page.getByRole("menuitemradio", { name: "Private" }).click();
   await expect(page.getByRole("heading", { name: "Private chat" })).toBeVisible();
   await send(page, "secret thing");
@@ -205,6 +219,8 @@ test("command palette switches model and opens dialogs", async ({ page, isMobile
 test("web tools: the model reads a link", async ({ page }) => {
   await connectMock(page);
   await page.getByRole("button", { name: "Tools" }).click();
+  // The switch says what it did (its tooltip never shows on a phone).
+  await expect(page.getByText("Tools on. The AI can read links and run Python.")).toBeVisible();
   await send(page, "read https://example.com");
   await expect(page.getByText("Read Example Domain")).toBeVisible({ timeout: 20000 });
   await expect(page.locator('[data-role="assistant"]').last()).toContainText("Tool says:");

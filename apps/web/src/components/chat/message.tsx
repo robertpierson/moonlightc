@@ -11,6 +11,7 @@ import { utterance } from "@/lib/voice";
 import { Textarea } from "@/components/ui/textarea";
 import { extractArtifacts, type Artifact } from "@/lib/artifacts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { toast } from "sonner";
 
 // The markdown renderer (code highlighting, math, diagrams) is large, so it loads only once there is an answer to show.
 const Markdown = dynamic(() => import("./markdown"), { ssr: false, loading: () => <div className="h-5" /> });
@@ -230,7 +231,12 @@ export function Message({
   }));
 
   const copy = async () => {
-    await navigator.clipboard.writeText(text);
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // The browser can refuse (no permission, or the page isn't focused): say so instead of doing nothing.
+      return toast.error("Couldn't copy. Select the text and copy it instead.");
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
@@ -258,7 +264,17 @@ export function Message({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key !== "Escape" || e.nativeEvent.isComposing) return;
+            if (e.nativeEvent.isComposing) return;
+            // Enter sends the edit, like the message box; Shift+Enter is a new line. On phones Enter stays a new line.
+            if (e.key === "Enter" && !e.shiftKey && !matchMedia("(pointer: coarse) and (hover: none)").matches) {
+              e.preventDefault();
+              if (draft.trim()) {
+                stopEdit();
+                onEdit?.(blocks + draft.trim());
+              }
+              return;
+            }
+            if (e.key !== "Escape") return;
             // This Esc is used up here, so it doesn't also stop a reply that's being written.
             e.preventDefault();
             stopEdit();
@@ -368,7 +384,7 @@ export function Message({
         </div>
       )}
       {!streaming && text && (
-        <div className="flex items-center gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+        <div className="flex items-center gap-0.5 opacity-100 transition-opacity mouse:opacity-0 mouse:group-hover:opacity-100 mouse:group-focus-within:opacity-100">
           <Action label={copied ? "Copied" : "Copy"} onClick={copy}>
             {copied ? <Check /> : <Copy />}
           </Action>

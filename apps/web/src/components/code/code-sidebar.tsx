@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import type { CodeProject } from "@/lib/code";
-import { deleteProject, getProject, saveProject, useCodeProjects } from "@/lib/code-store";
+import { deleteProjectWithUndo, getProject, saveProject, useCodeProjects } from "@/lib/code-store";
 import { getState, update, useStore } from "@/lib/store";
 import { toast } from "sonner";
 import { NewProject } from "./new-project";
@@ -54,7 +54,7 @@ export function CodeSidebar({ projectId, chatId, onSelect }: { projectId?: strin
               <span className="truncate font-mono text-[13px]">{p.name}</span>
             </button>
           )}
-          <div className="absolute right-1 flex items-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:has-[[data-state=open]]:opacity-100">
+          <div className="absolute right-1 flex items-center opacity-100 mouse:opacity-0 mouse:group-hover:opacity-100 mouse:has-[[data-state=open]]:opacity-100 mouse:focus-within:opacity-100">
             <Button variant="ghost" size="icon-xs" aria-label={`New chat in ${p.name}`} onClick={() => onSelect(p.id, crypto.randomUUID())}>
               <Plus />
             </Button>
@@ -68,7 +68,7 @@ export function CodeSidebar({ projectId, chatId, onSelect }: { projectId?: strin
                 <DropdownMenuItem onSelect={() => setRenaming(p.id)}>
                   <Pencil /> Rename
                 </DropdownMenuItem>
-                <DropdownMenuItem variant="destructive" onSelect={() => confirm(`Delete the project "${p.name}" and its chats from this device?`) && deleteProject(p.id)}>
+                <DropdownMenuItem variant="destructive" onSelect={() => deleteProjectWithUndo(p.id)}>
                   <Trash2 /> Delete
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -106,7 +106,7 @@ export function CodeSidebar({ projectId, chatId, onSelect }: { projectId?: strin
                           variant="ghost"
                           size="icon-xs"
                           aria-label={`Options for chat ${c.title || "New chat"}`}
-                          className="absolute top-1/2 right-1 -translate-y-1/2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 data-[state=open]:opacity-100"
+                          className="absolute top-1/2 right-1 -translate-y-1/2 opacity-100 mouse:opacity-0 mouse:group-hover:opacity-100 mouse:focus-visible:opacity-100 data-[state=open]:opacity-100"
                         >
                           <MoreHorizontal />
                         </Button>
@@ -165,6 +165,15 @@ function restoreCodeChat(id: string) {
   update((s) => ({ ...s, codeTrash: (s.codeTrash ?? []).filter((x) => x.chat.id !== id) }));
 }
 
+/** Delete one Code chat for good, with a few seconds to take it back in case the wrong row was clicked. */
+function forgetCodeChat(t: NonNullable<ReturnType<typeof getState>["codeTrash"]>[number]) {
+  update((s) => ({ ...s, codeTrash: (s.codeTrash ?? []).filter((x) => x.chat.id !== t.chat.id) }));
+  toast(`Deleted "${t.chat.title || "New chat"}" for good.`, {
+    duration: 8000,
+    action: { label: "Undo", onClick: () => update((s) => ({ ...s, codeTrash: [t, ...(s.codeTrash ?? []).filter((x) => x.chat.id !== t.chat.id)] })) },
+  });
+}
+
 /** The Code Trash: chats deleted from code projects, kept for 30 days. */
 export function CodeTrash() {
   const trash = useStore((s) => s.codeTrash) ?? [];
@@ -181,7 +190,7 @@ export function CodeTrash() {
             <Button size="icon-xs" variant="ghost" aria-label={`Restore ${t.chat.title}`} onClick={() => restoreCodeChat(t.chat.id)}>
               <Undo2 />
             </Button>
-            <Button size="icon-xs" variant="ghost" aria-label={`Delete ${t.chat.title} for good`} onClick={() => update((s) => ({ ...s, codeTrash: (s.codeTrash ?? []).filter((x) => x.chat.id !== t.chat.id) }))}>
+            <Button size="icon-xs" variant="ghost" aria-label={`Delete ${t.chat.title} for good`} onClick={() => forgetCodeChat(t)}>
               <Trash2 />
             </Button>
           </li>

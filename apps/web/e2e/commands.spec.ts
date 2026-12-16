@@ -29,18 +29,18 @@ test("commands: / opens the menu, prompts fill in, /model switches, your own com
   await box.press("Tab");
   await expect(box).toHaveValue("/translate ");
   await box.pressSequentially("french good morning");
-  await box.press("Enter");
+  await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("Echo from mock-fast: Translate this into french. Reply with only the translation:")).toBeVisible();
 
   // An app command does its thing without messaging the AI.
   await box.fill("/model other");
   await box.press("Escape");
-  await box.press("Enter");
+  await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("Switched to mock-other.")).toBeVisible();
   await expect(box).toHaveValue("");
   await box.fill("/summarize");
   await box.press("Escape");
-  await box.press("Enter");
+  await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText(/Echo from mock-other: Summarize our conversation so far/)).toBeVisible();
 
   // Your own command, made in Settings > Commands.
@@ -56,7 +56,7 @@ test("commands: / opens the menu, prompts fill in, /model switches, your own com
   await expect(page.getByRole("listbox", { name: "Commands" }).getByRole("option").first()).toContainText("Yours");
   await box.fill("/shout hello");
   await box.press("Escape");
-  await box.press("Enter");
+  await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("Echo from mock-other: Say this loudly: hello")).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -65,14 +65,14 @@ test("/preview shows a site on this computer inside MoonlightC, and refuses the 
   await page.goto("/app");
   const box = page.getByLabel("Message", { exact: true });
   await box.fill("/preview example.com");
-  await box.press("Enter");
+  await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText(/Only sites on this computer/)).toBeVisible();
 
   // The mock AI server stands in for a dev server on this computer.
   let popups = 0;
   context.on("page", () => popups++);
   await box.fill("/preview 4010");
-  await box.press("Enter");
+  await page.getByRole("button", { name: "Send message" }).click();
   const panel = page.getByRole("region", { name: "Preview" });
   await expect(panel.getByLabel("Address")).toHaveValue("http://localhost:4010/");
   await expect(panel.locator('iframe[title="Preview of localhost:4010"]')).toBeVisible();

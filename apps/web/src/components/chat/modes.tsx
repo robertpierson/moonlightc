@@ -2,7 +2,7 @@
 
 import { MODE_LIBRARY } from "@/lib/mode-library";
 import { ChevronDown, Pencil, Pin, PinOff, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -30,10 +30,12 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   BUILT_IN_MODES,
   DEFAULT_PINNED_MODES,
+  getState,
   update,
   useStore,
   type Mode,
 } from "@/lib/store";
+import { deletedToast, withoutItem } from "@/lib/undo";
 
 export function useModes() {
   const custom = useStore((s) => s.modes);
@@ -56,6 +58,17 @@ export function useModes() {
     .flatMap((p) => p.agents.map((a) => ({ id: `plugin:${p.id}:${a.name}`, name: a.name, instructions: a.body, builtIn: true })));
   return [...BUILT_IN_MODES, ...custom, ...fromMods, ...fromPlugins];
 }
+
+/** One line under each built-in mode, so the names aren't a guess. Your own modes show just their name. */
+const HINTS: Record<string, string> = {
+  general: "Everyday questions and tasks",
+  research: "Searches many sources, writes a cited report",
+  private: "Not saved, and no memories used",
+  coder: "Complete, working code",
+  writer: "Writing and editing in your voice",
+  researcher: "Careful answers that separate fact from opinion",
+  tutor: "Teaches step by step and checks you understand",
+};
 
 /** The mode menu: the main modes first, everything else under "More options". */
 export function ModeSelect({
@@ -81,7 +94,12 @@ export function ModeSelect({
       value={m.id}
       disabled={lockPrivate && !!m.private !== !!current.private}
     >
-      {m.name}
+      <span className="grid">
+        {m.name}
+        {HINTS[m.id] && m.builtIn && (
+          <span className="text-xs text-muted-foreground">{HINTS[m.id]}</span>
+        )}
+      </span>
     </DropdownMenuRadioItem>
   );
   return (
@@ -133,8 +151,17 @@ export function ModesDialog({
   open: boolean;
   onOpenChange: (o: boolean) => void;
 }) {
+  // A stray click outside or Escape shouldn't throw away a mode someone is writing.
+  const [dirty, setDirty] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o && dirty && !window.confirm("Close without saving this mode?")) return;
+        if (!o) setDirty(false);
+        onOpenChange(o);
+      }}
+    >
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Modes</DialogTitle>
@@ -143,18 +170,21 @@ export function ModesDialog({
             modes can&apos;t be changed; make your own.
           </DialogDescription>
         </DialogHeader>
-        <ModesManager />
+        <ModesManager onDirtyChange={setDirty} />
       </DialogContent>
     </Dialog>
   );
 }
 
 /** Pin modes to the main menu, and create, edit or delete your own. Used in the dialog and in Settings. */
-export function ModesManager() {
+export function ModesManager({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void } = {}) {
   const custom = useStore((s) => s.modes);
   const modes = useModes();
   const pinned = useStore((s) => s.pinnedModes) ?? DEFAULT_PINNED_MODES;
   const [editing, setEditing] = useState<Mode>();
+  const saved = editing && custom.find((x) => x.id === editing.id);
+  const dirty = !!editing && (saved ? JSON.stringify(saved) !== JSON.stringify(editing) : !!(editing.name.trim() || editing.instructions.trim()));
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
   const togglePin = (id: string) =>
     update((s) => {
       const cur = s.pinnedModes ?? DEFAULT_PINNED_MODES;
@@ -282,12 +312,11 @@ export function ModesManager() {
                     variant="ghost"
                     size="icon"
                     aria-label={`Delete ${m.name}`}
-                    onClick={() =>
-                      update((s) => ({
-                        ...s,
-                        modes: s.modes.filter((x) => x.id !== m.id),
-                      }))
-                    }
+                    onClick={() => {
+                      const { rest, putBack } = withoutItem(getState().modes, (x) => x.id === m.id);
+                      update((s) => ({ ...s, modes: rest }));
+                      deletedToast(m.name, () => update((s) => ({ ...s, modes: putBack(s.modes) })));
+                    }}
                   >
                     <Trash2 />
                   </Button>

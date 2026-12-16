@@ -5,11 +5,12 @@ import { NewProject } from "./new-project";
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithApprovalResponses, lastAssistantMessageIsCompleteWithToolCalls } from "ai";
 import { findSkill, skillsInstructions } from "@/lib/claude-plugins";
 import { activePlugins, activeServers, mcpPayload } from "@/lib/project-tools";
-import { CodePanel } from "./code-panel";
+import { askForFileSearch, CodePanel } from "./code-panel";
 import { PermissionMode } from "./permission-mode";
 import { PreviewPane } from "./preview-pane";
-import { ArrowUp, Columns2, Download, ExternalLink, FileCode2, FolderDown, Loader2, MessageSquare, MoreHorizontal, PanelLeft, PanelRightClose, PanelRightOpen, Plug, Plus, Square, Trash2, Upload } from "lucide-react";
+import { ArrowUp, Columns2, Download, ExternalLink, FileCode2, FolderDown, Loader2, MessageSquare, MoreHorizontal, PanelLeft, PanelRightClose, PanelRightOpen, Paperclip, Plug, Plus, Square, Trash2, Upload, X } from "lucide-react";
 import dynamic from "next/dynamic";
+import { PanelLoading } from "@/components/panel-loading";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -18,16 +19,23 @@ import { Textarea } from "@/components/ui/textarea";
 import { ModelPicker } from "@/components/chat/model-picker";
 import { ThinkingSelect } from "@/components/chat/thinking-select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { composeText, isSupported, MAX_TOTAL_BYTES, readAttachment, type Attachment } from "@/lib/attachments";
 import { Message } from "@/components/chat/message";
 import { ProjectToolsDialog } from "@/components/library/project-tools";
 import { applyChange, codeInstructions, pushToGitHub, zipProject, type CodeProject } from "@/lib/code";
 import { routeLocal } from "@/lib/local-transport";
-import { deleteProject, getProject, saveProject, useCodeProjects } from "@/lib/code-store";
+import { deleteProjectWithUndo, getProject, saveProject, useCodeProjects } from "@/lib/code-store";
 import { desktop } from "@/lib/desktop";
 import { findModel, getState, useStore, type ModelRef } from "@/lib/store";
 
 // The terminal only exists in the PC app, so its code loads only when it's opened there.
-const ProjectTerminal = dynamic(() => import("./project-terminal").then((m) => m.ProjectTerminal), { ssr: false, loading: () => <div className="flex-1" /> });
+const ProjectTerminal = dynamic(() => import("./project-terminal").then((m) => m.ProjectTerminal), { ssr: false, loading: () => <PanelLoading /> });
+
+/** No model yet: open Models and keys instead of a dead-end error. What they typed stays in the box. */
+function needModel() {
+  toast("Connect a model to send this. Your message is kept.");
+  dispatchEvent(new Event("moonc:open-keys"));
+}
 
 function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; chatId?: string; onChange: (p: CodeProject) => void; onChat: (id: string) => void }) {
   // Each project holds several chats; this panel shows one (or a new one, saved after its first message).
@@ -35,7 +43,15 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
   const [initial] = useState(() => project.chats?.find((c) => c.id === id)?.messages ?? []);
   const lastModel = useStore((s) => s.lastModel);
   const [model, setModel] = useState<ModelRef | undefined>(lastModel);
-  const [input, setInput] = useState("");
+  // Unsent text stays when you switch away and come back (per project chat, on this device), like Chat.
+  const draftKey = `moonc:code-draft:${project.id}:${chatId ?? "new"}`;
+  const [input, setInput] = useState(() => (typeof localStorage === "undefined" ? "" : (localStorage.getItem(draftKey) ?? "")));
+  useEffect(() => {
+    try {
+      if (input) localStorage.setItem(draftKey, input);
+      else localStorage.removeItem(draftKey);
+    } catch {}
+  }, [input, draftKey]);
   const projectRef = useRef(project);
   useEffect(() => {
     projectRef.current = project;
@@ -68,7 +84,7 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
   const [pending, setPending] = useState<{ summary: string; paths: string[]; decide: (ok: boolean) => void }>();
   // eslint-disable-next-line react-hooks/refs -- read when a request is sent, not during render
   const [transport] = useState(() => routeLocal(new DefaultChatTransport({ api: "/api/chat", body }), body));
-  const { messages, sendMessage, status, stop, error, addToolOutput, addToolApprovalResponse } = useChat({
+  const { messages, sendMessage, regenerate, clearError, status, stop, error, addToolOutput, addToolApprovalResponse } = useChat({
     id: `code-${id}`,
     messages: initial,
     transport,
@@ -103,6 +119,21 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
     },
   });
   const busy = status === "streaming" || status === "submitted";
+  // Screenshots and files to send with the next message (pasted, dropped or picked), as in Chat.
+  const [attached, setAttached] = useState<Attachment[]>([]);
+  const picker = useRef<HTMLInputElement>(null);
+  const attach = async (files: FileList | File[]) => {
+    const list = Array.from(files);
+    const bad = list.filter((f) => !isSupported(f));
+    if (bad.length) toast.error(`Can't attach ${bad.map((f) => f.name).join(", ")}. Images, PDFs and text or code files work.`);
+    const read = await Promise.all(list.filter(isSupported).map(readAttachment));
+    setAttached((prev) => {
+      const next = [...prev, ...read];
+      if (next.reduce((n, a) => n + a.size, 0) <= MAX_TOTAL_BYTES) return next;
+      toast.error("Attachments are limited to 3 MB per message for now. Remove a file or use a smaller one.");
+      return prev;
+    });
+  };
   // Save the chat into its project whenever a reply finishes.
   useEffect(() => {
     if (busy || !messages.length) return;
@@ -110,6 +141,9 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
     const first = messages.find((m) => m.role === "user");
     const text = first?.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim() ?? "";
     const old = cur.chats?.find((c) => c.id === id);
+    // A first message that failed isn't saved yet: saving opens the chat under its new id, which
+    // would wipe the error and its Retry button. It's saved once a try works.
+    if (!old && status === "error") return;
     if (old && old.messages.length === messages.length && old.messages.at(-1)?.id === messages.at(-1)?.id) return;
     const chat = { id, title: old?.title || text.slice(0, 60) || "New chat", messages, updatedAt: Date.now() };
     const next = { ...cur, chats: [chat, ...(cur.chats ?? []).filter((c) => c.id !== id)] };
@@ -119,8 +153,10 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- save when a turn settles
   }, [busy, messages]);
   const bottom = useRef<HTMLDivElement>(null);
+  // Follow new text only while the reader is at the bottom; scrolling up to read stays put. Sending always follows.
+  const pinned = useRef(true);
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "end" });
+    if (pinned.current || messages.at(-1)?.role === "user") bottom.current?.scrollIntoView({ block: "end" });
   }, [messages]);
   // "Fix it" on the preview: the error goes to the assistant, which explains it plainly and fixes it.
   const busyRef = useRef(busy);
@@ -130,7 +166,7 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
   useEffect(() => {
     const on = (e: Event) => {
       if (busyRef.current) return void toast("The assistant is still working. Try Fix it again when it's done.");
-      if (!findModel(modelRef.current)) return void toast.error("Pick a model first (add a key in Models and keys).");
+      if (!findModel(modelRef.current)) return void needModel();
       sendMessage({ text: `The preview shows this error:
 
 ${(e as CustomEvent<string>).detail}
@@ -149,7 +185,13 @@ Find the cause, explain it in one plain sentence, then fix it.` });
         <span className="flex-1" />
         <PermissionMode />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+      <div
+        className="min-h-0 flex-1 overflow-y-auto p-3"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+        }}
+      >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 text-sm">
           {messages.length === 0 && <p className="text-muted-foreground">Describe the app or change you want. For example: &quot;a tip calculator with a dark theme&quot;.</p>}
           {messages.map((m, i) =>
@@ -175,9 +217,21 @@ Find the cause, explain it in one plain sentence, then fix it.` });
             ),
           )}
           {error && (
-            <p role="alert" className="text-destructive">
-              {error.message}
-            </p>
+            <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2">
+              <span className="min-w-0 flex-1 break-words">{plainError(error.message)}</span>
+              {/* Try the same request again, so nothing has to be typed twice. */}
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  clearError();
+                  void regenerate();
+                }}
+              >
+                Retry
+              </Button>
+            </div>
           )}
           <div ref={bottom} />
         </div>
@@ -201,35 +255,83 @@ Find the cause, explain it in one plain sentence, then fix it.` });
         </div>
       )}
       <form
-        className="flex items-end gap-2 border-t p-2"
+        className="flex flex-col gap-2 border-t p-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (!input.trim() || busy) return;
-          if (!findModel(model)) return toast.error("Pick a model first (add a key in Models and keys).");
-          sendMessage({ text: input.trim() });
+          if (!findModel(model)) return needModel();
+          sendMessage({ text: composeText(input.trim(), attached), files: attached.flatMap((a) => (a.kind === "file" ? [a.part] : [])) });
           setInput("");
+          setAttached([]);
+        }}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          if (!e.dataTransfer.files.length) return;
+          e.preventDefault();
+          void attach(e.dataTransfer.files);
         }}
       >
-        <Textarea
-          aria-label="Describe a change"
-          rows={2}
-          className="min-h-12 resize-none"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) e.currentTarget.form?.requestSubmit();
-          }}
-          placeholder="What should the app do?"
-        />
-        {busy ? (
-          <Button type="button" size="icon-lg" aria-label="Stop" onClick={() => stop()}>
-            <Square className="fill-current" />
-          </Button>
-        ) : (
-          <Button type="submit" size="icon-lg" aria-label="Send to code assistant" disabled={!input.trim()}>
-            <ArrowUp />
-          </Button>
+        {attached.length > 0 && (
+          <ul aria-label="Attachments" className="flex flex-wrap gap-1.5">
+            {attached.map((a, i) => {
+              const name = a.kind === "file" ? (a.part.filename ?? "Picture") : a.name;
+              return (
+                <li key={i} className="flex items-center gap-1 rounded-md border py-0.5 pr-0.5 pl-2 text-xs">
+                  <span className="max-w-40 truncate">{name}</span>
+                  <Button type="button" size="icon-xs" variant="ghost" aria-label={`Remove ${name}`} onClick={() => setAttached((x) => x.filter((_, j) => j !== i))}>
+                    <X />
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
         )}
+        <div className="flex items-end gap-2">
+          <input
+            ref={picker}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => {
+              if (e.target.files?.length) void attach(e.target.files);
+              e.target.value = "";
+            }}
+          />
+          <Button type="button" size="icon-lg" variant="ghost" aria-label="Attach a screenshot or file" title="Attach a screenshot or file (you can also paste or drop one)" onClick={() => picker.current?.click()}>
+            <Paperclip />
+          </Button>
+          <Textarea
+            onPaste={(e) => {
+              if (!e.clipboardData.files.length) return;
+              e.preventDefault();
+              void attach(e.clipboardData.files);
+            }}
+            aria-label="Describe a change"
+            rows={2}
+            className="max-h-48 min-h-12 resize-none"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              // On a phone or tablet the return key adds a line, as in most phone apps; the arrow button sends.
+              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || (!e.ctrlKey && !e.metaKey && matchMedia("(pointer: coarse) and (hover: none)").matches)) return;
+              // Enter sends; without this it also adds a new line, which stays when the send can't happen yet.
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }}
+            placeholder="What should the app do?"
+          />
+          {busy ? (
+            <Button type="button" size="icon-lg" aria-label="Stop" onClick={() => stop()}>
+              <Square className="fill-current" />
+            </Button>
+          ) : (
+            <Button type="submit" size="icon-lg" aria-label="Send to code assistant" disabled={!input.trim()}>
+              <ArrowUp />
+            </Button>
+          )}
+        </div>
       </form>
     </section>
   );
@@ -279,7 +381,7 @@ export function CodeWorkspace({
       if ((k === "p" && !e.shiftKey) || (k === "f" && e.shiftKey)) {
         setTab("code");
         setSide(true);
-        dispatchEvent(new Event("moonc:code-search"));
+        askForFileSearch();
       } else if (k === "b" && !e.shiftKey) sidebarRef.current();
       else return;
       e.preventDefault();
@@ -377,7 +479,7 @@ export function CodeWorkspace({
                 </a>
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem variant="destructive" onSelect={() => confirm(`Delete the project "${project.name}" from this device?`) && deleteProject(project.id)}>
+            <DropdownMenuItem variant="destructive" onSelect={() => deleteProjectWithUndo(project.id)}>
               <Trash2 /> Delete {project.name}
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -487,4 +589,13 @@ export function CodeWorkspace({
       />
     </div>
   );
+}
+
+// Errors from the server arrive as a JSON body; show only its message.
+function plainError(msg: string) {
+  try {
+    return (JSON.parse(msg) as { error?: string }).error ?? msg;
+  } catch {
+    return msg;
+  }
 }

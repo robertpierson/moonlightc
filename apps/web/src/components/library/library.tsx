@@ -10,7 +10,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { isSupported, readAttachment } from "@/lib/attachments";
 import { addMemory, update, useStore, type Project } from "@/lib/store";
 import { ProjectToolsPicker } from "./project-tools";
+import { count } from "@/lib/count";
 
 const MAX_PROJECT_FILES_BYTES = 400_000;
 
@@ -34,6 +35,7 @@ function ProjectEditor({
 }) {
   const [p, setP] = useState(project);
   const used = p.files.reduce((n, f) => n + f.text.length, 0);
+  const [dragging, setDragging] = useState(false);
   return (
     <form
       className="grid gap-3 rounded-xl border p-4"
@@ -55,6 +57,9 @@ function ProjectEditor({
           id="project-name"
           required
           maxLength={60}
+          // A brand-new project starts with an empty name: put the cursor there so people can just type.
+          autoFocus={!project.name}
+          placeholder="Bakery website"
           value={p.name}
           onChange={(e) => setP({ ...p, name: e.target.value })}
         />
@@ -71,7 +76,27 @@ function ProjectEditor({
           placeholder="For example: This is my bakery's website. Keep a friendly tone."
         />
       </div>
-      <div className="grid gap-2">
+      <div
+        className={`grid gap-2 rounded-lg ${dragging ? "ring-2 ring-primary ring-offset-4 ring-offset-background" : ""}`}
+        // Dropping files here works like picking them with the button.
+        onDragOver={(e) => {
+          if (!e.dataTransfer.types.includes("Files")) return;
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+        }}
+        onDrop={(e) => {
+          setDragging(false);
+          const input = e.currentTarget.querySelector<HTMLInputElement>('input[type="file"]');
+          if (!input || !e.dataTransfer.files.length) return;
+          e.preventDefault();
+          e.stopPropagation();
+          input.files = e.dataTransfer.files;
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        }}
+      >
         <span className="text-sm font-medium">Files the AI can read</span>
         {p.files.length > 0 && (
           <ul className="flex flex-wrap gap-2" aria-label="Project files">
@@ -111,7 +136,7 @@ function ProjectEditor({
             <input
               type="file"
               multiple
-              hidden
+              className="sr-only"
               onChange={async (e) => {
                 const files = Array.from(e.target.files ?? []);
                 e.target.value = "";
@@ -129,7 +154,10 @@ function ProjectEditor({
                     continue;
                   }
                   const a = await readAttachment(f);
-                  if (a.kind !== "text") continue;
+                  if (a.kind !== "text") {
+                    toast.error(`${f.name}: projects hold text and code files.`);
+                    continue;
+                  }
                   if (total + a.text.length > MAX_PROJECT_FILES_BYTES) {
                     toast.error(
                       "Projects can hold about 400 KB of text. Remove a file first.",
@@ -152,6 +180,7 @@ function ProjectEditor({
             />
           </label>
         </Button>
+        <p className="text-xs text-muted-foreground">Or drag files from your computer onto this section.</p>
       </div>
       <ProjectToolsPicker
         value={{
@@ -187,7 +216,22 @@ export function Library({
 }) {
   const projects = useStore((s) => s.projects) ?? [];
   const chats = useStore((s) => s.chats);
-  const [editing, setEditing] = useState<Project>();
+  const [editing, setEditingState] = useState<Project>();
+  // Where focus was when the editor opened, so closing it puts keyboard users back there
+  // instead of at the top of the page.
+  const opener = useRef<HTMLElement | null>(null);
+  const setEditing = (p: Project | undefined) => {
+    if (p) {
+      opener.current = document.activeElement as HTMLElement | null;
+      setEditingState(p);
+      return;
+    }
+    setEditingState(undefined);
+    const el = opener.current;
+    requestAnimationFrame(() => {
+      if (el?.isConnected) el.focus();
+    });
+  };
   const selected = projects.find((p) => p.id === selectedId);
   if (selected) {
     const inside = chats
@@ -225,9 +269,9 @@ export function Library({
                 {selected.instructions || "No instructions yet."}
               </p>
               <p className="text-xs text-muted-foreground">
-                {selected.files.length} files ·{" "}
-                {selected.connectorIds?.length ?? 0} connectors ·{" "}
-                {selected.pluginIds?.length ?? 0} plugins
+                {count(selected.files.length, "file")} ·{" "}
+                {count(selected.connectorIds?.length ?? 0, "connector")} ·{" "}
+                {count(selected.pluginIds?.length ?? 0, "plugin")}
               </p>
             </div>
           )}
@@ -296,6 +340,34 @@ export function Library({
               onOpenConnectors={onOpenConnectors}
             />
           )}
+          {projects.length === 0 && !editing && (
+            <div className="grid gap-3 rounded-xl border border-dashed p-4">
+              <p className="text-sm">
+                Use one for anything you come back to, so you don&apos;t explain
+                it again in every chat. Start from an idea:
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {PROJECT_IDEAS.map((idea) => (
+                  <Button
+                    key={idea.name}
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setEditing({
+                        id: crypto.randomUUID(),
+                        name: idea.name,
+                        instructions: idea.instructions,
+                        files: [],
+                        createdAt: Date.now(),
+                      })
+                    }
+                  >
+                    {idea.name}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
           {projects.length > 0 && (
             <ul className="grid gap-3 sm:grid-cols-2">
               {projects.map((p) => (
@@ -317,22 +389,7 @@ export function Library({
                       variant="ghost"
                       size="icon-sm"
                       aria-label={`Delete ${p.name}`}
-                      onClick={() =>
-                        confirm(
-                          `Delete the project "${p.name}"? Its chats stay, outside any project.`,
-                        ) &&
-                        update((s) => ({
-                          ...s,
-                          projects: (s.projects ?? []).filter(
-                            (x) => x.id !== p.id,
-                          ),
-                          chats: s.chats.map((c) =>
-                            c.projectId === p.id
-                              ? { ...c, projectId: undefined }
-                              : c,
-                          ),
-                        }))
-                      }
+                      onClick={() => deleteProject(p)}
                     >
                       <Trash2 />
                     </Button>
@@ -341,7 +398,7 @@ export function Library({
                     {p.instructions || "No instructions yet."}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {p.files.length} files
+                    {count(p.files.length, "file")}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -370,12 +427,20 @@ export function Library({
   );
 }
 
+/** Starting points for a first project. They only fill in the form; nothing is saved until Save project. */
+const PROJECT_IDEAS = [
+  { name: "Job search", instructions: "I'm looking for a job. Help me with my resume, cover letters and interview practice. Keep answers short and practical." },
+  { name: "Trip planning", instructions: "Help me plan trips. Ask where and when if I haven't said, keep to my budget, and give day-by-day plans." },
+  { name: "School", instructions: "Help me study. Explain things step by step, check I understand, and don't just hand me answers to homework." },
+];
+
 /** Settings > Memory: what the AI remembers about you. */
 export function MemoryManager() {
   const projects = useStore((s) => s.projects) ?? [];
   const memory = useStore((s) => s.memory) ?? { enabled: false, items: [] };
   const [q, setQ] = useState("");
   const [editingMem, setEditingMem] = useState<string>();
+  const [adding, setAdding] = useState(false);
   const shown = memory.items.filter(
     (m) => !q.trim() || m.text.toLowerCase().includes(q.trim().toLowerCase()),
   );
@@ -418,16 +483,40 @@ export function MemoryManager() {
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
-        <Button
-          variant="outline"
-          onClick={() => {
-            const t = prompt("What should the AI remember?")?.trim();
-            if (t) addMemory(t.slice(0, 500));
-          }}
-        >
+        <Button variant="outline" onClick={() => setAdding(true)} disabled={adding}>
           <Plus /> Add
         </Button>
       </div>
+      {/* An inline box, not the browser's prompt() pop-up: that looks out of place and does nothing in the desktop app. */}
+      {adding && (
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const t = new FormData(e.currentTarget).get("text")?.toString().trim();
+            if (t) {
+              addMemory(t.slice(0, 500));
+              toast.success("Saved. The AI will remember it in later chats.");
+            }
+            setAdding(false);
+          }}
+        >
+          <Input
+            name="text"
+            aria-label="New memory"
+            placeholder="What should the AI remember? For example, I'm vegetarian."
+            maxLength={500}
+            autoFocus
+            onKeyDown={(e) => e.key === "Escape" && setAdding(false)}
+          />
+          <Button type="submit" size="sm">
+            Save
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>
+            Cancel
+          </Button>
+        </form>
+      )}
       {shown.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {memory.items.length
@@ -490,15 +579,29 @@ export function MemoryManager() {
                     variant="ghost"
                     size="icon-sm"
                     aria-label="Delete memory"
-                    onClick={() =>
+                    onClick={() => {
+                      const at = memory.items.findIndex((x) => x.id === m.id);
                       update((s) => ({
                         ...s,
                         memory: {
                           ...s.memory!,
                           items: s.memory!.items.filter((x) => x.id !== m.id),
                         },
-                      }))
-                    }
+                      }));
+                      toast("Memory deleted.", {
+                        action: {
+                          label: "Undo",
+                          onClick: () =>
+                            update((s) => {
+                              const items = s.memory?.items ?? [];
+                              if (items.some((x) => x.id === m.id)) return s;
+                              const next = [...items];
+                              next.splice(Math.min(at, next.length), 0, m);
+                              return { ...s, memory: { enabled: s.memory?.enabled ?? true, items: next } };
+                            }),
+                        },
+                      });
+                    }}
                   >
                     <Trash2 />
                   </Button>
@@ -510,4 +613,35 @@ export function MemoryManager() {
       )}
     </section>
   );
+}
+
+/** Delete a chat project right away, with Undo instead of an "are you sure?" box. Its chats stay, outside any project. */
+function deleteProject(p: Project) {
+  let at = 0;
+  let moved: string[] = [];
+  update((s) => {
+    at = (s.projects ?? []).findIndex((x) => x.id === p.id);
+    moved = s.chats.filter((c) => c.projectId === p.id).map((c) => c.id);
+    return {
+      ...s,
+      projects: (s.projects ?? []).filter((x) => x.id !== p.id),
+      chats: s.chats.map((c) => (c.projectId === p.id ? { ...c, projectId: undefined } : c)),
+    };
+  });
+  toast(`Deleted ${p.name}. Its chats are still in your chat list.`, {
+    duration: 10_000,
+    action: {
+      label: "Undo",
+      onClick: () =>
+        update((s) => {
+          const now = s.projects ?? [];
+          if (now.some((x) => x.id === p.id)) return s;
+          return {
+            ...s,
+            projects: [...now.slice(0, Math.max(at, 0)), p, ...now.slice(Math.max(at, 0))],
+            chats: s.chats.map((c) => (moved.includes(c.id) && !c.projectId ? { ...c, projectId: p.id } : c)),
+          };
+        }),
+    },
+  });
 }

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ModelPicker } from "@/components/chat/model-picker";
 import { googleToken } from "@/lib/oauth-client";
-import { findModel, update, useStore, type ModelRef } from "@/lib/store";
+import { findModel, getState, update, useStore, type ModelRef } from "@/lib/store";
 import { daysUntil, manageUrl, money, monthlyTotals, nextRenewal, type Subscription } from "@/lib/subscriptions";
 
 
@@ -78,7 +78,7 @@ export function Subscriptions({ onConnectGoogle }: { onConnectGoogle: () => void
               Connect Google first
             </Button>
           ) : (
-            <p className="text-sm text-muted-foreground">Scanning email needs the Google connection, which this MoonlightC server hasn&apos;t set up yet. You can add subscriptions yourself below and still get reminders.</p>
+            <p className="text-sm text-muted-foreground">Finding subscriptions in your email isn&apos;t available yet. Add them yourself below and you&apos;ll still get a reminder before each renewal.</p>
           )}
         </section>
 
@@ -129,7 +129,21 @@ export function Subscriptions({ onConnectGoogle }: { onConnectGoogle: () => void
                       size="icon-xs"
                       variant="ghost"
                       aria-label={`Remove ${s.service}`}
-                      onClick={() => update((st) => ({ ...st, subscriptions: { ...st.subscriptions!, items: st.subscriptions!.items.filter((x) => x.service !== s.service) } }))}
+                      onClick={() => {
+                        const at = getState().subscriptions?.items.findIndex((x) => x.service === s.service) ?? -1;
+                        update((st) => ({ ...st, subscriptions: { ...st.subscriptions!, items: st.subscriptions!.items.filter((x) => x.service !== s.service) } }));
+                        toast(`Removed ${s.service}.`, {
+                          action: {
+                            label: "Undo",
+                            onClick: () =>
+                              update((st) => {
+                                const items = st.subscriptions?.items ?? [];
+                                if (items.some((x) => x.service === s.service)) return st;
+                                return { ...st, subscriptions: { ...st.subscriptions!, items: [...items.slice(0, Math.max(0, at)), s, ...items.slice(Math.max(0, at))] } };
+                              }),
+                          },
+                        });
+                      }}
                     >
                       <Trash2 />
                     </Button>
@@ -140,16 +154,18 @@ export function Subscriptions({ onConnectGoogle }: { onConnectGoogle: () => void
           </>
         )}
         {subs.scannedAt && items.length === 0 && <p className="text-sm text-muted-foreground">No recurring charges found in your recent receipts.</p>}
-        <AddManually />
+        <AddManually startOpen={items.length === 0} />
       </div>
     </div>
   );
 }
 
-function AddManually() {
+function AddManually({ startOpen }: { startOpen: boolean }) {
+  // Open at first when there's nothing yet, then leave it as the person sets it.
+  const [open] = useState(startOpen);
   const [s, setS] = useState<Subscription>({ service: "", amount: 0, currency: "USD", period: "monthly" });
   return (
-    <details>
+    <details open={open}>
       <summary className="cursor-pointer text-sm text-muted-foreground">Add one yourself</summary>
       <form
         className="mt-2 flex flex-wrap items-end gap-2"

@@ -22,7 +22,37 @@ const dataURL = (f: File) =>
     r.readAsDataURL(f);
   });
 
-export async function readAttachment(f: File): Promise<Attachment> {
+// Phone photos are often 3 to 12 MB. Shrink big photos so they fit (and send faster);
+// 2048 px on the long side is still sharper than most models look at.
+const SHRINKABLE = /^image\/(jpeg|png|webp|heic|heif)$/;
+const MAX_SIDE = 2048;
+
+async function shrinkImage(f: File): Promise<File> {
+  if (!SHRINKABLE.test(f.type) || f.size < 1024 * 1024 || typeof createImageBitmap === "undefined") return f;
+  try {
+    const bmp = await createImageBitmap(f, { imageOrientation: "from-image" });
+    const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return f;
+    // JPEG has no see-through parts, so give screenshots a white background.
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+    if (!blob || blob.size >= f.size) return f;
+    return new File([blob], f.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+  } catch {
+    // Some formats (like HEIC outside Safari) can't be drawn here; send the file as it is.
+    return f;
+  }
+}
+
+export async function readAttachment(file: File): Promise<Attachment> {
+  const f = await shrinkImage(file);
   if (f.type.startsWith("image/") || f.type === "application/pdf") {
     return { kind: "file", size: f.size, part: { type: "file", mediaType: f.type, filename: f.name, url: await dataURL(f) } };
   }

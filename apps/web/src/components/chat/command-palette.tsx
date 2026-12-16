@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, MessageSquare, Moon, Plus, Sparkles, SunMoon , Settings } from "lucide-react";
+import { ArrowRight, KeyRound, MessageSquare, Moon, Plus, Sparkles, SunMoon , Settings } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState, useMemo } from "react";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
@@ -9,6 +9,9 @@ import { matchShortcut } from "@/lib/customize";
 import { visible } from "@/lib/chat-lock";
 import { useStore, type ModelRef } from "@/lib/store";
 
+/** Fired by the search button in the sidebar to open the palette without the keyboard. */
+export const OPEN_PALETTE = "moonc:open-palette";
+
 export interface PaletteActions {
   newChat: () => void;
   openChat: (id: string) => void;
@@ -16,12 +19,15 @@ export interface PaletteActions {
   openKeys: () => void;
   openModes: () => void;
   openSettings: () => void;
+  /** Jump to a mode or section, like clicking it in the sidebar. */
+  goTo: (id: string) => void;
 }
 
-export function CommandPalette({ actions }: { actions: PaletteActions }) {
+export function CommandPalette({ actions, sections = [] }: { actions: PaletteActions; sections?: { id: string; label: string }[] }) {
   const [open, setOpen] = useState(false);
   const all = useStore((s) => s.chats);
-  const chats = useMemo(() => visible(all), [all]);
+  // Newest first, so the chats you just used come up top; enough of them that an older chat can still be found by name.
+  const chats = useMemo(() => [...visible(all)].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 500), [all]);
   const connections = useStore((s) => s.connections);
   const { resolvedTheme, setTheme } = useTheme();
 
@@ -32,8 +38,13 @@ export function CommandPalette({ actions }: { actions: PaletteActions }) {
         setOpen((o) => !o);
       }
     };
+    const onOpen = () => setOpen(true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(OPEN_PALETTE, onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_PALETTE, onOpen);
+    };
   }, []);
 
   const run = (fn: () => void) => () => {
@@ -51,11 +62,9 @@ export function CommandPalette({ actions }: { actions: PaletteActions }) {
           <CommandItem onSelect={run(actions.newChat)}>
             <Plus /> New chat
           </CommandItem>
-          {connections.length > 0 && (
-            <CommandItem onSelect={run(actions.openSettings)}>
-              <Settings /> Settings
-            </CommandItem>
-          )}
+          <CommandItem onSelect={run(actions.openSettings)}>
+            <Settings /> Settings
+          </CommandItem>
           <CommandItem onSelect={run(actions.openKeys)}>
             <KeyRound /> Models and keys
           </CommandItem>
@@ -66,9 +75,18 @@ export function CommandPalette({ actions }: { actions: PaletteActions }) {
             {resolvedTheme === "dark" ? <SunMoon /> : <Moon />} Switch to {resolvedTheme === "dark" ? "light" : "dark"} mode
           </CommandItem>
         </CommandGroup>
+        {sections.length > 0 && (
+          <CommandGroup heading="Go to">
+            {sections.map((sec) => (
+              <CommandItem key={sec.id} value={`go to ${sec.label}`} onSelect={run(() => actions.goTo(sec.id))}>
+                <ArrowRight /> {sec.label}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
         {chats.length > 0 && (
           <CommandGroup heading="Chats">
-            {chats.slice(0, 50).map((c) => (
+            {chats.map((c) => (
               <CommandItem key={c.id} value={`chat ${c.title} ${c.id}`} onSelect={run(() => actions.openChat(c.id))}>
                 <MessageSquare /> <span className="truncate">{c.title || "New chat"}</span>
               </CommandItem>

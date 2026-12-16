@@ -6,7 +6,7 @@ import { loadBackdrop } from "@/lib/backdrop-file";
 import { runEffect } from "./effects";
 import { toast } from "sonner";
 import { DEFAULT_LOOK, EDITABLE, themeMode, type Distro, type Look } from "@/lib/customize";
-import { getState, update, useStore } from "@/lib/store";
+import { getState, hasUnsavedChanges, update, useStore } from "@/lib/store";
 
 export const useLook = () => useStore((s) => s.look) ?? DEFAULT_LOOK;
 export const setLook = (patch: Partial<Look>) => update((s) => ({ ...s, look: { ...(s.look ?? DEFAULT_LOOK), ...patch }, distroId: undefined }));
@@ -97,7 +97,9 @@ function Backdrop() {
 
 export function applyDistro(d: Distro) {
   update((s) => ({ ...s, look: d.look, distroId: d.id }));
-  toast.success(`${d.name} applied.`);
+  // In Settings the change waits for Save, so don't say it's done.
+  if (hasUnsavedChanges()) toast(`Trying ${d.name}. Save changes to keep it.`);
+  else toast.success(`${d.name} applied.`);
 }
 
 export const currentLook = () => getState().look ?? DEFAULT_LOOK;

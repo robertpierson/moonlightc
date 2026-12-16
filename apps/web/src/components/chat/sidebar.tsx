@@ -1,11 +1,13 @@
 "use client";
 
 import { ChevronRight, Copy, Download, FolderInput, FolderOpen, History, Link2, Lock, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search, Trash2, Undo2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import { Check } from "lucide-react";
 import { shareChat } from "@/lib/share";
 import { hasPin, lockChat, visible } from "@/lib/chat-lock";
 import { LockedChats, PinDialog } from "./locked";
+import { update } from "@/lib/store";
 import { accountsEnabled } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,10 +20,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { useLook } from "@/components/customize/look";
+import { prettyShortcut } from "@/lib/customize";
 import { deleteForever, patchChat, restoreChat, trashChat, useStore, type Chat } from "@/lib/store";
 import { chatText } from "@/lib/summarize";
 import { InstallApp } from "@/components/site/install-app";
 import { textOf } from "./message";
+import { openSettingsAt } from "@/lib/open-settings";
 
 /** How many recent chats the sidebar shows; the rest live on the All chats page. */
 export const RECENT_LIMIT = 5;
@@ -36,6 +41,16 @@ function exportMarkdown(c: Chat) {
 }
 
 const byRecent = (a: Chat, b: Chat) => Number(!!b.pinned) - Number(!!a.pinned) || b.updatedAt - a.updatedAt;
+
+/** Esc in a search box clears it first; with nothing typed, Esc does whatever it normally does. */
+function clearOnEscape(q: string, setQ: (v: string) => void) {
+  return (e: React.KeyboardEvent) => {
+    if (e.key !== "Escape" || !q) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setQ("");
+  };
+}
 
 function matches(c: Chat, q: string) {
   const needle = q.trim().toLowerCase();
@@ -73,7 +88,20 @@ export function ChatList({ chats, activeId, onSelect, onDeleted, showProject }: 
                 setRenaming(undefined);
               }}
             >
-              <Input name="title" aria-label="Chat name" autoFocus defaultValue={c.title} onBlur={(e) => e.currentTarget.form?.requestSubmit()} />
+              <Input
+                name="title"
+                aria-label="Chat name"
+                autoFocus
+                defaultValue={c.title}
+                onBlur={(e) => e.currentTarget.form?.requestSubmit()}
+                onKeyDown={(e) => {
+                  // Esc leaves the name as it was.
+                  if (e.key !== "Escape") return;
+                  e.preventDefault();
+                  e.currentTarget.value = c.title;
+                  setRenaming(undefined);
+                }}
+              />
             </form>
           ) : (
             <>
@@ -92,7 +120,7 @@ export function ChatList({ chats, activeId, onSelect, onDeleted, showProject }: 
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Options for ${c.title}`}
-                    className="absolute top-1/2 right-1 -translate-y-1/2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 data-[state=open]:opacity-100"
+                    className="absolute top-1/2 right-1 -translate-y-1/2 opacity-100 mouse:opacity-0 mouse:group-hover:opacity-100 mouse:focus-visible:opacity-100 data-[state=open]:opacity-100"
                   >
                     <MoreHorizontal />
                   </Button>
@@ -110,12 +138,36 @@ export function ChatList({ chats, activeId, onSelect, onDeleted, showProject }: 
                         <FolderInput /> Move to project
                       </DropdownMenuSubTrigger>
                       <DropdownMenuSubContent>
-                        {projects.map((p) => (
-                          <DropdownMenuItem key={p.id} onSelect={() => patchChat(c.id, { projectId: p.id })}>
-                            {p.name}
+                        {projects.map((p) =>
+                          // The chat's own project is marked, so you can see where it is before moving it.
+                          p.id === c.projectId ? (
+                            <DropdownMenuItem key={p.id} disabled>
+                              <Check /> {p.name}
+                            </DropdownMenuItem>
+                          ) : (
+                            <DropdownMenuItem
+                              key={p.id}
+                              onSelect={() => {
+                                const from = c.projectId;
+                                patchChat(c.id, { projectId: p.id });
+                                toast.success(`Moved to ${p.name}.`, { action: { label: "Undo", onClick: () => patchChat(c.id, { projectId: from }) } });
+                              }}
+                            >
+                              {p.name}
+                            </DropdownMenuItem>
+                          ),
+                        )}
+                        {c.projectId && (
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              const from = c.projectId;
+                              patchChat(c.id, { projectId: undefined });
+                              toast.success("Taken out of its project.", { action: { label: "Undo", onClick: () => patchChat(c.id, { projectId: from }) } });
+                            }}
+                          >
+                            No project
                           </DropdownMenuItem>
-                        ))}
-                        {c.projectId && <DropdownMenuItem onSelect={() => patchChat(c.id, { projectId: undefined })}>No project</DropdownMenuItem>}
+                        )}
                       </DropdownMenuSubContent>
                     </DropdownMenuSub>
                   )}
@@ -139,8 +191,25 @@ ${chatText(c)}`).then(
                       onSelect={async () => {
                         try {
                           const url = await shareChat(c);
-                          await navigator.clipboard.writeText(url).catch(() => {});
-                          toast.success("Share link copied. Anyone with it can read this chat (Settings > Privacy & data to stop sharing).");
+                          // Safari and some phones refuse to copy after waiting on the network, so never claim a copy that didn't happen.
+                          const copied = await navigator.clipboard.writeText(url).then(
+                            () => true,
+                            () => false,
+                          );
+                          if (copied) toast.success("Share link copied. Anyone with it can read this chat.", { action: { label: "Stop sharing", onClick: () => openSettingsAt("privacy") } });
+                          else
+                            toast.success("Share link ready. Anyone with it can read this chat.", {
+                              description: url,
+                              duration: 30_000,
+                              action: {
+                                label: "Copy link",
+                                onClick: () =>
+                                  navigator.clipboard.writeText(url).then(
+                                    () => toast.success("Link copied."),
+                                    () => toast.error("Couldn't copy. Select the link above and copy it."),
+                                  ),
+                              },
+                            });
                         } catch (e) {
                           toast.error(e instanceof Error ? e.message : String(e));
                         }
@@ -182,6 +251,8 @@ ${chatText(c)}`).then(
   );
 }
 
+const noSubscribe = () => () => {};
+
 /** The Chat sidebar: new chat, search, project folders, and only the most recent chats. */
 export function Sidebar({
   activeId,
@@ -212,15 +283,19 @@ export function Sidebar({
   const found = useMemo(() => (q.trim() ? chats.filter((c) => matches(c, q)).sort(byRecent) : []), [chats, q]);
   const recent = useMemo(() => [...chats].sort(byRecent).slice(0, RECENT_LIMIT), [chats]);
   const label = workspace === "cowork" ? "task" : "chat";
+  // The keyboard shortcut, shown on the button so people with a keyboard learn it (only where there's a mouse).
+  const mac = useSyncExternalStore(noSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform), () => false);
+  const keys = prettyShortcut(useLook().shortcuts.newChat, mac);
 
   return (
     <nav aria-label="Chats" className="flex min-h-0 flex-1 flex-col gap-2 p-2">
-      <Button onClick={onNew} className="justify-start">
+      <Button onClick={onNew} className="justify-start" title={`New ${label} (${keys})`}>
         <Plus /> New {label}
+        <kbd aria-hidden className="ml-auto hidden font-sans text-xs opacity-60 pointer-fine:inline">{keys}</kbd>
       </Button>
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input aria-label={`Search ${label}s`} placeholder={`Search ${label}s`} value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" />
+        <Input aria-label={`Search ${label}s`} placeholder={`Search ${label}s`} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={clearOnEscape(q, setQ)} className="pl-8" />
       </div>
       <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
         {q.trim() ? (
@@ -309,7 +384,7 @@ export function Sidebar({
           </>
         )}
       </div>
-      <InstallApp className="rounded-md border px-3 py-2 text-left text-sm hover:bg-accent" />
+      <InstallApp compact className="rounded-md border px-3 py-2 text-left text-sm hover:bg-accent" />
     </nav>
   );
 }
@@ -326,7 +401,7 @@ export function AllChats({ activeId, onSelect, onNew, workspace = "chat" }: { ac
         <h2 className="text-lg font-semibold">All {workspace === "cowork" ? "tasks" : "chats"}</h2>
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input aria-label="Search all chats" placeholder="Search by title or message" value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" />
+          <Input aria-label="Search all chats" placeholder="Search by title or message" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={clearOnEscape(q, setQ)} className="pl-8" />
         </div>
         {list.length ? (
           <ChatList chats={list.slice(0, limit)} activeId={activeId} onSelect={onSelect} onDeleted={(id) => id === activeId && onNew()} showProject />
@@ -349,12 +424,29 @@ export function AllChats({ activeId, onSelect, onNew, workspace = "chat" }: { ac
 function Trash({ workspace }: { workspace: "chat" | "cowork" }) {
   const all = useStore((s) => s.trash);
   const trash = (all ?? []).filter((t) => (t.workspace === "cowork") === (workspace === "cowork"));
+  // One chat deleted for good can still come back for a few seconds, in case the wrong row was clicked.
+  const forget = (c: (typeof trash)[number]) => {
+    deleteForever(c.id);
+    toast(`Deleted "${c.title || "New chat"}" for good.`, {
+      duration: 8000,
+      action: { label: "Undo", onClick: () => update((s) => ({ ...s, trash: [c, ...(s.trash ?? []).filter((x) => x.id !== c.id)] })) },
+    });
+  };
   if (!trash.length) return null;
   return (
     <section id="trash" aria-label="Trash" className="grid scroll-mt-4 gap-2 border-t pt-4">
       <div className="flex items-center gap-2">
         <h3 className="flex-1 font-medium">Trash</h3>
-        <Button size="sm" variant="ghost" onClick={() => trash.forEach((t) => deleteForever(t.id))}>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            // Emptying can't be undone, so it asks first, with how many go.
+            if (!confirm(`Delete ${trash.length === 1 ? "this chat" : `all ${trash.length} chats`} in Trash for good? This can't be undone.`)) return;
+            trash.forEach((t) => deleteForever(t.id));
+            toast.success("Trash emptied.");
+          }}
+        >
           Empty Trash
         </Button>
       </div>
@@ -366,7 +458,7 @@ function Trash({ workspace }: { workspace: "chat" | "cowork" }) {
             <Button size="icon-sm" variant="ghost" aria-label={`Restore ${c.title}`} onClick={() => restoreChat(c.id)}>
               <Undo2 />
             </Button>
-            <Button size="icon-sm" variant="ghost" aria-label={`Delete ${c.title} for good`} onClick={() => deleteForever(c.id)}>
+            <Button size="icon-sm" variant="ghost" aria-label={`Delete ${c.title} for good`} onClick={() => forget(c)}>
               <Trash2 />
             </Button>
           </li>

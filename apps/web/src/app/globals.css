@@ -7,6 +7,8 @@
 @source "../../node_modules/@streamdown/mermaid/dist/*.js";
 
 @custom-variant dark (&:is(.dark *));
+/* A mouse or trackpad. Buttons hidden until hover use this, so touch screens of any size (phones, tablets, touch laptops) always show them. */
+@custom-variant mouse (@media (hover: hover) and (pointer: fine));
 
 @theme inline {
   --color-background: var(--background);
@@ -72,7 +74,7 @@
   --secondary: oklch(0.97 0.014 265);
   --secondary-foreground: oklch(0.205 0.014 265);
   --muted: oklch(0.97 0.014 265);
-  --muted-foreground: oklch(0.556 0.014 265);
+  --muted-foreground: oklch(0.53 0.014 265);
   --accent: oklch(0.97 0.014 265);
   --accent-foreground: oklch(0.205 0.014 265);
   --destructive: oklch(0.577 0.245 27.325);
@@ -140,6 +142,11 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* iPhone home-screen app: the clock and battery sit on top of the page, the home bar under it. Zero everywhere else.
+     The app's frame is the full-height box that holds <main>. */
+  .h-dvh:has(> main) {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
   }
@@ -198,4 +205,10 @@ html[data-motion="calm"] *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
+}
+
+/* In the app (the full-height frame that holds <main>), pulling down at the top of a list just stops there. It no
+   longer drags the whole page or, in a phone browser, reloads it in the middle of a reply (Chrome's pull to refresh). */
+.h-dvh:has(main) .overflow-y-auto {
+  overscroll-behavior-y: contain;
 }

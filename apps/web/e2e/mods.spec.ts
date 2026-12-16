@@ -56,4 +56,12 @@ test("install the example mod: its tool, command, mode, theme and panel all work
   await nav(page, "Customize");
   await page.getByRole("button", { name: "Aurora" }).click();
   await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue("--primary"))).toBe("#2fbf9b");
+
+  // Removing a mod can be undone.
+  await nav(page, "Mods");
+  await page.getByRole("button", { name: "Remove Unit Converter" }).click();
+  await expect(page.getByText("Removed Unit Converter.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove Unit Converter" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("button", { name: "Remove Unit Converter" })).toBeVisible();
 });

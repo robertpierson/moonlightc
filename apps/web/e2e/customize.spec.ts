@@ -127,7 +127,7 @@ test("Settings changes wait for Save; Reset puts them back; leaving with unsaved
   await openMenu(page);
   await page.getByRole("group", { name: "Mode" }).locator("visible=true").getByRole("button", { name: "Chat" }).click();
   if ((page.viewportSize()?.width ?? 1280) < 768) await page.keyboard.press("Escape");
-  await expect(bar).toContainText("Careful");
+  await expect(bar).toContainText("Save or reset your changes before you leave");
   await expect(page.getByRole("navigation", { name: "Settings" })).toBeVisible();
   await bar.getByRole("button", { name: "Save changes" }).click();
   await expect(bar).toHaveCount(0);
@@ -181,4 +181,13 @@ test("ready-made modes: add one in a click and it joins your modes", async ({ pa
   await nav(page, "Settings");
   await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Modes" }).click();
   await expect(page.getByRole("button", { name: "Edit Interview coach" })).toBeVisible();
+});
+
+test("trying a ready-made setup in Settings says it still needs Save", async ({ page }) => {
+  await page.goto("/app");
+  await go(page, "Customize");
+  await page.getByRole("button", { name: /^Studio For making/ }).click();
+  await expect(page.getByText("Trying Studio. Save changes to keep it.")).toBeVisible();
+  await expect(page.getByText("Studio applied.")).toHaveCount(0);
+  await page.getByRole("region", { name: "Unsaved changes" }).getByRole("button", { name: "Reset" }).click();
 });

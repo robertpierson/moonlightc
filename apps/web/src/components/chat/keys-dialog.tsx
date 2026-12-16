@@ -10,6 +10,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -23,10 +24,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { desktop } from "@/lib/desktop";
+import { count } from "@/lib/count";
 import { freeChoices, freeCompanies, freeId, inFree } from "@/lib/free-models";
 import { Switch } from "@/components/ui/switch";
 import { startOpenRouterSignIn } from "@/lib/openrouter-auth";
-import { update, updateNow, useStore, type SavedConnection } from "@/lib/store";
+import { getState, update, updateNow, useStore, type SavedConnection } from "@/lib/store";
 
 async function fetchModels(c: {
   providerId: string;
@@ -96,7 +98,7 @@ function SearchKeySection() {
       <div>
         <h3 className="font-medium">Web search</h3>
         <p className="text-sm text-muted-foreground">
-          Optional. Lets the AI search the web when the Web button is on.
+          Optional. Lets the AI search the web when Tools is on (the button under the message box).
           Reading links works without a key.
         </p>
       </div>
@@ -110,7 +112,10 @@ function SearchKeySection() {
             variant="ghost"
             size="icon"
             aria-label="Remove search key"
-            onClick={() => update((s) => ({ ...s, searchKey: undefined }))}
+            onClick={() => {
+              update((s) => ({ ...s, searchKey: undefined }));
+              toast("Search key removed.", { action: { label: "Undo", onClick: () => update((s) => ({ ...s, searchKey: s.searchKey ?? saved })) } });
+            }}
           >
             <Trash2 />
           </Button>
@@ -273,9 +278,23 @@ export function KeysDialog({
   open: boolean;
   onOpenChange: (o: boolean) => void;
 }) {
+  // Once a chat model is connected there's a clear way out: straight back to the message box.
+  const canChat = useStore((s) => s.connections.some((c) => !PROVIDERS.find((p) => p.id === c.providerId)?.media && c.models.length > 0));
+  const toChat = useRef(false);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+        onCloseAutoFocus={(e) => {
+          if (!toChat.current) return;
+          toChat.current = false;
+          const box = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
+          // Phones keep the keyboard down until the box is tapped.
+          if (!box || matchMedia("(pointer: coarse) and (hover: none)").matches) return;
+          e.preventDefault();
+          box.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Models and keys</DialogTitle>
           <DialogDescription>
@@ -284,6 +303,18 @@ export function KeysDialog({
           </DialogDescription>
         </DialogHeader>
         <KeysPanel />
+        {canChat && (
+          <DialogFooter>
+            <Button
+              onClick={() => {
+                toChat.current = true;
+                onOpenChange(false);
+              }}
+            >
+              Start chatting
+            </Button>
+          </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -306,7 +337,8 @@ export const looksLikeKey = (providerId: string, text: string) => /^[\w.-]{20,30
 /** Connected providers (keys masked) plus the add-a-key form. Used in the dialog and in Settings. */
 export function KeysPanel() {
   const connections = useStore((s) => s.connections);
-  const [providerId, setProviderId] = useState("anthropic");
+  // Start on Google Gemini: its key is free with no card, so a first-time visitor is not pointed at a paid-only company.
+  const [providerId, setProviderId] = useState("google");
   const [apiKey, setApiKey] = useState("");
   const [baseURL, setBaseURL] = useState("");
   const [busy, setBusy] = useState(false);
@@ -350,13 +382,15 @@ export function KeysPanel() {
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
+    // Say what's missing in our own words, next to the form, instead of the browser's generic bubble.
+    if (!keyless && !apiKey.trim()) return setError(`Paste your ${provider.name} key in the box above first.`);
     setBusy(true);
     setError("");
     try {
       const c = {
         providerId,
         apiKey: apiKey.trim(),
-        baseURL: extra ? baseURL.trim() : undefined,
+        baseURL: !extra ? undefined : providerId === "bedrock" ? baseURL.trim() : withScheme(baseURL),
       };
       const models = await fetchModels(c);
       const label = isCustom
@@ -373,12 +407,15 @@ export function KeysPanel() {
         models,
         addedAt: Date.now(),
       };
+      // The exact same key again (it happens when it's not clear the first one saved): refresh that one
+      // instead of adding a copy that shows every model twice.
+      const same = (x: SavedConnection) => x.providerId === conn.providerId && x.apiKey === conn.apiKey && (x.baseURL ?? "") === (conn.baseURL ?? "");
       updateNow((s) => ({
         ...s,
-        connections: [...s.connections, conn],
+        connections: s.connections.some(same) ? s.connections.map((x) => (same(x) ? { ...x, models } : x)) : [...s.connections, conn],
         lastModel:
           s.lastModel ??
-          (models[0] && { connectionId: conn.id, modelId: models[0].id }),
+          (models[0] && { connectionId: s.connections.find(same)?.id ?? conn.id, modelId: models[0].id }),
       }));
       setApiKey("");
       setBaseURL("");
@@ -386,7 +423,7 @@ export function KeysPanel() {
       toast.success(
         provider.media
           ? `${label} connected. Use it in the Studio.`
-          : `${label} connected: ${models.length} models unlocked.`,
+          : `${label} connected: ${count(models.length, "model")} unlocked.`,
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -405,7 +442,7 @@ export function KeysPanel() {
           c.id === conn.id ? { ...c, models } : c,
         ),
       }));
-      toast.success(`${conn.label}: ${models.length} models.`);
+      toast.success(`${conn.label}: ${count(models.length, "model")}.`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -414,17 +451,59 @@ export function KeysPanel() {
   }
 
   function remove(conn: SavedConnection) {
+    // Many sites show a key only once, so a slip of the finger here can be costly: offer Undo.
+    const before = getState();
+    const at = before.connections.findIndex((c) => c.id === conn.id);
+    const lastModel = before.lastModel;
     update((s) => ({
       ...s,
       connections: s.connections.filter((c) => c.id !== conn.id),
       lastModel:
         s.lastModel?.connectionId === conn.id ? undefined : s.lastModel,
     }));
-    toast(`${conn.label} key removed from this browser.`);
+    toast(`${conn.label} key removed from this browser.`, {
+      action: {
+        label: "Undo",
+        onClick: () =>
+          update((s) => {
+            if (s.connections.some((c) => c.id === conn.id)) return s;
+            const connections = [...s.connections];
+            connections.splice(Math.max(0, Math.min(at, connections.length)), 0, conn);
+            return { ...s, connections, lastModel: s.lastModel ?? lastModel };
+          }),
+      },
+    });
   }
 
+  const gemini = PROVIDERS.find((p) => p.id === "google")!;
   return (
     <div className="grid gap-4">
+      {/* One clear first step for someone with nothing connected; every other way in stays below. */}
+      {connections.length === 0 && (
+        <section aria-label="Recommended" className="grid gap-2 rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm">
+          <h3 className="font-medium">Recommended: start free with Google Gemini</h3>
+          <p className="text-xs text-muted-foreground">
+            Google gives a free key with no card. Make one on its page, copy it, and come back here. MoonlightC picks it up and connects.
+          </p>
+          <a
+            className="inline-flex items-center gap-1.5 justify-self-start rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:opacity-90"
+            href={gemini.keyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => {
+              setProviderId("google");
+              setError("");
+              setPicked("google");
+              setWaiting("google");
+            }}
+          >
+            Get a free Gemini key <ExternalLink className="size-3.5" />
+          </a>
+          {waiting === "google" && (
+            <p className="text-xs text-muted-foreground">Waiting for the key you copy. You can also paste it in the API key box below.</p>
+          )}
+        </section>
+      )}
       {!connections.some((c) => c.providerId === "openrouter") && <OpenRouterSignIn />}
       {desktop() && <ScanKeys />}
       {connections.length > 0 && (
@@ -439,7 +518,7 @@ export function KeysPanel() {
                 <div className="text-muted-foreground">
                   {getProvider(c.providerId).media
                     ? "Studio"
-                    : `${c.models.length} models`}{" "}
+                    : count(c.models.length, "model")}{" "}
                   · key ending {c.apiKey.slice(-4) || "(none)"}
                 </div>
               </div>
@@ -557,7 +636,7 @@ export function KeysPanel() {
         )}
       </section>
 
-      <form ref={form} onSubmit={add} className="grid gap-3">
+      <form ref={form} onSubmit={add} noValidate className="grid gap-3">
         <div className="grid gap-1.5">
           <Label htmlFor="provider">Provider</Label>
           <Select
@@ -591,6 +670,11 @@ export function KeysPanel() {
               placeholder={extra.placeholder}
               value={baseURL}
               onChange={(e) => setBaseURL(e.target.value)}
+              onBlur={() => providerId !== "bedrock" && baseURL.trim() && setBaseURL(withScheme(baseURL))}
+              inputMode={providerId === "bedrock" ? undefined : "url"}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
             />
           </div>
         )}
@@ -695,4 +779,13 @@ function FreeSettings({ connections }: { connections: SavedConnection[] }) {
       )}
     </section>
   );
+}
+
+// People often paste an address without "https://" (or "http://" for a server on their own computer).
+// Add it for them instead of failing with a confusing "Invalid URL" error.
+function withScheme(u: string) {
+  const v = u.trim();
+  if (!v || /^[a-z][a-z0-9+.-]*:\/\//i.test(v)) return v;
+  const local = /^(localhost|127\.|0\.0\.0\.0|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(v);
+  return `${local ? "http" : "https"}://${v}`;
 }

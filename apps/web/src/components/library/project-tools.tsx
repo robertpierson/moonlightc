@@ -1,14 +1,16 @@
 "use client";
 
 import { Plug, Puzzle } from "lucide-react";
+import { count } from "@/lib/count";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useStore } from "@/lib/store";
+import { openSettingsAt } from "@/lib/open-settings";
 
 export type ProjectTools = { connectorIds: string[]; pluginIds: string[] };
 
 /** Pick which connectors (Vercel, Supabase, Canva, GitHub…) and Claude plugins/skills a project always has. */
-export function ProjectToolsPicker({ value, onChange, onOpenConnectors }: { value: ProjectTools; onChange: (v: ProjectTools) => void; onOpenConnectors: () => void }) {
+export function ProjectToolsPicker({ value, onChange, onOpenConnectors, onLeave }: { value: ProjectTools; onChange: (v: ProjectTools) => void; onOpenConnectors: () => void; onLeave?: () => void }) {
   const servers = useStore((s) => s.mcpServers) ?? [];
   const plugins = useStore((s) => s.plugins) ?? [];
   const toggle = (key: keyof ProjectTools, id: string) => onChange({ ...value, [key]: value[key].includes(id) ? value[key].filter((x) => x !== id) : [...value[key], id] });
@@ -26,7 +28,7 @@ export function ProjectToolsPicker({ value, onChange, onOpenConnectors }: { valu
           <Plug className="size-4" /> Connectors
         </h3>
         {servers.length ? (
-          servers.map((s) => row("connectorIds", s.id, s.name, s.enabled ? "on everywhere" : `${s.tools.length} tools`))
+          servers.map((s) => row("connectorIds", s.id, s.name, s.enabled ? "on everywhere" : count(s.tools.length, "tool")))
         ) : (
           <p className="text-sm text-muted-foreground">No connectors yet.</p>
         )}
@@ -39,10 +41,22 @@ export function ProjectToolsPicker({ value, onChange, onOpenConnectors }: { valu
           <Puzzle className="size-4" /> Skills and plugins
         </h3>
         {plugins.length ? (
-          plugins.map((p) => row("pluginIds", p.id, p.displayName ?? p.name, `${p.skills.length} skills · ${p.commands.length} commands`))
+          plugins.map((p) => row("pluginIds", p.id, p.displayName ?? p.name, `${count(p.skills.length, "skill")} · ${count(p.commands.length, "command")}`))
         ) : (
-          <p className="text-sm text-muted-foreground">No plugins installed. Add them in Settings &gt; Plugins &amp; mods.</p>
+          <p className="text-sm text-muted-foreground">No plugins installed.</p>
         )}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="justify-self-start"
+          onClick={() => {
+            onLeave?.();
+            openSettingsAt("plugins");
+          }}
+        >
+          Find plugins
+        </Button>
       </section>
     </div>
   );
@@ -63,6 +77,7 @@ export function ProjectToolsDialog({ open, onOpenChange, title, value, onChange,
             onOpenChange(false);
             onOpenConnectors();
           }}
+          onLeave={() => onOpenChange(false)}
         />
       </DialogContent>
     </Dialog>

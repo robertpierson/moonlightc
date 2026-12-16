@@ -6,6 +6,8 @@ const desktop = process.env.DESKTOP_BUILD === "1";
 
 const nextConfig: NextConfig = {
   ...(desktop ? { output: "standalone", distDir: ".next-desktop", outputFileTracingRoot: path.join(__dirname, "../..") } : {}),
+  // Which release this is (the commit on Vercel, empty elsewhere), so an open tab can tell a newer one went live.
+  env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA ?? "" },
   cacheComponents: true,
   partialPrefetching: true,
   // The Code preview loads its runtime with CORS so the app's real error messages reach "Fix it" (not "Script error.").

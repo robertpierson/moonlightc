@@ -217,7 +217,7 @@ export function PcStorage({ device, auto = false }: { device: Device; auto?: boo
             <input
               type="file"
               multiple
-              hidden
+              className="sr-only"
               onChange={(e) => {
                 const f = e.target.files;
                 if (f?.length) upload([...f]);

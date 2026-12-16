@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { toast } from "sonner";
 import type { CodeProject } from "./code";
 
 // Code projects live in IndexedDB on this device (they can be far bigger than localStorage allows),
@@ -60,6 +61,22 @@ export async function deleteProject(id: string) {
   localStorage.setItem(DELETED, JSON.stringify({ ...deletedIds(), [id]: Date.now() }));
   emit();
   await run("readwrite", (s) => s.delete(id));
+}
+
+/** Put back a project that was just deleted (the Undo on "Deleted …"). */
+export async function restoreProject(p: CodeProject) {
+  const gone = deletedIds();
+  delete gone[p.id];
+  localStorage.setItem(DELETED, JSON.stringify(gone));
+  await saveProject(p);
+}
+
+/** Delete a project and offer Undo, instead of asking "are you sure?" first. */
+export async function deleteProjectWithUndo(id: string) {
+  const p = getProject(id);
+  if (!p) return;
+  await deleteProject(id);
+  toast(`Deleted ${p.name}.`, { action: { label: "Undo", onClick: () => void restoreProject(p) } });
 }
 
 export const getProject = (id: string) => projects.find((p) => p.id === id);

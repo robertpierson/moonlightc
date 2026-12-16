@@ -79,7 +79,7 @@ test("code permission modes: Ask before changes waits for Apply; Bypass asks to 
   await expect(page.getByRole("combobox", { name: "Permission mode" })).toHaveText(/Ask before changes/);
 });
 
-test("Settings > Usage adds up tokens per model; Cowork shows what it can use", async ({ page }) => {
+test("Settings > Usage adds up tokens per model; Cowork shows what it can use", async ({ page, isMobile }) => {
   await page.goto("/app");
   await connect(page);
   await page.getByLabel("Message", { exact: true }).fill("hello there");
@@ -103,6 +103,10 @@ test("Settings > Usage adds up tokens per model; Cowork shows what it can use", 
   // Live site (accounts on): a signed-out phone is pointed at sign-in to reach its home PC.
   if (process.env.BASE_URL) await expect(page.getByRole("region", { name: "What Cowork can use" })).toContainText("to work on your home PC");
   await expect(page.getByRole("button", { name: "Use this PC" })).toHaveCount(0);
+  // Phones can't add Chrome extensions, so the browser chip doesn't offer to set one up there.
+  const access = page.getByRole("region", { name: "What Cowork can use" });
+  if (isMobile) await expect(access).toContainText("works with Chrome on a computer");
+  else await expect(access).toContainText("needs the Chrome extension");
 });
 
 test("code projects hold several chats, saved and reopened", async ({ page }) => {
