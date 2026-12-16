@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { mediaFileName } from "@/lib/media-name";
 import { addItem, removeItem, useGallery, type GalleryItem } from "@/lib/gallery";
 import { deletedToast } from "@/lib/undo";
 import { useStore, type SavedConnection } from "@/lib/store";
@@ -77,7 +78,7 @@ function ModelSelect({ models, value, onChange, loading }: { models: MediaModel[
 function download(g: GalleryItem) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(g.blob);
-  a.download = `moonlightc-${g.kind}-${g.id.slice(0, 8)}.${g.mediaType.split("/")[1]?.split(";")[0] ?? "bin"}`;
+  a.download = mediaFileName(g);
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
