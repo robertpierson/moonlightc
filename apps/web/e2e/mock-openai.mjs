@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 
 const port = Number(process.env.MOCK_PORT ?? 4010);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const flaky = new Set();
 
 createServer(async (req, res) => {
   // Also serves as a fake OpenRouter (its API lives under /api/v1).
@@ -48,6 +49,13 @@ createServer(async (req, res) => {
       res.statusCode = 402;
       res.setHeader("content-type", "application/json");
       return res.end(JSON.stringify({ error: { message: "Insufficient credits", code: 402 } }));
+    }
+    // "flaky": the first try fails (a plain 400, so nothing retries it by itself), the next one works.
+    if (/flaky/.test(prompt) && !flaky.has(prompt)) {
+      flaky.add(prompt);
+      res.statusCode = 400;
+      res.setHeader("content-type", "application/json");
+      return res.end(JSON.stringify({ error: { message: "The model could not answer just now.", code: 400 } }));
     }
     const slow = prompt.includes("slow");
     const toolMsg = body.messages.at(-1).role === "tool" ? body.messages.at(-1) : undefined;

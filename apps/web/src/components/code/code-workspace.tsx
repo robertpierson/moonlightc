@@ -83,7 +83,7 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
   const [pending, setPending] = useState<{ summary: string; paths: string[]; decide: (ok: boolean) => void }>();
   // eslint-disable-next-line react-hooks/refs -- read when a request is sent, not during render
   const [transport] = useState(() => routeLocal(new DefaultChatTransport({ api: "/api/chat", body }), body));
-  const { messages, sendMessage, status, stop, error, addToolOutput, addToolApprovalResponse } = useChat({
+  const { messages, sendMessage, regenerate, clearError, status, stop, error, addToolOutput, addToolApprovalResponse } = useChat({
     id: `code-${id}`,
     messages: initial,
     transport,
@@ -125,6 +125,9 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
     const first = messages.find((m) => m.role === "user");
     const text = first?.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim() ?? "";
     const old = cur.chats?.find((c) => c.id === id);
+    // A first message that failed isn't saved yet: saving opens the chat under its new id, which
+    // would wipe the error and its Retry button. It's saved once a try works.
+    if (!old && status === "error") return;
     if (old && old.messages.length === messages.length && old.messages.at(-1)?.id === messages.at(-1)?.id) return;
     const chat = { id, title: old?.title || text.slice(0, 60) || "New chat", messages, updatedAt: Date.now() };
     const next = { ...cur, chats: [chat, ...(cur.chats ?? []).filter((c) => c.id !== id)] };
@@ -198,9 +201,21 @@ Find the cause, explain it in one plain sentence, then fix it.` });
             ),
           )}
           {error && (
-            <p role="alert" className="text-destructive">
-              {error.message}
-            </p>
+            <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2">
+              <span className="min-w-0 flex-1 break-words">{plainError(error.message)}</span>
+              {/* Try the same request again, so nothing has to be typed twice. */}
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  clearError();
+                  void regenerate();
+                }}
+              >
+                Retry
+              </Button>
+            </div>
           )}
           <div ref={bottom} />
         </div>
@@ -514,4 +529,13 @@ export function CodeWorkspace({
       />
     </div>
   );
+}
+
+// Errors from the server arrive as a JSON body; show only its message.
+function plainError(msg: string) {
+  try {
+    return (JSON.parse(msg) as { error?: string }).error ?? msg;
+  } catch {
+    return msg;
+  }
 }
