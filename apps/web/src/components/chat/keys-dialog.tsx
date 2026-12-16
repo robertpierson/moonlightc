@@ -96,7 +96,7 @@ function SearchKeySection() {
       <div>
         <h3 className="font-medium">Web search</h3>
         <p className="text-sm text-muted-foreground">
-          Optional. Lets the AI search the web when the Web button is on.
+          Optional. Lets the AI search the web when Tools is on (the button under the message box).
           Reading links works without a key.
         </p>
       </div>
