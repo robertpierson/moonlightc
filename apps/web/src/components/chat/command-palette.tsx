@@ -51,11 +51,9 @@ export function CommandPalette({ actions }: { actions: PaletteActions }) {
           <CommandItem onSelect={run(actions.newChat)}>
             <Plus /> New chat
           </CommandItem>
-          {connections.length > 0 && (
-            <CommandItem onSelect={run(actions.openSettings)}>
-              <Settings /> Settings
-            </CommandItem>
-          )}
+          <CommandItem onSelect={run(actions.openSettings)}>
+            <Settings /> Settings
+          </CommandItem>
           <CommandItem onSelect={run(actions.openKeys)}>
             <KeyRound /> Models and keys
           </CommandItem>

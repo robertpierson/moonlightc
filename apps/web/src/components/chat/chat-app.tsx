@@ -537,7 +537,7 @@ ${summary}
           <OfflineBanner />
           {view !== "chat" && view !== "cowork" && !quick && (
             <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2 md:hidden">
-              <Button variant="ghost" size="icon" aria-label="Open chats" onClick={() => setNavOpen(true)}>
+              <Button variant="ghost" size="icon" aria-label="Open menu" onClick={() => setNavOpen(true)}>
                 <Menu />
               </Button>
               <span className="font-semibold">{VIEW_TITLES[view]}</span>
@@ -703,7 +703,7 @@ ${summary}
           )}
           {(view === "chat" || view === "cowork") && (<>
           <header className="flex h-14 shrink-0 items-center gap-1 border-b px-2">
-            <Button variant="ghost" size="icon" className={quick ? "hidden" : "md:hidden"} aria-label="Open chats" onClick={() => setNavOpen(true)}>
+            <Button variant="ghost" size="icon" className={quick ? "hidden" : "md:hidden"} aria-label="Open menu" onClick={() => setNavOpen(true)}>
               <Menu />
             </Button>
             <span className="min-w-0 truncate px-2 font-semibold">{saved && chat.title ? chat.title : "MoonlightC"}</span>
