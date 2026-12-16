@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { fetchMod, installMod, removeMod, sandboxDocument, setModEnabled, type InstalledMod } from "@/lib/mods";
+import { fetchMod, installMod, removeMod, restoreMod, sandboxDocument, setModEnabled, type InstalledMod } from "@/lib/mods";
 import { useStore } from "@/lib/store";
 
 const PERMISSION_TEXT: Record<string, string> = {
@@ -125,7 +125,16 @@ export function ModsView() {
                     <label className="flex items-center gap-2 text-sm">
                       On <Switch checked={m.enabled} onCheckedChange={(v) => setModEnabled(m.manifest.id, v)} aria-label={`Turn ${m.manifest.name} on or off`} />
                     </label>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Remove ${m.manifest.name}`} onClick={() => removeMod(m.manifest.id)}>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`Remove ${m.manifest.name}`}
+                      onClick={() => {
+                        const at = installed.indexOf(m);
+                        removeMod(m.manifest.id);
+                        toast(`Removed ${m.manifest.name}.`, { action: { label: "Undo", onClick: () => restoreMod(m, at) } });
+                      }}
+                    >
                       <Trash2 />
                     </Button>
                   </div>
