@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import type { CodeProject } from "@/lib/code";
-import { deleteProject, getProject, saveProject, useCodeProjects } from "@/lib/code-store";
+import { deleteProjectWithUndo, getProject, saveProject, useCodeProjects } from "@/lib/code-store";
 import { getState, update, useStore } from "@/lib/store";
 import { toast } from "sonner";
 import { NewProject } from "./new-project";
@@ -68,7 +68,7 @@ export function CodeSidebar({ projectId, chatId, onSelect }: { projectId?: strin
                 <DropdownMenuItem onSelect={() => setRenaming(p.id)}>
                   <Pencil /> Rename
                 </DropdownMenuItem>
-                <DropdownMenuItem variant="destructive" onSelect={() => confirm(`Delete the project "${p.name}" and its chats from this device?`) && deleteProject(p.id)}>
+                <DropdownMenuItem variant="destructive" onSelect={() => deleteProjectWithUndo(p.id)}>
                   <Trash2 /> Delete
                 </DropdownMenuItem>
               </DropdownMenuContent>
