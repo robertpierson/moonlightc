@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Runs public/sw.js with stand-ins for the browser's service worker pieces, and checks how it answers page loads.
@@ -12,7 +11,7 @@ function load(network: () => Promise<Response>, saved: Response | undefined) {
     caches: { match: vi.fn(async () => saved?.clone()), open: vi.fn(async () => cache) },
     fetch: vi.fn(network),
   };
-  const src = readFileSync(join(__dirname, "../../public/sw.js"), "utf8");
+  const src = readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8");
   new Function(...Object.keys(env), src)(...Object.values(env));
   return (url: string) => {
     let answer: Promise<Response> | undefined;
