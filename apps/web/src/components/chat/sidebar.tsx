@@ -37,6 +37,16 @@ function exportMarkdown(c: Chat) {
 
 const byRecent = (a: Chat, b: Chat) => Number(!!b.pinned) - Number(!!a.pinned) || b.updatedAt - a.updatedAt;
 
+/** Esc in a search box clears it first; with nothing typed, Esc does whatever it normally does. */
+function clearOnEscape(q: string, setQ: (v: string) => void) {
+  return (e: React.KeyboardEvent) => {
+    if (e.key !== "Escape" || !q) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setQ("");
+  };
+}
+
 function matches(c: Chat, q: string) {
   const needle = q.trim().toLowerCase();
   return !needle || c.title.toLowerCase().includes(needle) || c.messages.some((m) => textOf(m).toLowerCase().includes(needle));
@@ -73,7 +83,20 @@ export function ChatList({ chats, activeId, onSelect, onDeleted, showProject }: 
                 setRenaming(undefined);
               }}
             >
-              <Input name="title" aria-label="Chat name" autoFocus defaultValue={c.title} onBlur={(e) => e.currentTarget.form?.requestSubmit()} />
+              <Input
+                name="title"
+                aria-label="Chat name"
+                autoFocus
+                defaultValue={c.title}
+                onBlur={(e) => e.currentTarget.form?.requestSubmit()}
+                onKeyDown={(e) => {
+                  // Esc leaves the name as it was.
+                  if (e.key !== "Escape") return;
+                  e.preventDefault();
+                  e.currentTarget.value = c.title;
+                  setRenaming(undefined);
+                }}
+              />
             </form>
           ) : (
             <>
@@ -220,7 +243,7 @@ export function Sidebar({
       </Button>
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input aria-label={`Search ${label}s`} placeholder={`Search ${label}s`} value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" />
+        <Input aria-label={`Search ${label}s`} placeholder={`Search ${label}s`} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={clearOnEscape(q, setQ)} className="pl-8" />
       </div>
       <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
         {q.trim() ? (
@@ -326,7 +349,7 @@ export function AllChats({ activeId, onSelect, onNew, workspace = "chat" }: { ac
         <h2 className="text-lg font-semibold">All {workspace === "cowork" ? "tasks" : "chats"}</h2>
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input aria-label="Search all chats" placeholder="Search by title or message" value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" />
+          <Input aria-label="Search all chats" placeholder="Search by title or message" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={clearOnEscape(q, setQ)} className="pl-8" />
         </div>
         {list.length ? (
           <ChatList chats={list.slice(0, limit)} activeId={activeId} onSelect={onSelect} onDeleted={(id) => id === activeId && onNew()} showProject />
