@@ -26,7 +26,8 @@ export interface PaletteActions {
 export function CommandPalette({ actions, sections = [] }: { actions: PaletteActions; sections?: { id: string; label: string }[] }) {
   const [open, setOpen] = useState(false);
   const all = useStore((s) => s.chats);
-  const chats = useMemo(() => visible(all), [all]);
+  // Newest first, so the chats you just used come up top; enough of them that an older chat can still be found by name.
+  const chats = useMemo(() => [...visible(all)].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 500), [all]);
   const connections = useStore((s) => s.connections);
   const { resolvedTheme, setTheme } = useTheme();
 
@@ -85,7 +86,7 @@ export function CommandPalette({ actions, sections = [] }: { actions: PaletteAct
         )}
         {chats.length > 0 && (
           <CommandGroup heading="Chats">
-            {chats.slice(0, 50).map((c) => (
+            {chats.map((c) => (
               <CommandItem key={c.id} value={`chat ${c.title} ${c.id}`} onSelect={run(() => actions.openChat(c.id))}>
                 <MessageSquare /> <span className="truncate">{c.title || "New chat"}</span>
               </CommandItem>
