@@ -620,10 +620,6 @@ export function ChatView({
     });
   };
 
-  // App commands like /model and /preview work with no model connected, so
-  // the Send button has to work for them too (a phone has no Enter to send).
-  const typedNow = parse(input.trim());
-  const appCommand = !!typedNow && find(typedNow.name, commands)?.kind === "action";
   const submit = async (e?: React.FormEvent, said?: string) => {
     e?.preventDefault();
     let text = (said ?? input).trim();
@@ -1057,10 +1053,7 @@ export function ChatView({
                 type="submit"
                 size="icon-lg"
                 aria-label="Send message"
-                disabled={
-                  (!input.trim() && attachments.length === 0) ||
-                  (!canSend && !appCommand)
-                }
+                disabled={!input.trim() && attachments.length === 0}
               >
                 <ArrowUp />
               </Button>
