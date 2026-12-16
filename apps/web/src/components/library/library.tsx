@@ -34,6 +34,7 @@ function ProjectEditor({
 }) {
   const [p, setP] = useState(project);
   const used = p.files.reduce((n, f) => n + f.text.length, 0);
+  const [dragging, setDragging] = useState(false);
   return (
     <form
       className="grid gap-3 rounded-xl border p-4"
@@ -71,7 +72,27 @@ function ProjectEditor({
           placeholder="For example: This is my bakery's website. Keep a friendly tone."
         />
       </div>
-      <div className="grid gap-2">
+      <div
+        className={`grid gap-2 rounded-lg ${dragging ? "ring-2 ring-primary ring-offset-4 ring-offset-background" : ""}`}
+        // Dropping files here works like picking them with the button.
+        onDragOver={(e) => {
+          if (!e.dataTransfer.types.includes("Files")) return;
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+        }}
+        onDrop={(e) => {
+          setDragging(false);
+          const input = e.currentTarget.querySelector<HTMLInputElement>('input[type="file"]');
+          if (!input || !e.dataTransfer.files.length) return;
+          e.preventDefault();
+          e.stopPropagation();
+          input.files = e.dataTransfer.files;
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        }}
+      >
         <span className="text-sm font-medium">Files the AI can read</span>
         {p.files.length > 0 && (
           <ul className="flex flex-wrap gap-2" aria-label="Project files">
@@ -129,7 +150,10 @@ function ProjectEditor({
                     continue;
                   }
                   const a = await readAttachment(f);
-                  if (a.kind !== "text") continue;
+                  if (a.kind !== "text") {
+                    toast.error(`${f.name}: projects hold text and code files.`);
+                    continue;
+                  }
                   if (total + a.text.length > MAX_PROJECT_FILES_BYTES) {
                     toast.error(
                       "Projects can hold about 400 KB of text. Remove a file first.",
@@ -152,6 +176,7 @@ function ProjectEditor({
             />
           </label>
         </Button>
+        <p className="text-xs text-muted-foreground">Or drag files from your computer onto this section.</p>
       </div>
       <ProjectToolsPicker
         value={{
