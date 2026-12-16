@@ -30,7 +30,7 @@ export function SaveBar() {
         aria-label="Unsaved changes"
         className={`pointer-events-auto flex w-full max-w-2xl flex-wrap items-center gap-3 rounded-xl border bg-popover px-4 py-3 text-sm shadow-lg motion-safe:animate-[savebar-in_.18s_ease-out] ${shake ? "motion-safe:animate-[savebar-shake_.4s_ease-in-out] border-destructive" : ""}`}
       >
-        <span className="flex-1 font-medium">{shake ? "Careful — you have unsaved changes!" : "You have unsaved changes"}</span>
+        <span className="flex-1 font-medium">{shake ? "Save or reset your changes before you leave" : "You have unsaved changes"}</span>
         <Button variant="ghost" size="sm" onClick={revertEdits}>
           Reset
         </Button>
