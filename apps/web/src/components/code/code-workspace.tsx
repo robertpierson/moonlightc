@@ -217,10 +217,7 @@ Find the cause, explain it in one plain sentence, then fix it.` });
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
-            // On a phone or tablet the return key adds a line, as in most phone apps; the arrow button sends.
-            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || (!e.ctrlKey && !e.metaKey && matchMedia("(pointer: coarse) and (hover: none)").matches)) return;
-            e.preventDefault();
-            e.currentTarget.form?.requestSubmit();
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) e.currentTarget.form?.requestSubmit();
           }}
           placeholder="What should the app do?"
         />
