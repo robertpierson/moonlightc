@@ -118,7 +118,7 @@ export function PageHero({ title, body, children }: { title: string; body: strin
           {body}
         </p>
         {children && (
-          <div className="fade-up mt-9 flex flex-wrap justify-center gap-3" style={{ "--d": "0.65s" } as React.CSSProperties}>
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
             {children}
           </div>
         )}

@@ -218,13 +218,13 @@ html[data-night] .site-header {
 /* Headline: each word arrives out of a blur, one after another. */
 .word {
   display: inline-block;
-  animation: word-in 1s var(--ease) both;
-  animation-delay: calc(var(--i) * 90ms + 150ms);
+  animation: word-in 0.6s var(--ease) both;
+  animation-delay: calc(var(--i) * 60ms + 80ms);
 }
 @keyframes word-in {
   from {
     opacity: 0;
-    filter: blur(14px);
+    filter: blur(8px);
     transform: translateY(0.3em);
   }
 }
