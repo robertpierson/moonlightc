@@ -47,6 +47,14 @@ function Form() {
     return desktop()?.onDeepLink((url) => void handleAuthLink(url));
   }, []);
 
+  // Moving between sign in, create account, reset and email link starts fresh: an error or
+  // "we sent a link" note from the last screen would read as if it were about this one.
+  const go = (s: Step) => {
+    setStep(s);
+    setError("");
+    setNotice("");
+  };
+
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError("");
@@ -136,7 +144,7 @@ function Form() {
               <div className="flex items-center justify-between">
                 <Label htmlFor="password">Password</Label>
                 {step === "signin" && (
-                  <button type="button" className="text-xs text-link underline underline-offset-4" onClick={() => setStep("forgot")}>
+                  <button type="button" className="text-xs text-link underline underline-offset-4" onClick={() => go("forgot")}>
                     Forgot password?
                   </button>
                 )}
@@ -168,15 +176,15 @@ function Form() {
         <div className="grid gap-1 text-center text-sm">
           {step === "signin" ? (
             <>
-              <button className="text-link underline underline-offset-4" onClick={() => setStep("signup")}>
+              <button className="text-link underline underline-offset-4" onClick={() => go("signup")}>
                 New here? Create an account
               </button>
-              <button className="text-link underline underline-offset-4" onClick={() => setStep("magic")}>
+              <button className="text-link underline underline-offset-4" onClick={() => go("magic")}>
                 Email me a sign-in link instead
               </button>
             </>
           ) : (
-            <button className="text-link underline underline-offset-4" onClick={() => setStep("signin")}>
+            <button className="text-link underline underline-offset-4" onClick={() => go("signin")}>
               Back to sign in
             </button>
           )}

@@ -13,6 +13,8 @@ test("sign-in page works and explains a wrong password", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "don't match" })).toBeVisible();
   await page.getByRole("button", { name: "New here? Create an account" }).click();
   await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  // The sign-in error belonged to the last screen, so it's gone here.
+  await expect(page.getByRole("alert").filter({ hasText: "don't match" })).toHaveCount(0);
   await page.getByRole("button", { name: "Back to sign in" }).click();
   await page.getByRole("button", { name: "Forgot password?" }).click();
   await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
