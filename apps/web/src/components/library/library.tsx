@@ -394,6 +394,7 @@ export function MemoryManager() {
   const memory = useStore((s) => s.memory) ?? { enabled: false, items: [] };
   const [q, setQ] = useState("");
   const [editingMem, setEditingMem] = useState<string>();
+  const [adding, setAdding] = useState(false);
   const shown = memory.items.filter(
     (m) => !q.trim() || m.text.toLowerCase().includes(q.trim().toLowerCase()),
   );
@@ -436,16 +437,40 @@ export function MemoryManager() {
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
-        <Button
-          variant="outline"
-          onClick={() => {
-            const t = prompt("What should the AI remember?")?.trim();
-            if (t) addMemory(t.slice(0, 500));
-          }}
-        >
+        <Button variant="outline" onClick={() => setAdding(true)} disabled={adding}>
           <Plus /> Add
         </Button>
       </div>
+      {/* An inline box, not the browser's prompt() pop-up: that looks out of place and does nothing in the desktop app. */}
+      {adding && (
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const t = new FormData(e.currentTarget).get("text")?.toString().trim();
+            if (t) {
+              addMemory(t.slice(0, 500));
+              toast.success("Saved. The AI will remember it in later chats.");
+            }
+            setAdding(false);
+          }}
+        >
+          <Input
+            name="text"
+            aria-label="New memory"
+            placeholder="What should the AI remember? For example, I'm vegetarian."
+            maxLength={500}
+            autoFocus
+            onKeyDown={(e) => e.key === "Escape" && setAdding(false)}
+          />
+          <Button type="submit" size="sm">
+            Save
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>
+            Cancel
+          </Button>
+        </form>
+      )}
       {shown.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {memory.items.length
@@ -508,15 +533,29 @@ export function MemoryManager() {
                     variant="ghost"
                     size="icon-sm"
                     aria-label="Delete memory"
-                    onClick={() =>
+                    onClick={() => {
+                      const at = memory.items.findIndex((x) => x.id === m.id);
                       update((s) => ({
                         ...s,
                         memory: {
                           ...s.memory!,
                           items: s.memory!.items.filter((x) => x.id !== m.id),
                         },
-                      }))
-                    }
+                      }));
+                      toast("Memory deleted.", {
+                        action: {
+                          label: "Undo",
+                          onClick: () =>
+                            update((s) => {
+                              const items = s.memory?.items ?? [];
+                              if (items.some((x) => x.id === m.id)) return s;
+                              const next = [...items];
+                              next.splice(Math.min(at, next.length), 0, m);
+                              return { ...s, memory: { enabled: s.memory?.enabled ?? true, items: next } };
+                            }),
+                        },
+                      });
+                    }}
                   >
                     <Trash2 />
                   </Button>
