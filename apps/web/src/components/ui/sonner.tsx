@@ -1,8 +1,13 @@
 "use client"
 
 import { useTheme } from "next-themes"
-import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { Toaster as Sonner, toast, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+
+// A problem is usually a sentence to read and act on, so it stays up twice as long as other notes and has an X to
+// close it sooner. (The app calls toast.error in many places; this sets the default once for all of them.)
+const showError = toast.error
+toast.error = (message, data) => showError(message, { duration: 8000, closeButton: true, ...data })
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
