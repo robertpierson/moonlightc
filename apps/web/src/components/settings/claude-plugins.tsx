@@ -16,11 +16,11 @@ import { fetchMarketplace, fetchPlugin, parseGitHubInput, type ClaudePlugin, typ
 import { desktop } from "@/lib/desktop";
 import { beginMcpSignIn } from "@/lib/mcp-auth-client";
 import { getState, update, useStore } from "@/lib/store";
+import { count } from "@/lib/count";
 
 type Draft = Omit<ClaudePlugin, "id" | "enabled" | "installedAt">;
 const serverId = (pluginId: string, server: string) => `plugin-${pluginId}-${server}`;
 const ghLink = (s: PluginSource) => `https://github.com/${s.repo}${s.path ? `/tree/${s.ref}/${s.path}` : ""}`;
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // The owner's kit: what he uses in Claude Code, plus a few that make the AI faster and cheaper to run.
 const OFFICIAL = (name: string): PluginSource => ({ repo: "anthropics/claude-plugins-official", ref: "HEAD", path: `plugins/${name}` });
@@ -292,7 +292,7 @@ function Installed({ plugin: p, busy, onUpdate, onRemove }: { plugin: ClaudePlug
       if (m.kind === "stdio" && !(await desktop()!.mcp.approve(m.command!, m.args ?? []))) return;
       const tools = await fetchTools(base);
       save({ ...base, enabled: true, tools, policy: {} });
-      toast.success(`${base.name} connected with ${tools.length} tools. The AI will ask before using each one.`);
+      toast.success(`${base.name} connected with ${count(tools.length, "tool")}. The AI will ask before using each one.`);
     } catch (e) {
       if (e instanceof NeedsSignIn) await beginMcpSignIn({ id: base.id, name: base.name, url: m.url! });
       else toast.error(e instanceof Error ? e.message : String(e));

@@ -1,6 +1,7 @@
 "use client";
 
 import { Plug, Puzzle } from "lucide-react";
+import { count } from "@/lib/count";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useStore } from "@/lib/store";
@@ -27,7 +28,7 @@ export function ProjectToolsPicker({ value, onChange, onOpenConnectors, onLeave 
           <Plug className="size-4" /> Connectors
         </h3>
         {servers.length ? (
-          servers.map((s) => row("connectorIds", s.id, s.name, s.enabled ? "on everywhere" : `${s.tools.length} tools`))
+          servers.map((s) => row("connectorIds", s.id, s.name, s.enabled ? "on everywhere" : count(s.tools.length, "tool")))
         ) : (
           <p className="text-sm text-muted-foreground">No connectors yet.</p>
         )}
@@ -40,7 +41,7 @@ export function ProjectToolsPicker({ value, onChange, onOpenConnectors, onLeave 
           <Puzzle className="size-4" /> Skills and plugins
         </h3>
         {plugins.length ? (
-          plugins.map((p) => row("pluginIds", p.id, p.displayName ?? p.name, `${p.skills.length} skills · ${p.commands.length} commands`))
+          plugins.map((p) => row("pluginIds", p.id, p.displayName ?? p.name, `${count(p.skills.length, "skill")} · ${count(p.commands.length, "command")}`))
         ) : (
           <p className="text-sm text-muted-foreground">No plugins installed.</p>
         )}

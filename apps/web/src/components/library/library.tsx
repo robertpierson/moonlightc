@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { isSupported, readAttachment } from "@/lib/attachments";
 import { addMemory, update, useStore, type Project } from "@/lib/store";
 import { ProjectToolsPicker } from "./project-tools";
+import { count } from "@/lib/count";
 
 const MAX_PROJECT_FILES_BYTES = 400_000;
 
@@ -243,9 +244,9 @@ export function Library({
                 {selected.instructions || "No instructions yet."}
               </p>
               <p className="text-xs text-muted-foreground">
-                {selected.files.length} files ·{" "}
-                {selected.connectorIds?.length ?? 0} connectors ·{" "}
-                {selected.pluginIds?.length ?? 0} plugins
+                {count(selected.files.length, "file")} ·{" "}
+                {count(selected.connectorIds?.length ?? 0, "connector")} ·{" "}
+                {count(selected.pluginIds?.length ?? 0, "plugin")}
               </p>
             </div>
           )}
@@ -372,7 +373,7 @@ export function Library({
                     {p.instructions || "No instructions yet."}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {p.files.length} files
+                    {count(p.files.length, "file")}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Button

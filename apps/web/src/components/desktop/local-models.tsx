@@ -11,6 +11,7 @@ import { desktop, type Hardware, type OllamaStatus } from "@/lib/desktop";
 import { listLocal, pull, remove, syncOllamaConnection, type LocalModel } from "@/lib/ollama";
 import { update, useStore } from "@/lib/store";
 import { verdict } from "@/lib/verdict";
+import { count } from "@/lib/count";
 
 // Downloads live outside React so they keep going when you switch views.
 interface Job {
@@ -87,7 +88,7 @@ function OtherServers() {
     const d = (await res.json()) as { models?: { id: string; name: string }[]; error?: string };
     if (!res.ok || !d.models?.length) return toast.error(d.error ?? `${s.name} has no models loaded. Load one in ${s.name}, then try again.`);
     update((st) => ({ ...st, connections: [...st.connections, { id: crypto.randomUUID(), providerId: "custom", apiKey: "", baseURL: s.baseURL, label: s.name, models: d.models!, addedAt: Date.now() }] }));
-    toast.success(`${s.name} connected: ${d.models.length} models.`);
+    toast.success(`${s.name} connected: ${count(d.models.length, "model")}.`);
   };
   const fresh = servers.filter((s) => !connections.some((c) => c.baseURL === s.baseURL));
   if (!fresh.length) return null;
