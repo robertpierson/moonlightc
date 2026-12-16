@@ -1,12 +1,18 @@
 "use client";
 
-import { Blocks, Clock, Code2, Users, Cpu, Files, FolderGit2, FolderOpen, MessageSquare, Palette, Receipt, Settings as SettingsIcon, SquareTerminal } from "lucide-react";
+import { Blocks, Clock, Code2, Users, Cpu, Files, FolderGit2, FolderOpen, MessageSquare, Palette, Receipt, Search, Settings as SettingsIcon, SquareTerminal } from "lucide-react";
 import type { ViewId } from "@/lib/customize";
 import { desktop } from "@/lib/desktop";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { accountsEnabled, useUser } from "@/lib/supabase/client";
 import { Avatar } from "@/components/settings/avatar";
+import { useSyncExternalStore } from "react";
+import { OPEN_PALETTE } from "@/components/chat/command-palette";
+import { useLook } from "@/components/customize/look";
+import { prettyShortcut } from "@/lib/customize";
+
+const noSubscribe = () => () => {};
 
 export type View = "chat" | "remote" | "storage" | "community" | "friends" | "chats" | "library" | "studio" | "subscriptions" | "automations" | "cowork" | "code" | "terminal" | "projects" | "models" | "settings";
 export type Workspace = "chat" | "cowork" | "code";
@@ -85,6 +91,8 @@ export function SectionNav({ workspace, view, onChange, hidden = [] }: { workspa
 export function SettingsButton({ active, onClick, onProfile }: { active: boolean; onClick: () => void; onProfile: () => void }) {
   const name = useStore((s) => s.profile?.name?.trim());
   const user = useUser();
+  const mac = useSyncExternalStore(noSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform), () => false);
+  const keys = prettyShortcut(useLook().shortcuts.palette, mac);
   return (
     <div className="flex items-center gap-1 border-t p-2">
       {accountsEnabled && user === null ? (
@@ -99,6 +107,15 @@ export function SettingsButton({ active, onClick, onProfile }: { active: boolean
           <span className="truncate">{name || user?.email || "Add your name"}</span>
         </button>
       )}
+      {/* The command palette was keyboard-only, so most people never found it. */}
+      <button
+        aria-label="Search everything"
+        title={`Search chats, sections and models (${keys})`}
+        onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE))}
+        className="flex items-center rounded-md p-2 hover:bg-accent [&_svg]:size-4"
+      >
+        <Search />
+      </button>
       <button
         aria-current={active ? "page" : undefined}
         onClick={onClick}
