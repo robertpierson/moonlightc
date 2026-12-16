@@ -223,11 +223,11 @@ Find the cause, explain it in one plain sentence, then fix it.` });
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              // Enter sends; without this it also adds a new line, which stays when the send can't happen yet.
-              e.preventDefault();
-              e.currentTarget.form?.requestSubmit();
-            }
+            // On a phone or tablet the return key adds a line, as in most phone apps; the arrow button sends.
+            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || (!e.ctrlKey && !e.metaKey && matchMedia("(pointer: coarse) and (hover: none)").matches)) return;
+            // Enter sends; without this it also adds a new line, which stays when the send can't happen yet.
+            e.preventDefault();
+            e.currentTarget.form?.requestSubmit();
           }}
           placeholder="What should the app do?"
         />
