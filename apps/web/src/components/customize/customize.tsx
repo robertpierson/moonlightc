@@ -32,7 +32,8 @@ import {
   type Look,
   type ViewId,
 } from "@/lib/customize";
-import { update, useStore } from "@/lib/store";
+import { getState, update, useStore } from "@/lib/store";
+import { deletedToast, withoutItem } from "@/lib/undo";
 
 const SECTION_LABEL: Record<ViewId, string> = { chat: "Chat", code: "Code", subscriptions: "Subscriptions", library: "Projects", studio: "Studio", connections: "Connections", models: "Local models", terminal: "Terminal", projects: "Local projects", automations: "Automations", community: "Community", friends: "Friends", mods: "Mods", customize: "Customize" };
 
@@ -277,7 +278,11 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
                     <button role="radio" aria-checked={on} onClick={() => setLook({ theme: t.look.theme, overrides: t.look.overrides, radius: t.look.radius })} className="min-w-0 flex-1 truncate py-2 text-left font-medium">
                       {t.name}
                     </button>
-                    <Button variant="ghost" size="icon" aria-label={`Delete theme ${t.name}`} onClick={() => update((s) => ({ ...s, myThemes: (s.myThemes ?? []).filter((x) => x.id !== t.id) }))}>
+                    <Button variant="ghost" size="icon" aria-label={`Delete theme ${t.name}`} onClick={() => {
+                        const { rest, putBack } = withoutItem(getState().myThemes ?? [], (x) => x.id === t.id);
+                        update((s) => ({ ...s, myThemes: rest }));
+                        deletedToast(`theme ${t.name}`, () => update((s) => ({ ...s, myThemes: putBack(s.myThemes ?? []) })));
+                      }}>
                       <Trash2 />
                     </Button>
                   </div>

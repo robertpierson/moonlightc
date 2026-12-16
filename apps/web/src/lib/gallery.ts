@@ -50,7 +50,8 @@ async function load() {
 
 export async function addItem(item: GalleryItem) {
   await tx("readwrite", (s) => s.put(item));
-  items = [item, ...items];
+  // Newest first, so an item put back by Undo returns to its old spot.
+  items = [item, ...items.filter((i) => i.id !== item.id)].sort((a, b) => b.createdAt - a.createdAt);
   emit();
 }
 

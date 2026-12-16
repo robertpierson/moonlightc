@@ -30,10 +30,12 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   BUILT_IN_MODES,
   DEFAULT_PINNED_MODES,
+  getState,
   update,
   useStore,
   type Mode,
 } from "@/lib/store";
+import { deletedToast, withoutItem } from "@/lib/undo";
 
 export function useModes() {
   const custom = useStore((s) => s.modes);
@@ -282,12 +284,11 @@ export function ModesManager() {
                     variant="ghost"
                     size="icon"
                     aria-label={`Delete ${m.name}`}
-                    onClick={() =>
-                      update((s) => ({
-                        ...s,
-                        modes: s.modes.filter((x) => x.id !== m.id),
-                      }))
-                    }
+                    onClick={() => {
+                      const { rest, putBack } = withoutItem(getState().modes, (x) => x.id === m.id);
+                      update((s) => ({ ...s, modes: rest }));
+                      deletedToast(m.name, () => update((s) => ({ ...s, modes: putBack(s.modes) })));
+                    }}
                   >
                     <Trash2 />
                   </Button>

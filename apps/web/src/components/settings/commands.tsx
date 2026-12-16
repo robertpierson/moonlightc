@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { BUILT_IN, validName } from "@/lib/commands";
-import { update, useStore } from "@/lib/store";
+import { getState, update, useStore } from "@/lib/store";
+import { deletedToast, withoutItem } from "@/lib/undo";
 
 /** Settings > Commands: every built-in command, and your own made from a name and a prompt. */
 export function CommandsSettings() {
@@ -60,7 +61,11 @@ export function CommandsSettings() {
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Delete /${c.name}`}
-                    onClick={() => update((s) => ({ ...s, myCommands: (s.myCommands ?? []).filter((x) => x.name !== c.name) }))}
+                    onClick={() => {
+                      const { rest, putBack } = withoutItem(getState().myCommands ?? [], (x) => x.name === c.name);
+                      update((s) => ({ ...s, myCommands: rest }));
+                      deletedToast(`/${c.name}`, () => update((s) => ({ ...s, myCommands: putBack(s.myCommands ?? []) })));
+                    }}
                   >
                     <Trash2 />
                   </Button>
