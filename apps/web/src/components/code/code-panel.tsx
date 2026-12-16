@@ -18,6 +18,13 @@ const LANGUAGES: Record<string, string> = { js: "javascript", jsx: "javascript",
 const language = (p: string) => LANGUAGES[p.split(".").pop() ?? ""] ?? "plaintext";
 const theme = () => (document.documentElement.classList.contains("dark") ? "vs-dark" : "light");
 
+// Set by the Ctrl+P shortcut, which can arrive before this panel is on screen.
+let searchAsked = false;
+export function askForFileSearch() {
+  searchAsked = true;
+  dispatchEvent(new Event("moonc:code-search"));
+}
+
 /** The project's files: the editor (with search, new, rename, delete) or the changes made to them. */
 export function CodePanel({ project, mode, onChange }: { project: CodeProject; mode: "code" | "changes"; onChange: (p: CodeProject) => void }) {
   const [file, setFile] = useState<string>();
@@ -28,8 +35,13 @@ export function CodePanel({ project, mode, onChange }: { project: CodeProject; m
   const search = useRef<HTMLInputElement>(null);
   // Ctrl+P or Ctrl+Shift+F (from anywhere in Code) lands in the search box.
   useEffect(() => {
-    const on = () => search.current?.focus();
-    on();
+    const on = () => {
+      searchAsked = false;
+      search.current?.focus();
+    };
+    // Opening the tab also lands there, except on a phone or tablet, where it would pop up the keyboard over the code
+    // (unless the shortcut is what opened it).
+    if (searchAsked || !matchMedia("(pointer: coarse) and (hover: none)").matches) on();
     addEventListener("moonc:code-search", on);
     return () => removeEventListener("moonc:code-search", on);
   }, []);
