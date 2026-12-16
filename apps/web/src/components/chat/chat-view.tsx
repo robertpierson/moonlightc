@@ -663,16 +663,15 @@ export function ChatView({
     const read = await Promise.all(
       list.filter(isSupported).map(readAttachment),
     );
-    setAttachments((prev) => {
-      const next = [...prev, ...read];
-      if (next.reduce((n, a) => n + a.size, 0) > MAX_TOTAL_BYTES) {
-        toast.error(
-          "Attachments are limited to 3 MB per message for now. Remove a file or use a smaller one.",
-        );
-        return prev;
-      }
-      return next;
-    });
+    // Attach every file that fits in the 3 MB per message, and name the ones that don't, instead of refusing them all.
+    let room = MAX_TOTAL_BYTES - attachments.reduce((n, a) => n + a.size, 0);
+    const fit = read.filter((a) => (a.size <= room ? ((room -= a.size), true) : false));
+    const left = read.filter((a) => !fit.includes(a));
+    if (fit.length) setAttachments((prev) => [...prev, ...fit]);
+    if (left.length)
+      toast.error(
+        `${left.map((a) => (a.kind === "file" ? a.part.filename : a.name)).join(", ")} didn't fit. Attachments are limited to 3 MB per message, so send ${left.length === 1 ? "it" : "them"} in the next message or use a smaller file.`,
+      );
   };
 
   const submit = async (e?: React.FormEvent, said?: string) => {
