@@ -206,7 +206,14 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
                     <Button size="sm" variant="outline" asChild>
                       <label>
                         <Upload /> Choose file
-                        <input type="file" accept="application/json,.json" className="sr-only" onChange={async (e) => e.target.files?.[0] && importDistro(await e.target.files[0].text())} />
+                        <input type="file" accept="application/json,.json" className="sr-only"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            // Clear it so picking the same file again (say, after fixing it) still works.
+                            e.target.value = "";
+                            if (f) importDistro(await f.text());
+                          }}
+                        />
                       </label>
                     </Button>
                   </div>
