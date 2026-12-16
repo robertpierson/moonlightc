@@ -30,7 +30,7 @@ export function SignIn() {
 
 function Form() {
   const [enabled, setEnabled] = useState<Provider[]>([]);
-  const [step, setStep] = useState<Step>("signin");
+  const [step, showStep] = useState<Step>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -49,8 +49,8 @@ function Form() {
 
   // Moving between sign in, create account, reset and email link starts fresh: an error or
   // "we sent a link" note from the last screen would read as if it were about this one.
-  const go = (s: Step) => {
-    setStep(s);
+  const setStep = (s: Step) => {
+    showStep(s);
     setError("");
     setNotice("");
   };
@@ -144,7 +144,7 @@ function Form() {
               <div className="flex items-center justify-between">
                 <Label htmlFor="password">Password</Label>
                 {step === "signin" && (
-                  <button type="button" className="text-xs text-link underline underline-offset-4" onClick={() => go("forgot")}>
+                  <button type="button" className="text-xs text-link underline underline-offset-4" onClick={() => setStep("forgot")}>
                     Forgot password?
                   </button>
                 )}
@@ -176,15 +176,15 @@ function Form() {
         <div className="grid gap-1 text-center text-sm">
           {step === "signin" ? (
             <>
-              <button className="text-link underline underline-offset-4" onClick={() => go("signup")}>
+              <button className="text-link underline underline-offset-4" onClick={() => setStep("signup")}>
                 New here? Create an account
               </button>
-              <button className="text-link underline underline-offset-4" onClick={() => go("magic")}>
+              <button className="text-link underline underline-offset-4" onClick={() => setStep("magic")}>
                 Email me a sign-in link instead
               </button>
             </>
           ) : (
-            <button className="text-link underline underline-offset-4" onClick={() => go("signin")}>
+            <button className="text-link underline underline-offset-4" onClick={() => setStep("signin")}>
               Back to sign in
             </button>
           )}
