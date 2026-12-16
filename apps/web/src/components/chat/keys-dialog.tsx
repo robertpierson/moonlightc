@@ -10,6 +10,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -276,9 +277,23 @@ export function KeysDialog({
   open: boolean;
   onOpenChange: (o: boolean) => void;
 }) {
+  // Once a chat model is connected there's a clear way out: straight back to the message box.
+  const canChat = useStore((s) => s.connections.some((c) => !PROVIDERS.find((p) => p.id === c.providerId)?.media && c.models.length > 0));
+  const toChat = useRef(false);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+        onCloseAutoFocus={(e) => {
+          if (!toChat.current) return;
+          toChat.current = false;
+          const box = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
+          // Phones keep the keyboard down until the box is tapped.
+          if (!box || matchMedia("(pointer: coarse) and (hover: none)").matches) return;
+          e.preventDefault();
+          box.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Models and keys</DialogTitle>
           <DialogDescription>
@@ -287,6 +302,18 @@ export function KeysDialog({
           </DialogDescription>
         </DialogHeader>
         <KeysPanel />
+        {canChat && (
+          <DialogFooter>
+            <Button
+              onClick={() => {
+                toChat.current = true;
+                onOpenChange(false);
+              }}
+            >
+              Start chatting
+            </Button>
+          </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   );
