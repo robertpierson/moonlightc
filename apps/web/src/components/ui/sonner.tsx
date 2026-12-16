@@ -34,6 +34,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
           "--border-radius": "var(--radius)",
+          // An open dialog turns off clicks everywhere else on the page; toasts (and their Undo buttons) stay clickable.
+          pointerEvents: "auto",
         } as React.CSSProperties
       }
       toastOptions={{

@@ -26,7 +26,7 @@ import { desktop } from "@/lib/desktop";
 import { freeChoices, freeCompanies, freeId, inFree } from "@/lib/free-models";
 import { Switch } from "@/components/ui/switch";
 import { startOpenRouterSignIn } from "@/lib/openrouter-auth";
-import { update, updateNow, useStore, type SavedConnection } from "@/lib/store";
+import { getState, update, updateNow, useStore, type SavedConnection } from "@/lib/store";
 
 async function fetchModels(c: {
   providerId: string;
@@ -110,7 +110,10 @@ function SearchKeySection() {
             variant="ghost"
             size="icon"
             aria-label="Remove search key"
-            onClick={() => update((s) => ({ ...s, searchKey: undefined }))}
+            onClick={() => {
+              update((s) => ({ ...s, searchKey: undefined }));
+              toast("Search key removed.", { action: { label: "Undo", onClick: () => update((s) => ({ ...s, searchKey: s.searchKey ?? saved })) } });
+            }}
           >
             <Trash2 />
           </Button>
@@ -417,13 +420,28 @@ export function KeysPanel() {
   }
 
   function remove(conn: SavedConnection) {
+    // Many sites show a key only once, so a slip of the finger here can be costly: offer Undo.
+    const before = getState();
+    const at = before.connections.findIndex((c) => c.id === conn.id);
+    const lastModel = before.lastModel;
     update((s) => ({
       ...s,
       connections: s.connections.filter((c) => c.id !== conn.id),
       lastModel:
         s.lastModel?.connectionId === conn.id ? undefined : s.lastModel,
     }));
-    toast(`${conn.label} key removed from this browser.`);
+    toast(`${conn.label} key removed from this browser.`, {
+      action: {
+        label: "Undo",
+        onClick: () =>
+          update((s) => {
+            if (s.connections.some((c) => c.id === conn.id)) return s;
+            const connections = [...s.connections];
+            connections.splice(Math.max(0, Math.min(at, connections.length)), 0, conn);
+            return { ...s, connections, lastModel: s.lastModel ?? lastModel };
+          }),
+      },
+    });
   }
 
   const gemini = PROVIDERS.find((p) => p.id === "google")!;
