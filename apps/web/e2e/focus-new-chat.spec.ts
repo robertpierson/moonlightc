@@ -16,7 +16,7 @@ test("a new chat is ready for typing without a click", async ({ page, isMobile }
   await box.fill("hello there");
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.locator('[data-role="assistant"]').last()).toContainText("hello there");
-  await page.getByRole("button", { name: "New chat" }).click();
+  await page.getByRole("button", { name: "New chat", exact: true }).click();
   await expect(box).toBeFocused();
   await expect(box).toHaveValue("");
   await page.keyboard.type("typed straight away");
