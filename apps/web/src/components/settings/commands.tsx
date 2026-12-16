@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,18 +15,31 @@ export function CommandsSettings() {
   const mine = saved ?? [];
   const [name, setName] = useState("");
   const [prompt, setPrompt] = useState("");
+  // The command being changed, if any: saving replaces it instead of adding a new one.
+  const [editing, setEditing] = useState<string>();
   const clean = name.trim().replace(/^\//, "").toLowerCase();
   const problem = !clean
     ? undefined
     : !validName(clean)
       ? "Use letters, numbers and dashes only, like tweet or meal-plan."
-      : mine.some((c) => c.name === clean)
-        ? `You already have /${clean}. Delete it first to change it.`
+      : clean !== editing && mine.some((c) => c.name === clean)
+        ? `You already have /${clean}. Press Edit next to it to change it.`
         : undefined;
   const add = (e: React.FormEvent) => {
     e.preventDefault();
     if (!clean || problem || !prompt.trim()) return;
-    update((s) => ({ ...s, myCommands: [...(s.myCommands ?? []), { name: clean, prompt: prompt.trim() }] }));
+    const made = { name: clean, prompt: prompt.trim() };
+    update((s) => {
+      const list = s.myCommands ?? [];
+      const at = editing ? list.findIndex((x) => x.name === editing) : -1;
+      return { ...s, myCommands: at < 0 ? [...list, made] : list.map((x, i) => (i === at ? made : x)) };
+    });
+    setEditing(undefined);
+    setName("");
+    setPrompt("");
+  };
+  const cancelEdit = () => {
+    setEditing(undefined);
     setName("");
     setPrompt("");
   };
@@ -59,6 +72,19 @@ export function CommandsSettings() {
                   <Button
                     variant="ghost"
                     size="icon-sm"
+                    aria-label={`Edit /${c.name}`}
+                    onClick={() => {
+                      setEditing(c.name);
+                      setName(c.name);
+                      setPrompt(c.prompt);
+                      document.getElementById("cmd-prompt")?.focus();
+                    }}
+                  >
+                    <Pencil />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
                     aria-label={`Delete /${c.name}`}
                     onClick={() => update((s) => ({ ...s, myCommands: (s.myCommands ?? []).filter((x) => x.name !== c.name) }))}
                   >
@@ -68,7 +94,7 @@ export function CommandsSettings() {
               ))}
             </ul>
           )}
-          <form onSubmit={add} aria-label="Make a command" className="grid gap-3 rounded-lg border p-4">
+          <form onSubmit={add} aria-label={editing ? `Change /${editing}` : "Make a command"} className="grid gap-3 rounded-lg border p-4">
             <div className="grid gap-1.5">
               <Label htmlFor="cmd-name">Name</Label>
               <div className="flex items-center gap-1">
@@ -86,9 +112,16 @@ export function CommandsSettings() {
                 <span className="font-mono">{"{input}"}</span> is replaced by whatever you type after the name. Leave it out and your text goes at the end.
               </p>
             </div>
-            <Button type="submit" className="justify-self-start" disabled={!clean || !!problem || !prompt.trim()}>
-              Add command
-            </Button>
+            <div className="flex gap-2">
+              <Button type="submit" disabled={!clean || !!problem || !prompt.trim()}>
+                {editing ? "Save command" : "Add command"}
+              </Button>
+              {editing && (
+                <Button type="button" variant="ghost" onClick={cancelEdit}>
+                  Cancel
+                </Button>
+              )}
+            </div>
           </form>
         </section>
 
