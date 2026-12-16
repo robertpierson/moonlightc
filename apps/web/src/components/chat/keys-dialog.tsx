@@ -373,12 +373,15 @@ export function KeysPanel() {
         models,
         addedAt: Date.now(),
       };
+      // The exact same key again (it happens when it's not clear the first one saved): refresh that one
+      // instead of adding a copy that shows every model twice.
+      const same = (x: SavedConnection) => x.providerId === conn.providerId && x.apiKey === conn.apiKey && (x.baseURL ?? "") === (conn.baseURL ?? "");
       updateNow((s) => ({
         ...s,
-        connections: [...s.connections, conn],
+        connections: s.connections.some(same) ? s.connections.map((x) => (same(x) ? { ...x, models } : x)) : [...s.connections, conn],
         lastModel:
           s.lastModel ??
-          (models[0] && { connectionId: conn.id, modelId: models[0].id }),
+          (models[0] && { connectionId: s.connections.find(same)?.id ?? conn.id, modelId: models[0].id }),
       }));
       setApiKey("");
       setBaseURL("");
