@@ -620,6 +620,10 @@ export function ChatView({
     });
   };
 
+  // App commands like /model and /preview work with no model connected, so
+  // the Send button has to work for them too (a phone has no Enter to send).
+  const typedNow = parse(input.trim());
+  const appCommand = !!typedNow && find(typedNow.name, commands)?.kind === "action";
   const submit = async (e?: React.FormEvent, said?: string) => {
     e?.preventDefault();
     let text = (said ?? input).trim();
@@ -1015,10 +1019,14 @@ export function ChatView({
                     return;
                   }
                 }
+                // On a phone the keyboard's return key makes a new line, like
+                // other chat apps, and the Send button sends. Ctrl or Cmd +
+                // Enter still sends from a keyboard plugged into a phone.
                 if (
                   e.key === "Enter" &&
                   !e.shiftKey &&
-                  !e.nativeEvent.isComposing
+                  !e.nativeEvent.isComposing &&
+                  (e.ctrlKey || e.metaKey || !touchKeyboard())
                 )
                   submit(e);
                 if (
@@ -1050,7 +1058,8 @@ export function ChatView({
                 size="icon-lg"
                 aria-label="Send message"
                 disabled={
-                  (!input.trim() && attachments.length === 0) || !canSend
+                  (!input.trim() && attachments.length === 0) ||
+                  (!canSend && !appCommand)
                 }
               >
                 <ArrowUp />
@@ -1201,4 +1210,9 @@ function QuoteSelection({ onQuote }: { onQuote: (text: string) => void }) {
       <MessageSquareQuote /> Ask about this
     </Button>
   );
+}
+
+/** True on phones and tablets with no mouse, where people type on a screen keyboard. */
+function touchKeyboard() {
+  return typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse) and (hover: none)").matches;
 }
