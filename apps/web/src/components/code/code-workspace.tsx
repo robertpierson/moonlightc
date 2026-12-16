@@ -278,7 +278,7 @@ Find the cause, explain it in one plain sentence, then fix it.` });
             }}
             aria-label="Describe a change"
             rows={2}
-            className="min-h-12 resize-none"
+            className="max-h-48 min-h-12 resize-none"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
