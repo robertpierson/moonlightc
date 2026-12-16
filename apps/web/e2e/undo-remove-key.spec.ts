@@ -18,7 +18,9 @@ test("removing a key can be undone from the toast", async ({ page }) => {
   await remove.click();
   await expect(remove).toHaveCount(0);
 
+  // The Undo in the toast works while the dialog is open, and doesn't close it.
   await page.getByRole("button", { name: "Undo" }).click();
+  await expect(dialog).toBeVisible();
   await expect(remove).toHaveCount(1);
   await expect(dialog.getByRole("button", { name: /^Refresh .* models$/ })).toBeVisible();
 });
