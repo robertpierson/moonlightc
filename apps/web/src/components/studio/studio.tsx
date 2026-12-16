@@ -15,6 +15,7 @@ import { addItem, removeItem, useGallery, type GalleryItem } from "@/lib/gallery
 import { useStore, type SavedConnection } from "@/lib/store";
 import { improvePrompt } from "@/lib/summarize";
 import { Switch } from "@/components/ui/switch";
+import { keepKeyboardDown } from "@/lib/touch";
 
 const KINDS: { id: MediaKind; label: string }[] = [
   { id: "image", label: "Image" },
@@ -52,7 +53,7 @@ function ModelSelect({ models, value, onChange, loading }: { models: MediaModel[
           {loading ? <Loader2 className="animate-spin" /> : <ChevronsUpDown className="opacity-50" />}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[min(92vw,28rem)] p-0" align="start">
+      <PopoverContent className="w-[min(92vw,28rem)] p-0" align="start" onOpenAutoFocus={keepKeyboardDown}>
         <Command>
           <CommandInput placeholder="Search models…" />
           <CommandList className="max-h-[50dvh]">
