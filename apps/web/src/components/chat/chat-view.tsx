@@ -28,6 +28,7 @@ import {
   type UIMessage,
 } from "ai";
 import {
+  ArrowDown,
   ArrowUp,
   FileText,
   MousePointerClick,
@@ -176,6 +177,10 @@ export function ChatView({
   const hasSearchKey = useStore((s) => !!s.searchKey);
   const userName = useStore((s) => s.profile?.name?.trim().split(/\s+/)[0]);
   const bottom = useRef<HTMLDivElement>(null);
+  // Only follow new text while the reader is at the bottom, so scrolling up to read
+  // isn't yanked back down on every streamed word.
+  const pinned = useRef(true);
+  const [away, setAway] = useState(false);
   // The key and model travel with each request, so switching models mid-chat just works.
   const messagesRef = useRef<UIMessage[]>(chat.messages);
   const lastUserText = () => {
@@ -577,7 +582,9 @@ export function ChatView({
   }, [messages, streaming]);
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "end" });
+    // A message the reader just sent always brings them back down.
+    if (messages.at(-1)?.role === "user") pinned.current = true;
+    if (pinned.current) bottom.current?.scrollIntoView({ block: "end" });
   }, [messages]);
 
   const needsSearch = !!mode.research && !hasSearchKey;
@@ -745,7 +752,16 @@ export function ChatView({
           Drop files to attach
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto" aria-live="polite">
+      <div
+        className="min-h-0 flex-1 overflow-y-auto"
+        aria-live="polite"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+          pinned.current = atBottom;
+          setAway(!atBottom);
+        }}
+      >
         <QuoteSelection onQuote={(t) => setInput((v) => `${t.split("\n").map((l) => `> ${l}`).join("\n")}\n\n${v}`)} />
         <div className="mx-auto flex w-full max-w-[var(--chat-width,48rem)] flex-col gap-6 px-4 py-6">
           {messages.length === 0 && (
@@ -889,6 +905,25 @@ export function ChatView({
           <div ref={bottom} />
         </div>
       </div>
+
+      {away && messages.length > 0 && (
+        <div className="pointer-events-none relative">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="pointer-events-auto absolute -top-12 left-1/2 -translate-x-1/2 rounded-full shadow-sm"
+            onClick={() => {
+              pinned.current = true;
+              setAway(false);
+              bottom.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+            }}
+          >
+            <ArrowDown className="size-4" />
+            Jump to latest
+          </Button>
+        </div>
+      )}
 
       <form onSubmit={submit} className="mx-auto w-full max-w-[var(--chat-width,48rem)] px-4 pb-4">
         {ask && (
