@@ -5,7 +5,7 @@ import { hasUnsavedChanges, nudgeUnsaved } from "@/lib/store";
 import { YourComputers } from "@/components/remote/your-computers";
 import { RemoteHost } from "@/components/remote/remote-host";
 import { SyncRunner } from "@/components/account/sync-runner";
-import { accountsEnabled } from "@/lib/supabase/client";
+import { accountsEnabled, supabase } from "@/lib/supabase/client";
 import { track, trackSessionStart, watchErrors } from "@/lib/analytics";
 import { ConsentPrompt } from "@/components/account/consent";
 import dynamic from "next/dynamic";
@@ -297,14 +297,20 @@ ${summary}
     // The app icon's "Remote control my PC" shortcut.
     if (query.get("open") === "remote") {
       history.replaceState(null, "", location.pathname);
-      if (accountsEnabled)
-        findHomePc()
-          .then((pc) => {
+      // Every outcome says something, so the shortcut never just opens a blank chat.
+      if (!accountsEnabled) toast("Remote control isn't available in this version of MoonlightC.");
+      else
+        supabase()
+          .auth.getUser()
+          .then(async ({ data }) => {
+            if (!data.user)
+              return toast("Sign in to remote control your PC.", { action: { label: "Sign in", onClick: () => location.assign(`/signin?next=${encodeURIComponent("/app?open=remote")}`) } });
+            const pc = await findHomePc();
             if (!pc) return toast("Set a home PC first: on the PC, Settings > Remote control > Make this my home PC.");
             setRemoteDevice(pc.id);
             go("remote");
           })
-          .catch(() => {});
+          .catch(() => toast.error("Couldn't reach your PC's details. Check your connection and try again."));
     }
     if (isOpenRouterReturn(query)) {
       history.replaceState(null, "", location.pathname);

@@ -18,8 +18,9 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     // Long-press (or right-click) the installed app's icon.
     shortcuts: [
-      { name: "Remote control my PC", short_name: "Remote control", url: "/app?open=remote", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      // Most people want a new chat, so it comes first.
       { name: "New chat", short_name: "New chat", url: "/app", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Remote control my PC", short_name: "Remote control", url: "/app?open=remote", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
   };
 }
