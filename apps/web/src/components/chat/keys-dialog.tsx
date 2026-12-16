@@ -306,7 +306,8 @@ export const looksLikeKey = (providerId: string, text: string) => /^[\w.-]{20,30
 /** Connected providers (keys masked) plus the add-a-key form. Used in the dialog and in Settings. */
 export function KeysPanel() {
   const connections = useStore((s) => s.connections);
-  const [providerId, setProviderId] = useState("anthropic");
+  // Start on Google Gemini: its key is free with no card, so a first-time visitor is not pointed at a paid-only company.
+  const [providerId, setProviderId] = useState("google");
   const [apiKey, setApiKey] = useState("");
   const [baseURL, setBaseURL] = useState("");
   const [busy, setBusy] = useState(false);

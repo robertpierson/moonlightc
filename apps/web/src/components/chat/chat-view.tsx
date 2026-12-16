@@ -626,7 +626,13 @@ export function ChatView({
     const typed = parse(text);
     const cmd = typed && find(typed.name, commands);
     if (cmd?.kind === "action") return runAction(cmd.name, typed!.input);
-    if ((!text && attachments.length === 0) || streaming || !canSend) return;
+    if ((!text && attachments.length === 0) || streaming) return;
+    // No model yet: don't swallow the message. Keep it in the box and open the key setup it needs.
+    if (!canSend) {
+      toast(needsSearch ? "Add a web search key to send this. Your message is kept." : "Connect a model to send this. Your message is kept.");
+      onOpenKeys();
+      return;
+    }
     if (cmd && (cmd.from === "Built in" || cmd.from === "Yours")) text = fill(cmd, typed!.input);
     // Monthly budget (Settings > Usage): stop paid messages once it's reached, if you asked for that.
     const b = getState().budget;
@@ -1049,9 +1055,7 @@ export function ChatView({
                 type="submit"
                 size="icon-lg"
                 aria-label="Send message"
-                disabled={
-                  (!input.trim() && attachments.length === 0) || !canSend
-                }
+                disabled={!input.trim() && attachments.length === 0}
               >
                 <ArrowUp />
               </Button>
