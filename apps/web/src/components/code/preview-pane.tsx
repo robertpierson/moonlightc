@@ -1,6 +1,6 @@
 "use client";
 
-import { RotateCw, SquareChevronRight, Trash2, Wrench } from "lucide-react";
+import { Loader2, RotateCw, SquareChevronRight, Trash2, Wrench } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,9 @@ export function PreviewPane({ project, onFix }: { project: CodeProject; onFix: (
   const [size, setSize] = useState<ScreenSize>("full");
   const [full, setFull] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
+  // Which build last finished loading, so a blank white frame doesn't look like a broken app while it starts.
+  const [loaded, setLoaded] = useState("0:");
+  const building = `${reload}:${doc}`;
   const { files, template } = project;
   useEffect(() => {
     const t = setTimeout(() => {
@@ -95,7 +98,19 @@ export function PreviewPane({ project, onFix }: { project: CodeProject; onFix: (
           srcDoc={doc}
           className="mx-auto block h-full max-w-full border-0 bg-white"
           style={{ width: screenWidth(size) }}
+          onLoad={() => setLoaded(building)}
         />
+        {loaded !== building && !failed && (
+          // Fades in only if starting takes a moment, so quick rebuilds after an edit don't flash.
+          <div
+            role="status"
+            className="absolute inset-0 grid place-items-center bg-background/80 text-sm text-muted-foreground [--tw-enter-opacity:0] [animation:enter_.2s_ease-out_.6s_both]"
+          >
+            <span className="flex items-center gap-2">
+              <Loader2 className="size-4 animate-spin" /> Starting your app…
+            </span>
+          </div>
+        )}
       </Stage>
       {open && <Console lines={lines} onClear={() => setLines([])} onRun={(code) => frame.current?.contentWindow?.postMessage({ mooncPreviewRun: code }, "*")} />}
     </div>
