@@ -195,7 +195,51 @@ function ConnectorCard({ s }: { s: McpServer }) {
           ))}
         </ul>
       </details>
+      {s.kind === "http" && !s.oauth && <NewToken s={s} />}
     </li>
+  );
+}
+
+/** Swap in a new access token (say the old one expired) without removing the connector and losing its permissions. */
+function NewToken({ s }: { s: McpServer }) {
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const next = token.trim();
+    if (!next) return;
+    setBusy(true);
+    try {
+      // Check the new token first, so a typo doesn't replace one that works.
+      const tools = await fetchTools({ ...s, token: next });
+      patch(s.id, { token: next, tools });
+      setToken("");
+      toast.success(`New token saved. ${s.name} works: ${tools.length} tool${tools.length === 1 ? "" : "s"} ready.`);
+    } catch (err) {
+      const why = err instanceof Error ? err.message : String(err);
+      toast.error(`${s.name} didn't accept that token, so the old one is kept.${why ? ` ${why}` : ""}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <details>
+      <summary className="cursor-pointer text-sm text-muted-foreground">Access token</summary>
+      <form onSubmit={save} className="mt-2 flex flex-wrap items-center gap-2">
+        <Input
+          type="password"
+          aria-label={`New access token for ${s.name}`}
+          placeholder={s.token ? "Paste a new token to replace the current one" : "Paste a token"}
+          autoComplete="off"
+          value={token}
+          onChange={(e) => setToken(e.target.value)}
+          className="min-w-0 flex-1"
+        />
+        <Button type="submit" size="sm" variant="outline" disabled={busy || !token.trim()}>
+          {busy && <Loader2 className="animate-spin" />} Save token
+        </Button>
+      </form>
+    </details>
   );
 }
 
