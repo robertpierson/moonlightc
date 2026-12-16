@@ -17,8 +17,8 @@ export function CoworkAccess({ onOpenSettings, onOpenScreen }: { onOpenSettings:
   const b = desktop();
   const [folders, setFolders] = useState<string[]>([]);
   const [ext] = useState(hasExtension);
-  const [phone, setPhone] = useState(false);
-  useEffect(() => setPhone(matchMedia("(pointer: coarse) and (hover: none)").matches), []);
+  // The app only draws after it's in the browser, so this can be read right away.
+  const [phone] = useState(() => matchMedia("(pointer: coarse) and (hover: none)").matches);
   const home = useHomePc();
   const homeScreen = !!home.client && home.tiers.includes("view") && home.tiers.includes("control");
   const getApp = (
