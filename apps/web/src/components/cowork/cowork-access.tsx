@@ -35,7 +35,7 @@ export function CoworkAccess({ onOpenSettings, onOpenScreen }: { onOpenSettings:
         <FolderOpen />
         {b ? (
           <>
-            <span className="min-w-0 flex-1 truncate">{folders.length ? `${folders.length} shared folder${folders.length > 1 ? "s" : ""}` : "No folders shared"}</span>
+            <span className="min-w-0 flex-1 leading-snug text-pretty">{folders.length ? `${folders.length} shared folder${folders.length > 1 ? "s" : ""}` : "No folders shared"}</span>
             <Button size="xs" variant="outline" onClick={() => b.files.grant().then(setFolders)}>
               Share a folder
             </Button>
@@ -44,21 +44,21 @@ export function CoworkAccess({ onOpenSettings, onOpenScreen }: { onOpenSettings:
           <HomePcChip onSetup={() => onOpenSettings("account")} onOpenScreen={onOpenScreen} />
         ) : (
           <>
-            <span className="min-w-0 flex-1 truncate text-muted-foreground">Your files: needs the desktop app</span>
+            <span className="min-w-0 flex-1 leading-snug text-pretty text-muted-foreground">Your files: needs the desktop app</span>
             {getApp}
           </>
         )}
       </div>
       <div className={chip}>
         <Monitor />
-        <span className="min-w-0 flex-1 truncate text-muted-foreground">
+        <span className="min-w-0 flex-1 leading-snug text-pretty text-muted-foreground">
           {b ? "Screen: turn on Use this PC below (you approve each session)" : homeScreen ? "Screen: the AI can see and use your home PC" : accountsEnabled ? "Screen: connect your home PC to let the AI use it" : "Your screen: needs the desktop app"}
         </span>
         {!b && !accountsEnabled && getApp}
       </div>
       <div className={chip}>
         <Globe />
-        <span className="min-w-0 flex-1 truncate text-muted-foreground">{ext ? "Browser: share a tab from the extension icon" : b ? "Browser tabs: use the Chrome extension in Chrome" : "Browser tabs: needs the Chrome extension"}</span>
+        <span className="min-w-0 flex-1 leading-snug text-pretty text-muted-foreground">{ext ? "Browser: share a tab from the extension icon" : b ? "Browser tabs: use the Chrome extension in Chrome" : "Browser tabs: needs the Chrome extension"}</span>
         {!ext && !b && (
           <Button size="xs" variant="outline" onClick={() => onOpenSettings("browser")}>
             Set up
