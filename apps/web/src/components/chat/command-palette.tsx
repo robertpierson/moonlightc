@@ -9,6 +9,9 @@ import { matchShortcut } from "@/lib/customize";
 import { visible } from "@/lib/chat-lock";
 import { useStore, type ModelRef } from "@/lib/store";
 
+/** Fired by the search button in the sidebar to open the palette without the keyboard. */
+export const OPEN_PALETTE = "moonc:open-palette";
+
 export interface PaletteActions {
   newChat: () => void;
   openChat: (id: string) => void;
@@ -34,8 +37,13 @@ export function CommandPalette({ actions, sections = [] }: { actions: PaletteAct
         setOpen((o) => !o);
       }
     };
+    const onOpen = () => setOpen(true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(OPEN_PALETTE, onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_PALETTE, onOpen);
+    };
   }, []);
 
   const run = (fn: () => void) => () => {
