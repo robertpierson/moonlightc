@@ -189,12 +189,18 @@ function Inner() {
   const [pendingFiles, setPendingFiles] = useState<FileUIPart[]>();
   // "/app?q=..." (from the website's "Ask anything" box) puts that question in the message box. It's never sent by
   // itself; the person reads it and presses Send.
-  const [pendingText, setPendingText] = useState<string | undefined>(() => new URLSearchParams(location.search).get("q")?.trim().slice(0, 2000) || undefined);
+  // Sharing to the installed app from another app (Android's Share menu) arrives as title, text and url.
+  const [pendingText, setPendingText] = useState<string | undefined>(() => {
+    const p = new URLSearchParams(location.search);
+    const shared = [...new Set(["title", "text", "url"].map((k) => p.get(k)?.trim()).filter(Boolean))].join("\n");
+    return (p.get("q")?.trim() || shared).slice(0, 2000) || undefined;
+  });
   // Then drop it from the address, so a reload doesn't put it back.
   useEffect(() => {
     const u = new URL(location.href);
-    if (!u.searchParams.has("q")) return;
-    u.searchParams.delete("q");
+    const keys = ["q", "title", "text", "url"].filter((k) => u.searchParams.has(k));
+    if (!keys.length) return;
+    for (const k of keys) u.searchParams.delete(k);
     history.replaceState(history.state, "", u.pathname + u.search + u.hash);
   }, []);
   const [sideChat, setSideChat] = useState(false);
