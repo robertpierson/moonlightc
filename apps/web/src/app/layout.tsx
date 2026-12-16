@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// "cover" lets the app reach the screen's edges on phones with a notch; .safe-area keeps buttons clear of them.
+// "cover" lets the app reach the screen's edges on phones with a notch; globals.css keeps buttons clear of them.
 export const viewport: Viewport = { themeColor: "#0f1736", viewportFit: "cover" };
 
 export const metadata: Metadata = {
