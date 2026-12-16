@@ -356,7 +356,7 @@ export function KeysPanel() {
       const c = {
         providerId,
         apiKey: apiKey.trim(),
-        baseURL: extra ? baseURL.trim() : undefined,
+        baseURL: !extra ? undefined : providerId === "bedrock" ? baseURL.trim() : withScheme(baseURL),
       };
       const models = await fetchModels(c);
       const label = isCustom
@@ -591,6 +591,11 @@ export function KeysPanel() {
               placeholder={extra.placeholder}
               value={baseURL}
               onChange={(e) => setBaseURL(e.target.value)}
+              onBlur={() => providerId !== "bedrock" && baseURL.trim() && setBaseURL(withScheme(baseURL))}
+              inputMode={providerId === "bedrock" ? undefined : "url"}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
             />
           </div>
         )}
@@ -695,4 +700,13 @@ function FreeSettings({ connections }: { connections: SavedConnection[] }) {
       )}
     </section>
   );
+}
+
+// People often paste an address without "https://" (or "http://" for a server on their own computer).
+// Add it for them instead of failing with a confusing "Invalid URL" error.
+function withScheme(u: string) {
+  const v = u.trim();
+  if (!v || /^[a-z][a-z0-9+.-]*:\/\//i.test(v)) return v;
+  const local = /^(localhost|127\.|0\.0\.0\.0|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(v);
+  return `${local ? "http" : "https"}://${v}`;
 }
