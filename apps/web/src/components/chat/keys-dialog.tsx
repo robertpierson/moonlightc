@@ -23,11 +23,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { desktop } from "@/lib/desktop";
+import { count } from "@/lib/count";
 import { freeChoices, freeCompanies, freeId, inFree } from "@/lib/free-models";
 import { Switch } from "@/components/ui/switch";
 import { startOpenRouterSignIn } from "@/lib/openrouter-auth";
 import { update, updateNow, useStore, type SavedConnection } from "@/lib/store";
-import { count } from "@/lib/count";
 
 async function fetchModels(c: {
   providerId: string;

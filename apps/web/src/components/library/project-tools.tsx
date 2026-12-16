@@ -1,10 +1,10 @@
 "use client";
 
 import { Plug, Puzzle } from "lucide-react";
+import { count } from "@/lib/count";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useStore } from "@/lib/store";
-import { count } from "@/lib/count";
 
 export type ProjectTools = { connectorIds: string[]; pluginIds: string[] };
 
