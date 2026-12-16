@@ -78,7 +78,7 @@ export function Subscriptions({ onConnectGoogle }: { onConnectGoogle: () => void
               Connect Google first
             </Button>
           ) : (
-            <p className="text-sm text-muted-foreground">Scanning email needs the Google connection, which this MoonlightC server hasn&apos;t set up yet. You can add subscriptions yourself below and still get reminders.</p>
+            <p className="text-sm text-muted-foreground">Finding subscriptions in your email isn&apos;t available yet. Add them yourself below and you&apos;ll still get a reminder before each renewal.</p>
           )}
         </section>
 
@@ -140,16 +140,18 @@ export function Subscriptions({ onConnectGoogle }: { onConnectGoogle: () => void
           </>
         )}
         {subs.scannedAt && items.length === 0 && <p className="text-sm text-muted-foreground">No recurring charges found in your recent receipts.</p>}
-        <AddManually />
+        <AddManually startOpen={items.length === 0} />
       </div>
     </div>
   );
 }
 
-function AddManually() {
+function AddManually({ startOpen }: { startOpen: boolean }) {
+  // Open at first when there's nothing yet, then leave it as the person sets it.
+  const [open] = useState(startOpen);
   const [s, setS] = useState<Subscription>({ service: "", amount: 0, currency: "USD", period: "monthly" });
   return (
-    <details>
+    <details open={open}>
       <summary className="cursor-pointer text-sm text-muted-foreground">Add one yourself</summary>
       <form
         className="mt-2 flex flex-wrap items-end gap-2"
