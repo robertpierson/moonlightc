@@ -15,7 +15,9 @@ test("sending with no model opens key setup and keeps the message", async ({ pag
   await expect(box).toHaveValue("What is the capital of France?");
 });
 
-test("pressing Enter with no model also opens key setup", async ({ page }) => {
+test("pressing Enter with no model also opens key setup", async ({ page }, info) => {
+  // On a phone Enter makes a new line and Send sends, which the test above covers.
+  test.skip(info.project.name === "mobile", "Enter makes a new line on phones");
   await page.goto("/app");
   await page.getByLabel("Message", { exact: true }).fill("hello");
   await page.keyboard.press("Enter");
