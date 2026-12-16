@@ -34,7 +34,7 @@ import { OfflineBanner } from "@/components/offline-banner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { findModel, getState, patchChat, saveChat, update, useStore, type Chat, type ModelRef } from "@/lib/store";
+import { findModel, getState, patchChat, saveChat, update, useStore, type Chat, type ModelRef, type StorageProblem } from "@/lib/store";
 import { isAuto } from "@/lib/auto-model";
 import { freePool, isFree } from "@/lib/free-models";
 import type { Artifact } from "@/lib/artifacts";
@@ -202,6 +202,18 @@ function Inner() {
   const [draftProject, setDraftProject] = useState<string>();
   const projects = useStore((s) => s.projects) ?? [];
   const [quick] = useState(() => new URLSearchParams(location.search).has("quick"));
+  // Storage is full: say so once, plainly, so nobody loses chats without knowing.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const kind = (e as CustomEvent<StorageProblem>).detail;
+      if (kind === "slimmed")
+        toast.warning("This device's storage is full, so pictures and PDFs in your chats aren't kept after you close MoonlightC. Your messages are still saved.", { id: "storage", duration: 15000 });
+      else
+        toast.error("This device's storage is full, so new changes won't be saved after you close MoonlightC. Empty the Trash or delete old chats to free space.", { id: "storage", duration: Infinity });
+    };
+    addEventListener("moonc:storage", on);
+    return () => removeEventListener("moonc:storage", on);
+  }, []);
   // Like Discord: you can't leave Settings with unsaved changes; the Save / Reset bar shakes instead.
   const blocked = () => {
     if (view !== "settings" || !hasUnsavedChanges()) return false;
