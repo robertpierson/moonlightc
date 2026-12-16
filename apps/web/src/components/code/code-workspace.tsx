@@ -22,7 +22,7 @@ import { Message } from "@/components/chat/message";
 import { ProjectToolsDialog } from "@/components/library/project-tools";
 import { applyChange, codeInstructions, pushToGitHub, zipProject, type CodeProject } from "@/lib/code";
 import { routeLocal } from "@/lib/local-transport";
-import { deleteProject, getProject, saveProject, useCodeProjects } from "@/lib/code-store";
+import { deleteProjectWithUndo, getProject, saveProject, useCodeProjects } from "@/lib/code-store";
 import { desktop } from "@/lib/desktop";
 import { findModel, getState, useStore, type ModelRef } from "@/lib/store";
 
@@ -377,7 +377,7 @@ export function CodeWorkspace({
                 </a>
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem variant="destructive" onSelect={() => confirm(`Delete the project "${project.name}" from this device?`) && deleteProject(project.id)}>
+            <DropdownMenuItem variant="destructive" onSelect={() => deleteProjectWithUndo(project.id)}>
               <Trash2 /> Delete {project.name}
             </DropdownMenuItem>
           </DropdownMenuContent>
