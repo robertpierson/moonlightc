@@ -48,7 +48,7 @@ function AddConnector({ preset, onDone }: { preset?: "github"; onDone: () => voi
     try {
       const parts = command.trim().split(/\s+/);
       const base: Partial<McpServer> =
-        kind === "http" ? { id: crypto.randomUUID(), name: name.trim(), kind, url: url.trim(), token: token.trim() || undefined } : { id: crypto.randomUUID(), name: name.trim(), kind, command: parts[0], args: parts.slice(1) };
+        kind === "http" ? { id: crypto.randomUUID(), name: name.trim(), kind, url: withScheme(url), token: token.trim() || undefined } : { id: crypto.randomUUID(), name: name.trim(), kind, command: parts[0], args: parts.slice(1) };
       if (kind === "stdio" && !(await desktop()!.mcp.approve(base.command!, base.args!))) {
         setBusy(false);
         return setError("Not allowed. The connector wasn't added.");
@@ -104,7 +104,7 @@ function AddConnector({ preset, onDone }: { preset?: "github"; onDone: () => voi
           {kind === "http" ? (
             <div className="grid gap-1.5">
               <Label htmlFor="mcp-url">Server URL</Label>
-              <Input id="mcp-url" required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/mcp" />
+              <Input id="mcp-url" required inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} value={url} onChange={(e) => setUrl(e.target.value)} onBlur={() => url.trim() && setUrl(withScheme(url))} placeholder="https://example.com/mcp" />
             </div>
           ) : (
             <div className="grid gap-1.5">
@@ -136,6 +136,9 @@ function AddConnector({ preset, onDone }: { preset?: "github"; onDone: () => voi
     </form>
   );
 }
+
+/** "example.com/mcp" works too: a server address typed without https:// gets it, like in a browser's address bar. */
+const withScheme = (u: string) => (/^[a-z][a-z0-9+.-]*:\/\//i.test(u.trim()) ? u.trim() : `https://${u.trim()}`);
 
 function ConnectorCard({ s }: { s: McpServer }) {
   const [busy, setBusy] = useState(false);
