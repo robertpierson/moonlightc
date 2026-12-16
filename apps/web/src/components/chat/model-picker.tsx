@@ -10,6 +10,7 @@ import { DISTROS } from "@/lib/customize";
 import { AUTO, isAuto } from "@/lib/auto-model";
 import { FREE, freePool, inFree, isFree } from "@/lib/free-models";
 import { findModel, update, useStore, type ModelRef } from "@/lib/store";
+import { keepKeyboardDown } from "@/lib/touch";
 
 const refKey = (r: ModelRef) => `${r.connectionId}:${r.modelId}`;
 
@@ -109,7 +110,7 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
           <ChevronsUpDown className="opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[min(92vw,26rem)] p-0" align="start">
+      <PopoverContent className="w-[min(92vw,26rem)] p-0" align="start" onOpenAutoFocus={keepKeyboardDown}>
         <Command>
           <CommandInput placeholder="Search models…" value={search} onValueChange={setSearch} />
           <CommandList className="max-h-[60dvh]">
