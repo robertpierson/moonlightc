@@ -11,6 +11,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     // The app starts dark (easier on the eyes at night); people can switch in Settings > Appearance.
     <NextThemes attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
       <FollowTheSun />
+      <TitleBarColor />
       {children}
     </NextThemes>
   );
@@ -47,5 +48,27 @@ function FollowTheSun() {
       document.documentElement.style.filter = "";
     };
   }, [setTheme]);
+  return null;
+}
+
+/**
+ * The installed app's title bar and a phone's status bar use the page's theme-color.
+ * Keep it matching the background of whichever theme is on, instead of always navy.
+ */
+function TitleBarColor() {
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => {
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      if (!meta) return;
+      const bg = getComputedStyle(document.body).backgroundColor;
+      if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent" && meta.content !== bg) meta.content = bg;
+    };
+    sync();
+    // Themes switch by changing the root's class, style or data attributes.
+    const watch = new MutationObserver(() => requestAnimationFrame(sync));
+    watch.observe(root, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
+    return () => watch.disconnect();
+  }, []);
   return null;
 }
