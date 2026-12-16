@@ -59,6 +59,17 @@ export function useModes() {
   return [...BUILT_IN_MODES, ...custom, ...fromMods, ...fromPlugins];
 }
 
+/** One line under each built-in mode, so the names aren't a guess. Your own modes show just their name. */
+const HINTS: Record<string, string> = {
+  general: "Everyday questions and tasks",
+  research: "Searches many sources, writes a cited report",
+  private: "Not saved, and no memories used",
+  coder: "Complete, working code",
+  writer: "Writing and editing in your voice",
+  researcher: "Careful answers that separate fact from opinion",
+  tutor: "Teaches step by step and checks you understand",
+};
+
 /** The mode menu: the main modes first, everything else under "More options". */
 export function ModeSelect({
   value,
@@ -83,7 +94,12 @@ export function ModeSelect({
       value={m.id}
       disabled={lockPrivate && !!m.private !== !!current.private}
     >
-      {m.name}
+      <span className="grid">
+        {m.name}
+        {HINTS[m.id] && m.builtIn && (
+          <span className="text-xs text-muted-foreground">{HINTS[m.id]}</span>
+        )}
+      </span>
     </DropdownMenuRadioItem>
   );
   return (
