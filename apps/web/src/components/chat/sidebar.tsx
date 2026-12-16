@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { shareChat } from "@/lib/share";
 import { hasPin, lockChat, visible } from "@/lib/chat-lock";
 import { LockedChats, PinDialog } from "./locked";
+import { update } from "@/lib/store";
 import { accountsEnabled } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
@@ -349,12 +350,29 @@ export function AllChats({ activeId, onSelect, onNew, workspace = "chat" }: { ac
 function Trash({ workspace }: { workspace: "chat" | "cowork" }) {
   const all = useStore((s) => s.trash);
   const trash = (all ?? []).filter((t) => (t.workspace === "cowork") === (workspace === "cowork"));
+  // One chat deleted for good can still come back for a few seconds, in case the wrong row was clicked.
+  const forget = (c: (typeof trash)[number]) => {
+    deleteForever(c.id);
+    toast(`Deleted "${c.title || "New chat"}" for good.`, {
+      duration: 8000,
+      action: { label: "Undo", onClick: () => update((s) => ({ ...s, trash: [c, ...(s.trash ?? []).filter((x) => x.id !== c.id)] })) },
+    });
+  };
   if (!trash.length) return null;
   return (
     <section id="trash" aria-label="Trash" className="grid scroll-mt-4 gap-2 border-t pt-4">
       <div className="flex items-center gap-2">
         <h3 className="flex-1 font-medium">Trash</h3>
-        <Button size="sm" variant="ghost" onClick={() => trash.forEach((t) => deleteForever(t.id))}>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            // Emptying can't be undone, so it asks first, with how many go.
+            if (!confirm(`Delete ${trash.length === 1 ? "this chat" : `all ${trash.length} chats`} in Trash for good? This can't be undone.`)) return;
+            trash.forEach((t) => deleteForever(t.id));
+            toast.success("Trash emptied.");
+          }}
+        >
           Empty Trash
         </Button>
       </div>
@@ -366,7 +384,7 @@ function Trash({ workspace }: { workspace: "chat" | "cowork" }) {
             <Button size="icon-sm" variant="ghost" aria-label={`Restore ${c.title}`} onClick={() => restoreChat(c.id)}>
               <Undo2 />
             </Button>
-            <Button size="icon-sm" variant="ghost" aria-label={`Delete ${c.title} for good`} onClick={() => deleteForever(c.id)}>
+            <Button size="icon-sm" variant="ghost" aria-label={`Delete ${c.title} for good`} onClick={() => forget(c)}>
               <Trash2 />
             </Button>
           </li>
