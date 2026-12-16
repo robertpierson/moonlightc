@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ModelPicker } from "@/components/chat/model-picker";
 import { googleToken } from "@/lib/oauth-client";
-import { findModel, update, useStore, type ModelRef } from "@/lib/store";
+import { findModel, getState, update, useStore, type ModelRef } from "@/lib/store";
 import { daysUntil, manageUrl, money, monthlyTotals, nextRenewal, type Subscription } from "@/lib/subscriptions";
 
 
@@ -129,7 +129,21 @@ export function Subscriptions({ onConnectGoogle }: { onConnectGoogle: () => void
                       size="icon-xs"
                       variant="ghost"
                       aria-label={`Remove ${s.service}`}
-                      onClick={() => update((st) => ({ ...st, subscriptions: { ...st.subscriptions!, items: st.subscriptions!.items.filter((x) => x.service !== s.service) } }))}
+                      onClick={() => {
+                        const at = getState().subscriptions?.items.findIndex((x) => x.service === s.service) ?? -1;
+                        update((st) => ({ ...st, subscriptions: { ...st.subscriptions!, items: st.subscriptions!.items.filter((x) => x.service !== s.service) } }));
+                        toast(`Removed ${s.service}.`, {
+                          action: {
+                            label: "Undo",
+                            onClick: () =>
+                              update((st) => {
+                                const items = st.subscriptions?.items ?? [];
+                                if (items.some((x) => x.service === s.service)) return st;
+                                return { ...st, subscriptions: { ...st.subscriptions!, items: [...items.slice(0, Math.max(0, at)), s, ...items.slice(Math.max(0, at))] } };
+                              }),
+                          },
+                        });
+                      }}
                     >
                       <Trash2 />
                     </Button>

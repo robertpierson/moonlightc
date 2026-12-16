@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { desktop } from "@/lib/desktop";
-import { update, useStore, type McpServer } from "@/lib/store";
+import { getState, update, useStore, type McpServer } from "@/lib/store";
 import { beginMcpSignIn } from "@/lib/mcp-auth-client";
 import { GitHubDashboard } from "./github";
 import { AccountCards } from "./google";
@@ -169,7 +169,22 @@ function ConnectorCard({ s }: { s: McpServer }) {
         <Button variant="ghost" size="xs" aria-label={`Check ${s.name}`} title="Check that it works and refresh its tools" onClick={refresh} disabled={busy}>
           <RefreshCw className={busy ? "animate-spin" : ""} /> Check
         </Button>
-        <Button variant="ghost" size="icon-sm" aria-label={`Remove ${s.name}`} onClick={() => update((st) => ({ ...st, mcpServers: (st.mcpServers ?? []).filter((x) => x.id !== s.id) }))}>
+        <Button variant="ghost" size="icon-sm" aria-label={`Remove ${s.name}`} onClick={() => {
+          const at = (getState().mcpServers ?? []).findIndex((x) => x.id === s.id);
+          update((st) => ({ ...st, mcpServers: (st.mcpServers ?? []).filter((x) => x.id !== s.id) }));
+          // A connector can carry a sign-in that takes a while to set up again, so offer Undo.
+          toast(`Removed ${s.name}.`, {
+            action: {
+              label: "Undo",
+              onClick: () =>
+                update((st) => {
+                  const list = st.mcpServers ?? [];
+                  if (list.some((x) => x.id === s.id)) return st;
+                  return { ...st, mcpServers: [...list.slice(0, Math.max(0, at)), s, ...list.slice(Math.max(0, at))] };
+                }),
+            },
+          });
+        }}>
           <Trash2 />
         </Button>
       </div>
