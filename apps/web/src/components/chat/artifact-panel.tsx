@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Code2, Copy, Download, Eye, X } from "lucide-react";
+import { Check, Code2, Copy, Download, Eye, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,7 +9,22 @@ import { FullScreenButton, Stage } from "@/components/code/stage";
 import { artifactDocument, downloadArtifact, type Artifact } from "@/lib/artifacts";
 
 export function ArtifactPanel({ artifact, onClose }: { artifact: Artifact; onClose: () => void }) {
-  const [code, setCode] = useState(artifact.code);
+  // Keep code edits if the panel is closed and opened again, instead of quietly throwing them away.
+  const key = editsKey(artifact.code);
+  const [code, setCode] = useState(() => {
+    try {
+      return localStorage.getItem(key) ?? artifact.code;
+    } catch {
+      return artifact.code;
+    }
+  });
+  const edit = (next: string) => {
+    setCode(next);
+    try {
+      if (next === artifact.code) localStorage.removeItem(key);
+      else localStorage.setItem(key, next);
+    } catch {}
+  };
   const [tab, setTab] = useState<"preview" | "code">("preview");
   const [full, setFull] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -50,6 +65,11 @@ export function ArtifactPanel({ artifact, onClose }: { artifact: Artifact; onClo
         <Button variant="ghost" size="icon" aria-label={copied ? "Copied" : "Copy code"} onClick={copy}>
           {copied ? <Check /> : <Copy />}
         </Button>
+        {code !== artifact.code && (
+          <Button variant="ghost" size="icon" aria-label="Undo my code edits" title="Undo my code edits" onClick={() => edit(artifact.code)}>
+            <RotateCcw />
+          </Button>
+        )}
         <Button variant="ghost" size="icon" aria-label="Download artifact" onClick={() => downloadArtifact(current)}>
           <Download />
         </Button>
@@ -63,8 +83,14 @@ export function ArtifactPanel({ artifact, onClose }: { artifact: Artifact; onClo
           <iframe title={artifact.title} sandbox="allow-scripts allow-modals allow-forms allow-pointer-lock" allow="fullscreen" srcDoc={artifactDocument(current)} className="block h-full w-full border-0 bg-white" />
         </Stage>
       ) : (
-        <Textarea aria-label="Artifact code" value={code} onChange={(e) => setCode(e.target.value)} spellCheck={false} className="min-h-0 flex-1 resize-none rounded-none border-0 font-mono text-xs" />
+        <Textarea aria-label="Artifact code" value={code} onChange={(e) => edit(e.target.value)} spellCheck={false} className="min-h-0 flex-1 resize-none rounded-none border-0 font-mono text-xs" />
       )}
     </section>
   );
+}
+
+function editsKey(code: string) {
+  let h = 0;
+  for (let i = 0; i < code.length; i++) h = (h * 31 + code.charCodeAt(i)) | 0;
+  return `moonc:artifact-edit:${(h >>> 0).toString(36)}-${code.length.toString(36)}`;
 }
