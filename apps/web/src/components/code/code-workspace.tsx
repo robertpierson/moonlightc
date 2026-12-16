@@ -126,8 +126,10 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- save when a turn settles
   }, [busy, messages]);
   const bottom = useRef<HTMLDivElement>(null);
+  // Follow new text only while the reader is at the bottom; scrolling up to read stays put. Sending always follows.
+  const pinned = useRef(true);
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "end" });
+    if (pinned.current || messages.at(-1)?.role === "user") bottom.current?.scrollIntoView({ block: "end" });
   }, [messages]);
   // "Fix it" on the preview: the error goes to the assistant, which explains it plainly and fixes it.
   const busyRef = useRef(busy);
@@ -156,7 +158,13 @@ Find the cause, explain it in one plain sentence, then fix it.` });
         <span className="flex-1" />
         <PermissionMode />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+      <div
+        className="min-h-0 flex-1 overflow-y-auto p-3"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+        }}
+      >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 text-sm">
           {messages.length === 0 && <p className="text-muted-foreground">Describe the app or change you want. For example: &quot;a tip calculator with a dark theme&quot;.</p>}
           {messages.map((m, i) =>
