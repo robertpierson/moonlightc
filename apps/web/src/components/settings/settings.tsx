@@ -103,13 +103,13 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
         ))}
       </nav>
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        {section === "profile" && <Profile />}
+        {section === "profile" && <Profile onSection={onSection} />}
         {section === "account" && (
           <Page title="Account" description="Sign-in methods, two-step sign-in and your account data.">
             <AccountPanel />
           </Page>
         )}
-        {section === "general" && <General />}
+        {section === "general" && <General onSection={onSection} />}
         {section === "usage" && (
           <Page title="Usage" description="How much you've used each model, what it's likely cost, and live limits where providers share them.">
             <UsagePanel />
@@ -239,7 +239,7 @@ function squareAvatar(file: File): Promise<string> {
 }
 
 
-function Profile() {
+function Profile({ onSection }: { onSection: (s: SettingsSection) => void }) {
   const profile = useStore((s) => s.profile) ?? {};
   const set = (p: Partial<NonNullable<typeof profile>>) => update((s) => ({ ...s, profile: { ...s.profile, ...p } }));
   return (
@@ -285,14 +285,16 @@ function Profile() {
           />
         </Row>
         <Row label="Theme" hint="Pick a theme, edit its colors, and save your own in Appearance.">
-          <span className="text-sm text-muted-foreground">Settings &gt; Appearance</span>
+          <Button variant="outline" size="sm" onClick={() => onSection("appearance")}>
+            Open Appearance
+          </Button>
         </Row>
       </div>
     </Page>
   );
 }
 
-function General() {
+function General({ onSection }: { onSection: (s: SettingsSection) => void }) {
   const notifyDone = useStore((s) => s.notifyDone);
   const { theme, setTheme } = useTheme();
   const lastModel = useStore((s) => s.lastModel);
@@ -370,8 +372,13 @@ function General() {
             />
           </Row>
         )}
-        <Row label="Memory" hint="Let the AI remember facts you tell it, across chats. Manage them in Settings > Memory.">
-          <Switch aria-label="Memory" checked={memory} onCheckedChange={(v) => update((s) => ({ ...s, memory: { enabled: v, items: s.memory?.items ?? [] } }))} />
+        <Row label="Memory" hint="Let the AI remember facts you tell it, across chats.">
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => onSection("memory")}>
+              See what it remembers
+            </Button>
+            <Switch aria-label="Memory" checked={memory} onCheckedChange={(v) => update((s) => ({ ...s, memory: { enabled: v, items: s.memory?.items ?? [] } }))} />
+          </div>
         </Row>
         {keepRunning !== undefined && (
           <Row label="Always on" hint="Keeps the window open: the X won't close it, and if something else ends MoonlightC it comes back within a few seconds. To really close it, turn this off first.">
