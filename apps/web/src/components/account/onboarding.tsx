@@ -93,6 +93,11 @@ function Steps() {
     if (error) throw new Error(/duplicate|unique/i.test(error.message) ? "That username is taken. Try another." : error.message);
   };
   const answers = () => ({ uses, tools, heard_from: heard || undefined, distro });
+  // Moving between steps clears any message left over from the last one.
+  const go = (n: number) => {
+    setError("");
+    setStep(n);
+  };
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError("");
@@ -117,7 +122,7 @@ function Steps() {
     run(async () => {
       await save({ display_name: name.trim(), username, age_confirmed: true });
       update((s) => ({ ...s, profile: { ...s.profile, name: name.trim() } }));
-      setStep(2);
+      go(2);
     });
   };
 
@@ -125,8 +130,15 @@ function Steps() {
     <main className="grid min-h-dvh place-items-center bg-background p-4">
       <div className="grid w-full max-w-lg gap-5">
         <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>
-            Step {step} of {STEPS}
+          <span className="flex items-center gap-3">
+            {step > 1 && (
+              <button className="underline underline-offset-4" onClick={() => go(step - 1)} disabled={busy}>
+                Back
+              </button>
+            )}
+            <span>
+              Step {step} of {STEPS}
+            </span>
           </span>
           {step > 1 && (
             <button className="underline underline-offset-4" onClick={finish} disabled={busy}>
@@ -143,11 +155,25 @@ function Steps() {
             <h1 className="text-2xl font-semibold tracking-tight">Welcome! What should we call you?</h1>
             <div className="grid gap-1.5">
               <Label htmlFor="ob-name">Name</Label>
-              <Input id="ob-name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+              <Input id="ob-name" required maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="ob-user">Username</Label>
-              <Input id="ob-user" required value={username} onChange={(e) => setUsername(e.target.value.toLowerCase())} placeholder="moonfan_42" />
+              <Input
+                id="ob-user"
+                required
+                maxLength={24}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-describedby="ob-user-hint"
+                value={username}
+                onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[\s-]+/g, "_"))}
+                placeholder="moonfan_42"
+              />
+              <p id="ob-user-hint" className="text-xs text-muted-foreground">
+                3 to 24 lowercase letters, numbers or underscores. Friends find you by it.
+              </p>
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={age} onChange={(e) => setAge(e.target.checked)} className="size-4 accent-primary" /> I&apos;m 13 or older
@@ -161,29 +187,29 @@ function Steps() {
           <section className="grid gap-4">
             <h1 className="text-2xl font-semibold tracking-tight">What do you use AI for?</h1>
             <Chips label="Uses" options={USES} value={uses} onChange={setUses} />
-            <Button onClick={() => setStep(3)}>Continue</Button>
+            <Button onClick={() => go(3)}>Continue</Button>
           </section>
         )}
         {step === 3 && (
           <section className="grid gap-4">
             <h1 className="text-2xl font-semibold tracking-tight">Which AI tools do you use today?</h1>
             <Chips label="Tools" options={TOOLS} value={tools} onChange={setTools} />
-            <Button onClick={() => setStep(4)}>Continue</Button>
+            <Button onClick={() => go(4)}>Continue</Button>
           </section>
         )}
         {step === 4 && (
           <section className="grid gap-4">
             <h1 className="text-2xl font-semibold tracking-tight">How did you hear about MoonlightC?</h1>
             <Chips label="Heard from" options={HEARD} value={heard ? [heard] : []} onChange={(v) => setHeard(v.filter((x) => x !== heard)[0] ?? "")} />
-            <Button onClick={() => setStep(5)}>Continue</Button>
+            <Button onClick={() => go(5)}>Continue</Button>
           </section>
         )}
         {step === 5 && (
           <section className="grid gap-4">
             <h1 className="text-2xl font-semibold tracking-tight">Phone number (optional)</h1>
             <p className="text-sm text-muted-foreground">Only kept on your profile. You can leave this empty.</p>
-            <Input aria-label="Phone number" type="tel" maxLength={32} value={phone} onChange={(e) => setPhone(e.target.value)} />
-            <Button onClick={() => setStep(6)}>Continue</Button>
+            <Input aria-label="Phone number" type="tel" autoComplete="tel" maxLength={32} value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <Button onClick={() => go(6)}>Continue</Button>
           </section>
         )}
         {step === 6 && (
@@ -206,7 +232,7 @@ function Steps() {
                 </button>
               ))}
             </div>
-            <Button onClick={() => setStep(7)}>Continue</Button>
+            <Button onClick={() => go(7)}>Continue</Button>
           </section>
         )}
         {step === 7 && (
