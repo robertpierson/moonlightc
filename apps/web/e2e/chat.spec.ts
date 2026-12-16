@@ -103,6 +103,8 @@ test("private URLs are refused when not testing", async ({ request }) => {
 test("private mode never saves, custom modes send their instructions", async ({ page }) => {
   await connectMock(page);
   await page.getByRole("button", { name: "Mode", exact: true }).click();
+  // Built-in modes say in a line what they do.
+  await expect(page.getByRole("menuitemradio", { name: "Private" })).toContainText("Not saved, and no memories used");
   await page.getByRole("menuitemradio", { name: "Private" }).click();
   await expect(page.getByRole("heading", { name: "Private chat" })).toBeVisible();
   await send(page, "secret thing");
