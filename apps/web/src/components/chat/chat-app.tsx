@@ -415,6 +415,11 @@ ${summary}
         e.preventDefault();
         start();
       }
+      // Ctrl+, (Cmd+, on a Mac) opens Settings, as in most desktop apps.
+      if (matchShortcut(e, "mod+,")) {
+        e.preventDefault();
+        openSettings(section);
+      }
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
