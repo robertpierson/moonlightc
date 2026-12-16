@@ -34,6 +34,7 @@ function Form() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(() => new URLSearchParams(location.search).get("error") ?? "");
   const [notice, setNotice] = useState("");
   const [next] = useState(() => new URLSearchParams(location.search).get("next"));
@@ -141,7 +142,33 @@ function Form() {
                   </button>
                 )}
               </div>
-              <Input id="password" type="password" autoComplete={step === "signup" ? "new-password" : "current-password"} minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete={step === "signup" ? "new-password" : "current-password"}
+                  minLength={8}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  aria-describedby={step === "signup" ? "password-hint" : undefined}
+                  className="pr-16"
+                />
+                <button
+                  type="button"
+                  aria-controls="password"
+                  aria-pressed={showPassword}
+                  className="absolute inset-y-0 right-0 px-3 text-xs font-medium text-muted-foreground hover:text-foreground"
+                  onClick={() => setShowPassword((v) => !v)}
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              {step === "signup" && (
+                <p id="password-hint" className="text-xs text-muted-foreground">
+                  At least 8 characters.
+                </p>
+              )}
             </div>
           )}
           <Button type="submit" disabled={busy}>

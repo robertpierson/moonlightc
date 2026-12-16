@@ -9,10 +9,15 @@ test("sign-in page works and explains a wrong password", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Sign in to MoonlightC" })).toBeVisible();
   await page.getByLabel("Email").fill(`nobody-${Date.now()}@example.com`);
   await page.getByLabel("Password").fill("not-the-right-password");
+  await page.getByRole("button", { name: "Show", exact: true }).click();
+  await expect(page.getByLabel("Password")).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide", exact: true }).click();
+  await expect(page.getByLabel("Password")).toHaveAttribute("type", "password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "don't match" })).toBeVisible();
   await page.getByRole("button", { name: "New here? Create an account" }).click();
   await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  await expect(page.getByText("At least 8 characters.")).toBeVisible();
   await page.getByRole("button", { name: "Back to sign in" }).click();
   await page.getByRole("button", { name: "Forgot password?" }).click();
   await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
