@@ -594,6 +594,7 @@ function SharedLinks() {
 
 function Privacy() {
   const [confirm, setConfirm] = useState(false);
+  const inTrash = useStore((s) => (s.trash?.length ?? 0) + (s.codeTrash?.length ?? 0));
   const exportData = () => {
     const json = JSON.stringify(getState(), (k, v) => (SECRET_FIELDS.has(k) ? undefined : v), 2);
     const a = document.createElement("a");
@@ -636,7 +637,8 @@ function Privacy() {
                     const add = [...chats].sort((a, b) => b.updatedAt - a.updatedAt).filter((c) => !have.has(c.id) && (room -= JSON.stringify(c).length) > 0);
                     if (add.length) updateNow((st) => ({ ...st, chats: [...st.chats, ...add].sort((a, b) => b.updatedAt - a.updatedAt) }));
                     const skipped = chats.filter((c) => !have.has(c.id)).length - add.length;
-                    toast.success(`Imported ${add.length} chat${add.length === 1 ? "" : "s"} from ${from}.${skipped > 0 ? ` ${skipped} older ones didn't fit in this browser's storage.` : ""}`);
+                    if (!add.length && !skipped) toast.success(`Those ${from} chats are already here.`);
+                    else toast.success(`Imported ${add.length} chat${add.length === 1 ? "" : "s"} from ${from}.${skipped > 0 ? ` ${skipped} older ones didn't fit in this browser's storage.` : ""}`);
                   } catch (err) {
                     toast.error(err instanceof Error && !(err instanceof SyntaxError) ? err.message : "That file isn't a ChatGPT or Claude export.");
                   }
@@ -646,10 +648,12 @@ function Privacy() {
           </Button>
         </Row>
         <SharedLinks />
-        <Row label="Empty all Trash" hint="Deletes everything in the Chat, Cowork and Code Trash for good.">
+        <Row label="Empty all Trash" hint={inTrash ? `Deletes the ${inTrash} item${inTrash === 1 ? "" : "s"} in the Chat, Cowork and Code Trash for good.` : "The Chat, Cowork and Code Trash are empty."}>
           <Button
             variant="outline"
+            disabled={!inTrash}
             onClick={() => {
+              if (!window.confirm(`Delete ${inTrash} item${inTrash === 1 ? "" : "s"} in Trash for good? This can't be undone.`)) return;
               emptyAllTrash();
               toast.success("Trash emptied.");
             }}

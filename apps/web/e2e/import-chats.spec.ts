@@ -15,7 +15,7 @@ test("imports chats from a Claude export, once (no duplicates)", async ({ page }
   await input.setInputFiles(file);
   await expect(page.getByText("Imported 1 chat from Claude.")).toBeVisible();
   await input.setInputFiles(file);
-  await expect(page.getByText("Imported 0 chats from Claude.")).toBeVisible();
+  await expect(page.getByText("Those Claude chats are already here.")).toBeVisible();
   await page.goto("/app");
   await openMenu(page);
   await expect(page.getByText("Trip to Kyoto").locator("visible=true").first()).toBeVisible();
