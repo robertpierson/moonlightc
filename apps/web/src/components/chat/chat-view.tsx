@@ -1052,10 +1052,14 @@ export function ChatView({
                     return;
                   }
                 }
+                // On a phone the keyboard's return key makes a new line, like
+                // other chat apps, and the Send button sends. Ctrl or Cmd +
+                // Enter still sends from a keyboard plugged into a phone.
                 if (
                   e.key === "Enter" &&
                   !e.shiftKey &&
-                  !e.nativeEvent.isComposing
+                  !e.nativeEvent.isComposing &&
+                  (e.ctrlKey || e.metaKey || !touchKeyboard())
                 )
                   submit(e);
                 if (
@@ -1238,4 +1242,9 @@ function QuoteSelection({ onQuote }: { onQuote: (text: string) => void }) {
       <MessageSquareQuote /> Ask about this
     </Button>
   );
+}
+
+/** True on phones and tablets with no mouse, where people type on a screen keyboard. */
+function touchKeyboard() {
+  return typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse) and (hover: none)").matches;
 }
