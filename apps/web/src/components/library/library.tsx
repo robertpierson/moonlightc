@@ -314,6 +314,34 @@ export function Library({
               onOpenConnectors={onOpenConnectors}
             />
           )}
+          {projects.length === 0 && !editing && (
+            <div className="grid gap-3 rounded-xl border border-dashed p-4">
+              <p className="text-sm">
+                Use one for anything you come back to, so you don&apos;t explain
+                it again in every chat. Start from an idea:
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {PROJECT_IDEAS.map((idea) => (
+                  <Button
+                    key={idea.name}
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setEditing({
+                        id: crypto.randomUUID(),
+                        name: idea.name,
+                        instructions: idea.instructions,
+                        files: [],
+                        createdAt: Date.now(),
+                      })
+                    }
+                  >
+                    {idea.name}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
           {projects.length > 0 && (
             <ul className="grid gap-3 sm:grid-cols-2">
               {projects.map((p) => (
@@ -387,6 +415,13 @@ export function Library({
     </div>
   );
 }
+
+/** Starting points for a first project. They only fill in the form; nothing is saved until Save project. */
+const PROJECT_IDEAS = [
+  { name: "Job search", instructions: "I'm looking for a job. Help me with my resume, cover letters and interview practice. Keep answers short and practical." },
+  { name: "Trip planning", instructions: "Help me plan trips. Ask where and when if I haven't said, keep to my budget, and give day-by-day plans." },
+  { name: "School", instructions: "Help me study. Explain things step by step, check I understand, and don't just hand me answers to homework." },
+];
 
 /** Settings > Memory: what the AI remembers about you. */
 export function MemoryManager() {
