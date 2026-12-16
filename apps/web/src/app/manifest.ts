@@ -5,6 +5,15 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "MoonlightC",
     short_name: "MoonlightC",
     description: "Every AI in one place, with your own keys.",
+    categories: ["productivity", "utilities"],
+    // Chrome and Edge on a computer show these in a bigger install window, so people see the app before installing.
+    screenshots: [
+      { src: "/shots/chat.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Chat with any model" },
+      { src: "/shots/models.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Use your own keys" },
+      { src: "/shots/projects.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Projects keep files and chats together" },
+      { src: "/shots/studio.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Make images, video and voice" },
+      { src: "/shots/code.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Build apps in Code" },
+    ],
     id: "/app",
     start_url: "/app",
     scope: "/",
