@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { addItem, removeItem, useGallery, type GalleryItem } from "@/lib/gallery";
+import { deletedToast } from "@/lib/undo";
 import { useStore, type SavedConnection } from "@/lib/store";
 import { improvePrompt } from "@/lib/summarize";
 import { Switch } from "@/components/ui/switch";
@@ -449,7 +450,7 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
                     <Button size="xs" variant="outline" onClick={() => download(g)}>
                       <Download /> Download
                     </Button>
-                    <Button size="icon-xs" variant="ghost" aria-label="Delete from gallery" onClick={() => removeItem(g.id)}>
+                    <Button size="icon-xs" variant="ghost" aria-label="Delete from gallery" onClick={() => removeItem(g.id).then(() => deletedToast("it from your gallery", () => addItem(g)))}>
                       <Trash2 />
                     </Button>
                   </div>
