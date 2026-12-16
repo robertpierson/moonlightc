@@ -83,6 +83,18 @@ test("stop keeps the partial answer", async ({ page }) => {
   expect(text).not.toContain("word99");
 });
 
+test("reloading in the middle of an answer keeps the question and the answer so far", async ({ page }) => {
+  await connectMock(page);
+  await send(page, "be slow please");
+  await expect(page.getByText(/word3/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("combobox", { name: "Message" })).toBeVisible();
+  await openMenu(page);
+  await page.getByRole("button", { name: "be slow please", exact: true }).click();
+  await expect(page.locator('[data-role="user"]').last()).toContainText("be slow please");
+  await expect(page.locator('[data-role="assistant"]').last()).toContainText("word3");
+});
+
 test("a rejected key shows a clear fix", async ({ page }) => {
   await page.goto("/app");
   await page.getByRole("button", { name: "Connect a model" }).click();
