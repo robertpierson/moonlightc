@@ -203,7 +203,7 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
                     <Button size="sm" variant="outline" asChild>
                       <label>
                         <Upload /> Choose file
-                        <input type="file" accept="application/json,.json" hidden onChange={async (e) => e.target.files?.[0] && importDistro(await e.target.files[0].text())} />
+                        <input type="file" accept="application/json,.json" className="sr-only" onChange={async (e) => e.target.files?.[0] && importDistro(await e.target.files[0].text())} />
                       </label>
                     </Button>
                   </div>
@@ -532,7 +532,7 @@ function BackgroundControls({ look }: { look: Look }) {
             <input
               type="file"
               accept="image/*,video/mp4,video/webm"
-              hidden
+              className="sr-only"
               onChange={async (e) => {
                 const f = e.target.files?.[0];
                 e.target.value = "";

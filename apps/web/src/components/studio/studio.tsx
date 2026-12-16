@@ -364,7 +364,7 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
                       <Button type="button" variant="outline" asChild>
                         <label>
                           <ImagePlus /> Choose image
-                          <input type="file" accept="image/*" hidden onChange={async (e) => e.target.files?.[0] && setStartImage(await fileToDataURL(e.target.files[0]))} />
+                          <input type="file" accept="image/*" className="sr-only" onChange={async (e) => e.target.files?.[0] && setStartImage(await fileToDataURL(e.target.files[0]))} />
                         </label>
                       </Button>
                     )}
