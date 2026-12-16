@@ -262,7 +262,14 @@ function Conversation({ friend, onBack, onGone }: { friend: Friend; onBack: () =
                   {m.body}
                 </div>
                 {mineMsg && (
-                  <Button size="icon-xs" variant="ghost" className="mouse:opacity-0 mouse:group-hover:opacity-100 mouse:focus-visible:opacity-100" aria-label="Unsend" onClick={() => unsend(m.id).catch(err)}>
+                  <Button size="icon-xs" variant="ghost" className="mouse:opacity-0 mouse:group-hover:opacity-100 mouse:focus-visible:opacity-100" aria-label="Unsend"
+                    // One tap removes it for both of you, so give a moment to take a mis-tap back.
+                    onClick={() =>
+                      unsend(m.id)
+                        .then(() => toast("Message unsent.", { duration: 8000, action: { label: "Undo", onClick: () => void send(m.body, m.kind).catch(err) } }))
+                        .catch(err)
+                    }
+                  >
                     <X />
                   </Button>
                 )}
