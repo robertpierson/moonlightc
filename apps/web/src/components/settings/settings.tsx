@@ -6,6 +6,7 @@ import { beginEditing, endEditing, emptyAllTrash } from "@/lib/store";
 import { RemoteSettings } from "@/components/remote/remote-settings";
 import { StorageSettings } from "@/components/remote/storage-settings";
 import dynamic from "next/dynamic";
+import { PanelLoading } from "@/components/panel-loading";
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -32,10 +33,10 @@ import { WHATS_NEW } from "@/lib/whats-new";
 import { sharedLinks, shareUrl, unshare, type SharedLink } from "@/lib/share";
 import type { ViewId } from "@/lib/customize";
 
-const Connections = dynamic(() => import("@/components/connections/connections").then((m) => m.Connections), { loading: () => <div className="flex-1" /> });
-const Customize = dynamic(() => import("@/components/customize/customize").then((m) => m.Customize), { loading: () => <div className="flex-1" /> });
-const ModsView = dynamic(() => import("@/components/mods/mods-view").then((m) => m.ModsView), { loading: () => <div className="flex-1" /> });
-const LocalModels = dynamic(() => import("@/components/desktop/local-models").then((m) => m.LocalModels), { loading: () => <div className="flex-1" /> });
+const Connections = dynamic(() => import("@/components/connections/connections").then((m) => m.Connections), { loading: () => <PanelLoading /> });
+const Customize = dynamic(() => import("@/components/customize/customize").then((m) => m.Customize), { loading: () => <PanelLoading /> });
+const ModsView = dynamic(() => import("@/components/mods/mods-view").then((m) => m.ModsView), { loading: () => <PanelLoading /> });
+const LocalModels = dynamic(() => import("@/components/desktop/local-models").then((m) => m.LocalModels), { loading: () => <PanelLoading /> });
 
 export type SettingsSection = "profile" | "account" | "general" | "usage" | "memory" | "models" | "auto" | "modes" | "commands" | "connectors" | "plugins" | "files" | "remote" | "storage" | "browser" | "local" | "appearance" | "privacy" | "new" | "staff";
 

@@ -2,6 +2,7 @@
 
 import { Check, FilePlus, Pencil, Trash2, Undo2, X } from "lucide-react";
 import dynamic from "next/dynamic";
+import { PanelLoading } from "@/components/panel-loading";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,8 +11,8 @@ import { Resizer } from "@/components/ui/resizer";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { applyChange, normalizePath, revertChange, searchFiles, type CodeProject } from "@/lib/code";
 
-const Editor = dynamic(() => import("@monaco-editor/react").then((m) => m.default), { ssr: false, loading: () => <div className="flex-1" /> });
-const DiffEditor = dynamic(() => import("@monaco-editor/react").then((m) => m.DiffEditor), { ssr: false, loading: () => <div className="flex-1" /> });
+const Editor = dynamic(() => import("@monaco-editor/react").then((m) => m.default), { ssr: false, loading: () => <PanelLoading /> });
+const DiffEditor = dynamic(() => import("@monaco-editor/react").then((m) => m.DiffEditor), { ssr: false, loading: () => <PanelLoading /> });
 
 const LANGUAGES: Record<string, string> = { js: "javascript", jsx: "javascript", mjs: "javascript", cjs: "javascript", ts: "typescript", tsx: "typescript", css: "css", scss: "scss", html: "html", svg: "xml", xml: "xml", json: "json", md: "markdown", py: "python", sql: "sql", yml: "yaml", yaml: "yaml", sh: "shell" };
 const language = (p: string) => LANGUAGES[p.split(".").pop() ?? ""] ?? "plaintext";
