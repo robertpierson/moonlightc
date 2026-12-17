@@ -36,9 +36,11 @@ import {
   KeyRound,
   MessageSquareQuote,
   Paperclip,
+  Sparkles,
   Square,
   X,
 } from "lucide-react";
+import { mightRunOnDevice, ON_DEVICE_CONN, ON_DEVICE_MODELS, startOnDevice, useOnDevice } from "@/lib/on-device";
 import { toast } from "sonner";
 import { networkProblem } from "@/components/offline-banner";
 import { showLocalPreview } from "@/lib/local-preview";
@@ -637,6 +639,13 @@ export function ChatView({
     if (pinned.current) bottom.current?.scrollIntoView({ block: "end" });
   }, [messages]);
 
+  const chatOnDevice = async () => {
+    if (await startOnDevice()) return;
+    toast("This browser can't run AI on the device. Connect a free model instead.");
+    onOpenKeys();
+  };
+  const onDeviceModel = model?.connectionId === ON_DEVICE_CONN;
+
   const needsSearch = !!mode.research && !hasSearchKey;
   const usable = !!findModel(
     isFree(model) ? freePool(getState().connections, getState().freePicks)[0] : isAuto(model) ? getState().autoPicks?.everyday : model,
@@ -861,17 +870,38 @@ export function ChatView({
                 </p>
               )}
               {!usable ? (
-                <div className="grid justify-items-center gap-3">
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <Button onClick={onOpenKeys}>
-                      <KeyRound /> Connect a model
+                mightRunOnDevice() ? (
+                  // No key yet: start right away with a small AI that runs in this browser. Keys stay one tap away.
+                  <div className="grid justify-items-center gap-3">
+                    <Button size="lg" onClick={chatOnDevice}>
+                      <Sparkles /> Chat now, free
                     </Button>
-                    <OpenRouterSignIn compact />
+                    <p className="max-w-sm text-center text-sm text-muted-foreground">
+                      Runs a small AI right in your browser. No key, no account, and nothing you type leaves this device. It downloads once ({ON_DEVICE_MODELS[0].size}).
+                    </p>
+                    <div className="flex flex-wrap justify-center gap-2 pt-1">
+                      <Button variant="outline" onClick={onOpenKeys}>
+                        <KeyRound /> Connect a model
+                      </Button>
+                      <OpenRouterSignIn compact />
+                    </div>
+                    <p className="max-w-sm text-center text-xs text-muted-foreground">
+                      For stronger models, Google, Groq and others have free plans with no card.
+                    </p>
                   </div>
-                  <p className="max-w-sm text-center text-sm text-muted-foreground">
-                    No key yet? Google, Groq and others have free plans with no card. Connect a model shows them under Start free.
-                  </p>
-                </div>
+                ) : (
+                  <div className="grid justify-items-center gap-3">
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <Button onClick={onOpenKeys}>
+                        <KeyRound /> Connect a model
+                      </Button>
+                      <OpenRouterSignIn compact />
+                    </div>
+                    <p className="max-w-sm text-center text-sm text-muted-foreground">
+                      No key yet? Google, Groq and others have free plans with no card. Connect a model shows them under Start free.
+                    </p>
+                  </div>
+                )
               ) : needsSearch ? (
                 <Button onClick={onOpenKeys}>
                   <KeyRound /> Add a web search key
@@ -1037,6 +1067,7 @@ export function ChatView({
       )}
 
       <form onSubmit={submit} className="mx-auto w-full max-w-[var(--chat-width,48rem)] px-4 pb-4">
+        {onDeviceModel && <OnDeviceStatus onOpenKeys={onOpenKeys} />}
         {ask && (
           <div role="alertdialog" aria-label="Allow on your home PC?" className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 text-sm">
             <span className="flex-1">
@@ -1365,4 +1396,29 @@ function QuoteSelection({ onQuote }: { onQuote: (text: string) => void }) {
 /** True on phones and tablets with no mouse, where people type on a screen keyboard. */
 function touchKeyboard() {
   return typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse) and (hover: none)").matches;
+}
+
+/** Download progress and problems for the AI that runs in this browser. */
+function OnDeviceStatus({ onOpenKeys }: { onOpenKeys: () => void }) {
+  const d = useOnDevice();
+  if (d.status === "loading")
+    return (
+      <div role="status" className="mb-2 grid gap-1.5 rounded-xl border bg-card p-3 text-sm">
+        <span>Getting the on-device AI ready… {Math.round(d.progress * 100)}%</span>
+        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+          <div className="h-full bg-primary transition-[width]" style={{ width: `${Math.round(d.progress * 100)}%` }} />
+        </div>
+        <span className="text-xs text-muted-foreground">First time only. Next time it starts in seconds.</span>
+      </div>
+    );
+  if (d.status === "error")
+    return (
+      <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 text-sm">
+        <span className="flex-1">{d.error}</span>
+        <Button type="button" size="sm" variant="outline" onClick={onOpenKeys}>
+          Connect a model
+        </Button>
+      </div>
+    );
+  return null;
 }

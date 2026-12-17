@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { nav } from "./helpers";
 
 test.skip(!!process.env.BASE_URL, "needs the local fakes");
 
@@ -18,8 +17,8 @@ test("scan Gmail receipts for subscriptions, see the monthly total, get a renewa
       }),
     );
   });
-  await page.goto("/app");
-  await nav(page, "Subscriptions");
+  // Hidden from the sidebar by default (Appearance shows it); a link still opens it.
+  await page.goto("/app?open=subscriptions");
   await page.getByRole("button", { name: "Scan my Gmail" }).click();
   await expect(page.getByText(/Found 1 subscriptions in 1 receipts/)).toBeVisible();
   const list = page.getByRole("list", { name: "Your subscriptions" });

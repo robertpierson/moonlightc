@@ -1,0 +1,65 @@
+import { expect, test } from "@playwright/test";
+
+// "Chat now, free" runs a small model in the browser. CI browsers have no GPU, so a fake engine stands in for WebLLM;
+// it speaks the same API (CreateMLCEngine, streaming chat.completions.create, interruptGenerate).
+test("a first-time visitor chats right away with no key, and nothing goes to the server", async ({ page }) => {
+  await page.addInitScript(() => {
+    let release: () => void = () => {};
+    const ready = new Promise<void>((r) => (release = r));
+    (window as unknown as { __releaseModel: () => void }).__releaseModel = release;
+    (window as unknown as { __mooncWebLLM: unknown }).__mooncWebLLM = {
+      async CreateMLCEngine(_id: string, cfg: { initProgressCallback?: (p: { progress: number; text: string }) => void }) {
+        cfg.initProgressCallback?.({ progress: 0.4, text: "" });
+        await ready;
+        cfg.initProgressCallback?.({ progress: 1, text: "" });
+        return {
+          interruptGenerate() {},
+          chat: {
+            completions: {
+              async create(req: { messages: { role: string; content: string }[] }) {
+                const last = req.messages.at(-1)?.content ?? "";
+                const system = req.messages[0]?.role === "system";
+                return (async function* () {
+                  for (const w of ["Hello ", "from ", "this ", "device", system ? ": " : "? ", last]) yield { choices: [{ delta: { content: w } }] };
+                })();
+              },
+            },
+          },
+        };
+      },
+    };
+  });
+  const toServer: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/chat")) toServer.push(r.url());
+  });
+
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Chat now, free" }).click();
+
+  // The download shows its progress, then the chat is ready to use.
+  await expect(page.getByRole("status").filter({ hasText: "Getting the on-device AI ready" })).toContainText("40%");
+  await page.evaluate(() => (window as unknown as { __releaseModel: () => void }).__releaseModel());
+  await expect(page.getByRole("status").filter({ hasText: "Getting the on-device AI ready" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Choose model" })).toHaveText(/on this device/);
+
+  await page.getByLabel("Message", { exact: true }).fill("hi there");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByText("Hello from this device: hi there")).toBeVisible();
+  expect(toServer).toEqual([]);
+
+  // It stays set up after a reload.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Chat now, free" })).toHaveCount(0);
+  await expect(page.getByLabel("Message", { exact: true })).toHaveAttribute("placeholder", "Message MoonlightC…");
+});
+
+test("a browser that can't run it is sent to the free key setup instead", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "gpu", { configurable: true, get: () => ({ requestAdapter: async () => null }) });
+  });
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Chat now, free" }).click();
+  await expect(page.getByText("This browser can't run AI on the device")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Models and keys" })).toBeVisible();
+});

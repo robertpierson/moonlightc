@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const VIEWS = ["chat", "code", "library", "subscriptions", "studio", "connections", "models", "terminal", "projects", "automations", "community", "friends", "mods", "customize"] as const;
+export const VIEWS = ["chat", "code", "library", "subscriptions", "studio", "compare", "connections", "models", "terminal", "projects", "automations", "community", "friends", "mods", "customize"] as const;
 export type ViewId = (typeof VIEWS)[number];
 
 export const THEMES = [
@@ -57,7 +57,8 @@ export const LookSchema = z.object({
     .default({ blur: 0, hue: 0, saturate: 1, brightness: 1, effect: "none", amount: 1 }),
   density: z.enum(["comfortable", "compact"]).default("comfortable"),
   bigInput: z.boolean().default(false),
-  hidden: z.array(z.enum(VIEWS)).default([]),
+  // New installs start focused: Subscriptions and Community are one switch away in Appearance.
+  hidden: z.array(z.enum(VIEWS)).default(["subscriptions", "community"]),
   sidebarSide: z.enum(["left", "right"]).default("left"),
   shortcuts: z.object({ palette: shortcut, newChat: shortcut }).default({ palette: "mod+k", newChat: "mod+shift+o" }),
   // Full control: type, size, how messages look, and how much moves.

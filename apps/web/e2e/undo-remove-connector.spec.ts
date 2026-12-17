@@ -30,8 +30,8 @@ test("removing a connector can be undone", async ({ page }) => {
 });
 
 test("removing a subscription can be undone", async ({ page }) => {
-  await page.goto("/app");
-  await nav(page, "Subscriptions");
+  // Subscriptions starts hidden from the sidebar; a link still opens it.
+  await page.goto("/app?open=subscriptions");
   const list = page.getByRole("list", { name: "Your subscriptions" });
   await list.getByRole("button", { name: "Remove Gym" }).click();
   await expect(page.getByText("Removed Gym.")).toBeVisible();

@@ -519,7 +519,7 @@ export function KeysPanel() {
                   {getProvider(c.providerId).media
                     ? "Studio"
                     : count(c.models.length, "model")}{" "}
-                  · key ending {c.apiKey.slice(-4) || "(none)"}
+                  · {c.providerId === "browser" ? "runs in this browser, no key" : `key ending ${c.apiKey.slice(-4) || "(none)"}`}
                 </div>
               </div>
               {getProvider(c.providerId).free && (
@@ -534,17 +534,19 @@ export function KeysPanel() {
                   />
                 </label>
               )}
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={`Refresh ${c.label} models`}
-                onClick={() => refresh(c)}
-                disabled={refreshing === c.id}
-              >
-                <RefreshCw
-                  className={refreshing === c.id ? "animate-spin" : ""}
-                />
-              </Button>
+              {c.providerId !== "browser" && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Refresh ${c.label} models`}
+                  onClick={() => refresh(c)}
+                  disabled={refreshing === c.id}
+                >
+                  <RefreshCw
+                    className={refreshing === c.id ? "animate-spin" : ""}
+                  />
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="icon"
