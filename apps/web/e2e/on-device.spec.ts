@@ -48,18 +48,23 @@ test("a first-time visitor chats right away with no key, and nothing goes to the
   await expect(page.getByText("Hello from this device: hi there")).toBeVisible();
   expect(toServer).toEqual([]);
 
+  // Under the small model's answer, a stronger free model is one tap away.
+  await expect(page.getByText("This answer came from a small AI on your device.")).toBeVisible();
+  await page.getByRole("button", { name: "Connect a free model" }).click();
+  await expect(page.getByRole("dialog", { name: "Models and keys" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
   // It stays set up after a reload.
   await page.reload();
   await expect(page.getByRole("button", { name: "Chat now, free" })).toHaveCount(0);
   await expect(page.getByLabel("Message", { exact: true })).toHaveAttribute("placeholder", "Message MoonlightC…");
 });
 
-test("a browser that can't run it is sent to the free key setup instead", async ({ page }) => {
+test("a browser with no usable graphics chip isn't offered it", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, "gpu", { configurable: true, get: () => ({ requestAdapter: async () => null }) });
   });
   await page.goto("/app");
-  await page.getByRole("button", { name: "Chat now, free" }).click();
-  await expect(page.getByText("This browser can't run AI on the device")).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "Models and keys" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect a model" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Chat now, free" })).toHaveCount(0);
 });
