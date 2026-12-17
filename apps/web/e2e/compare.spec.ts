@@ -36,6 +36,12 @@ test("compare two models and continue with the better answer", async ({ page }) 
   await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
   await expect(page.getByText("Echo from mock-other: which is faster")).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Choose model" })).toHaveText(/mock-other/);
+
+  // From any question in a chat, Compare opens with that question filled in.
+  const question = page.locator('[data-role="user"]').last();
+  await question.hover();
+  await question.getByRole("button", { name: "Compare answers from other models" }).click();
+  await expect(page.getByLabel("Question to compare")).toHaveValue("which is faster");
 });
 
 test("compare without a model points to connecting one", async ({ page }) => {

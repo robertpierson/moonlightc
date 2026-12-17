@@ -36,10 +36,20 @@ function startingModels(): (ModelRef | undefined)[] {
   return [first, second];
 }
 
+let pending = "";
+/** Fill in the question the next time Compare opens (from "Compare answers" on a chat message). */
+export function setComparePrompt(text: string) {
+  pending = text;
+}
+
 /** Ask several models the same thing side by side, then carry on with the answer you like best. */
 export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) => void; onOpenKeys: () => void }) {
   const hasModels = useStore((s) => s.connections.some((c) => c.models.length > 0));
-  const [prompt, setPrompt] = useState("");
+  const [prompt, setPrompt] = useState(() => {
+    const p = pending;
+    pending = "";
+    return p;
+  });
   const [asked, setAsked] = useState("");
   const [cols, setCols] = useState<Column[]>(() => {
     return startingModels().map((model) => ({ model, text: "", status: "idle" as const }));

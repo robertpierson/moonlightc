@@ -137,6 +137,7 @@ export function ChatView({
   mode,
   modeSlot,
   onBranch,
+  onCompare,
   onOpenKeys,
   onOpenArtifact,
   initialFiles,
@@ -151,6 +152,8 @@ export function ChatView({
   mode: Mode;
   modeSlot: (started: boolean) => React.ReactNode;
   onBranch: (messages: UIMessage[]) => void;
+  /** Open Compare with this question filled in. */
+  onCompare?: (text: string) => void;
   onOpenKeys: () => void;
   onOpenArtifact: (a: Artifact) => void;
   initialFiles?: FileUIPart[];
@@ -977,6 +980,11 @@ export function ChatView({
               onOpenArtifact={onOpenArtifact}
               onApproval={(id, approved) =>
                 addToolApprovalResponse({ id, approved })
+              }
+              onCompare={
+                onCompare && m.role === "user" && !mode.private
+                  ? () => onCompare(m.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("\n"))
+                  : undefined
               }
               onBranch={
                 mode.private
