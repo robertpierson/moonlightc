@@ -126,8 +126,8 @@ export async function syncOnce(backend: SyncBackend, get: () => State, set: (fn:
   }
 
   // Connections: add ones made on other devices (with their keys); upload new local ones.
-  // Models on this PC (Ollama) or reached through the home PC only work on the device that has them: never synced.
-  const syncable = (c: { providerId: string }) => c.providerId !== "home-pc" && !PROVIDERS.find((p) => p.id === c.providerId)?.local;
+  // Models on this PC (Ollama), in this browser, or reached through the home PC only work on the device that has them: never synced.
+  const syncable = (c: { providerId: string }) => c.providerId !== "home-pc" && c.providerId !== "browser" && !PROVIDERS.find((p) => p.id === c.providerId)?.local;
   const allRemote = await backend.listConnections();
   const remoteConns = allRemote.filter((r) => r.id !== SEARCH && syncable({ providerId: r.provider_id }));
   const localConns = get().connections.filter(syncable);

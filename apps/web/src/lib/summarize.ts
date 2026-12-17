@@ -16,7 +16,7 @@ export async function summarize(chat: Chat, kind: "title" | "summary" | "image-p
     ? freePool(getState().connections, getState().freePicks)[0]
     : chat.model && !isAuto(chat.model) ? chat.model : isAuto(chat.model) ? resolveAuto("everyday", getState().autoPicks) : getState().lastModel;
   const found = findModel(isAuto(ref) ? undefined : ref);
-  if (!found || found.conn.providerId === "home-pc") throw new Error("Pick a model first.");
+  if (!found || found.conn.providerId === "home-pc" || found.conn.providerId === "browser") throw new Error("Pick a model first.");
   const { apiKey, providerId, baseURL } = found.conn;
   const res = await fetch("/api/summarize", {
     method: "POST",
