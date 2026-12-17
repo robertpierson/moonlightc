@@ -73,8 +73,8 @@ async function signIn(page: Page) {
 test("Community: browse, add a command, try a theme, and make and share one with a live preview", async ({ page }) => {
   const db = await fakeSupabase(page);
   await signIn(page);
-  await page.goto("/app");
-  await nav(page, "Community");
+  // Hidden from the sidebar by default (Appearance shows it); a link still opens it.
+  await page.goto("/app?open=community");
   await expect(page.getByText("Ocean night")).toBeVisible();
   await page.getByRole("button", { name: "Add Trip planner" }).click();
   await expect(page.getByText(/Added Trip planner\. Type \/trip-plan/)).toBeVisible();
