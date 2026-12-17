@@ -84,6 +84,13 @@ function distroDefaultMode() {
 const newChat = (): Chat => ({ id: crypto.randomUUID(), title: "", messages: [], updatedAt: Date.now() });
 const noop = () => () => {};
 
+/** The section an /app?open=… link asks for, if this device has it. "remote" has its own sign-in flow below. */
+function linkedSection(): View | undefined {
+  const open = new URLSearchParams(location.search).get("open");
+  if (!open || open === "remote") return undefined;
+  return open === "settings" || paletteSections().some((s) => s.id === open) ? (open as View) : undefined;
+}
+
 export function ChatApp() {
   // Local storage only exists in the browser; render after mount to avoid hydration mismatches.
   const mounted = useSyncExternalStore(noop, () => true, () => false);
@@ -177,8 +184,9 @@ function Inner() {
     return () => removeEventListener(PREVIEW_EVENT, open);
   }, []);
   const [modesOpen, setModesOpen] = useState(false);
-  const [view, setView] = useState<View>("chat");
-  const [workspace, setWorkspace] = useState<Workspace>("chat");
+  // A link like /app?open=studio opens that section from the first frame, so nothing can switch it back to Chat.
+  const [view, setView] = useState<View>(() => linkedSection() ?? "chat");
+  const [workspace, setWorkspace] = useState<Workspace>(() => workspaceOf(view, "chat"));
   const [codeProjectId, setCodeProjectId] = useState<string>();
   const [codeChatId, setCodeChatId] = useState<string>();
   const [libraryProject, setLibraryProject] = useState<string>();
@@ -370,11 +378,10 @@ ${summary}
           .catch(() => toast.error("Couldn't reach your PC's details. Check your connection and try again."));
     }
     // Links straight to a section, like /app?open=studio, so a section can be shared or bookmarked.
-    const open = query.get("open");
-    if (open && open !== "remote" && (open === "settings" || paletteSections().some((s) => s.id === open))) {
-      history.replaceState(null, "", location.pathname);
-      // After this render, so the switch doesn't cascade inside the effect.
-      queueMicrotask(() => go(open as View));
+    // The section itself was opened on the first render (see linkedSection); keep the history step, drop the query.
+    if (linkedSection()) {
+      track(`feature.${linkedSection()}`);
+      history.replaceState(history.state, "", location.pathname);
     }
     if (isOpenRouterReturn(query)) {
       history.replaceState(null, "", location.pathname);
