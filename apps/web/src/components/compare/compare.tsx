@@ -1,0 +1,213 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { DefaultChatTransport, type ChatTransport, type UIMessage, type UIMessageChunk } from "ai";
+import { Columns2, KeyRound, Loader2, MessageSquarePlus, Plus, Square, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { ModelPicker } from "@/components/chat/model-picker";
+import { classifyTask, isAuto, resolveAuto } from "@/lib/auto-model";
+import { freePool, isFree } from "@/lib/free-models";
+import { routeLocal } from "@/lib/local-transport";
+import { findModel, getState, saveChat, useStore, type ModelRef } from "@/lib/store";
+
+const Markdown = dynamic(() => import("@/components/chat/markdown"), { ssr: false });
+
+type Column = { model?: ModelRef; text: string; status: "idle" | "running" | "done" | "error"; error?: string; firstMs?: number; totalMs?: number };
+
+/** The model a column really uses: Free and Auto become the model they stand for. */
+function resolve(r: ModelRef | undefined, question = "") {
+  const s = getState();
+  if (isFree(r)) return findModel(freePool(s.connections, s.freePicks)[0]);
+  if (isAuto(r)) return findModel(resolveAuto(classifyTask(question), s.autoPicks));
+  return findModel(r);
+}
+const nameOf = (r?: ModelRef) => resolve(r)?.model.name ?? "No model";
+const same = (a?: ModelRef, b?: ModelRef) => !!a && !!b && a.connectionId === b.connectionId && a.modelId === b.modelId;
+
+/** Start with two different models you have (your last one first), so a comparison is one click. */
+function startingModels(): (ModelRef | undefined)[] {
+  const s = getState();
+  const refs = s.connections.flatMap((c) => c.models.map((m) => ({ connectionId: c.id, modelId: m.id })));
+  const first = s.lastModel && findModel(s.lastModel) ? s.lastModel : refs[0];
+  // Prefer a second model from another company, so the answers really differ.
+  const second = refs.find((r) => first && r.connectionId !== first.connectionId) ?? refs.find((r) => !same(r, first));
+  return [first, second];
+}
+
+/** Ask several models the same thing side by side, then carry on with the answer you like best. */
+export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) => void; onOpenKeys: () => void }) {
+  const hasModels = useStore((s) => s.connections.some((c) => c.models.length > 0));
+  const [prompt, setPrompt] = useState("");
+  const [asked, setAsked] = useState("");
+  const [cols, setCols] = useState<Column[]>(() => {
+    return startingModels().map((model) => ({ model, text: "", status: "idle" as const }));
+  });
+  const stops = useRef<AbortController[]>([]);
+  const running = cols.some((c) => c.status === "running");
+
+  const patch = (i: number, p: Partial<Column>) => setCols((cs) => cs.map((c, j) => (j === i ? { ...c, ...p } : c)));
+
+  async function runOne(i: number, model: ModelRef | undefined, question: string, signal: AbortSignal) {
+    const found = resolve(model, question);
+    if (!found) return patch(i, { status: "error", error: "Pick a model for this column." });
+    const { apiKey, providerId, baseURL } = found.conn;
+    const body = { connection: { apiKey, providerId, baseURL }, modelId: found.model.id, thinking: getState().thinking };
+    const transport: ChatTransport<UIMessage> = routeLocal(new DefaultChatTransport({ api: "/api/chat" }), () => body);
+    const start = performance.now();
+    const user: UIMessage = { id: crypto.randomUUID(), role: "user", parts: [{ type: "text", text: question }] };
+    try {
+      const stream = await transport.sendMessages({ trigger: "submit-message", chatId: `compare-${i}-${crypto.randomUUID()}`, messageId: undefined, messages: [user], abortSignal: signal, body } as Parameters<ChatTransport<UIMessage>["sendMessages"]>[0]);
+      const reader = (stream as ReadableStream<UIMessageChunk>).getReader();
+      let text = "";
+      let first: number | undefined;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (value.type === "text-delta") {
+          first ??= performance.now() - start;
+          text += value.delta;
+          patch(i, { text, firstMs: first });
+        } else if (value.type === "error") {
+          patch(i, { status: "error", error: value.errorText });
+          return;
+        }
+      }
+      patch(i, { status: "done", totalMs: performance.now() - start });
+    } catch (e) {
+      if (signal.aborted) return patch(i, { status: "done" });
+      patch(i, { status: "error", error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  function run() {
+    const question = prompt.trim();
+    if (!question || running) return;
+    setAsked(question);
+    stops.current.forEach((s) => s.abort());
+    stops.current = cols.map(() => new AbortController());
+    setCols((cs) => cs.map((c) => ({ ...c, text: "", status: "running", error: undefined, firstMs: undefined, totalMs: undefined })));
+    cols.forEach((c, i) => void runOne(i, c.model, question, stops.current[i].signal));
+  }
+
+  function keep(i: number) {
+    const c = cols[i];
+    const id = crypto.randomUUID();
+    saveChat({
+      id,
+      title: asked.slice(0, 60),
+      model: c.model,
+      updatedAt: Date.now(),
+      messages: [
+        { id: crypto.randomUUID(), role: "user", parts: [{ type: "text", text: asked }] },
+        { id: crypto.randomUUID(), role: "assistant", parts: [{ type: "text", text: c.text }] },
+      ],
+    });
+    onOpenChat(id);
+  }
+
+  const secs = (ms?: number) => (ms === undefined ? "" : `${(ms / 1000).toFixed(1)}s`);
+
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto grid max-w-6xl gap-4 px-4 py-6">
+        <div>
+          <h1 className="flex items-center gap-2 text-xl font-semibold">
+            <Columns2 className="size-5" /> Compare
+          </h1>
+          <p className="text-sm text-muted-foreground">Ask two or three models the same thing, side by side. Keep the answer you like and carry on from it.</p>
+        </div>
+        {!hasModels ? (
+          <div className="grid justify-items-start gap-2 rounded-xl border p-4 text-sm">
+            <span>Connect a model first. Google, Groq and others have free plans with no card.</span>
+            <Button onClick={onOpenKeys}>
+              <KeyRound /> Connect a model
+            </Button>
+          </div>
+        ) : (
+          <>
+            <form
+              className="grid gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                run();
+              }}
+            >
+              <Textarea
+                aria-label="Question to compare"
+                placeholder="Ask something to compare…"
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    run();
+                  }
+                }}
+                rows={3}
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                {running ? (
+                  <Button type="button" variant="outline" onClick={() => stops.current.forEach((s) => s.abort())}>
+                    <Square /> Stop
+                  </Button>
+                ) : (
+                  <Button type="submit" disabled={!prompt.trim()}>
+                    <Columns2 /> {cols.length === 3 ? "Ask all three" : "Ask both"}
+                  </Button>
+                )}
+                {cols.length < 3 && !running && (
+                  <Button type="button" variant="ghost" onClick={() => setCols((cs) => [...cs, { model: undefined, text: "", status: "idle" }])}>
+                    <Plus /> Add a model
+                  </Button>
+                )}
+              </div>
+            </form>
+            <div className={`grid gap-3 ${cols.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+              {cols.map((c, i) => (
+                <section key={i} aria-label={`Answer ${i + 1}`} className="grid min-w-0 content-start gap-2 rounded-xl border bg-card p-3">
+                  <div className="flex items-center gap-1">
+                    <div className="min-w-0 flex-1">
+                      <ModelPicker plain compact label={`Model ${i + 1}`} value={c.model} onChange={(r) => patch(i, { model: r, text: "", status: "idle", error: undefined })} />
+                    </div>
+                    {cols.length > 2 && !running && (
+                      <Button type="button" size="icon" variant="ghost" aria-label={`Remove model ${i + 1}`} onClick={() => setCols((cs) => cs.filter((_, j) => j !== i))}>
+                        <X />
+                      </Button>
+                    )}
+                  </div>
+                  {c.status === "running" && !c.text && (
+                    <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Loader2 className="size-4 animate-spin" /> {nameOf(c.model)} is thinking…
+                    </span>
+                  )}
+                  {c.text && (
+                    <div className="min-w-0 text-sm">
+                      <Markdown text={c.text} streaming={c.status === "running"} />
+                    </div>
+                  )}
+                  {c.status === "error" && (
+                    <p role="alert" className="text-sm text-destructive">
+                      {c.error}
+                    </p>
+                  )}
+                  {c.status === "done" && c.text && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
+                      <span className="text-xs text-muted-foreground">
+                        First words in {secs(c.firstMs)} · done in {secs(c.totalMs)} · {c.text.split(/\s+/).filter(Boolean).length} words
+                      </span>
+                      <Button type="button" size="sm" onClick={() => keep(i)}>
+                        <MessageSquarePlus /> Keep this one
+                      </Button>
+                    </div>
+                  )}
+                </section>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

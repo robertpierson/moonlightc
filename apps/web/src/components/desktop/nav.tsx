@@ -1,6 +1,6 @@
 "use client";
 
-import { Blocks, Clock, Code2, Users, Cpu, Files, FolderGit2, FolderOpen, MessageSquare, Palette, Receipt, Search, Settings as SettingsIcon, SquareTerminal } from "lucide-react";
+import { Blocks, Clock, Code2, Columns2, Users, Cpu, Files, FolderGit2, FolderOpen, MessageSquare, Palette, Receipt, Search, Settings as SettingsIcon, SquareTerminal } from "lucide-react";
 import type { ViewId } from "@/lib/customize";
 import { desktop } from "@/lib/desktop";
 import Link from "next/link";
@@ -14,7 +14,7 @@ import { prettyShortcut } from "@/lib/customize";
 
 const noSubscribe = () => () => {};
 
-export type View = "chat" | "remote" | "storage" | "community" | "friends" | "chats" | "library" | "studio" | "subscriptions" | "automations" | "cowork" | "code" | "terminal" | "projects" | "models" | "settings";
+export type View = "chat" | "remote" | "storage" | "community" | "friends" | "chats" | "library" | "studio" | "compare" | "subscriptions" | "automations" | "cowork" | "code" | "terminal" | "projects" | "models" | "settings";
 export type Workspace = "chat" | "cowork" | "code";
 
 /** Which of the three modes a screen belongs to (Settings keeps whichever mode you came from). */
@@ -27,6 +27,7 @@ export function workspaceOf(v: View, previous: Workspace): Workspace {
 
 type Item = { id: View; label: string; icon: React.ReactNode; desktopOnly?: boolean; needsAccounts?: boolean };
 const CHAT_ITEMS: Item[] = [
+  { id: "compare", label: "Compare", icon: <Columns2 /> },
   { id: "library", label: "Projects", icon: <FolderOpen /> },
   { id: "models", label: "Model library", icon: <Cpu />, desktopOnly: true },
   { id: "studio", label: "Studio", icon: <Palette /> },

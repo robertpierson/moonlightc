@@ -1,0 +1,44 @@
+import { expect, test, type Page } from "@playwright/test";
+import { nav } from "./helpers";
+
+async function connectMock(page: Page) {
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Connect a model" }).click();
+  await page.getByLabel("Provider", { exact: true }).click();
+  await page.getByRole("option", { name: /Custom/ }).click();
+  await page.getByLabel("Base URL").fill("http://127.0.0.1:4010/v1");
+  await page.getByRole("button", { name: "Check key and connect" }).click();
+  await expect(page.getByText("2 models unlocked")).toBeVisible();
+  await page.keyboard.press("Escape");
+}
+
+// Compare asks two models the same question side by side, and the answer you keep becomes a normal chat.
+test("compare two models and continue with the better answer", async ({ page }) => {
+  await connectMock(page);
+  await nav(page, "Compare");
+  await expect(page.getByRole("heading", { name: "Compare" })).toBeVisible();
+
+  await page.getByLabel("Question to compare").fill("which is faster");
+  await page.getByRole("button", { name: "Ask both" }).click();
+  const first = page.getByRole("region", { name: "Answer 1" });
+  const second = page.getByRole("region", { name: "Answer 2" });
+  await expect(first.getByText("Echo from mock-fast: which is faster")).toBeVisible();
+  await expect(second.getByText("Echo from mock-other: which is faster")).toBeVisible();
+  await expect(second.getByText(/done in \d/)).toBeVisible();
+
+  // A third column, then remove it again.
+  await page.getByRole("button", { name: "Add a model" }).click();
+  await expect(page.getByRole("button", { name: "Ask all three" })).toBeVisible();
+  await page.getByRole("button", { name: "Remove model 3" }).click();
+  await expect(page.getByRole("button", { name: "Ask both" })).toBeVisible();
+
+  await second.getByRole("button", { name: "Keep this one" }).click();
+  await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
+  await expect(page.getByText("Echo from mock-other: which is faster")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Choose model" })).toHaveText(/mock-other/);
+});
+
+test("compare without a model points to connecting one", async ({ page }) => {
+  await page.goto("/app?open=compare");
+  await expect(page.getByText("Connect a model first.")).toBeVisible();
+});
