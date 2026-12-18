@@ -3,7 +3,7 @@
 import { TASKS } from "@/lib/auto-model";
 import { getState } from "@/lib/store";
 import type { UIMessage } from "ai";
-import { AppWindow, Brain, Check, MousePointerClick, Copy, FileText, GitBranch, Link2, Loader2, Globe, Plug, Puzzle, Search, Terminal, Pencil, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { AppWindow, Brain, Check, Columns2, MousePointerClick, Copy, FileText, GitBranch, Link2, Loader2, Globe, Plug, Puzzle, Search, Terminal, Pencil, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { useImperativeHandle, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
@@ -189,6 +189,7 @@ export function Message({
   onEdit,
   onRegenerate,
   onBranch,
+  onCompare,
   onOpenArtifact,
   onApproval,
 }: {
@@ -200,6 +201,8 @@ export function Message({
   onEdit?: (text: string) => void;
   onRegenerate?: () => void;
   onBranch?: () => void;
+  /** Ask other models this same question side by side. */
+  onCompare?: () => void;
   onOpenArtifact?: (a: Artifact) => void;
   onApproval?: (id: string, approved: boolean) => void;
 }) {
@@ -389,9 +392,18 @@ export function Message({
             {copied ? <Check /> : <Copy />}
           </Action>
           {isUser ? (
-            onEdit && <Action label="Edit and resend" onClick={startEdit}>
-              <Pencil />
-            </Action>
+            <>
+              {onEdit && (
+                <Action label="Edit and resend" onClick={startEdit}>
+                  <Pencil />
+                </Action>
+              )}
+              {onCompare && (
+                <Action label="Compare answers from other models" onClick={onCompare}>
+                  <Columns2 />
+                </Action>
+              )}
+            </>
           ) : (
             <>
               <Action label={speaking ? "Stop reading" : "Read aloud"} onClick={speak}>

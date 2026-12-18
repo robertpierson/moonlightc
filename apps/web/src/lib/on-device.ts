@@ -61,6 +61,37 @@ export async function canRunOnDevice() {
   return !!(await gpu.requestAdapter().catch(() => null));
 }
 
+let support: "unknown" | "yes" | "no" = "unknown";
+const supportSubs = new Set<() => void>();
+function checkSupport() {
+  if (support !== "unknown") return;
+  if (!mightRunOnDevice()) {
+    support = "no";
+    return;
+  }
+  void canRunOnDevice().then((ok) => {
+    support = ok ? "yes" : "no";
+    supportSubs.forEach((f) => f());
+  });
+}
+
+/**
+ * Whether to offer the on-device AI. Some browsers have WebGPU but no usable graphics chip
+ * (a server, an old laptop), so the offer only stays once the browser confirms a chip.
+ * Until it answers, the offer shows, since most browsers with WebGPU can run it.
+ */
+export function useOnDeviceOffer() {
+  return useSyncExternalStore(
+    (f) => {
+      supportSubs.add(f);
+      checkSupport();
+      return () => supportSubs.delete(f);
+    },
+    () => (support === "no" || (support === "unknown" && !mightRunOnDevice()) ? false : true),
+    () => false,
+  );
+}
+
 async function webllm(): Promise<WebLLM> {
   if (window.__mooncWebLLM) return window.__mooncWebLLM;
   const url = WEBLLM_URL; // loaded at run time from the CDN, never bundled

@@ -512,6 +512,12 @@ ${summary}
         </>
       )}
       onBranch={branch}
+      onCompare={(text) => {
+        void import("@/components/compare/compare").then((m) => {
+          m.setComparePrompt(text);
+          go("compare");
+        });
+      }}
       onOpenKeys={() => setKeysOpen(true)}
       onOpenArtifact={setArtifact}
       initialFiles={pendingFiles}

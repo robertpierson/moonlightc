@@ -40,7 +40,7 @@ import {
   Square,
   X,
 } from "lucide-react";
-import { mightRunOnDevice, ON_DEVICE_CONN, ON_DEVICE_MODELS, startOnDevice, useOnDevice } from "@/lib/on-device";
+import { ON_DEVICE_CONN, ON_DEVICE_MODELS, startOnDevice, useOnDevice, useOnDeviceOffer } from "@/lib/on-device";
 import { toast } from "sonner";
 import { networkProblem } from "@/components/offline-banner";
 import { showLocalPreview } from "@/lib/local-preview";
@@ -137,6 +137,7 @@ export function ChatView({
   mode,
   modeSlot,
   onBranch,
+  onCompare,
   onOpenKeys,
   onOpenArtifact,
   initialFiles,
@@ -151,6 +152,8 @@ export function ChatView({
   mode: Mode;
   modeSlot: (started: boolean) => React.ReactNode;
   onBranch: (messages: UIMessage[]) => void;
+  /** Open Compare with this question filled in. */
+  onCompare?: (text: string) => void;
   onOpenKeys: () => void;
   onOpenArtifact: (a: Artifact) => void;
   initialFiles?: FileUIPart[];
@@ -639,12 +642,15 @@ export function ChatView({
     if (pinned.current) bottom.current?.scrollIntoView({ block: "end" });
   }, [messages]);
 
+  const offerOnDevice = useOnDeviceOffer();
   const chatOnDevice = async () => {
     if (await startOnDevice()) return;
     toast("This browser can't run AI on the device. Connect a free model instead.");
     onOpenKeys();
   };
   const onDeviceModel = model?.connectionId === ON_DEVICE_CONN;
+  // On-device answers are small-model answers; once one is in, point to a stronger free model (only if none is connected yet).
+  const hasCloudModel = useStore((s) => s.connections.some((c) => c.id !== ON_DEVICE_CONN && c.models.length > 0));
 
   const needsSearch = !!mode.research && !hasSearchKey;
   const usable = !!findModel(
@@ -870,7 +876,7 @@ export function ChatView({
                 </p>
               )}
               {!usable ? (
-                mightRunOnDevice() ? (
+                offerOnDevice ? (
                   // No key yet: start right away with a small AI that runs in this browser. Keys stay one tap away.
                   <div className="grid justify-items-center gap-3">
                     <Button size="lg" onClick={chatOnDevice}>
@@ -975,6 +981,11 @@ export function ChatView({
               onApproval={(id, approved) =>
                 addToolApprovalResponse({ id, approved })
               }
+              onCompare={
+                onCompare && m.role === "user" && !mode.private
+                  ? () => onCompare(m.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("\n"))
+                  : undefined
+              }
               onBranch={
                 mode.private
                   ? undefined
@@ -982,6 +993,14 @@ export function ChatView({
               }
             />
           ))}
+          {onDeviceModel && !hasCloudModel && !streaming && messages.some((m) => m.role === "assistant") && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+              <span className="flex-1">This answer came from a small AI on your device. For harder questions, connect a free cloud model.</span>
+              <Button size="sm" variant="outline" onClick={onOpenKeys}>
+                <KeyRound /> Connect a free model
+              </Button>
+            </div>
+          )}
           {status === "submitted" && (
             <div
               className="size-2.5 animate-pulse rounded-full bg-primary"
