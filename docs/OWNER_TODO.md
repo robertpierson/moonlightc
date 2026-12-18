@@ -2,6 +2,14 @@
 
 Do them in order. When done, tell Claude "done, continue".
 
+## Get your first real users (see docs/GROWTH.md, 30 minutes)
+1. Record a 30-second screen clip: open moonlightc.vercel.app/?ref=tiktok, ask it something, no sign-up. Post it on TikTok and YouTube Shorts.
+2. Record one of Hub: add 3 tasks, press Work on my list, show what it wrote.
+3. Post the Chromebook one on r/chromeos with the link moonlightc.vercel.app/?ref=reddit. Say you're a student who built it.
+4. Send the link to 5 friends and ask: what almost made you leave?
+5. Check moonlightc.vercel.app/admin after a few days to see which post brought people.
+
+
 ## Try the new Code screen (2 minutes, PC app 0.6.78)
 1. Open BlackJack in Code. Drag the line between the chat and the game, and the sidebar's edge. Double-click a line to reset it.
 2. Press the square-corners button above the game (top right) for full screen. Esc leaves.
