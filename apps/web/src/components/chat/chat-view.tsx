@@ -1399,13 +1399,19 @@ export function ChatView({
             </button>
           ))}
           {!cowork && (
-            <p className="col-span-full pt-1 text-center text-sm text-muted-foreground">
-              Studying?{" "}
-              <Link className="text-violet-600 underline dark:text-violet-300" href="/kits">
-                Try a study kit
-              </Link>
-              , like Quiz me or Flashcard maker.
-            </p>
+            // The other things MoonlightC does, one tap from the first screen, so nobody has to find them in a menu.
+            <nav aria-label="More to try" className="col-span-full flex flex-wrap items-center justify-center gap-2 pt-1 text-sm text-muted-foreground">
+              <span>More to try:</span>
+              <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => dispatchEvent(new CustomEvent("moonc:go", { detail: "code" }))}>
+                Build an app
+              </Button>
+              <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => dispatchEvent(new CustomEvent("moonc:go", { detail: "compare" }))}>
+                Compare two AIs
+              </Button>
+              <Button asChild size="sm" variant="outline" className="rounded-full">
+                <Link href="/kits">Study kits</Link>
+              </Button>
+            </nav>
           )}
         </div>
       )}

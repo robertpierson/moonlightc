@@ -326,6 +326,10 @@ function Inner() {
   useEffect(() => {
     startRef.current = start;
   });
+  const goRef = useRef(go);
+  useEffect(() => {
+    goRef.current = go;
+  });
 
   // Back (the phone's back gesture, the browser's button, a mouse's side button) returns to the section you came
   // from, instead of leaving the app. The address stays /app; each section only adds a history step.
@@ -372,6 +376,15 @@ ${summary}
     };
     addEventListener("moonc:continue", go);
     return () => removeEventListener("moonc:continue", go);
+  }, []);
+  // The empty chat's "More to try" buttons open Code or Compare.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const to = (e as CustomEvent<string>).detail;
+      if (to === "code" || to === "compare") goRef.current(to);
+    };
+    addEventListener("moonc:go", on);
+    return () => removeEventListener("moonc:go", on);
   }, []);
   // Any screen (Code, the model list) can ask for Models and keys without being handed a callback.
   useEffect(() => {
