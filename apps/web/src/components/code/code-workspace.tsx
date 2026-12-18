@@ -40,6 +40,8 @@ function needModel() {
   dispatchEvent(new Event("moonc:open-keys"));
 }
 
+const STARTERS = ["A tip calculator with a dark theme", "A to-do list that remembers my tasks", "A planets quiz that keeps score"];
+
 /** Free and Auto stand for real models: Free starts with the first free model, Auto uses the Coding pick. */
 function resolveModel(r?: ModelRef) {
   const s = getState();
@@ -54,6 +56,7 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
   const [initial] = useState(() => project.chats?.find((c) => c.id === id)?.messages ?? []);
   const lastModel = useStore((s) => s.lastModel);
   const [model, setModel] = useState<ModelRef | undefined>(lastModel);
+  const fresh = project.history.length === 0 && !project.folder && !project.repo;
   // Nothing connected yet: the free Google key steps sit right here instead of a dead end at send.
   const noKeys = useStore((s) => s.connections.length === 0);
   // Unsent text stays when you switch away and come back (per project chat, on this device), like Chat.
@@ -215,7 +218,20 @@ Find the cause, explain it in one plain sentence, then fix it.` });
         }}
       >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 text-sm">
-          {messages.length === 0 && <p className="text-muted-foreground">Describe the app or change you want. For example: &quot;a tip calculator with a dark theme&quot;.</p>}
+          {messages.length === 0 && !fresh && <p className="text-muted-foreground">Describe the app or change you want. For example: &quot;a tip calculator with a dark theme&quot;.</p>}
+          {messages.length === 0 && fresh && (
+            // A blank project: a few starting points, so the first app is one tap and a send away.
+            <div className="grid gap-2">
+              <p className="text-muted-foreground">Describe the app you want, or start from one of these:</p>
+              <div role="group" aria-label="App ideas" className="flex flex-wrap gap-2">
+                {STARTERS.map((t) => (
+                  <Button key={t} type="button" size="sm" variant="outline" className="h-auto whitespace-normal py-1.5 text-left" onClick={() => setInput(t)}>
+                    {t}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
           {messages.length === 0 && noKeys && (
             <FreeKeyStart onOpenKeys={() => dispatchEvent(new Event("moonc:open-keys"))} onConnected={() => setModel(FREE)} connectedNote="Google connected. Describe your app and send." />
           )}
