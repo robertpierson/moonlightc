@@ -152,6 +152,21 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
     },
   });
   const busy = status === "streaming" || status === "submitted";
+  // A failed reply: one click tries it again on another model you've connected, as in Chat.
+  const otherModel =
+    model && !isAuto(model) && !isFree(model)
+      ? getState()
+          .connections.flatMap((c) => c.models.map((m) => ({ ref: { connectionId: c.id, modelId: m.id }, name: m.name || m.id })))
+          .find((o) => !(o.ref.connectionId === model.connectionId && o.ref.modelId === model.modelId) && !o.ref.modelId.endsWith(":free"))
+      : undefined;
+  const retryOnSwitch = useRef(false);
+  useEffect(() => {
+    if (!retryOnSwitch.current) return;
+    retryOnSwitch.current = false;
+    clearError();
+    void regenerate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, right after the model changed
+  }, [model]);
   // Screenshots and files to send with the next message (pasted, dropped or picked), as in Chat.
   const [attached, setAttached] = useState<Attachment[]>([]);
   const picker = useRef<HTMLInputElement>(null);
@@ -287,6 +302,19 @@ Find the cause, explain it in one plain sentence, then fix it.` });
             <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2">
               <span className="min-w-0 flex-1 break-words">{plainError(error.message)}</span>
               {/* Try the same request again, so nothing has to be typed twice. */}
+              {otherModel && !/credit|rejected your key/.test(error.message) && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    retryOnSwitch.current = true;
+                    setModel(otherModel.ref);
+                  }}
+                >
+                  Try {otherModel.name}
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="outline"
