@@ -18,7 +18,7 @@ test("Empty all Trash is off with nothing in Trash; importing twice says the cha
   await page.goto("/app");
   await openPrivacy(page);
   await expect(page.getByRole("button", { name: "Empty all Trash" })).toBeDisabled();
-  await expect(page.getByText("The Chat, Cowork and Code Trash are empty.")).toBeVisible();
+  await expect(page.getByText("The Chat, Agent and Code Trash are empty.")).toBeVisible();
 
   const input = page.getByText("Import", { exact: true }).locator("input[type=file]");
   await input.setInputFiles(file);

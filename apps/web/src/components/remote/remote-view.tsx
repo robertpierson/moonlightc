@@ -122,7 +122,7 @@ export function RemoteView({ deviceId, onSetup, extra, mini, onLive, onOpen, onC
             device.storage_on ? (
               <PcStorage device={device} />
             ) : (
-              <p className="rounded-xl border p-4 text-sm">Remote control and PC storage are off on this computer. On it, open MoonlightC and go to Settings &gt; Remote control or Cowork &gt; Storage.</p>
+              <p className="rounded-xl border p-4 text-sm">Remote control and PC storage are off on this computer. On it, open MoonlightC and go to Settings &gt; Remote control or Agent &gt; Storage.</p>
             )
           ) : !client ? (
             <div className="grid justify-items-start gap-3 rounded-xl border p-4">

@@ -34,7 +34,7 @@ async function fake(page: Page, devices: Record<string, unknown>[]) {
 
 async function openStorage(page: Page) {
   await page.goto("/app");
-  await nav(page, "Cowork");
+  await nav(page, "Agent");
   await openMenu(page);
   await page.getByRole("button", { name: "Storage", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Storage" })).toBeVisible();

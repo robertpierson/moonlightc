@@ -1,0 +1,65 @@
+import { expect, test, type Page } from "@playwright/test";
+import { openMenu } from "./helpers";
+
+let pageErrors: string[] = [];
+test.beforeEach(({ page }) => {
+  pageErrors = [];
+  page.on("pageerror", (e) => pageErrors.push(e.message));
+});
+test.afterEach(() => expect(pageErrors).toEqual([]));
+
+async function connectMock(page: Page) {
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Connect a model" }).click();
+  await page.getByLabel("Provider", { exact: true }).click();
+  await page.getByRole("option", { name: /Custom/ }).click();
+  await page.getByLabel("Base URL").fill("http://127.0.0.1:4010/v1");
+  await page.getByRole("button", { name: "Check key and connect" }).click();
+  await expect(page.getByText("2 models unlocked")).toBeVisible();
+  await page.keyboard.press("Escape");
+}
+
+// The three tabs: Chat (Code lives inside it), Agent and Hub.
+test("the app has Chat, Agent and Hub tabs, with Code inside Chat", async ({ page }) => {
+  await page.goto("/app");
+  await openMenu(page);
+  const modes = page.getByRole("group", { name: "Mode" }).locator("visible=true");
+  await expect(modes.getByRole("button")).toHaveText(["Chat", "Agent", "Hub"]);
+  await expect(page.getByRole("navigation", { name: "Sections" }).locator("visible=true").getByRole("button", { name: "Code" })).toBeVisible();
+  await modes.getByRole("button", { name: "Hub" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Good|Up late/);
+});
+
+// Hub keeps your own list, gives a short brief, and starts work in the other tabs.
+test("Hub: add, finish and keep tasks; jump into Agent", async ({ page }) => {
+  await page.goto("/app?open=hub");
+  await expect(page.getByLabel("Your brief")).toContainText("Your list is clear");
+  await page.getByLabel("New task").fill("Email the landlord");
+  await page.getByRole("button", { name: "Add task" }).click();
+  const list = page.getByRole("list", { name: "Tasks" });
+  await expect(list).toContainText("Email the landlord");
+  await expect(page.getByLabel("Your brief")).toContainText("1 thing on your list");
+
+  await page.reload();
+  await expect(list).toContainText("Email the landlord");
+  await page.getByRole("checkbox", { name: "Done: Email the landlord" }).click();
+  await expect(page.getByRole("checkbox", { name: "Done: Email the landlord" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByLabel("Your brief")).toContainText("Your list is clear");
+  await page.getByRole("button", { name: "Delete Email the landlord" }).click();
+  await expect(page.getByRole("list", { name: "Tasks" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: /Agent task/ }).click();
+  await expect(page).toHaveTitle(/^Agent/);
+});
+
+test("Hub: the AI plans your day from your list", async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, "needs the local mock provider");
+  await connectMock(page);
+  await page.goto("/app?open=hub");
+  await page.getByLabel("New task").fill("Finish the essay");
+  await page.getByRole("button", { name: "Add task" }).click();
+  await page.getByRole("button", { name: "Plan my day" }).click();
+  const box = page.getByLabel("Message", { exact: true });
+  await expect(box).toHaveValue(/^Plan my day\./);
+  await expect(box).toHaveValue(/- Finish the essay/);
+});

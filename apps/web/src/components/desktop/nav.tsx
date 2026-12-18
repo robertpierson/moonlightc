@@ -1,6 +1,6 @@
 "use client";
 
-import { Blocks, Clock, Code2, Columns2, Users, Cpu, Files, FolderGit2, FolderOpen, MessageSquare, Palette, Receipt, Search, Settings as SettingsIcon, SquareTerminal } from "lucide-react";
+import { Blocks, Bot, Clock, Code2, Columns2, Users, Cpu, FolderGit2, FolderOpen, MessageSquare, Palette, Receipt, Search, Settings as SettingsIcon, Sparkles, SquareTerminal } from "lucide-react";
 import type { ViewId } from "@/lib/customize";
 import { desktop } from "@/lib/desktop";
 import Link from "next/link";
@@ -14,20 +14,24 @@ import { prettyShortcut } from "@/lib/customize";
 
 const noSubscribe = () => () => {};
 
-export type View = "chat" | "remote" | "storage" | "community" | "friends" | "chats" | "library" | "studio" | "compare" | "subscriptions" | "automations" | "cowork" | "code" | "terminal" | "projects" | "models" | "settings";
-export type Workspace = "chat" | "cowork" | "code";
+export type View = "chat" | "remote" | "storage" | "community" | "friends" | "chats" | "library" | "studio" | "compare" | "subscriptions" | "automations" | "cowork" | "code" | "terminal" | "projects" | "models" | "settings" | "hub";
+/** Three tabs: Chat (Code lives inside it), Agent ("cowork" inside the app) and Hub. */
+export type Workspace = "chat" | "cowork" | "code" | "hub";
 
 /** Which of the three modes a screen belongs to (Settings keeps whichever mode you came from). */
 export function workspaceOf(v: View, previous: Workspace): Workspace {
   if (v === "code" || v === "terminal" || v === "projects") return "code";
   if (v === "cowork" || v === "remote" || v === "storage") return "cowork";
+  if (v === "hub") return "hub";
   if (v === "settings") return previous;
   return "chat";
 }
 
 type Item = { id: View; label: string; icon: React.ReactNode; desktopOnly?: boolean; needsAccounts?: boolean };
+const CODE_ITEM: Item = { id: "code", label: "Code", icon: <Code2 /> };
 const CHAT_ITEMS: Item[] = [
   { id: "compare", label: "Compare", icon: <Columns2 /> },
+  CODE_ITEM,
   { id: "library", label: "Projects", icon: <FolderOpen /> },
   { id: "models", label: "Model library", icon: <Cpu />, desktopOnly: true },
   { id: "studio", label: "Studio", icon: <Palette /> },
@@ -42,15 +46,15 @@ const CODE_ITEMS: Item[] = [
 ];
 
 /** Sections this device can show (desktop-only ones need the desktop app), for Settings > Appearance. */
-export const availableViews = (): ViewId[] => ["chat", "code", ...[...CHAT_ITEMS, ...CODE_ITEMS].filter((i) => (!!desktop() || !i.desktopOnly) && (accountsEnabled || !i.needsAccounts)).map((i) => i.id as ViewId)];
+export const availableViews = (): ViewId[] => ["chat", ...[...CHAT_ITEMS, ...CODE_ITEMS].filter((i) => (!!desktop() || !i.desktopOnly) && (accountsEnabled || !i.needsAccounts)).map((i) => i.id as ViewId)];
 
 /** Every place the command palette can jump to on this device, in sidebar order, minus sections hidden in Appearance. */
 export function paletteSections(hidden: string[] = []): { id: View; label: string }[] {
   const isDesktop = !!desktop();
   const modes: { id: View; label: string }[] = [
     { id: "chat", label: "Chat" },
-    { id: "cowork", label: "Cowork" },
-    { id: "code", label: "Code" },
+    { id: "cowork", label: "Agent" },
+    { id: "hub", label: "Hub" },
   ];
   const items = [...CHAT_ITEMS, ...CODE_ITEMS]
     .filter((i) => (isDesktop || !i.desktopOnly) && (accountsEnabled || !i.needsAccounts))
@@ -58,19 +62,20 @@ export function paletteSections(hidden: string[] = []): { id: View; label: strin
   return [...modes, ...items].filter((i) => i.id === "chat" || !hidden.includes(i.id));
 }
 
-/** Chat / Cowork / Code, like Claude. */
+/** Chat (with Code inside), Agent and Hub. */
 export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspace: Workspace; onChange: (w: Workspace) => void; hidden?: string[] }) {
   const tabs = [
     { id: "chat" as const, label: "Chat", icon: <MessageSquare /> },
-    { id: "cowork" as const, label: "Cowork", icon: <Files /> },
-    { id: "code" as const, label: "Code", icon: <Code2 /> },
-  ].filter((t) => t.id === "chat" || !hidden.includes(t.id));
+    { id: "cowork" as const, label: "Agent", icon: <Bot /> },
+    { id: "hub" as const, label: "Hub", icon: <Sparkles /> },
+  ].filter((t) => t.id !== "cowork" || !hidden.includes(t.id));
+  const current = workspace === "code" ? "chat" : workspace;
   return (
     <div aria-label="Mode" role="group" className="grid gap-1 rounded-lg bg-muted p-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
       {tabs.map((t) => (
         <button
           key={t.id}
-          aria-current={workspace === t.id ? "page" : undefined}
+          aria-current={current === t.id ? "page" : undefined}
           onClick={() => onChange(t.id)}
           className="flex items-center justify-center gap-1.5 rounded-md px-1.5 py-1.5 text-sm font-medium aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm aria-[current=page]:ring-1 aria-[current=page]:ring-border [&_svg]:size-4"
         >
@@ -86,7 +91,7 @@ export function SectionNav({ workspace, view, onChange, hidden = [] }: { workspa
   const isDesktop = !!desktop();
   const user = useUser();
   // Friends is only a sign-in screen until you're signed in, so signed-out visitors don't see it in the list.
-  const items = (workspace === "code" ? CODE_ITEMS : workspace === "chat" ? CHAT_ITEMS : []).filter(
+  const items = (workspace === "code" ? [CODE_ITEM, ...CODE_ITEMS] : workspace === "chat" ? CHAT_ITEMS : []).filter(
     (i) => (isDesktop || !i.desktopOnly) && (accountsEnabled || !i.needsAccounts) && !(i.id === "friends" && user === null) && !hidden.includes(i.id),
   );
   if (!items.length) return null;

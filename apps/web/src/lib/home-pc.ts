@@ -87,7 +87,7 @@ export function homeChatStream(modelId: string, messages: UIMessage[], signal?: 
   return new ReadableStream<UIMessageChunk>({
     async start(ctl) {
       if (!c || !state.tiers.includes("chat")) {
-        ctl.enqueue({ type: "error", errorText: "Your home PC isn't connected. In Cowork, tap \"Let AI use it\" first." });
+        ctl.enqueue({ type: "error", errorText: "Your home PC isn't connected. In Agent, tap \"Let AI use it\" first." });
         ctl.close();
         return;
       }
@@ -145,7 +145,7 @@ export const homeScreenOn = () => !!state.client && state.tiers.includes("view")
 /** The AI's computer tool, run on the home PC: screenshots come back as pictures; clicks use their pixels. */
 export async function runHomeScreen(a: { action: string; ms?: number; [k: string]: unknown }) {
   const c = state.client;
-  if (!c || !homeScreenOn()) throw new Error("The home PC's screen isn't shared. Connect it at the top of Cowork.");
+  if (!c || !homeScreenOn()) throw new Error("The home PC's screen isn't shared. Connect it at the top of Agent.");
   if (a.action === "wait") await new Promise((r) => setTimeout(r, Math.min(5000, Number(a.ms ?? 1000))));
   else if (a.action !== "screenshot") await c.call("input", a, 30_000);
   if (a.action !== "screenshot") await new Promise((r) => setTimeout(r, 400));
@@ -174,7 +174,7 @@ export const homeToolNeedsOk = (name: string) => name === "pc_write_file" || nam
 
 export async function runHomeTool(name: string, input: Record<string, unknown>) {
   const c = state.client;
-  if (!c) throw new Error("The home PC isn't connected. Connect it at the top of Cowork.");
+  if (!c) throw new Error("The home PC isn't connected. Connect it at the top of Agent.");
   const path = String(input.path ?? "");
   switch (name) {
     case "pc_list_files":

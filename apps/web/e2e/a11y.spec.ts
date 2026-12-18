@@ -30,7 +30,7 @@ for (const scheme of ["light", "dark"] as const) {
       await page.goto("/app");
       await page.getByLabel("Message", { exact: true }).waitFor();
       expect(await audit(page), "chat").toEqual([]);
-      for (const s of ["Studio", "Projects", "Settings", "Connections", "Mods", "Customize", "Usage", "Memory", "Cowork", "Code"]) {
+      for (const s of ["Studio", "Projects", "Settings", "Connections", "Mods", "Customize", "Usage", "Memory", "Code", "Agent", "Hub"]) {
         await nav(page, s);
         expect(await audit(page), s).toEqual([]);
       }
