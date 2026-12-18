@@ -125,7 +125,7 @@ test("home page tabs switch what the panel shows, by click and by arrow key", as
   await expect(panel.getByRole("link", { name: "Learn more" })).toHaveAttribute("href", "/remote");
   await page.keyboard.press("ArrowRight");
   await expect(powers.getByRole("tab", { name: "Browser" })).toBeFocused();
-  await expect(page.getByRole("heading", { name: "AI in your browser" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Browser" }).getByRole("heading", { name: "AI in your browser" })).toBeVisible();
 
   const places = page.getByRole("tablist", { name: "Ways to use MoonlightC" });
   await places.getByRole("tab", { name: "Chrome" }).click();
