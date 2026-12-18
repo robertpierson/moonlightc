@@ -127,3 +127,21 @@ test("a question carried in from a shared answer goes out with the same tap that
   await expect(page.getByText("Answer from SmolLM2-360M-Instruct-q4f16_1-MLC")).toBeVisible();
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue("");
 });
+
+// The agent works through tools, which the small on-device AI can't use, so Agent points at a free cloud model.
+test("Agent offers the free key instead of the on-device AI, and says why when the on-device AI is picked", async ({ page }) => {
+  await page.addInitScript(fakeEngine);
+  await page.goto("/app?open=cowork");
+  await expect(page.getByRole("region", { name: "Get a free AI" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Chat now, free" })).toHaveCount(0);
+
+  // Chat still starts on the device.
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Chat now, free" }).click();
+  await expect(page.getByRole("combobox", { name: "Choose model" })).toHaveText(/device|fastest/);
+
+  await page.goto("/app?open=cowork");
+  await expect(page.getByText("can't use the agent's tools")).toBeVisible();
+  await page.getByRole("button", { name: "Connect a free model" }).click();
+  await expect(page.getByRole("dialog", { name: "Models and keys" })).toBeVisible();
+});

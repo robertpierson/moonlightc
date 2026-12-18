@@ -945,7 +945,8 @@ export function ChatView({
                 </p>
               )}
               {!usable ? (
-                offerOnDevice ? (
+                // The agent needs tools, which the small on-device AI can't use, so Agent goes straight to the free key.
+                offerOnDevice && !cowork ? (
                   // No key yet: start right away with a small AI that runs in this browser. Keys stay one tap away.
                   <div className="grid justify-items-center gap-3">
                     <Button size="lg" onClick={chatOnDevice}>
@@ -967,6 +968,13 @@ export function ChatView({
                 ) : (
                   <FreeKeyStart onOpenKeys={onOpenKeys} onConnected={queueSend} />
                 )
+              ) : cowork && onDeviceModel ? (
+                <div className="grid w-full max-w-md justify-items-center gap-2 rounded-xl border bg-muted/40 p-3 text-sm text-muted-foreground">
+                  <p>The small AI on your device can chat, but it can&apos;t use the agent&apos;s tools. A free cloud model can.</p>
+                  <Button size="sm" variant="outline" onClick={onOpenKeys}>
+                    <KeyRound /> Connect a free model
+                  </Button>
+                </div>
               ) : needsSearch ? (
                 <Button onClick={onOpenKeys}>
                   <KeyRound /> Add a web search key
