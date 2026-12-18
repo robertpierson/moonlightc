@@ -431,7 +431,7 @@ export function Library({
 const PROJECT_IDEAS = [
   { name: "Job search", instructions: "I'm looking for a job. Help me with my resume, cover letters and interview practice. Keep answers short and practical." },
   { name: "Trip planning", instructions: "Help me plan trips. Ask where and when if I haven't said, keep to my budget, and give day-by-day plans." },
-  { name: "School", instructions: "Help me study. Explain things step by step, check I understand, and don't just hand me answers to homework." },
+  { name: "School", instructions: "Help me learn. Explain things step by step, check that I understand, and guide me to answers with hints rather than giving them outright." },
 ];
 
 /** Settings > Memory: what the AI remembers about you. */
