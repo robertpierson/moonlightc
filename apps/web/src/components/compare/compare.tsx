@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { DefaultChatTransport, type ChatTransport, type UIMessage, type UIMessageChunk } from "ai";
-import { Columns2, KeyRound, Loader2, MessageSquarePlus, Plus, Share2, Square, X } from "lucide-react";
+import { Columns2, Loader2, MessageSquarePlus, Plus, Share2, Square, X } from "lucide-react";
 import { toast } from "sonner";
 import { handOn, shareShowdown, shareTitle, useSharingOn } from "@/lib/share";
 import { useRef, useState } from "react";
@@ -13,6 +13,7 @@ import { classifyTask, isAuto, resolveAuto } from "@/lib/auto-model";
 import { freePool, isFree } from "@/lib/free-models";
 import { routeLocal } from "@/lib/local-transport";
 import { findModel, getState, saveChat, useStore, type ModelRef } from "@/lib/store";
+import { FreeKeyStart } from "@/components/chat/free-key-start";
 
 const Markdown = dynamic(() => import("@/components/chat/markdown"), { ssr: false });
 
@@ -149,12 +150,8 @@ export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) =
           <p className="text-sm text-muted-foreground">Ask two or three models the same thing, side by side. Keep the answer you like and carry on from it.</p>
         </div>
         {!hasModels ? (
-          <div className="grid justify-items-start gap-2 rounded-xl border p-4 text-sm">
-            <span>Connect a model first. Google, Groq and others have free plans with no card.</span>
-            <Button onClick={onOpenKeys}>
-              <KeyRound /> Connect a model
-            </Button>
-          </div>
+          // Google's free key unlocks several models at once, which is all Compare needs.
+          <FreeKeyStart onOpenKeys={onOpenKeys} onConnected={() => {}} connectedNote="Google connected. Pick two models and ask." />
         ) : (
           <>
             <form

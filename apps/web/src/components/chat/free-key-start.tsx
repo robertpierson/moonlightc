@@ -13,7 +13,7 @@ import { fetchModels, OpenRouterSignIn } from "./keys-dialog";
 
 // For browsers that can't run the built-in AI: three short steps to a free Google key, right on the first screen,
 // instead of two buttons that lead into a long settings window. Google's free plan needs no card.
-export function FreeKeyStart({ onOpenKeys, onConnected }: { onOpenKeys: () => void; onConnected: () => void }) {
+export function FreeKeyStart({ onOpenKeys, onConnected, connectedNote = "Google connected. You're chatting free." }: { onOpenKeys: () => void; onConnected: () => void; connectedNote?: string }) {
   const google = getProvider("google");
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,7 +33,7 @@ export function FreeKeyStart({ onOpenKeys, onConnected }: { onOpenKeys: () => vo
       updateNow((s) => ({ ...s, connections: [...s.connections, conn], lastModel: FREE }));
       setKey("");
       track("provider.connected", { provider: "google" });
-      toast.success("Google connected. You're chatting free.");
+      toast.success(connectedNote);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
