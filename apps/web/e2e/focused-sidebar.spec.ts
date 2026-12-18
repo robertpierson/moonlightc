@@ -20,6 +20,11 @@ test("the sidebar starts focused and Appearance brings a section back", async ({
   await paletteFor(page, "Subscriptions");
   await expect(page.getByRole("option", { name: "Subscriptions", exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
+  // On phones the palette opened over the menu: a second Escape closes the menu too.
+  if ((page.viewportSize()?.width ?? 1280) < 768) {
+    await expect(page.getByRole("dialog", { name: "Command palette" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+  }
 
   await nav(page, "Customize");
   await page.getByRole("radio", { name: /^More/ }).click();

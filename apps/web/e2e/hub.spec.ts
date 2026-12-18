@@ -90,7 +90,7 @@ test("Hub: the AI plans your day from your list", async ({ page }) => {
   await page.getByRole("button", { name: "Plan my day" }).click();
   // Plan my day sends the request in a new session, with the list in it.
   await expect(page).toHaveTitle(/^Chat/);
-  await expect(page.getByText(/^Plan my day\./).first()).toBeVisible();
+  await expect(page.getByText(/^Plan my day\./).locator("visible=true").first()).toBeVisible();
   await expect(page.getByText(/- Finish the essay/).first()).toBeVisible();
 });
 
