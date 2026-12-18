@@ -44,7 +44,7 @@ import { freePool, isFree } from "@/lib/free-models";
 import type { Artifact } from "@/lib/artifacts";
 import { PREVIEW_EVENT } from "@/lib/local-preview";
 import { OPEN_HUB_EVENT, useHubReminders } from "@/lib/hub-tasks";
-import { availableViews, paletteSections, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
+import { availableViews, paletteSections, PhoneTabs, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
 import { Resizer } from "@/components/ui/resizer";
 import { CodeSidebar } from "@/components/code/code-sidebar";
 import { CoworkAccess } from "@/components/cowork/cowork-access";
@@ -902,6 +902,7 @@ ${summary}
           )}
           {chatView}
           </>)}
+          {(view === "chat" || view === "cowork" || view === "hub") && !quick && <PhoneTabs workspace={workspace} onChange={switchWorkspace} hidden={look.hidden} />}
         </main>
         {localPreview && !artifact && (
           <aside className="fixed inset-0 z-40 md:relative md:inset-auto md:z-auto md:w-[min(var(--size-site,50%),75%)] md:shrink-0 md:border-l">

@@ -117,3 +117,26 @@ test("Hub: the AI works on your list in the background", async ({ page }) => {
   await page.getByRole("button", { name: "Continue in chat" }).first().click();
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue(/^About my task "Email the landlord"/);
 });
+
+// On phones the tabs also sit at the bottom, so switching doesn't need the menu.
+test("a phone switches Chat, Agent and Hub from the bottom", async ({ page }, info) => {
+  test.skip(info.project.name !== "mobile", "phones only");
+  await page.goto("/app");
+  const tabs = page.getByRole("navigation", { name: "Tabs" });
+  await expect(tabs.getByRole("button")).toHaveText(["Chat", "Agent", "Hub"]);
+  await expect(tabs.getByRole("button", { name: "Chat" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("button", { name: "Hub" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Good|Up late/);
+  await expect(tabs.getByRole("button", { name: "Hub" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("button", { name: "Agent" }).click();
+  await expect(tabs.getByRole("button", { name: "Agent" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("button", { name: "Chat" }).click();
+  await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
+});
+
+test("wide screens keep the tabs in the sidebar only", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "wide screens only");
+  await page.goto("/app");
+  await expect(page.getByRole("heading", { name: "What can I help with?" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Tabs" })).toBeHidden();
+});
