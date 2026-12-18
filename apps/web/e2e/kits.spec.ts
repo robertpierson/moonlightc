@@ -73,7 +73,7 @@ test("make your own kit, share it, use it and stop sharing", async ({ page, cont
 
   await page.goto(`/kits/${ID}`);
   await expect(page.getByRole("heading", { name: "Bio 101 quiz", level: 1 })).toBeVisible();
-  await expect(page.getByText("Cells and genetics")).toBeVisible();
+  await expect(page.getByText("Cells and genetics", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Use this kit" }).click();
   await page.waitForURL(/\/app/);
   await expect(page.getByText("Bio 101 quiz is on")).toBeVisible();
