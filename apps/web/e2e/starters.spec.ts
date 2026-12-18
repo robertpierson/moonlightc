@@ -30,6 +30,16 @@ test("starter ideas fill the message box (nothing is sent)", async ({ page }) =>
   });
 });
 
+// A first visit, before any model is connected, still shows what else the app does.
+test("with no model yet, the first screen links to Code, Compare and study kits", async ({ page }) => {
+  await page.goto("/app");
+  const more = page.getByRole("navigation", { name: "More to try" });
+  await expect(more.getByRole("link", { name: "Study kits" })).toBeVisible();
+  await expect(more.getByRole("button", { name: "Compare two AIs" })).toBeVisible();
+  await more.getByRole("button", { name: "Build an app" }).click({ timeout: 8000 });
+  await expect(page).toHaveTitle(/^Code/);
+});
+
 // In a browser the Agent offers jobs it can really do here (web and attached files), not ones that need your computer.
 test("the Agent tab has its own heading and browser-ready ideas", async ({ page }) => {
   await page.goto("/app");
