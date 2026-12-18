@@ -28,8 +28,9 @@ test("the model list with nothing connected offers to connect a model", async ({
   await page.getByRole("button", { name: "Create project" }).click();
 
   await page.getByRole("combobox", { name: "Choose model" }).click();
-  await expect(page.getByText("No models connected yet.")).toBeVisible();
-  await page.getByRole("button", { name: "Connect a model" }).click();
+  const empty = page.getByText("No models connected yet.");
+  await expect(empty).toBeVisible();
+  await empty.locator("..").getByRole("button", { name: "Connect a model" }).click();
   await expect(page.getByRole("dialog", { name: "Models and keys" })).toBeVisible();
 });
 
@@ -60,4 +61,25 @@ test("with Free picked, the code assistant answers from the free models", async 
   // The first free model is at its limit; the next one writes the app. No key setup opens.
   await expect(page.getByText("Made a tip calculator")).toBeVisible({ timeout: 20000 });
   await expect(page.getByRole("dialog", { name: "Models and keys" })).toHaveCount(0);
+});
+
+test("a new code project with nothing connected offers the free Google key right there", async ({ page }) => {
+  // Stand in for Google's model list (CI can't reach Google).
+  await page.route("**/api/models", (r) =>
+    r.fulfill({ contentType: "application/json", body: JSON.stringify({ models: [{ id: "gemini-2.5-flash", name: "Gemini 2.5 Flash" }] }) }),
+  );
+  await page.goto("/app");
+  await nav(page, "Code");
+  await page.getByRole("button", { name: "New code project" }).click();
+  await page.getByLabel("Name").fill("Tips");
+  await page.getByRole("button", { name: "Create project" }).click();
+
+  const start = page.getByRole("region", { name: "Code assistant" }).getByRole("region", { name: "Get a free AI" });
+  await expect(start.getByRole("link", { name: "Open Google AI Studio" })).toBeVisible();
+  await start.getByLabel("Google key").fill("AIzaSyTestKey000000000000000000000000000");
+  await start.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(page.getByText("Google connected. Describe your app and send.")).toBeVisible();
+  // Free is picked, and the steps step aside.
+  await expect(page.getByRole("combobox", { name: "Choose model" })).toHaveText(/Free/);
+  await expect(page.getByRole("region", { name: "Get a free AI" })).toHaveCount(0);
 });
