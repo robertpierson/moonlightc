@@ -1978,12 +1978,11 @@ export function ChatView({
         </div>
       </form>
       {messages.length === 0 &&
-        usable &&
-        !needsSearch &&
         !mode.private &&
         !mode.research && (
           // A first idea of what to ask; it fills the box for you to finish (nothing is sent).
           <>
+            {usable && !needsSearch && (
             <ul className="mx-auto w-full max-w-[var(--chat-width,52rem)] divide-y divide-border/60 px-4 pb-2">
               {(cowork
                 ? desktop()
@@ -2019,8 +2018,10 @@ export function ChatView({
                 </li>
               ))}
             </ul>
+            )}
             {!cowork && (
               // The other things MoonlightC does, one tap from the first screen, so nobody has to find them in a menu.
+              // Shown before a model is connected too, so a first visit sees what the app does.
               <nav
                 aria-label="More to try"
                 className="mx-auto flex w-full max-w-[var(--chat-width,52rem)] flex-wrap items-center justify-center gap-2 px-4 pb-6 text-sm text-muted-foreground"
