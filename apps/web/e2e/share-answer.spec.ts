@@ -106,3 +106,50 @@ test("a shared link has its own preview picture", async ({ page, request }) => {
   expect(r.status()).toBe(200);
   expect(r.headers()["content-type"]).toContain("image/png");
 });
+
+// A Compare showdown goes to one link, where the answers sit side by side under their models' names.
+test("share a Compare showdown and open it", async ({ page, context }, info) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.addInitScript(() => {
+    (window as unknown as { shared: unknown[] }).shared = [];
+    Object.defineProperty(navigator, "share", { configurable: true, value: async (d: unknown) => void (window as unknown as { shared: unknown[] }).shared.push(d) });
+  });
+  let sent: { question?: string; title?: string; answers?: { model: string; text: string }[] } | undefined;
+  await page.route("**/api/share", async (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { on: true } });
+    sent = route.request().postDataJSON() as typeof sent;
+    return route.fulfill({ json: { id: ID } });
+  });
+  await page.route(`**/api/share/${ID}`, (route) =>
+    route.fulfill({ json: { title: sent?.title ?? "", created_at: new Date().toISOString(), messages: [{ role: "user", text: sent?.question ?? "" }, ...(sent?.answers ?? []).map((a) => ({ role: "assistant", model: a.model, text: a.text }))] } }),
+  );
+
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Connect a model" }).click();
+  await page.getByLabel("Provider", { exact: true }).click();
+  await page.getByRole("option", { name: /Custom/ }).click();
+  await page.getByLabel("Base URL").fill("http://127.0.0.1:4010/v1");
+  await page.getByRole("button", { name: "Check key and connect" }).click();
+  await expect(page.getByText("2 models unlocked")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.goto("/app?open=compare");
+  await page.getByLabel("Question to compare").fill("which is faster");
+  await page.getByRole("button", { name: "Ask both" }).click();
+  await expect(page.getByRole("region", { name: "Answer 2" }).getByText(/done in \d/)).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole("region", { name: "Answer 1" }).getByText(/done in \d/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Share this showdown" }).click();
+  if (info.project.name === "mobile") {
+    await expect.poll(() => page.evaluate(() => JSON.stringify((window as unknown as { shared: unknown[] }).shared))).toContain(`/share/${ID}`);
+  } else {
+    await expect(page.getByText("Link copied")).toBeVisible();
+  }
+  expect(sent?.question).toBe("which is faster");
+  expect(sent?.answers?.map((a) => a.model).sort()).toEqual(["mock-fast", "mock-other"]);
+  expect(sent?.answers?.every((a) => a.text.includes("Echo"))).toBe(true);
+
+  await page.goto(`/share/${ID}`);
+  await expect(page.getByRole("region", { name: "mock-fast" })).toContainText("Echo from mock-fast");
+  await expect(page.getByRole("region", { name: "mock-other" })).toContainText("Echo from mock-other");
+  await expect(page.getByText("Which one would you trust?")).toBeVisible();
+});

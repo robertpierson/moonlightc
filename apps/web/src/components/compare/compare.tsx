@@ -2,7 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { DefaultChatTransport, type ChatTransport, type UIMessage, type UIMessageChunk } from "ai";
-import { Columns2, KeyRound, Loader2, MessageSquarePlus, Plus, Square, X } from "lucide-react";
+import { Columns2, KeyRound, Loader2, MessageSquarePlus, Plus, Share2, Square, X } from "lucide-react";
+import { toast } from "sonner";
+import { handOn, shareShowdown, shareTitle, useSharingOn } from "@/lib/share";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -56,6 +58,24 @@ export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) =
   });
   const stops = useRef<AbortController[]>([]);
   const running = cols.some((c) => c.status === "running");
+  const sharingOn = useSharingOn();
+  const finished = cols.filter((c) => c.status === "done" && c.text.trim());
+  const [sharing, setSharing] = useState(false);
+
+  // One link with the question and every model's answer side by side, for a group chat or a post.
+  async function shareIt() {
+    setSharing(true);
+    try {
+      const url = await shareShowdown(asked, finished.map((c) => ({ model: nameOf(c.model), text: c.text })));
+      const how = await handOn(url, `Showdown: ${shareTitle(asked)}`);
+      if (how === "copied") toast.success("Link copied. Anyone with it can see this showdown.", { description: url });
+      else if (how === "shown") toast("Here's your link. Anyone with it can see this showdown.", { description: url, duration: 15000 });
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setSharing(false);
+    }
+  }
 
   const patch = (i: number, p: Partial<Column>) => setCols((cs) => cs.map((c, j) => (j === i ? { ...c, ...p } : c)));
 
@@ -174,6 +194,16 @@ export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) =
                 )}
               </div>
             </form>
+            {sharingOn && !running && finished.length >= 2 && (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-violet-500/25 bg-violet-500/10 px-4 py-3">
+                <p className="min-w-0 flex-1 text-sm">
+                  <span className="font-medium">Which answer wins?</span> <span className="text-muted-foreground">Send this showdown to friends and let them judge. No account needed to open it.</span>
+                </p>
+                <Button type="button" onClick={() => void shareIt()} disabled={sharing}>
+                  {sharing ? <Loader2 className="animate-spin" /> : <Share2 />} Share this showdown
+                </Button>
+              </div>
+            )}
             <div className={`grid gap-3 ${cols.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
               {cols.map((c, i) => (
                 <section key={i} aria-label={`Answer ${i + 1}`} className="grid min-w-0 content-start gap-2 rounded-xl border bg-card p-3">

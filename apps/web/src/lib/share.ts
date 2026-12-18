@@ -63,16 +63,25 @@ export function shareTitle(question: string) {
   return q ? (q.length > 80 ? `${q.slice(0, 79)}…` : q) : "Shared answer";
 }
 
-/** Put one question and its answer at a link anyone can open. Works signed out. Returns the link. */
-export async function shareAnswer(question: string, answer: string): Promise<string> {
-  const q = typedPart(question);
-  const title = shareTitle(q);
+async function makeLink(title: string, fields: Record<string, unknown>): Promise<string> {
   const token = randomKey();
-  const r = await fetch("/api/share", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q, answer: answer.trim(), title, browser: browserKey(), token }) });
+  const r = await fetch("/api/share", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...fields, title, browser: browserKey(), token }) });
   const d = (await r.json().catch(() => ({}))) as { id?: string; error?: string };
   if (!r.ok || !d.id) throw new Error(d.error ?? "Couldn't make the link. Try again.");
   localStorage.setItem(MINE, JSON.stringify([{ id: d.id, token, title, at: Date.now() }, ...myShares()].slice(0, 200)));
   return shareUrl(d.id);
+}
+
+/** Put one question and its answer at a link anyone can open. Works signed out. Returns the link. */
+export async function shareAnswer(question: string, answer: string): Promise<string> {
+  const q = typedPart(question);
+  return makeLink(shareTitle(q), { question: q, answer: answer.trim() });
+}
+
+/** Put a Compare showdown (one question, two or three models' answers) at a link. Returns the link. */
+export async function shareShowdown(question: string, answers: { model: string; text: string }[]): Promise<string> {
+  const q = typedPart(question);
+  return makeLink(shareTitle(q), { question: q, answers: answers.map((a) => ({ model: a.model, text: a.text.trim() })) });
 }
 
 /** Stop sharing a link this browser made. */

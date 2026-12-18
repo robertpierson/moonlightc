@@ -10,7 +10,10 @@ import { shareToken, unshareAnswer } from "@/lib/share";
 
 const Markdown = dynamic(() => import("@/components/chat/markdown"), { ssr: false, loading: () => <div className="h-5" /> });
 
-type Shared = { title: string; created_at: string; messages: { role: "user" | "assistant"; text: string }[] };
+type Shared = { title: string; created_at: string; messages: { role: "user" | "assistant"; text: string; model?: string }[] };
+
+/** A Compare showdown: two or more answers, each labeled with its model. */
+const showdown = (c: Shared) => c.messages.filter((m) => m.role === "assistant" && m.model).length >= 2;
 
 /** A chat or answer someone shared: read-only, with a box to ask your own question. */
 export function SharedChat() {
@@ -63,16 +66,35 @@ export function SharedChat() {
               )}
             </p>
           </header>
-          {chat.messages.map((m, i) =>
-            m.role === "user" ? (
-              <div key={i} className="max-w-[85%] justify-self-end rounded-2xl bg-muted px-4 py-2 whitespace-pre-wrap">
-                {m.text}
+          {showdown(chat) ? (
+            <>
+              <div className="max-w-[85%] justify-self-end rounded-2xl bg-muted px-4 py-2 whitespace-pre-wrap">{chat.messages.find((m) => m.role === "user")?.text}</div>
+              <div className={`grid gap-3 ${chat.messages.length > 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+                {chat.messages
+                  .filter((m) => m.role === "assistant")
+                  .map((m, i) => (
+                    <section key={i} aria-label={m.model} className="grid min-w-0 content-start gap-2 rounded-xl border bg-card p-3">
+                      <h2 className="text-sm font-semibold text-violet-600 dark:text-violet-300">{m.model}</h2>
+                      <div className="min-w-0 text-sm">
+                        <Markdown text={m.text} streaming={false} />
+                      </div>
+                    </section>
+                  ))}
               </div>
-            ) : (
-              <div key={i} className="min-w-0">
-                <Markdown text={m.text} streaming={false} />
-              </div>
-            ),
+              <p className="text-sm text-muted-foreground">Same question, different models. Which one would you trust?</p>
+            </>
+          ) : (
+            chat.messages.map((m, i) =>
+              m.role === "user" ? (
+                <div key={i} className="max-w-[85%] justify-self-end rounded-2xl bg-muted px-4 py-2 whitespace-pre-wrap">
+                  {m.text}
+                </div>
+              ) : (
+                <div key={i} className="min-w-0">
+                  <Markdown text={m.text} streaming={false} />
+                </div>
+              ),
+            )
           )}
         </>
       )}
