@@ -22,6 +22,12 @@ test("starter ideas fill the message box (nothing is sent)", async ({ page }) =>
   await page.getByRole("button", { name: "Plan my week" }).click();
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue(/^Help me plan my week/);
   await expect(page.locator('[data-role="user"]')).toHaveCount(0);
+
+  // The first screen also points to the app's other parts.
+  await test.step("more to try opens Compare", async () => {
+    await page.getByRole("navigation", { name: "More to try" }).getByRole("button", { name: "Compare two AIs" }).click({ timeout: 8000 });
+    await expect(page.getByRole("heading", { name: "Compare" })).toBeVisible();
+  });
 });
 
 // In a browser the Agent offers jobs it can really do here (web and attached files), not ones that need your computer.
