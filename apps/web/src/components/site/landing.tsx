@@ -160,7 +160,7 @@ export function Landing() {
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
-          <SectionTitle title="One app. Four superpowers." />
+          <SectionTitle title="One workspace. Four capabilities." />
           <Superpowers />
         </section>
 
