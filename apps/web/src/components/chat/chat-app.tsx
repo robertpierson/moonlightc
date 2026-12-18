@@ -43,6 +43,7 @@ import { isAuto } from "@/lib/auto-model";
 import { freePool, isFree } from "@/lib/free-models";
 import type { Artifact } from "@/lib/artifacts";
 import { PREVIEW_EVENT } from "@/lib/local-preview";
+import { OPEN_HUB_EVENT, useHubReminders } from "@/lib/hub-tasks";
 import { availableViews, paletteSections, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
 import { Resizer } from "@/components/ui/resizer";
 import { CodeSidebar } from "@/components/code/code-sidebar";
@@ -417,6 +418,14 @@ ${summary}
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on open; openSettings only sets state
+  }, []);
+  // Hub reminders pop up while the app is open; their "Open Hub" button lands here.
+  useHubReminders();
+  useEffect(() => {
+    const open = () => go("hub");
+    window.addEventListener(OPEN_HUB_EVENT, open);
+    return () => window.removeEventListener(OPEN_HUB_EVENT, open);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- go only sets state
   }, []);
   // Hints elsewhere in the app can open a Settings section directly (see lib/open-settings).
   useEffect(() => {

@@ -1,58 +1,11 @@
 "use client";
 
-import { ArrowRight, Bot, Check, Code2, Columns2, ListTodo, MessageSquare, Plus, Trash2, Wand2 } from "lucide-react";
+import { ArrowRight, Bell, Bot, Check, Code2, Columns2, ListTodo, MessageSquare, Plus, Trash2, Wand2 } from "lucide-react";
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { isPast, useHubTasks, writeHubTasks as write, type HubTask } from "@/lib/hub-tasks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useStore } from "@/lib/store";
-
-/** One thing to do. Kept on this device only. */
-export interface HubTask {
-  id: string;
-  text: string;
-  /** Local date and time it's due, "YYYY-MM-DDTHH:mm" (from a datetime-local box). */
-  due?: string;
-  done?: boolean;
-  createdAt: number;
-}
-
-const KEY = "moonc:hub";
-const listeners = new Set<() => void>();
-let cache: HubTask[] | undefined;
-
-function read(): HubTask[] {
-  if (cache) return cache;
-  try {
-    cache = (JSON.parse(localStorage.getItem(KEY) ?? "{}") as { tasks?: HubTask[] }).tasks ?? [];
-  } catch {
-    cache = [];
-  }
-  return cache;
-}
-const EMPTY: HubTask[] = [];
-function write(tasks: HubTask[]) {
-  cache = tasks;
-  try {
-    localStorage.setItem(KEY, JSON.stringify({ tasks }));
-  } catch {
-    // Storage full or blocked: the list still works until the page closes.
-  }
-  listeners.forEach((l) => l());
-}
-function subscribe(l: () => void) {
-  listeners.add(l);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key !== KEY) return;
-    cache = undefined;
-    l();
-  };
-  addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(l);
-    removeEventListener("storage", onStorage);
-  };
-}
-export const useHubTasks = () => useSyncExternalStore(subscribe, read, () => EMPTY);
 
 function greeting(h: number) {
   if (h < 5) return "Up late";
@@ -101,6 +54,13 @@ export function Hub({
   const [text, setText] = useState("");
   const [due, setDue] = useState("");
   const [now] = useState(() => new Date());
+  // Whether system alerts can still be turned on (the browser asks once).
+  const canAsk = useSyncExternalStore(
+    () => () => {},
+    () => typeof Notification !== "undefined" && Notification.permission === "default",
+    () => false,
+  );
+  const [asked, setAsked] = useState(false);
 
   const recent = useMemo(() => [...chats].filter((c) => !c.locked && c.messages.length).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3), [chats]);
   const weekAgo = now.getTime() - 7 * 86_400_000;
@@ -112,7 +72,7 @@ export function Hub({
   const add = () => {
     const t = text.trim();
     if (!t) return;
-    write([...tasks, { id: crypto.randomUUID(), text: t, due: due || undefined, createdAt: Date.now() }]);
+    write([...tasks, { id: crypto.randomUUID(), text: t, due: due || undefined, reminded: isPast(due) || undefined, createdAt: Date.now() }]);
     setText("");
     setDue("");
   };
@@ -179,12 +139,30 @@ export function Hub({
               <Plus /> Add
             </Button>
           </form>
+          {open.some((t) => t.due) && (
+            <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <Bell className="size-3.5" /> Reminders pop up at their time while MoonlightC is open.
+              {canAsk && !asked && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() => {
+                    setAsked(true);
+                    void Notification.requestPermission();
+                  }}
+                >
+                  Also show them as system alerts
+                </Button>
+              )}
+            </p>
+          )}
           {sorted.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nothing here yet. Add what&apos;s on your mind and the AI can turn it into a plan.</p>
           ) : (
             <ul aria-label="Tasks" className="grid gap-1">
               {sorted.map((t) => {
-                const late = !t.done && t.due && new Date(t.due).getTime() < now.getTime();
+                const late = !t.done && isPast(t.due, now.getTime());
                 return (
                   <li key={t.id} className="group flex items-center gap-2 rounded-md px-1 py-1.5 hover:bg-accent/50">
                     <button

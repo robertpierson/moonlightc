@@ -64,3 +64,22 @@ test("Hub: the AI plans your day from your list", async ({ page }) => {
   await expect(box).toHaveValue(/^Plan my day\./);
   await expect(box).toHaveValue(/- Finish the essay/);
 });
+
+// A task whose time has come pops up once while the app is open, with a way to the Hub.
+test("Hub: a reminder pops up when its time comes", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem("moonc:hub", JSON.stringify({ tasks: [{ id: "r1", text: "Call the dentist", due: "2020-01-01T09:00", createdAt: 0 }] }));
+  });
+  await page.goto("/app");
+  await expect(page.getByText("Reminder: Call the dentist")).toBeVisible();
+  await page.getByRole("button", { name: "Open Hub" }).click();
+  await expect(page).toHaveTitle(/^Hub/);
+  await expect(page.getByRole("list", { name: "Tasks" })).toContainText("Call the dentist");
+  // It only reminds once.
+  await page.reload();
+  await expect(page.getByRole("list", { name: "Tasks" })).toHaveCount(0); // reload lands on Chat
+  await page.waitForTimeout(500);
+  await expect(page.getByText("Reminder: Call the dentist")).toHaveCount(0);
+});
