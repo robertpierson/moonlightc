@@ -63,25 +63,25 @@ export function shareTitle(question: string) {
   return q ? (q.length > 80 ? `${q.slice(0, 79)}…` : q) : "Shared answer";
 }
 
-async function makeLink(title: string, fields: Record<string, unknown>): Promise<string> {
+async function makeLink(title: string, fields: Record<string, unknown>, api = "/api/share"): Promise<string> {
   const token = randomKey();
-  const r = await fetch("/api/share", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...fields, title, browser: browserKey(), token }) });
+  const r = await fetch(api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...fields, title, browser: browserKey(), token }) });
   const d = (await r.json().catch(() => ({}))) as { id?: string; error?: string };
   if (!r.ok || !d.id) throw new Error(d.error ?? "Couldn't make the link. Try again.");
   localStorage.setItem(MINE, JSON.stringify([{ id: d.id, token, title, at: Date.now() }, ...myShares()].slice(0, 200)));
-  return shareUrl(d.id);
+  return d.id;
 }
 
 /** Put one question and its answer at a link anyone can open. Works signed out. Returns the link. */
 export async function shareAnswer(question: string, answer: string): Promise<string> {
   const q = typedPart(question);
-  return makeLink(shareTitle(q), { question: q, answer: answer.trim() });
+  return shareUrl(await makeLink(shareTitle(q), { question: q, answer: answer.trim() }));
 }
 
 /** Put a Compare showdown (one question, two or three models' answers) at a link. Returns the link. */
 export async function shareShowdown(question: string, answers: { model: string; text: string }[]): Promise<string> {
   const q = typedPart(question);
-  return makeLink(shareTitle(q), { question: q, answers: answers.map((a) => ({ model: a.model, text: a.text.trim() })) });
+  return shareUrl(await makeLink(shareTitle(q), { question: q, answers: answers.map((a) => ({ model: a.model, text: a.text.trim() })) }));
 }
 
 /** Stop sharing a link this browser made. */
@@ -89,6 +89,25 @@ export async function unshareAnswer(id: string) {
   const token = shareToken(id);
   if (!token) return false;
   const r = await fetch(`/api/share/${id}`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) });
+  if (r.ok) localStorage.setItem(MINE, JSON.stringify(myShares().filter((s) => s.id !== id)));
+  return r.ok;
+}
+
+// ---- Study kits: a set of instructions at a link that opens the app with it on ----
+
+export const kitUrl = (id: string) => `${desktop() ? SITE : location.origin}/kits/${id}`;
+
+/** Put a kit (a name and its instructions) at a link anyone can open. Works signed out. Returns the link. */
+export async function shareKit(k: { name: string; about?: string; instructions: string; temperature?: number }): Promise<string> {
+  const name = k.name.replace(/\s+/g, " ").trim().slice(0, 60);
+  return kitUrl(await makeLink(name, { name, about: (k.about ?? "").trim().slice(0, 200), instructions: k.instructions.trim(), temperature: k.temperature }, "/api/kit"));
+}
+
+/** Stop sharing a kit this browser made. */
+export async function unshareKit(id: string) {
+  const token = shareToken(id);
+  if (!token) return false;
+  const r = await fetch(`/api/kit/${id}`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) });
   if (r.ok) localStorage.setItem(MINE, JSON.stringify(myShares().filter((s) => s.id !== id)));
   return r.ok;
 }
