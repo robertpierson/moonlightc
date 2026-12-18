@@ -72,7 +72,7 @@ export function StorageView({ onSetup }: { onSetup: () => void }) {
               <ol className="grid list-decimal gap-1 pl-5 text-sm text-muted-foreground">
                 <li>On your PC, install MoonlightC and sign in with this account.</li>
                 <li>
-                  Open <span className="text-foreground">Cowork &gt; Storage</span> there and switch on <span className="text-foreground">Let my other devices store files on this PC</span>.
+                  Open <span className="text-foreground">Agent &gt; Storage</span> there and switch on <span className="text-foreground">Let my other devices store files on this PC</span>.
                 </li>
                 <li>Come back here: your PC shows up and you can upload right away.</li>
               </ol>

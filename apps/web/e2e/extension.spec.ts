@@ -28,7 +28,17 @@ test.afterAll(() => context?.close());
  * letting the click race it (the click lands; the "page closed" error was only the race). */
 async function answer(prompt: Page, name: "Allow" | "Deny") {
   await prompt.getByRole("button", { name }).waitFor();
-  await Promise.all([prompt.waitForEvent("close"), prompt.getByRole("button", { name }).evaluate((b: HTMLElement) => b.click())]);
+  // The click closes the prompt window, so the evaluate call can lose its page
+  // before it returns. That is the expected outcome, not a failure.
+  await Promise.all([
+    prompt.waitForEvent("close"),
+    prompt
+      .getByRole("button", { name })
+      .evaluate((b: HTMLElement) => b.click())
+      .catch((e: Error) => {
+        if (!/closed/.test(e.message)) throw e;
+      }),
+  ]);
 }
 
 async function send(app: Page, text: string) {
@@ -44,7 +54,7 @@ test("the AI reads a shared tab, clicks, and risky clicks wait for the person", 
   await slow(app.locator("html")).toHaveAttribute("data-moonc-extension", /\d/);
 
   // Browser tabs are a Cowork thing. Nothing is shared yet: the AI is told to ask for a tab.
-  await app.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Cowork" }).click();
+  await app.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Agent" }).click();
   await app.getByRole("button", { name: "Connect a model" }).click();
   await app.getByLabel("Provider", { exact: true }).click();
   await app.getByRole("option", { name: /Custom/ }).click();

@@ -32,7 +32,7 @@ export function CoworkAccess({ onOpenSettings, onOpenScreen }: { onOpenSettings:
 
   const chip = "flex min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-sm [&>svg]:size-4 [&>svg]:shrink-0";
   return (
-    <section aria-label="What Cowork can use" className="grid gap-2 border-b p-3 sm:grid-cols-3">
+    <section aria-label="What the agent can use" className="grid gap-2 border-b p-3 sm:grid-cols-3">
       <div className={chip}>
         <FolderOpen />
         {b ? (

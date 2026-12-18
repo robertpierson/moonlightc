@@ -98,13 +98,13 @@ test("Settings > Usage adds up tokens per model; Cowork shows what it can use", 
 
   await nav(page, "Chat");
   await openMenu(page);
-  await page.getByRole("group", { name: "Mode" }).locator("visible=true").getByRole("button", { name: "Cowork" }).click();
-  await expect(page.getByRole("region", { name: "What Cowork can use" })).toContainText("needs the desktop app");
+  await page.getByRole("group", { name: "Mode" }).locator("visible=true").getByRole("button", { name: "Agent" }).click();
+  await expect(page.getByRole("region", { name: "What the agent can use" })).toContainText("needs the desktop app");
   // Live site (accounts on): a signed-out phone is pointed at sign-in to reach its home PC.
-  if (process.env.BASE_URL) await expect(page.getByRole("region", { name: "What Cowork can use" })).toContainText("to work on your home PC");
+  if (process.env.BASE_URL) await expect(page.getByRole("region", { name: "What the agent can use" })).toContainText("to work on your home PC");
   await expect(page.getByRole("button", { name: "Use this PC" })).toHaveCount(0);
   // Phones can't add Chrome extensions, so the browser chip doesn't offer to set one up there.
-  const access = page.getByRole("region", { name: "What Cowork can use" });
+  const access = page.getByRole("region", { name: "What the agent can use" });
   if (isMobile) await expect(access).toContainText("works with Chrome on a computer");
   else await expect(access).toContainText("needs the Chrome extension");
 });

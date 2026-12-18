@@ -75,7 +75,7 @@ export default function Extension() {
             ["Download and unzip it.", "Right-click the file, then Extract all."],
             ["Open chrome://extensions.", "Turn on Developer mode, top right."],
             ["Click Load unpacked.", "Pick the moonlightc-chrome-extension folder (the one with manifest.json in it)."],
-            ["Share a tab.", "On any tab, click the MoonlightC icon, then Share this tab. Ask the AI in Cowork to use it."],
+            ["Share a tab.", "On any tab, click the MoonlightC icon, then Share this tab. Ask the agent in MoonlightC to use it."],
           ].map(([t, b], i) => (
             <li key={t} className="grid grid-cols-[3rem_1fr] gap-4 bg-white p-7 sm:p-8">
               <span className="text-3xl font-medium tracking-tight text-[#aeb6c4]">{i + 1}</span>
@@ -91,7 +91,7 @@ export default function Extension() {
       <FeatureList
         id="ask"
         title="What you can ask it."
-        body="Share a tab, then ask in MoonlightC's Cowork. A few ideas to start with:"
+        body="Share a tab, then ask MoonlightC's agent. A few ideas to start with:"
         columns={4}
         items={[
           { icon: Article, title: "Explain this page", body: "Summarize an article, a long email or a terms page, and ask questions about it." },

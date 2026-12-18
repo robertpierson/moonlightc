@@ -25,6 +25,7 @@ const Library = dynamic(() => import("@/components/library/library").then((m) =>
 const StorageView = dynamic(() => import("@/components/remote/storage-view").then((m) => m.StorageView), { ssr: false, loading: () => <PanelLoading /> });
 const Community = dynamic(() => import("@/components/community/community").then((m) => m.Community), { loading: () => <PanelLoading /> });
 const Friends = dynamic(() => import("@/components/friends/friends").then((m) => m.Friends), { loading: () => <PanelLoading /> });
+const Hub = dynamic(() => import("@/components/hub/hub").then((m) => m.Hub), { ssr: false, loading: () => <PanelLoading /> });
 const Compare = dynamic(() => import("@/components/compare/compare").then((m) => m.Compare), { ssr: false, loading: () => <PanelLoading /> });
 const Studio = dynamic(() => import("@/components/studio/studio").then((m) => m.Studio), { loading: () => <PanelLoading /> });
 const Projects = dynamic(() => import("@/components/desktop/projects").then((m) => m.Projects), { loading: () => <PanelLoading /> });
@@ -75,7 +76,7 @@ import { ModeSelect, ModesDialog, useModes } from "./modes";
 import { CommandPalette } from "./command-palette";
 import { AllChats, Sidebar } from "./sidebar";
 
-const VIEW_TITLES: Record<View, string> = { chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All chats", cowork: "Cowork", code: "Code", subscriptions: "Subscriptions", library: "Projects", studio: "Studio", compare: "Compare answers", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
+const VIEW_TITLES: Record<View, string> = { chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All chats", cowork: "Agent", code: "Code", hub: "Hub", subscriptions: "Subscriptions", library: "Projects", studio: "Studio", compare: "Compare answers", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
 
 function distroDefaultMode() {
   const s = getState();
@@ -344,6 +345,7 @@ ${summary}
   }, []);
   const switchWorkspace = (w: Workspace) => {
     if (w === "code") return go("code");
+    if (w === "hub") return go("hub");
     const isCowork = chat.workspace === "cowork";
     if (w === "cowork") return isCowork ? go("cowork") : start(newChat(), "cowork");
     return isCowork ? start(newChat(), "chat") : go("chat");
@@ -396,7 +398,7 @@ ${summary}
     }
     return desktop()?.onDeepLink((url) => {
       // From the tray panel.
-      const open = /^moonlightc:\/\/open\/(chat|cowork|code|projects|studio|settings)$/.exec(url)?.[1];
+      const open = /^moonlightc:\/\/open\/(chat|cowork|code|hub|projects|studio|settings)$/.exec(url)?.[1];
       if (open) return go(open as View);
       if (url.startsWith("moonlightc://openrouter")) {
         finishOpenRouter(new URL(url).searchParams);
@@ -565,13 +567,13 @@ ${summary}
               </>
             ) : undefined
           }
-          workspace={workspace}
-          activeId={saved && view === workspace ? chat.id : undefined}
+          workspace={workspace === "hub" ? "chat" : workspace /* Hub shows the Chat list */}
+          activeId={saved && view === (workspace === "hub" ? "chat" : workspace) ? chat.id : undefined}
           onSelect={(id) => {
             if (blocked()) return;
             setActiveId(id);
             setArtifact(undefined);
-            setView(workspace);
+            setView(workspace === "hub" ? "chat" : workspace);
             setNavOpen(false);
           }}
           onNew={() => start()}
@@ -629,7 +631,7 @@ ${summary}
           </aside>
         )}
         <Sheet open={navOpen} onOpenChange={setNavOpen}>
-          {/* The close button sits just outside the panel, so it never covers the Chat / Cowork / Code switcher. */}
+          {/* The close button sits just outside the panel, so it never covers the Chat / Agent / Hub switcher. */}
           <SheetContent side="left" className="w-72 p-0 bg-sidebar [&_[data-slot=sheet-close]]:-right-11 [&_[data-slot=sheet-close]]:bg-background [&_[data-slot=sheet-close]]:shadow-md">
             <SheetTitle className="sr-only">Chats</SheetTitle>
             {sidebar}
@@ -778,6 +780,24 @@ ${summary}
           {view === "storage" && <StorageView onSetup={() => openSettings("account")} />}
           {view === "community" && <Community onSignIn={() => openSettings("account")} />}
           {view === "friends" && <Friends onSignIn={() => openSettings("account")} />}
+          {view === "hub" && (
+            <Hub
+              onChat={(text) => {
+                start(newChat(), "chat");
+                if (text) setPendingText(text);
+              }}
+              onAgent={(text) => {
+                start(newChat(), "cowork");
+                if (text) setPendingText(text);
+              }}
+              onGo={go}
+              onOpenChat={(id) => {
+                const c = chats.find((x) => x.id === id);
+                setActiveId(id);
+                go(c?.workspace === "cowork" ? "cowork" : "chat");
+              }}
+            />
+          )}
           {view === "compare" && (
             <Compare
               onOpenKeys={() => setKeysOpen(true)}

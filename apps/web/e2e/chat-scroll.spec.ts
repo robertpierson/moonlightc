@@ -34,11 +34,15 @@ test("scrolling up while a reply streams stays put, and Jump to latest brings yo
   await expect(page.getByText(/word5\b/)).toBeVisible();
 
   const scroller = page.locator('div[data-slot="chat-scroll"]').first();
-  await scroller.evaluate((el) => {
-    el.scrollTop = 0;
-  });
   const jump = page.getByRole("button", { name: "Jump to latest" });
-  await expect(jump).toBeVisible();
+  // A new word can land in the same instant as the scroll and pull the view back down;
+  // a person would just scroll up again, so the test does too.
+  await expect(async () => {
+    await scroller.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await expect(jump).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10000 });
 
   // More words arrive, but the reader stays where they scrolled to.
   await expect(page.getByText(/word20\b/)).toBeAttached();

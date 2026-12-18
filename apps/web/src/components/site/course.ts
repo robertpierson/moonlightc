@@ -433,7 +433,7 @@ export const COURSE: Module[] = [
         steps: [
           { title: "Install the extension", body: "Follow the steps on the Chrome extension page (Chrome or Edge on a computer)." },
           { title: "Share a tab", body: "On any tab, click the MoonlightC icon, then Share this tab. Tabs you don't share stay private." },
-          { title: "Ask in Cowork", body: "\"Summarize this article\" or \"fill in this form with my details\". Risky steps, like sending, wait for your OK." },
+          { title: "Ask the agent", body: "\"Summarize this article\" or \"fill in this form with my details\". Risky steps, like sending, wait for your OK." },
           { title: "Stop any time", body: "Click Stop on the tab's banner, or press Alt+Shift+M to stop sharing every tab." },
         ],
         check: {

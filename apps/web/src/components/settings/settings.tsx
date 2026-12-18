@@ -650,7 +650,7 @@ function Privacy() {
           </Button>
         </Row>
         <SharedLinks />
-        <Row label="Empty all Trash" hint={inTrash ? `Deletes the ${inTrash} item${inTrash === 1 ? "" : "s"} in the Chat, Cowork and Code Trash for good.` : "The Chat, Cowork and Code Trash are empty."}>
+        <Row label="Empty all Trash" hint={inTrash ? `Deletes the ${inTrash} item${inTrash === 1 ? "" : "s"} in the Chat, Agent and Code Trash for good.` : "The Chat, Agent and Code Trash are empty."}>
           <Button
             variant="outline"
             disabled={!inTrash}
