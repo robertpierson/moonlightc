@@ -42,6 +42,14 @@ function needModel() {
 
 const STARTERS = ["A tip calculator with a dark theme", "A to-do list that remembers my tasks", "A planets quiz that keeps score"];
 
+/** After the assistant changes the app, a few common next asks, so nobody stalls on what to type next. */
+const NEXT_STEPS = [
+  { label: "Make it look nicer", prompt: "Make the app look more polished: better spacing, colors and type. Keep everything working." },
+  { label: "Make it work on phones", prompt: "Make the app work well on a phone screen: big enough buttons, nothing cut off." },
+  { label: "Add a feature", prompt: "Add one small feature that fits this app well. Say in one sentence what you added." },
+  { label: "Check for bugs", prompt: "Look over the app for bugs or anything confusing, fix what you find, and list the fixes briefly." },
+] as const;
+
 /** Free and Auto stand for real models: Free starts with the first free model, Auto uses the Coding pick. */
 function resolveModel(r?: ModelRef) {
   const s = getState();
@@ -256,6 +264,24 @@ Find the cause, explain it in one plain sentence, then fix it.` });
                 />
               </div>
             ),
+          )}
+          {!busy && !error && !pending && messages.at(-1)?.role === "assistant" && messages.at(-1)?.parts.some((p) => p.type === "tool-write_files") && (
+            <div role="group" aria-label="Next steps" className="flex flex-wrap gap-2">
+              {NEXT_STEPS.map((n) => (
+                <Button
+                  key={n.label}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    if (!resolveModel(model)) return needModel();
+                    sendMessage({ text: n.prompt });
+                  }}
+                >
+                  {n.label}
+                </Button>
+              ))}
+            </div>
           )}
           {error && (
             <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2">

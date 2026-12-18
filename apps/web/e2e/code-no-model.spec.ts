@@ -61,6 +61,14 @@ test("with Free picked, the code assistant answers from the free models", async 
   // The first free model is at its limit; the next one writes the app. No key setup opens.
   await expect(page.getByText("Made a tip calculator")).toBeVisible({ timeout: 20000 });
   await expect(page.getByRole("dialog", { name: "Models and keys" })).toHaveCount(0);
+
+  // Once the app is made, common next asks are one tap away.
+  await test.step("next steps send a follow-up", async () => {
+    const next = page.getByRole("group", { name: "Next steps" });
+    await expect(next).toBeVisible();
+    await next.getByRole("button", { name: "Make it look nicer" }).click({ timeout: 8000 });
+    await expect(page.getByText(/Make the app look more polished/)).toBeVisible();
+  });
 });
 
 test("a new code project with nothing connected offers the free Google key right there", async ({ page }) => {
