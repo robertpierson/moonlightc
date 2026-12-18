@@ -1,13 +1,12 @@
 "use client";
 
-import { Brain, ChartBar, HardDrive, SquareSlash, Cpu, MonitorSmartphone, Download, FolderOpen, Gauge, Globe, KeyRound, Laptop, Megaphone, Moon, Sunset, Palette, Plug, Puzzle, Shield, SlidersHorizontal, Sparkles, Sun, KeySquare, Trash2, Upload, UserRound, Wand2, X } from "lucide-react";
+import { Brain, ChartBar, HardDrive, SquareSlash, Cpu, MonitorSmartphone, Download, FolderOpen, Gauge, Globe, KeyRound, Megaphone, Palette, Plug, Puzzle, Shield, SlidersHorizontal, Sparkles, KeySquare, Trash2, Upload, UserRound, Wand2, X } from "lucide-react";
 import { SaveBar } from "./save-bar";
 import { beginEditing, endEditing, emptyAllTrash } from "@/lib/store";
 import { RemoteSettings } from "@/components/remote/remote-settings";
 import { StorageSettings } from "@/components/remote/storage-settings";
 import dynamic from "next/dynamic";
 import { PanelLoading } from "@/components/panel-loading";
-import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ModelPicker } from "@/components/chat/model-picker";
@@ -15,12 +14,11 @@ import { KeysPanel } from "@/components/chat/keys-dialog";
 import { ModesManager } from "@/components/chat/modes";
 import { ClaudePlugins } from "./claude-plugins";
 import { CommandsSettings } from "./commands";
-import { UsagePanel } from "./usage";
+import { UsageDashboard, UsagePanel } from "./usage";
 import { MemoryManager } from "@/components/library/library";
 import { AccountPanel } from "@/components/account/account";
 import { accountsEnabled, supabase, useUser } from "@/lib/supabase/client";
 import { TwoStepGate } from "@/components/account/two-step-gate";
-import { setSunPlace, sunPlace } from "@/lib/sun";
 import { Avatar } from "./avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -40,27 +38,28 @@ const LocalModels = dynamic(() => import("@/components/desktop/local-models").th
 
 export type SettingsSection = "profile" | "account" | "general" | "usage" | "memory" | "models" | "auto" | "modes" | "commands" | "connectors" | "plugins" | "files" | "remote" | "storage" | "browser" | "local" | "appearance" | "privacy" | "new" | "staff";
 
-const SECTIONS: { id: SettingsSection; label: string; icon: React.ReactNode; desktopOnly?: boolean; webOnly?: boolean; needsAccounts?: boolean; adminOnly?: boolean }[] = [
+// Sections with inNav: false open from a link inside another page (Memory from General), not the list.
+const SECTIONS: { id: SettingsSection; label: string; icon: React.ReactNode; desktopOnly?: boolean; webOnly?: boolean; needsAccounts?: boolean; adminOnly?: boolean; inNav?: false }[] = [
   { id: "profile", label: "Profile", icon: <UserRound /> },
   { id: "account", label: "Account", icon: <KeySquare />, needsAccounts: true },
   { id: "general", label: "General", icon: <SlidersHorizontal /> },
-  { id: "usage", label: "Usage", icon: <Gauge /> },
-  { id: "memory", label: "Memory", icon: <Brain /> },
-  { id: "models", label: "Models and keys", icon: <KeyRound /> },
+  { id: "models", label: "Models & usage", icon: <KeyRound /> },
+  { id: "usage", label: "Usage", icon: <Gauge />, inNav: false },
+  { id: "memory", label: "Memory", icon: <Brain />, inNav: false },
   { id: "auto", label: "Auto model", icon: <Sparkles /> },
   { id: "modes", label: "Modes", icon: <Wand2 /> },
   { id: "commands", label: "Commands", icon: <SquareSlash /> },
   { id: "connectors", label: "Connectors", icon: <Plug /> },
   { id: "plugins", label: "Plugins & mods", icon: <Puzzle /> },
-  { id: "files", label: "Files", icon: <FolderOpen />, desktopOnly: true },
+  { id: "files", label: "Files", icon: <FolderOpen />, desktopOnly: true, inNav: false },
   { id: "remote", label: "Remote control", icon: <MonitorSmartphone />, desktopOnly: true, needsAccounts: true },
   { id: "storage", label: "PC storage", icon: <HardDrive />, desktopOnly: true, needsAccounts: true },
   { id: "browser", label: "Chrome extension", icon: <Globe />, webOnly: true },
   { id: "local", label: "Local models", icon: <Cpu />, desktopOnly: true },
   { id: "appearance", label: "Appearance", icon: <Palette /> },
   { id: "privacy", label: "Privacy & data", icon: <Shield /> },
-  { id: "new", label: "What's new", icon: <Megaphone /> },
-  { id: "staff", label: "Staff", icon: <ChartBar />, needsAccounts: true, adminOnly: true },
+  { id: "new", label: "What's new", icon: <Megaphone />, inNav: false },
+  { id: "staff", label: "Staff", icon: <ChartBar />, needsAccounts: true, adminOnly: true, inNav: false },
 ];
 
 export function Settings({ section, onSection, availableViews, onClose, onChat }: { section: SettingsSection; onSection: (s: SettingsSection) => void; availableViews: ViewId[]; onClose: () => void; onChat: () => void }) {
@@ -97,7 +96,7 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
             <X />
           </Button>
         </div>
-        {sections.map((s) => (
+        {sections.filter((s) => s.inNav !== false || s.id === section).map((s) => (
           <button
             key={s.id}
             aria-current={section === s.id ? "page" : undefined}
@@ -129,8 +128,15 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
           </div>
         )}
         {section === "models" && (
-          <Page title="Models and keys" description="Every provider you've connected, with its key (only the last 4 characters are shown). Keys stay on this device.">
+          <Page title="Models & usage" description="What you've used this month, your plan limits, and every provider you've connected. Keys stay on this device; only the last 4 characters show.">
+            <UsageDashboard />
             <KeysPanel />
+            <details className="group rounded-xl border p-4">
+              <summary className="cursor-pointer font-medium">Usage by day and by model</summary>
+              <div className="mt-4">
+                <UsagePanel />
+              </div>
+            </details>
           </Page>
         )}
         {section === "auto" && <AutoModel onAddKey={() => onSection("models")} />}
@@ -305,10 +311,6 @@ function Profile({ onSection }: { onSection: (s: SettingsSection) => void }) {
 
 function General({ onSection }: { onSection: (s: SettingsSection) => void }) {
   const notifyDone = useStore((s) => s.notifyDone);
-  const { theme, setTheme } = useTheme();
-  const lastModel = useStore((s) => s.lastModel);
-  const hasModels = useStore((s) => s.connections.some((c) => c.models.length > 0));
-  const webTools = useStore((s) => !!s.webTools);
   const memory = useStore((s) => !!s.memory?.enabled);
   const [openAtLogin, setOpenAtLogin] = useState<boolean>();
   const [keepRunning, setKeepRunning] = useState<boolean>();
@@ -320,55 +322,9 @@ function General({ onSection }: { onSection: (s: SettingsSection) => void }) {
       setStayAwake(s.stayAwake);
     });
   }, []);
-  const themes = [
-    { id: "light", label: "Light", icon: <Sun /> },
-    { id: "dark", label: "Dark", icon: <Moon /> },
-    { id: "system", label: "Match device", icon: <Laptop /> },
-    { id: "sun", label: "Follow the sun", icon: <Sunset /> },
-  ];
-  // "Follow the sun" uses your rough location (rounded, kept on this device) to dim with dusk and dawn.
-  const [sun, setSun] = useState(() => typeof window !== "undefined" && !!sunPlace());
-  const pickMode = (id: string) => {
-    if (id !== "sun") {
-      setSunPlace(null);
-      setSun(false);
-      return setTheme(id);
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setSunPlace({ lat: pos.coords.latitude, lon: pos.coords.longitude });
-        setSun(true);
-      },
-      () => toast.error("Allow location for MoonlightC to follow the sun where you are."),
-      { maximumAge: 86_400_000, timeout: 15_000 },
-    );
-  };
   return (
     <Page title="General">
       <div className="grid gap-4">
-        <Row label="Color mode">
-          <div role="radiogroup" aria-label="Color mode" className="flex gap-1 rounded-lg border p-1">
-            {themes.map((t) => (
-              <button
-                key={t.id}
-                role="radio"
-                aria-checked={sun ? t.id === "sun" : theme === t.id}
-                onClick={() => pickMode(t.id)}
-                className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm aria-checked:bg-accent [&_svg]:size-4"
-              >
-                {t.icon} {t.label}
-              </button>
-            ))}
-          </div>
-        </Row>
-        {hasModels && (
-          <Row label="Default model" hint="Used for new chats unless a mode picks its own.">
-            <ModelPicker value={lastModel} onChange={(r) => update((s) => ({ ...s, lastModel: r }))} label="Default model" />
-          </Row>
-        )}
-        <Row label="Web tools" hint="Let the AI read links and run Python. Add a search key in Models and keys and it can search the web too.">
-          <Switch aria-label="Web tools" checked={webTools} onCheckedChange={(v) => update((s) => ({ ...s, webTools: v }))} />
-        </Row>
         {typeof Notification !== "undefined" && (
           <Row label="Tell me when a reply finishes" hint="A notification when the AI finishes while you're in another tab or app.">
             <Switch

@@ -1,6 +1,13 @@
 "use client";
 
-import type { Look, ThemeId } from "@/lib/customize";
+import { useTheme } from "next-themes";
+import { cssTheme, type Look, type ThemeId } from "@/lib/customize";
+
+/** The CSS theme a preview shows: the side of the theme that matches your light/dark mode now. */
+function usePreviewTheme(t: ThemeId) {
+  const dark = useTheme().resolvedTheme !== "light";
+  return cssTheme(t, dark) ?? (dark ? "moonlight-dark" : "moonlight");
+}
 
 const FONT: Record<Look["font"], string | undefined> = {
   default: undefined,
@@ -14,7 +21,7 @@ const FONT: Record<Look["font"], string | undefined> = {
  * setup or font before you choose it. It's decoration: screen readers skip it (the option's name says what it is).
  */
 export function AppPreview({ look, theme, className = "", inherit }: { look: Partial<Look>; theme?: ThemeId; className?: string; inherit?: boolean }) {
-  const t = theme ?? look.theme ?? "moonlight";
+  const t = usePreviewTheme(theme ?? look.theme ?? "moonlight");
   const vars: Record<string, string> = {};
   for (const [k, v] of Object.entries(look.overrides ?? {})) vars[`--${k}`] = v;
   if (look.radius !== undefined) vars["--radius"] = `${look.radius}rem`;
@@ -65,6 +72,7 @@ export function AppPreview({ look, theme, className = "", inherit }: { look: Par
  * Decoration only: screen readers skip it (the caption names the theme).
  */
 export function ThemeShowcase({ look, inherit }: { look: Partial<Look>; inherit?: boolean }) {
+  const shown = usePreviewTheme(look.theme ?? "moonlight");
   const vars: Record<string, string> = {};
   for (const [k, v] of Object.entries(look.overrides ?? {})) vars[`--${k}`] = v;
   if (look.radius !== undefined) vars["--radius"] = `${look.radius}rem`;
@@ -73,7 +81,7 @@ export function ThemeShowcase({ look, inherit }: { look: Partial<Look>; inherit?
   return (
     <div
       aria-hidden
-      data-preview-theme={inherit ? undefined : (look.theme ?? "moonlight")}
+      data-preview-theme={inherit ? undefined : shown}
       style={{ ...vars, fontFamily: FONT[look.font ?? "default"], borderRadius: r(1.4) } as React.CSSProperties}
       className="pointer-events-none flex h-72 w-full overflow-hidden border bg-background text-[11px] leading-snug text-foreground shadow-sm transition-colors duration-300 select-none sm:h-80 sm:text-xs"
     >

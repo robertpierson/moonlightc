@@ -4,29 +4,52 @@ export const VIEWS = ["chat", "code", "library", "subscriptions", "studio", "com
 export type ViewId = (typeof VIEWS)[number];
 
 export const THEMES = [
-  { id: "moonlight", name: "Moonlight", note: "Follows light or dark mode" },
+  { id: "moonlight", name: "Moonlight", note: "MoonlightC's own blue" },
   { id: "silver", name: "Silver", note: "Metallic glass" },
-  { id: "graphite", name: "Graphite", note: "Neutral dark" },
-  { id: "midnight", name: "Midnight", note: "Deep blue dark" },
+  { id: "graphite", name: "Graphite", note: "Neutral gray" },
+  { id: "midnight", name: "Midnight", note: "Deep blue" },
   { id: "paper", name: "Paper", note: "Warm light" },
   { id: "contrast", name: "High contrast", note: "Maximum legibility" },
-  { id: "tungsten", name: "Tungsten", note: "Cool metal dark" },
-  { id: "cobalt", name: "Cobalt", note: "Deep blue, bright accent" },
-  { id: "forest", name: "Forest", note: "Dark green, calm" },
-  { id: "ember", name: "Ember", note: "Warm dark, orange glow" },
-  { id: "plum", name: "Plum", note: "Dark violet" },
-  { id: "terminal", name: "Terminal", note: "Green on black" },
-  { id: "oled", name: "True black", note: "Pure black, saves battery" },
+  { id: "tungsten", name: "Tungsten", note: "Cool metal" },
+  { id: "cobalt", name: "Cobalt", note: "Blue with a bright accent" },
+  { id: "forest", name: "Forest", note: "Calm green" },
+  { id: "ember", name: "Ember", note: "Warm orange" },
+  { id: "plum", name: "Plum", note: "Violet" },
+  { id: "terminal", name: "Terminal", note: "Green, like a console" },
+  { id: "oled", name: "Ink", note: "True black, or warm paper by day" },
   { id: "frost", name: "Frost", note: "Icy light blue" },
-  { id: "blossom", name: "Blossom", note: "Soft pink light" },
+  { id: "blossom", name: "Blossom", note: "Soft rose" },
   { id: "sage", name: "Sage", note: "Quiet green light" },
   { id: "dune", name: "Dune", note: "Sand and sun" },
   { id: "lilac", name: "Lilac", note: "Gentle violet light" },
 ] as const;
 export type ThemeId = (typeof THEMES)[number]["id"];
-const DARK_THEMES: ThemeId[] = ["graphite", "midnight", "contrast", "tungsten", "cobalt", "forest", "ember", "plum", "terminal", "oled"];
-export const isDarkTheme = (t: ThemeId) => DARK_THEMES.includes(t);
-export const themeMode = (t: ThemeId): "dark" | "light" | undefined => (t === "moonlight" ? undefined : DARK_THEMES.includes(t) ? "dark" : "light");
+
+// Every theme has a dark and a light side and follows your light/dark mode. The light-only themes from before
+// became the light side of a family, so old saved choices still work.
+const PAIRS: Partial<Record<ThemeId, [dark: string, light: string]>> = {
+  graphite: ["graphite", "silver"],
+  midnight: ["midnight", "frost"],
+  cobalt: ["cobalt", "frost"],
+  tungsten: ["tungsten", "silver"],
+  forest: ["forest", "sage"],
+  ember: ["ember", "dune"],
+  plum: ["plum", "lilac"],
+  oled: ["oled", "paper"],
+  terminal: ["terminal", "terminal-light"],
+  contrast: ["contrast", "contrast-light"],
+  blossom: ["blossom-dark", "blossom"],
+};
+const FAMILY_OF: Partial<Record<ThemeId, ThemeId>> = { silver: "graphite", frost: "midnight", sage: "forest", dune: "ember", lilac: "plum", paper: "oled" };
+export const themeFamily = (t: ThemeId): ThemeId => FAMILY_OF[t] ?? t;
+/** The themes shown as cards: one per family. */
+export const THEME_FAMILIES = THEMES.filter((t) => !(t.id in FAMILY_OF));
+/** The CSS theme to use for a theme in light or dark mode (undefined = Moonlight, from globals.css). */
+export function cssTheme(t: ThemeId, dark: boolean): string | undefined {
+  const f = themeFamily(t);
+  if (f === "moonlight") return undefined;
+  return PAIRS[f]?.[dark ? 0 : 1] ?? f;
+}
 
 /** Tokens the theme editor can change. */
 export const EDITABLE = ["background", "foreground", "card", "primary", "primary-foreground", "accent", "border", "sidebar"] as const;
@@ -58,7 +81,7 @@ export const LookSchema = z.object({
   density: z.enum(["comfortable", "compact"]).default("comfortable"),
   bigInput: z.boolean().default(false),
   // New installs start focused: Subscriptions and Community are one switch away in Appearance.
-  hidden: z.array(z.enum(VIEWS)).default(["subscriptions", "community"]),
+  hidden: z.array(z.enum(VIEWS)).default(["subscriptions", "automations", "friends"]),
   sidebarSide: z.enum(["left", "right"]).default("left"),
   shortcuts: z.object({ palette: shortcut, newChat: shortcut }).default({ palette: "mod+k", newChat: "mod+shift+o" }),
   // Full control: type, size, how messages look, and how much moves.
@@ -105,11 +128,15 @@ const except = (...keep: ViewId[]) => all.filter((v) => !keep.includes(v) && v !
 
 export const DISTROS: Distro[] = [
   { id: "moon", name: "Moon", description: "Just chat, with a big input. Nothing else in the way.", look: { ...DEFAULT_LOOK, bigInput: true, hidden: except("chat") }, onlyLocal: false },
+  { id: "balanced", name: "Balanced", description: "The default: chat, models, studio and community, without the extras.", look: { ...DEFAULT_LOOK }, onlyLocal: false },
   { id: "studio", name: "Studio", description: "For making images, video and voices.", look: { ...DEFAULT_LOOK, theme: "midnight", hidden: except("chat", "studio") }, onlyLocal: false },
   { id: "forge", name: "Forge", description: "For coding: chat, terminals, projects and connections.", look: { ...DEFAULT_LOOK, theme: "graphite", hidden: except("chat", "terminal", "projects", "connections", "models") }, defaultModeId: "coder", onlyLocal: false },
-  { id: "command", name: "Command", description: "Everything on, dense layout.", look: { ...DEFAULT_LOOK, density: "compact", hidden: [] }, onlyLocal: false },
-  { id: "offline", name: "Offline", description: "Local models only. Works with no internet.", look: { ...DEFAULT_LOOK, theme: "paper", hidden: except("chat", "models", "terminal") }, onlyLocal: true },
+  { id: "offline", name: "Private", description: "Only models on this PC show in the model menu, so nothing you type leaves it.", look: { ...DEFAULT_LOOK, theme: "paper", hidden: except("chat", "models", "terminal") }, onlyLocal: true },
+  { id: "command", name: "Command", description: "Every section on, in a dense layout.", look: { ...DEFAULT_LOOK, density: "compact", hidden: [] }, onlyLocal: false },
 ];
+
+/** How much each ready-made setup shows, simplest first (shown on its card). */
+export const DISTRO_LEVEL: Record<string, [number, string]> = { moon: [1, "Simplest"], balanced: [2, "Balanced"], studio: [2, "Focused"], forge: [3, "Focused"], offline: [2, "Focused"], command: [4, "Everything"] };
 
 /** Shareable link payload (base64url JSON). Everything is validated before it's offered to the user. */
 export function encodeDistro(d: Distro) {

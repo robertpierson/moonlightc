@@ -2,7 +2,10 @@
 
 import { Check, Download, Link2, Save, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
-import { applyDistro, BACKDROP_EVENT, setLook, useLook } from "./look";
+import { applyDistro, BACKDROP_EVENT, fadeTheme, setLook, useLook } from "./look";
+import { useTheme } from "next-themes";
+import { setSunPlace, sunPlace } from "@/lib/sun";
+import { Laptop, Moon, Sun, Sunset } from "lucide-react";
 import { AppPreview, ThemeShowcase } from "./preview";
 import { EFFECTS } from "./effects";
 import { clearBackdrop, loadBackdrop, MAX_BACKDROP, saveBackdrop } from "@/lib/backdrop-file";
@@ -20,12 +23,14 @@ import {
   FONTS,
   LEVELS,
   DISTROS,
+  DISTRO_LEVEL,
   EDITABLE,
   encodeDistro,
   prettyShortcut,
   shortcutFromEvent,
   THEMES,
-  isDarkTheme,
+  THEME_FAMILIES,
+  themeFamily,
   type ThemeId,
   type Distro,
   type Level,
@@ -87,7 +92,6 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
   const [saveName, setSaveName] = useState("");
   const [importText, setImportText] = useState("");
   const [peek, setPeek] = useState<ThemeId>();
-  const [themeFilter, setThemeFilter] = useState<"all" | "light" | "dark">("all");
   const shown = peek ?? look.theme;
   const modThemes = (useStore((s) => s.mods) ?? []).filter((m) => m.enabled).flatMap((m) => m.manifest.themes);
 
@@ -113,7 +117,7 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
               <h2 id="level-h" className="text-lg font-semibold">
                 Appearance
               </h2>
-              <p className="text-sm text-muted-foreground">Everything changes as you try it. Save changes keeps it; Reset puts it back.</p>
+              <p className="text-sm text-muted-foreground">Everything changes as you try it. Save changes keeps it, Cancel puts it back.</p>
             </div>
             <div role="radiogroup" aria-label="How much to change" className="grid gap-2 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3">
               {LEVELS.map((l) => (
@@ -154,6 +158,16 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
                   <AppPreview look={d.look} />
                   <span className="flex items-center gap-2 px-1 font-medium">
                     {d.name} {distroId === d.id && <Check className="size-4 text-link" />}
+                    {DISTRO_LEVEL[d.id] && (
+                      <span className="ml-auto flex items-center gap-1.5 text-xs font-normal text-muted-foreground" title="How much it shows">
+                        <span aria-hidden className="flex gap-0.5">
+                          {[1, 2, 3, 4].map((n) => (
+                            <i key={n} className={`block h-2.5 w-1 rounded-full ${n <= DISTRO_LEVEL[d.id][0] ? "bg-foreground/70" : "bg-foreground/15"}`} />
+                          ))}
+                        </span>
+                        {DISTRO_LEVEL[d.id][1]}
+                      </span>
+                    )}
                   </span>
                   <span className="px-1 text-sm text-muted-foreground">{d.description || "Your saved setup."}</span>
                 </button>
@@ -229,21 +243,9 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
               <h2 id="themes-h" className="text-lg font-semibold">
                 Theme
               </h2>
-              <p className="text-sm text-muted-foreground">Point at a theme to see it here first. Click to try it on the whole app.</p>
+              <p className="text-sm text-muted-foreground">Every theme has a light and a dark side and follows the mode you pick. Point at one to preview it, click to try it.</p>
             </div>
-            <div role="radiogroup" aria-label="Show themes" className="flex gap-1 rounded-lg border p-1">
-              {(["all", "light", "dark"] as const).map((f) => (
-                <button
-                  key={f}
-                  role="radio"
-                  aria-checked={themeFilter === f}
-                  onClick={() => setThemeFilter(f)}
-                  className="rounded-md px-2.5 py-1 text-sm capitalize aria-checked:bg-selected aria-checked:text-selected-foreground"
-                >
-                  {f}
-                </button>
-              ))}
-            </div>
+            <ColorMode />
           </div>
           <figure className="z-10 grid gap-1.5 bg-background pb-1 sm:sticky sm:top-0">
             <ThemeShowcase
@@ -256,13 +258,13 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
             </figcaption>
           </figure>
           <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" onMouseLeave={() => setPeek(undefined)}>
-            {THEMES.filter((t) => themeFilter === "all" || t.id === "moonlight" || isDarkTheme(t.id) === (themeFilter === "dark")).map((t) => (
+            {THEME_FAMILIES.map((t) => (
               <button
                 key={t.id}
                 role="radio"
-                aria-checked={look.theme === t.id}
+                aria-checked={themeFamily(look.theme) === t.id}
                 onClick={() => {
-                  setLook({ theme: t.id, overrides: {} });
+                  fadeTheme(() => setLook({ theme: t.id, overrides: {} }));
                   setPeek(undefined);
                 }}
                 onMouseEnter={() => setPeek(t.id)}
@@ -619,6 +621,49 @@ function BackgroundControls({ look }: { look: Look }) {
           Reset background look
         </Button>
       )}
+    </div>
+  );
+}
+
+/** Light, dark, your device's setting, or follow the sun. Every theme has both sides. */
+function ColorMode() {
+  const { theme, setTheme } = useTheme();
+  const [sun, setSun] = useState(() => typeof window !== "undefined" && !!sunPlace());
+  const modes = [
+    { id: "light", label: "Light", icon: <Sun /> },
+    { id: "dark", label: "Dark", icon: <Moon /> },
+    { id: "system", label: "Device", icon: <Laptop /> },
+    { id: "sun", label: "Sun", icon: <Sunset /> },
+  ];
+  const pick = (id: string) => {
+    if (id !== "sun") {
+      setSunPlace(null);
+      setSun(false);
+      return fadeTheme(() => setTheme(id));
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setSunPlace({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        setSun(true);
+      },
+      () => toast.error("Allow location for MoonlightC to follow the sun where you are."),
+      { maximumAge: 86_400_000, timeout: 15_000 },
+    );
+  };
+  return (
+    <div role="radiogroup" aria-label="Color mode" className="flex gap-1 rounded-lg border p-1">
+      {modes.map((m) => (
+        <button
+          key={m.id}
+          role="radio"
+          aria-checked={sun ? m.id === "sun" : theme === m.id}
+          title={m.id === "sun" ? "Light by day, dark at night where you are" : m.id === "system" ? "Match your device" : undefined}
+          onClick={() => pick(m.id)}
+          className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm aria-checked:bg-selected aria-checked:text-selected-foreground [&_svg]:size-4"
+        >
+          {m.icon} {m.label}
+        </button>
+      ))}
     </div>
   );
 }

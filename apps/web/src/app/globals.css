@@ -296,3 +296,16 @@ html[data-motion="calm"] *::after {
     color: var(--muted-foreground);
   }
 }
+
+/* Switching theme or light/dark fades the colors over a moment instead of flashing. */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition:
+    background-color 0.4s ease,
+    color 0.4s ease,
+    border-color 0.4s ease,
+    fill 0.4s ease,
+    stroke 0.4s ease !important;
+}

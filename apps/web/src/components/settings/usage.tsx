@@ -4,9 +4,9 @@ import { getProvider } from "@moonc/core";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useStore, type SavedConnection } from "@/lib/store";
-import { bigNumber, budgetState, isAiPlan, money, monthValue, REFERENCE_PRICE, summarizeUsage } from "@/lib/usage";
+import { bigNumber, budgetState, money, monthValue, REFERENCE_PRICE, summarizeUsage } from "@/lib/usage";
+import { desktop, type ClaudeLimits } from "@/lib/desktop";
 import { Switch } from "@/components/ui/switch";
-import { monthly, money as currency } from "@/lib/subscriptions";
 import { update } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,7 +49,6 @@ export function UsagePanel() {
   const max = Math.max(1, ...s.daily.map((d) => d.tokens));
   return (
     <div className="grid gap-8">
-      <Plans />
       {s.total.messages === 0 && s.byModel.length === 0 ? (
         <p className="rounded-xl border p-4 text-sm text-muted-foreground">No messages in the last 30 days. Once you chat, this shows messages, tokens and estimated cost per day and per model.</p>
       ) : (
@@ -138,65 +137,92 @@ export function UsagePanel() {
   );
 }
 
-/** Top of Usage: what you pay for AI, how many tokens you used this month, and what that would cost at list prices. */
-function Plans() {
+/** Top of Models & usage: tokens and compute this month, and how deep you are into each plan's limits. */
+export function UsageDashboard() {
   const chats = useStore((s) => s.chats);
   const connections = useStore((s) => s.connections);
-  const subs = useStore((s) => s.subscriptions?.items) ?? [];
-  const plans = subs.filter(isAiPlan);
   const v = useMemo(() => monthValue(chats, connections.flatMap((c) => c.models)), [chats, connections]);
-  const planTotal = plans.filter((p) => p.currency === "USD").reduce((t, p) => t + monthly(p), 0);
-  const [name, setName] = useState("");
-  const [price, setPrice] = useState("");
-  const add = (e: React.FormEvent) => {
-    e.preventDefault();
-    const amount = Number(price);
-    if (!name.trim() || !(amount >= 0)) return;
-    update((s) => ({ ...s, subscriptions: { remindDays: 3, ...s.subscriptions, items: [...(s.subscriptions?.items ?? []), { service: name.trim().slice(0, 60), amount, currency: "USD", period: "monthly" }] } }));
-    setName("");
-    setPrice("");
-  };
   return (
-    <section aria-label="Your plans" className="grid gap-4">
+    <section aria-label="This month" className="grid gap-4">
       <div className="grid gap-3 sm:grid-cols-3">
         {[
-          ["You pay for AI", `${currency(planTotal + v.spent, "USD")} this month`, `${plans.length ? `${currency(planTotal, "USD")} in plans` : "No plans added"} + ${money(v.spent)} on API keys`],
-          ["Tokens this month", `${bigNumber(v.tokens)} tokens`, v.tokens >= 1000 ? `${v.tokens.toLocaleString()} exactly` : "Counted from replies on this device"],
-          ["Worth at list prices", money(v.listValue), v.estimated ? `Models without a listed price counted at $${REFERENCE_PRICE.input}/$${REFERENCE_PRICE.output} per million tokens in/out` : "What these tokens cost at the companies' API prices"],
+          ["Compute used", money(v.listValue), v.estimated ? `What your tokens cost at API prices (unlisted models at $${REFERENCE_PRICE.input}/$${REFERENCE_PRICE.output} per million in/out)` : "What your tokens cost at the companies' API prices, whatever plan you're on"],
+          ["Tokens this month", bigNumber(v.tokens), v.tokens >= 1000 ? `${v.tokens.toLocaleString()} exactly` : "Counted from replies on this device"],
+          ["Paid on API keys", money(v.spent), "Charged to keys you added, at list prices"],
         ].map(([k, big, small]) => (
-          <div key={k} className="grid gap-1 rounded-xl border p-4">
+          <div key={k} className="grid content-start gap-1 rounded-xl border p-4">
             <div className="text-xs text-muted-foreground">{k}</div>
-            <div className="text-2xl font-semibold">{big}</div>
+            <div className="text-2xl font-semibold tabular-nums">{big}</div>
             <div className="text-xs text-muted-foreground">{small}</div>
           </div>
         ))}
       </div>
+      <PlanLimits />
       <Budget spent={v.spent} />
-      <div className="grid gap-2">
-        <h3 className="font-medium">Your AI plans</h3>
-        {plans.length ? (
-          <ul className="divide-y rounded-xl border">
-            {plans.map((p, i) => (
-              <li key={`${p.service}-${i}`} className="flex items-center gap-2 p-3 text-sm">
-                <span className="flex-1 font-medium">{p.service}</span>
-                <span>
-                  {currency(p.amount, p.currency)} / {p.period === "monthly" ? "month" : p.period === "yearly" ? "year" : "week"}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">Add the AI plans you pay for (ChatGPT Plus, Claude Pro…) to see your full AI bill. Plans found in Subscriptions show up here too.</p>
-        )}
-        <form onSubmit={add} className="flex flex-wrap gap-2">
-          <Input aria-label="Plan name" placeholder="Plan, for example Claude Pro" value={name} onChange={(e) => setName(e.target.value)} className="w-56" />
-          <Input aria-label="Monthly price in US dollars" placeholder="$ per month" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className="w-32" />
-          <Button type="submit" variant="outline" disabled={!name.trim() || !price}>
-            Add plan
-          </Button>
-        </form>
-      </div>
     </section>
+  );
+}
+
+const until = (iso?: string) => {
+  if (!iso) return "";
+  const ms = Date.parse(iso) - Date.now();
+  if (!(ms > 0)) return "resets now";
+  const h = Math.floor(ms / 3_600_000);
+  const m = Math.round((ms % 3_600_000) / 60_000);
+  return h >= 24 ? `resets in ${Math.floor(h / 24)}d ${h % 24}h` : `resets in ${h ? `${h}h ` : ""}${m}m`;
+};
+
+/** How deep you are into each plan's limits: your Claude plan (read through Claude Code on this PC) and OpenRouter credit. */
+function PlanLimits() {
+  const hasClaude = useStore((s) => s.connections.some((c) => c.providerId === "claude-code"));
+  const openrouter = useStore((s) => s.connections.find((c) => c.providerId === "openrouter"));
+  const [claude, setClaude] = useState<ClaudeLimits | null>();
+  useEffect(() => {
+    const read = desktop()?.claude.limits;
+    if (!hasClaude || !read) return;
+    const load = () => read().then(setClaude, () => setClaude(null));
+    load();
+    const t = setInterval(load, 60_000);
+    return () => clearInterval(t);
+  }, [hasClaude]);
+  if (!hasClaude && !openrouter) return null;
+  const bar = (label: string, w?: { used: number; resetsAt?: string }) =>
+    w && (
+      <div key={label} className="grid gap-1.5">
+        <div className="flex items-baseline gap-2 text-sm">
+          <span className="font-medium">{label}</span>
+          <span className="ml-auto tabular-nums">{Math.round(w.used)}% used</span>
+          <span className="text-xs text-muted-foreground">{until(w.resetsAt)}</span>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`${label} used`} aria-valuenow={Math.round(w.used)} aria-valuemin={0} aria-valuemax={100}>
+          <div className={`h-full rounded-full ${w.used >= 90 ? "bg-destructive" : w.used >= 70 ? "bg-amber-500" : "bg-selected"}`} style={{ width: `${Math.min(100, w.used)}%` }} />
+        </div>
+      </div>
+    );
+  return (
+    <div className="grid gap-3 rounded-xl border p-4">
+      <h3 className="font-medium">Your plan limits</h3>
+      {hasClaude &&
+        (claude ? (
+          <div className="grid gap-3">
+            <p className="text-xs text-muted-foreground">Claude plan, read from your Claude Code sign-in on this PC. Updates every minute.</p>
+            {bar("Current 5 hours", claude.fiveHour)}
+            {bar("This week, all models", claude.week)}
+            {bar("This week, Opus", claude.weekOpus)}
+            {bar("This week, Sonnet", claude.weekSonnet)}
+          </div>
+        ) : claude === null || !desktop()?.claude.limits ? (
+          <p className="text-sm text-muted-foreground">Claude plan limits show in the MoonlightC app on the PC where Claude Code is signed in.</p>
+        ) : (
+          <Loader2 className="size-4 animate-spin" aria-label="Reading your Claude limits" />
+        ))}
+      {openrouter && (
+        <div className="grid gap-2">
+          <p className="text-sm font-medium">OpenRouter credit</p>
+          <OpenRouterCard conn={openrouter} />
+        </div>
+      )}
+    </div>
   );
 }
 

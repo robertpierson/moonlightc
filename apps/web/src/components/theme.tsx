@@ -5,11 +5,12 @@ import { ThemeProvider as NextThemes, useTheme } from "next-themes";
 import { useEffect } from "react";
 import { sunElevation, sunLook, sunPlace } from "@/lib/sun";
 import { Button } from "@/components/ui/button";
+import { fadeTheme } from "@/components/customize/look";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
     // The app starts dark (easier on the eyes at night); people can switch in Settings > Appearance.
-    <NextThemes attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
+    <NextThemes attribute="class" defaultTheme="dark" enableSystem>
       <FollowTheSun />
       <TitleBarColor />
       {children}
@@ -20,7 +21,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   return (
-    <Button variant="ghost" size="icon" aria-label="Switch light or dark mode" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+    <Button variant="ghost" size="icon" aria-label="Switch light or dark mode" onClick={() => fadeTheme(() => setTheme(resolvedTheme === "dark" ? "light" : "dark"))}>
       <Sun className="hidden dark:block" />
       <Moon className="dark:hidden" />
     </Button>

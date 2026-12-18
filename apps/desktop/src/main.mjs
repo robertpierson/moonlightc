@@ -632,6 +632,23 @@ const claudeEnv = () => {
 };
 // Claude Code's own sign-in: it opens Anthropic's page in the browser and saves the login itself. MoonlightC never sees it.
 let claudeSignIn;
+// Your Claude plan's 5-hour and weekly limits, read with Claude Code's own sign-in (the same call its /usage makes).
+// The token stays in this process; only the percentages and reset times go to the window.
+handle("claude:limits", async () => {
+  try {
+    const file = path.join(os.homedir(), ".claude", ".credentials.json");
+    const token = JSON.parse(fs.readFileSync(file, "utf8"))?.claudeAiOauth?.accessToken;
+    if (!token) return null;
+    const r = await fetch("https://api.anthropic.com/api/oauth/usage", { headers: { authorization: `Bearer ${token}`, "anthropic-beta": "oauth-2025-04-20" }, signal: AbortSignal.timeout(10_000) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const pick = (w) => (w && typeof w.utilization === "number" ? { used: w.utilization, resetsAt: typeof w.resets_at === "string" ? w.resets_at : undefined } : undefined);
+    return { fiveHour: pick(j.five_hour), week: pick(j.seven_day), weekOpus: pick(j.seven_day_opus), weekSonnet: pick(j.seven_day_sonnet) };
+  } catch {
+    return null;
+  }
+});
+
 handle("claude:signIn", () =>
   (claudeSignIn ??= new Promise((done) => {
     const child = spawn(CLAUDE, ["auth", "login", "--claudeai"], { cwd: app.getPath("home"), env: claudeEnv(), shell: process.platform === "win32", windowsHide: true, stdio: ["pipe", "ignore", "ignore"] });

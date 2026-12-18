@@ -33,7 +33,6 @@ const CHAT_ITEMS: Item[] = [
   { id: "models", label: "Model library", icon: <Cpu />, desktopOnly: true },
   { id: "terminal", label: "Terminal", icon: <SquareTerminal />, desktopOnly: true },
   { id: "studio", label: "Studio", icon: <Palette /> },
-  { id: "subscriptions", label: "Subscriptions", icon: <Receipt /> },
   { id: "automations", label: "Automations", icon: <Clock />, desktopOnly: true },
   { id: "community", label: "Community", icon: <Blocks />, needsAccounts: true },
   { id: "friends", label: "Friends", icon: <Users />, needsAccounts: true },
@@ -44,6 +43,7 @@ const CODE_ITEMS: Item[] = [
   { id: "compare", label: "Compare", icon: <Columns2 /> },
   { id: "library", label: "Folders", icon: <FolderOpen /> },
   { id: "projects", label: "Local projects", icon: <FolderGit2 />, desktopOnly: true },
+  { id: "subscriptions", label: "Subscriptions", icon: <Receipt /> },
 ];
 
 /** Sections this device can show (desktop-only ones need the desktop app), for Settings > Appearance. */

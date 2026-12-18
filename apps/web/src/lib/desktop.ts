@@ -118,6 +118,8 @@ export interface MooncBridge {
     status(): Promise<{ installed: boolean; version?: string }>;
     /** Opens Claude's sign-in page in the browser; true once signed in. Missing in older PC apps. */
     signIn?(): Promise<boolean>;
+    /** Your Claude plan's limits, used percent (0-100) per window. null when it can't tell. Missing in older PC apps. */
+    limits?(): Promise<ClaudeLimits | null>;
     run(id: string, prompt: string, sessionId?: string, model?: string, effort?: string, permission?: string, project?: { id: string; name: string; template: string }): Promise<boolean>;
     stop(id: string): Promise<boolean>;
     onEvent(cb: (id: string, line: string) => void): () => void;
@@ -213,3 +215,6 @@ export type RemoteSession = { clientId: string; name: string; tiers: string[]; s
 export const desktop = (): MooncBridge | undefined => (typeof window === "undefined" ? undefined : window.moonc);
 
 export type StorageListing = { path: string; entries: { name: string; dir: boolean; size?: number; at: number }[]; used: number; max: number; free: number };
+
+type LimitWindow = { used: number; resetsAt?: string };
+export type ClaudeLimits = { fiveHour?: LimitWindow; week?: LimitWindow; weekOpus?: LimitWindow; weekSonnet?: LimitWindow };

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { loadBackdrop } from "@/lib/backdrop-file";
 import { runEffect } from "./effects";
 import { toast } from "sonner";
-import { DEFAULT_LOOK, EDITABLE, themeMode, type Distro, type Look } from "@/lib/customize";
+import { cssTheme, DEFAULT_LOOK, EDITABLE, type Distro, type Look } from "@/lib/customize";
 import { getState, hasUnsavedChanges, update, useStore } from "@/lib/store";
 
 export const useLook = () => useStore((s) => s.look) ?? DEFAULT_LOOK;
@@ -14,13 +14,15 @@ export const setLook = (patch: Partial<Look>) => update((s) => ({ ...s, look: { 
 /** Applies the current look to the page: theme tokens, light/dark, density, wallpaper. */
 export function LookApplier() {
   const look = useLook();
-  const { setTheme } = useTheme();
+  const { resolvedTheme } = useTheme();
   useEffect(() => {
     const root = document.documentElement;
-    if (look.theme === "moonlight") root.removeAttribute("data-theme");
-    else root.setAttribute("data-theme", look.theme);
-    const mode = themeMode(look.theme);
-    if (mode) setTheme(mode);
+    const css = cssTheme(look.theme, resolvedTheme !== "light");
+    if (!css) root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", css);
+  }, [look.theme, resolvedTheme]);
+  useEffect(() => {
+    const root = document.documentElement;
     root.dataset.density = look.density;
     for (const k of EDITABLE) root.style.removeProperty(`--${k}`);
     for (const [k, v] of Object.entries(look.overrides)) root.style.setProperty(`--${k}`, v);
@@ -33,7 +35,7 @@ export function LookApplier() {
     // Text size scales everything sized in rem, so the whole app grows or shrinks together.
     if (look.textScale && look.textScale !== 1) root.style.fontSize = `calc(var(--base-font) * ${look.textScale})`;
     else root.style.removeProperty("font-size");
-  }, [look, setTheme]);
+  }, [look]);
   return <Backdrop />;
 }
 
@@ -97,9 +99,19 @@ function Backdrop() {
 
 export function applyDistro(d: Distro) {
   update((s) => ({ ...s, look: d.look, distroId: d.id }));
-  // In Settings the change waits for Save, so don't say it's done.
-  if (hasUnsavedChanges()) toast(`Trying ${d.name}. Save changes to keep it.`);
-  else toast.success(`${d.name} applied.`);
+  // In Settings the save bar already says the change waits for Save, so no extra pop-up there.
+  if (!hasUnsavedChanges()) toast.success(`${d.name} applied.`);
+}
+
+/** Change theme or light/dark with a soft fade instead of a sudden flash. */
+export function fadeTheme(change: () => void) {
+  const root = document.documentElement;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
+  root.classList.add("theme-fade");
+  requestAnimationFrame(() => {
+    change();
+    setTimeout(() => root.classList.remove("theme-fade"), 500);
+  });
 }
 
 export const currentLook = () => getState().look ?? DEFAULT_LOOK;
