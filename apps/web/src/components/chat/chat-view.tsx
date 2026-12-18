@@ -30,7 +30,12 @@ import {
 import {
   ArrowDown,
   ArrowUp,
+  CalendarDays,
   FileText,
+  FolderOpen,
+  Lightbulb,
+  PenLine,
+  Search,
   MousePointerClick,
   Wrench,
   KeyRound,
@@ -113,17 +118,18 @@ function costLabel(m: UIMessage): string | undefined {
 const COWORK_INSTRUCTIONS =
   "Cowork: you're working alongside the person on their own computer. Use the folders, screen and browser tabs they shared when it helps, say what you're about to do before doing it, and stop to ask whenever something could delete, buy, send or publish anything.";
 
+// [label, text it puts in the box, one line on what it's for, icon]
 const STARTERS = [
-  ["Explain simply", "Explain this to me simply: "],
-  ["Write a message", "Help me write a message to "],
-  ["Plan my week", "Help me plan my week. Here's what I have going on: "],
-  ["Brainstorm", "Give me 10 ideas for "],
+  ["Explain simply", "Explain this to me simply: ", "Any topic, in plain words", Lightbulb],
+  ["Write a message", "Help me write a message to ", "Emails, texts and posts", PenLine],
+  ["Plan my week", "Help me plan my week. Here's what I have going on: ", "Turn a busy week into a plan", CalendarDays],
+  ["Brainstorm", "Give me 10 ideas for ", "Ten ideas to pick from", Sparkles],
 ] as const;
 const COWORK_STARTERS = [
-  ["Organize a folder", "Look at my Downloads folder and suggest how to organize it."],
-  ["Find a file", "Find the file on my computer that "],
-  ["Summarize a document", "Read this file and summarize it: "],
-  ["Fix something", "Help me fix this on my computer: "],
+  ["Organize a folder", "Look at my Downloads folder and suggest how to organize it.", "A tidy plan for messy files", FolderOpen],
+  ["Find a file", "Find the file on my computer that ", "Describe it, the agent looks", Search],
+  ["Summarize a document", "Read this file and summarize it: ", "The key points of a long file", FileText],
+  ["Fix something", "Help me fix this on my computer: ", "Step by step help with a problem", Wrench],
 ] as const;
 
 const MODEL_PROBLEM = /doesn't recognize this model|isn't on your .{1,40} plan|out of credit/;
@@ -829,7 +835,8 @@ export function ChatView({
 
   return (
     <div
-      className="relative flex min-h-0 flex-1 flex-col"
+      className={`relative flex min-h-0 flex-1 flex-col ${messages.length === 0 ? "justify-center" : ""}`}
+      data-empty={messages.length === 0 || undefined}
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes("Files")) return;
         e.preventDefault();
@@ -853,7 +860,7 @@ export function ChatView({
         </div>
       )}
       <div
-        className="min-h-0 flex-1 overflow-y-auto"
+        className={`min-h-0 overflow-y-auto ${messages.length === 0 ? "flex-none" : "flex-1"}`}
         data-slot="chat-scroll"
         onScroll={(e) => {
           const el = e.currentTarget;
@@ -865,8 +872,11 @@ export function ChatView({
         <QuoteSelection onQuote={(t) => setInput((v) => `${t.split("\n").map((l) => `> ${l}`).join("\n")}\n\n${v}`)} />
         <div className="mx-auto flex w-full max-w-[var(--chat-width,48rem)] flex-col gap-6 px-4 py-6">
           {messages.length === 0 && (
-            <div className="flex flex-col items-center gap-3 pt-[18vh] text-center">
-              <h2 className="text-2xl font-semibold tracking-tight">
+            <div className="flex flex-col items-center gap-3 pt-2 text-center">
+              <span aria-hidden className="mb-1 grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-primary/25 to-primary/5 text-primary ring-1 ring-primary/20">
+                <Sparkles className="size-6" />
+              </span>
+              <h2 className="text-3xl font-semibold tracking-tight">
                 {mode.private ? "Private chat" : userName ? `What can I help with, ${userName}?` : "What can I help with?"}
               </h2>
               {mode.private && (
@@ -919,32 +929,7 @@ export function ChatView({
                 <Button onClick={onOpenKeys}>
                   <KeyRound /> Add a web search key
                 </Button>
-              ) : (
-                !mode.private &&
-                !mode.research && (
-                  // A first idea of what to ask; it fills the box for you to finish (nothing is sent).
-                  <div className="flex max-w-xl flex-wrap justify-center gap-2 pt-2">
-                    {(cowork ? COWORK_STARTERS : STARTERS).map(([label, text]) => (
-                      <Button
-                        key={label}
-                        size="sm"
-                        variant="outline"
-                        className="rounded-full"
-                        onClick={() => {
-                          setInput(text);
-                          requestAnimationFrame(() => {
-                            const box = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
-                            box?.focus();
-                            box?.setSelectionRange(text.length, text.length);
-                          });
-                        }}
-                      >
-                        {label}
-                      </Button>
-                    ))}
-                  </div>
-                )
-              )}
+              ) : null}
             </div>
           )}
           {messages.map((m, i) => (
@@ -1328,6 +1313,34 @@ export function ChatView({
           </div>
         </div>
       </form>
+      {messages.length === 0 && usable && !needsSearch && !mode.private && !mode.research && (
+        // A first idea of what to ask; it fills the box for you to finish (nothing is sent).
+        <div className="mx-auto grid w-full max-w-[var(--chat-width,48rem)] grid-cols-2 gap-2 px-4 pb-6 sm:grid-cols-4">
+          {(cowork ? COWORK_STARTERS : STARTERS).map(([label, text, hint, Icon]) => (
+            <button
+              key={label}
+              type="button"
+              aria-label={label}
+              aria-describedby={`starter-${label.replace(/\W+/g, "-")}`}
+              className="group flex flex-col items-start gap-1.5 rounded-xl border bg-card p-3 text-left text-sm shadow-xs transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => {
+                setInput(text);
+                requestAnimationFrame(() => {
+                  const box = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
+                  box?.focus();
+                  box?.setSelectionRange(text.length, text.length);
+                });
+              }}
+            >
+              <Icon aria-hidden className="size-4 text-primary" />
+              <span className="font-medium">{label}</span>
+              <span id={`starter-${label.replace(/\W+/g, "-")}`} className="text-xs text-muted-foreground">
+                {hint}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

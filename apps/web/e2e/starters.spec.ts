@@ -12,6 +12,12 @@ test("starter ideas fill the message box (nothing is sent)", async ({ page }) =>
   await page.getByRole("button", { name: "Check key and connect" }).click();
   await expect(page.getByText("models unlocked")).toBeVisible();
   await page.keyboard.press("Escape");
+  // An empty chat puts the message box in the middle of the screen, with idea cards under it.
+  await expect(page.getByText("Turn a busy week into a plan")).toBeVisible();
+  const box = await page.getByLabel("Message", { exact: true }).boundingBox();
+  const height = page.viewportSize()!.height;
+  expect(box!.y).toBeGreaterThan(height * 0.2);
+  expect(box!.y + box!.height).toBeLessThan(height * 0.85);
   await page.getByRole("button", { name: "Plan my week" }).click();
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue(/^Help me plan my week/);
   await expect(page.locator('[data-role="user"]')).toHaveCount(0);

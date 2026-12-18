@@ -106,11 +106,14 @@ function Shell() {
       <aside className="hidden w-72 shrink-0 border-r bg-sidebar md:block" />
       <main className="flex min-w-0 flex-1 flex-col">
         <header className="h-14 shrink-0 border-b" />
-        <div className="flex flex-1 flex-col items-center pt-[18vh]">
-          <h2 className="text-2xl font-semibold tracking-tight">What can I help with?</h2>
-        </div>
-        <div className="mx-auto w-full max-w-[var(--chat-width,48rem)] px-4 pb-4">
-          <div className="h-[6.25rem] rounded-2xl border bg-card" />
+        <div className="flex flex-1 flex-col justify-center">
+          <div className="flex flex-col items-center gap-3 px-4 py-6 text-center">
+            <span aria-hidden className="mb-1 size-12 rounded-2xl bg-primary/10 ring-1 ring-primary/20" />
+            <h2 className="text-3xl font-semibold tracking-tight">What can I help with?</h2>
+          </div>
+          <div className="mx-auto w-full max-w-[var(--chat-width,48rem)] px-4 pb-4">
+            <div className="h-[6.25rem] rounded-2xl border bg-card" />
+          </div>
         </div>
       </main>
     </div>
