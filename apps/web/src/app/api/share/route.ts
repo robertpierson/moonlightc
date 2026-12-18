@@ -15,11 +15,18 @@ export async function POST(req: Request) {
   const title = str(b.title).trim().slice(0, 200);
   const browser = str(b.browser);
   const token = str(b.token);
-  if (!answer || !ID.test(browser) || token.length < 16 || token.length > 100) return Response.json({ error: "Nothing to share." }, { status: 400 });
-  if (question.length > 4000 || answer.length > 40000) return Response.json({ error: "This answer is too long to share." }, { status: 413 });
+  // A showdown from Compare: two or three models' answers to the same question.
+  const answers = Array.isArray(b.answers)
+    ? (b.answers as unknown[]).map((a) => ({ model: str((a as Record<string, unknown>)?.model).trim().slice(0, 80), text: str((a as Record<string, unknown>)?.text).trim() }))
+    : undefined;
+  if (!ID.test(browser) || token.length < 16 || token.length > 100) return Response.json({ error: "Nothing to share." }, { status: 400 });
+  if (answers ? answers.length < 2 || answers.length > 3 || !question || answers.some((a) => !a.text) : !answer) return Response.json({ error: "Nothing to share." }, { status: 400 });
+  if (question.length > 4000 || answer.length > 40000 || answers?.some((a) => a.text.length > 20000)) return Response.json({ error: "This answer is too long to share." }, { status: 413 });
   const id = randomId();
   const sb = await serverSupabase();
-  const { error } = await sb.rpc("share_answer", { p_share: id, p_title: title, p_question: question, p_answer: answer, p_browser: browser, p_token: token });
+  const { error } = answers
+    ? await sb.rpc("share_showdown", { p_share: id, p_title: title, p_question: question, p_answers: answers, p_browser: browser, p_token: token })
+    : await sb.rpc("share_answer", { p_share: id, p_title: title, p_question: question, p_answer: answer, p_browser: browser, p_token: token });
   if (error) {
     if (/slow down/.test(error.message)) return Response.json({ error: "You've shared a lot in the last hour. Try again a bit later." }, { status: 429 });
     if (/busy/.test(error.message)) return Response.json({ error: "Sharing is busy right now. Try again in a minute." }, { status: 503 });
