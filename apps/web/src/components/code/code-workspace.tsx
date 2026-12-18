@@ -145,7 +145,7 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
     // would wipe the error and its Retry button. It's saved once a try works.
     if (!old && status === "error") return;
     if (old && old.messages.length === messages.length && old.messages.at(-1)?.id === messages.at(-1)?.id) return;
-    const chat = { id, title: old?.title || text.slice(0, 60) || "New chat", messages, updatedAt: Date.now() };
+    const chat = { id, title: old?.title || text.slice(0, 60) || "New session", messages, updatedAt: Date.now() };
     const next = { ...cur, chats: [chat, ...(cur.chats ?? []).filter((c) => c.id !== id)] };
     projectRef.current = next;
     saveProject(next);

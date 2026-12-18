@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { DefaultChatTransport, type ChatTransport, type UIMessage, type UIMessageChunk } from "ai";
-import { Columns2, KeyRound, Loader2, MessageSquarePlus, Plus, Square, X } from "lucide-react";
+import { Columns2, KeyRound, Merge, MessageSquarePlus, Plus, Square, X } from "lucide-react";
+import { MoonLoader } from "@/components/chat/moon-loader";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -55,39 +56,63 @@ export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) =
     return startingModels().map((model) => ({ model, text: "", status: "idle" as const }));
   });
   const stops = useRef<AbortController[]>([]);
-  const running = cols.some((c) => c.status === "running");
+  const [merged, setMerged] = useState<{ text: string; status: "running" | "done" | "error"; error?: string }>();
+
+  const running = cols.some((c) => c.status === "running") || merged?.status === "running";
 
   const patch = (i: number, p: Partial<Column>) => setCols((cs) => cs.map((c, j) => (j === i ? { ...c, ...p } : c)));
 
-  async function runOne(i: number, model: ModelRef | undefined, question: string, signal: AbortSignal) {
+  /** Stream one model's answer to a question; onText gets the text so far. */
+  async function ask(model: ModelRef | undefined, question: string, signal: AbortSignal, onText: (text: string, firstMs: number) => void) {
     const found = resolve(model, question);
-    if (!found) return patch(i, { status: "error", error: "Pick a model for this column." });
+    if (!found) throw new Error("Pick a model for this column.");
     const { apiKey, providerId, baseURL } = found.conn;
     const body = { connection: { apiKey, providerId, baseURL }, modelId: found.model.id, thinking: getState().thinking };
     const transport: ChatTransport<UIMessage> = routeLocal(new DefaultChatTransport({ api: "/api/chat" }), () => body);
     const start = performance.now();
     const user: UIMessage = { id: crypto.randomUUID(), role: "user", parts: [{ type: "text", text: question }] };
+    const stream = await transport.sendMessages({ trigger: "submit-message", chatId: `compare-${crypto.randomUUID()}`, messageId: undefined, messages: [user], abortSignal: signal, body } as Parameters<ChatTransport<UIMessage>["sendMessages"]>[0]);
+    const reader = (stream as ReadableStream<UIMessageChunk>).getReader();
+    let text = "";
+    let first: number | undefined;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value.type === "text-delta") {
+        first ??= performance.now() - start;
+        text += value.delta;
+        onText(text, first);
+      } else if (value.type === "error") throw new Error(value.errorText);
+    }
+    return performance.now() - start;
+  }
+
+  async function runOne(i: number, model: ModelRef | undefined, question: string, signal: AbortSignal) {
     try {
-      const stream = await transport.sendMessages({ trigger: "submit-message", chatId: `compare-${i}-${crypto.randomUUID()}`, messageId: undefined, messages: [user], abortSignal: signal, body } as Parameters<ChatTransport<UIMessage>["sendMessages"]>[0]);
-      const reader = (stream as ReadableStream<UIMessageChunk>).getReader();
-      let text = "";
-      let first: number | undefined;
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        if (value.type === "text-delta") {
-          first ??= performance.now() - start;
-          text += value.delta;
-          patch(i, { text, firstMs: first });
-        } else if (value.type === "error") {
-          patch(i, { status: "error", error: value.errorText });
-          return;
-        }
-      }
-      patch(i, { status: "done", totalMs: performance.now() - start });
+      const total = await ask(model, question, signal, (text, firstMs) => patch(i, { text, firstMs }));
+      patch(i, { status: "done", totalMs: total });
     } catch (e) {
       if (signal.aborted) return patch(i, { status: "done" });
       patch(i, { status: "error", error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  // One answer built from all of them, with where they disagree, by the first column's model.
+  async function combine() {
+    const done = cols.filter((c) => c.status === "done" && c.text);
+    const stop = new AbortController();
+    stops.current = [stop];
+    setMerged({ text: "", status: "running" });
+    const question = [
+      `Question: ${asked}`,
+      ...done.map((c, i) => `Answer ${i + 1} (${nameOf(c.model)}):\n${c.text}`),
+      "Write the single best answer to the question, using what each answer got right and dropping mistakes. Then add a short section \"Where they disagree\" with each real disagreement and which side is right, or say they agree.",
+    ].join("\n\n");
+    try {
+      await ask(done[0].model, question, stop.signal, (text) => setMerged({ text, status: "running" }));
+      setMerged((m) => ({ text: m?.text ?? "", status: "done" }));
+    } catch (e) {
+      setMerged((m) => (stop.signal.aborted ? { text: m?.text ?? "", status: "done" } : { text: "", status: "error", error: e instanceof Error ? e.message : String(e) }));
     }
   }
 
@@ -95,6 +120,7 @@ export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) =
     const question = prompt.trim();
     if (!question || running) return;
     setAsked(question);
+    setMerged(undefined);
     stops.current.forEach((s) => s.abort());
     stops.current = cols.map(() => new AbortController());
     setCols((cs) => cs.map((c) => ({ ...c, text: "", status: "running", error: undefined, firstMs: undefined, totalMs: undefined })));
@@ -102,7 +128,7 @@ export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) =
   }
 
   function keep(i: number) {
-    const c = cols[i];
+    const c = i < 0 ? { model: cols[0].model, text: merged?.text ?? "" } : cols[i];
     const id = crypto.randomUUID();
     saveChat({
       id,
@@ -124,9 +150,9 @@ export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) =
       <div className="mx-auto grid max-w-6xl gap-4 px-4 py-6">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold">
-            <Columns2 className="size-5" /> Compare
+            <Columns2 className="size-5" /> Ask several models
           </h1>
-          <p className="text-sm text-muted-foreground">Ask two or three models the same thing, side by side. Keep the answer you like and carry on from it.</p>
+          <p className="text-sm text-muted-foreground">Get a second opinion before you trust an answer. Ask up to three models at once, combine them into one answer that shows where they disagree, and carry on from the one you want.</p>
         </div>
         {!hasModels ? (
           <div className="grid justify-items-start gap-2 rounded-xl border p-4 text-sm">
@@ -187,11 +213,7 @@ export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) =
                       </Button>
                     )}
                   </div>
-                  {c.status === "running" && !c.text && (
-                    <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Loader2 className="size-4 animate-spin" /> {nameOf(c.model)} is thinking…
-                    </span>
-                  )}
+                  {c.status === "running" && !c.text && <MoonLoader />}
                   {c.text && (
                     <div className="min-w-0 text-sm">
                       <Markdown text={c.text} streaming={c.status === "running"} />
@@ -215,6 +237,34 @@ export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) =
                 </section>
               ))}
             </div>
+            {!running && !merged && cols.filter((c) => c.status === "done" && c.text).length >= 2 && (
+              <Button type="button" variant="outline" className="justify-self-start" onClick={() => void combine()}>
+                <Merge /> Combine into one answer
+              </Button>
+            )}
+            {merged && (
+              <section aria-label="Combined answer" className="grid min-w-0 gap-2 rounded-xl border bg-card p-4">
+                <h2 className="flex items-center gap-2 text-sm font-medium">
+                  <Merge className="size-4" /> Combined answer <span className="font-normal text-muted-foreground">by {nameOf(cols[0].model)}</span>
+                </h2>
+                {merged.status === "running" && !merged.text && <MoonLoader label="Combining" />}
+                {merged.text && (
+                  <div className="min-w-0 text-sm">
+                    <Markdown text={merged.text} streaming={merged.status === "running"} />
+                  </div>
+                )}
+                {merged.status === "error" && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {merged.error}
+                  </p>
+                )}
+                {merged.status === "done" && merged.text && (
+                  <Button type="button" size="sm" className="justify-self-end" onClick={() => keep(-1)}>
+                    <MessageSquarePlus /> Keep this one
+                  </Button>
+                )}
+              </section>
+            )}
           </>
         )}
       </div>

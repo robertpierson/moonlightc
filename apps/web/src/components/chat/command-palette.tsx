@@ -60,7 +60,7 @@ export function CommandPalette({ actions, sections = [] }: { actions: PaletteAct
         <CommandEmpty>Nothing matches.</CommandEmpty>
         <CommandGroup heading="Actions">
           <CommandItem onSelect={run(actions.newChat)}>
-            <Plus /> New chat
+            <Plus /> New session
           </CommandItem>
           <CommandItem onSelect={run(actions.openSettings)}>
             <Settings /> Settings
@@ -88,7 +88,7 @@ export function CommandPalette({ actions, sections = [] }: { actions: PaletteAct
           <CommandGroup heading="Chats">
             {chats.map((c) => (
               <CommandItem key={c.id} value={`chat ${c.title} ${c.id}`} onSelect={run(() => actions.openChat(c.id))}>
-                <MessageSquare /> <span className="truncate">{c.title || "New chat"}</span>
+                <MessageSquare /> <span className="truncate">{c.title || "New session"}</span>
               </CommandItem>
             ))}
           </CommandGroup>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Blocks, Bot, Clock, Code2, Columns2, Users, Cpu, FolderGit2, FolderOpen, MessageSquare, Palette, Receipt, Search, Settings as SettingsIcon, Sparkles, SquareTerminal } from "lucide-react";
+import { Blocks, Bot, Clock, Code2, Columns2, Users, Cpu, FolderGit2, FolderOpen, MessageSquare, Palette, Receipt, Search, Settings as SettingsIcon, Sun, SquareTerminal } from "lucide-react";
 import type { ViewId } from "@/lib/customize";
 import { desktop } from "@/lib/desktop";
 import Link from "next/link";
@@ -28,20 +28,21 @@ export function workspaceOf(v: View, previous: Workspace): Workspace {
 }
 
 type Item = { id: View; label: string; icon: React.ReactNode; desktopOnly?: boolean; needsAccounts?: boolean };
-const CODE_ITEM: Item = { id: "code", label: "Code", icon: <Code2 /> };
+// Compare, Code and folders live inside Chat itself now (composer menu, sidebar + menu), so they aren't listed here.
 const CHAT_ITEMS: Item[] = [
-  { id: "compare", label: "Compare", icon: <Columns2 /> },
-  CODE_ITEM,
-  { id: "library", label: "Projects", icon: <FolderOpen /> },
   { id: "models", label: "Model library", icon: <Cpu />, desktopOnly: true },
+  { id: "terminal", label: "Terminal", icon: <SquareTerminal />, desktopOnly: true },
   { id: "studio", label: "Studio", icon: <Palette /> },
   { id: "subscriptions", label: "Subscriptions", icon: <Receipt /> },
   { id: "automations", label: "Automations", icon: <Clock />, desktopOnly: true },
   { id: "community", label: "Community", icon: <Blocks />, needsAccounts: true },
   { id: "friends", label: "Friends", icon: <Users />, needsAccounts: true },
 ];
+// Reachable from the command palette and links, not the sidebar.
 const CODE_ITEMS: Item[] = [
-  { id: "terminal", label: "Terminal", icon: <SquareTerminal />, desktopOnly: true },
+  { id: "code", label: "Code", icon: <Code2 /> },
+  { id: "compare", label: "Compare", icon: <Columns2 /> },
+  { id: "library", label: "Folders", icon: <FolderOpen /> },
   { id: "projects", label: "Local projects", icon: <FolderGit2 />, desktopOnly: true },
 ];
 
@@ -54,7 +55,7 @@ export function paletteSections(hidden: string[] = []): { id: View; label: strin
   const modes: { id: View; label: string }[] = [
     { id: "chat", label: "Chat" },
     { id: "cowork", label: "Agent" },
-    { id: "hub", label: "Hub" },
+    { id: "hub", label: "Today" },
   ];
   const items = [...CHAT_ITEMS, ...CODE_ITEMS]
     .filter((i) => (isDesktop || !i.desktopOnly) && (accountsEnabled || !i.needsAccounts))
@@ -67,7 +68,7 @@ export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspac
   const tabs = [
     { id: "chat" as const, label: "Chat", icon: <MessageSquare /> },
     { id: "cowork" as const, label: "Agent", icon: <Bot /> },
-    { id: "hub" as const, label: "Hub", icon: <Sparkles /> },
+    { id: "hub" as const, label: "Today", icon: <Sun /> },
   ].filter((t) => t.id !== "cowork" || !hidden.includes(t.id));
   const current = workspace === "code" ? "chat" : workspace;
   return (
@@ -91,7 +92,7 @@ export function SectionNav({ workspace, view, onChange, hidden = [] }: { workspa
   const isDesktop = !!desktop();
   const user = useUser();
   // Friends is only a sign-in screen until you're signed in, so signed-out visitors don't see it in the list.
-  const items = (workspace === "code" ? [CODE_ITEM, ...CODE_ITEMS] : workspace === "chat" ? CHAT_ITEMS : []).filter(
+  const items = (workspace === "code" || workspace === "chat" ? CHAT_ITEMS : []).filter(
     (i) => (isDesktop || !i.desktopOnly) && (accountsEnabled || !i.needsAccounts) && !(i.id === "friends" && user === null) && !hidden.includes(i.id),
   );
   if (!items.length) return null;

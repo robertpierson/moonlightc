@@ -23,6 +23,7 @@ interface Body {
   thinking?: string;
   tools?: { search?: SearchKey };
   research?: boolean;
+  images?: boolean;
   mcp?: unknown;
   modTools?: unknown;
   memory?: boolean;
@@ -115,6 +116,16 @@ export async function POST(req: Request) {
     const servers = readServers(body.mcp);
     const mcp = servers.length ? await mcpTools(servers) : undefined;
     const builtIn = body.tools ? buildTools(readSearchKey(body.tools.search)) : {};
+    // Runs in the browser with the person's image key (Studio's endpoint); the picture shows in the chat.
+    const imageTool: ToolSet =
+      body.images === true
+        ? {
+            make_image: tool({
+              description: "Make a picture from a detailed prompt when the person asks for an image, drawing, photo, logo or similar.",
+              inputSchema: jsonSchema({ type: "object", properties: { prompt: { type: "string" }, aspect_ratio: { type: "string", enum: ["1:1", "16:9", "9:16", "4:3", "3:4"] } }, required: ["prompt"] }),
+            }),
+          }
+        : {};
     const memoryTool: ToolSet = body.memory
       ? { save_memory: tool({ description: "Remember a lasting fact about the user for future chats.", inputSchema: jsonSchema({ type: "object", properties: { fact: { type: "string" } }, required: ["fact"] }) }) }
       : {};
@@ -156,7 +167,7 @@ export async function POST(req: Request) {
     // Desktop app: files in the folders the user shared (writing asks first).
     const grants = body.files && process.env.MOONC_DESKTOP === "1" ? await readGrants() : [];
     const files = grants.length ? fileTools(grants) : undefined;
-    const tools = { ...files?.tools, ...builtIn, ...mcp?.tools, ...google?.tools, ...accountTools, ...readModTools(body.modTools), ...memoryTool, ...skillTool, ...browserTools, ...homeTools, ...(desktopComputer ? { computer: computerTool } : {}), ...(body.code === true ? codeTools : {}) };
+    const tools = { ...files?.tools, ...builtIn, ...mcp?.tools, ...google?.tools, ...accountTools, ...readModTools(body.modTools), ...imageTool, ...memoryTool, ...skillTool, ...browserTools, ...homeTools, ...(desktopComputer ? { computer: computerTool } : {}), ...(body.code === true ? codeTools : {}) };
     const hasTools = Object.keys(tools).length > 0;
 
     const pool = readPool(body.pool);

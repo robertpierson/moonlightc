@@ -1,10 +1,16 @@
 "use client";
 
-import { ArrowRight, Bell, Bot, Check, Code2, Columns2, ListTodo, Loader2, MessageSquare, Plus, Sparkles, Square, Trash2, Wand2 } from "lucide-react";
+import { ArrowUp, Bell, Bot, Check, Code2, Columns2, FolderOpen, ListTodo, MessageSquare, Plus, Square, Trash2, Wand2, Workflow } from "lucide-react";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { isPast, useHubTasks, writeHubTasks as write, type HubTask } from "@/lib/hub-tasks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { MoonLoader } from "@/components/chat/moon-loader";
+import { parseDue } from "@/lib/parse-due";
+import { useCodeProjects } from "@/lib/code-store";
 import { useStore } from "@/lib/store";
 import { stopWork, useWorkingOn, workOnList, workerModel } from "@/lib/hub-worker";
 import Markdown from "@/components/chat/markdown";
@@ -35,9 +41,18 @@ export function planPrompt(tasks: HubTask[], now: Date) {
   return `Plan my day. It's ${now.toLocaleString([], { weekday: "long", hour: "numeric", minute: "2-digit" })}. Here's my list:\n${lines}\n\nPut these in a sensible order with rough times, flag anything that looks overdue or too big for today, and suggest the first step for the hardest one.`;
 }
 
+const linkTask = (link: NonNullable<HubTask["link"]>): HubTask => ({ id: crypto.randomUUID(), text: `Keep going on "${link.title}"`, link, createdAt: Date.now() });
+
+type Kind = "chat" | "agent" | "compare";
+const KINDS: { id: Kind; label: string; icon: React.ReactNode; placeholder: string }[] = [
+  { id: "chat", label: "Session", icon: <MessageSquare />, placeholder: "Ask, write, plan or build something…" },
+  { id: "agent", label: "Agent task", icon: <Bot />, placeholder: "Give the agent a goal. It plans and works step by step…" },
+  { id: "compare", label: "Several models", icon: <Columns2 />, placeholder: "Ask up to three models and combine their answers…" },
+];
+
 /**
- * Hub: the home base. A short brief of where you are, your own to-do list, and one-tap ways into Chat, Agent,
- * Compare and Code. The AI can plan your day from the list.
+ * Today: your daily brief. One box to start anything, your list (it reads times like "tomorrow 5pm"), and sessions or
+ * folders you bring in so the AI can keep working on them.
  */
 export function Hub({
   onChat,
@@ -45,19 +60,23 @@ export function Hub({
   onGo,
   onOpenChat,
 }: {
-  onChat: (text?: string) => void;
-  onAgent: (text?: string) => void;
-  onGo: (view: "compare" | "code") => void;
+  onChat: (text?: string, send?: boolean) => void;
+  onAgent: (text?: string, send?: boolean) => void;
+  onGo: (view: "compare" | "code", text?: string) => void;
   onOpenChat: (id: string) => void;
 }) {
   const tasks = useHubTasks();
   const chats = useStore((s) => s.chats);
+  const folders = useStore((s) => s.projects) ?? [];
+  const code = useCodeProjects();
   const hasModel = useStore((s) => s.connections.some((c) => c.models.length > 0));
   // Re-read when connections change: background work needs a chat model (not Claude Code).
   const canWork = useStore((s) => s.connections) && !!workerModel();
   const workingOn = useWorkingOn();
+  const [kind, setKind] = useState<Kind>("chat");
+  const [ask, setAsk] = useState("");
   const [text, setText] = useState("");
-  const [due, setDue] = useState("");
+  const [picking, setPicking] = useState(false);
   const [now] = useState(() => new Date());
   // Whether system alerts can still be turned on (the browser asks once).
   const canAsk = useSyncExternalStore(
@@ -67,19 +86,31 @@ export function Hub({
   );
   const [asked, setAsked] = useState(false);
 
-  const recent = useMemo(() => [...chats].filter((c) => !c.locked && c.messages.length).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3), [chats]);
   const weekAgo = now.getTime() - 7 * 86_400_000;
   const thisWeek = chats.filter((c) => c.updatedAt >= weekAgo).length;
   const open = tasks.filter((t) => !t.done);
   const overdue = open.filter((t) => t.due && new Date(t.due).getTime() < now.getTime());
   const sorted = [...tasks].sort((a, b) => Number(!!a.done) - Number(!!b.done) || (a.due ?? "9").localeCompare(b.due ?? "9") || a.createdAt - b.createdAt);
+  const sessions = useMemo(() => [...chats].filter((c) => !c.locked && c.messages.length).sort((a, b) => b.updatedAt - a.updatedAt), [chats]);
 
   const add = () => {
-    const t = text.trim();
+    const { text: t, due } = parseDue(text);
     if (!t) return;
-    write([...tasks, { id: crypto.randomUUID(), text: t, due: due || undefined, reminded: isPast(due) || undefined, createdAt: Date.now() }]);
+    write([...tasks, { id: crypto.randomUUID(), text: t, due, reminded: isPast(due) || undefined, createdAt: Date.now() }]);
     setText("");
-    setDue("");
+  };
+  const bringIn = (link: NonNullable<HubTask["link"]>) => {
+    setPicking(false);
+    if (tasks.some((t) => !t.done && t.link?.id === link.id)) return;
+    write([...tasks, linkTask(link)]);
+  };
+  const go = () => {
+    const t = ask.trim();
+    if (!t) return;
+    setAsk("");
+    if (kind === "agent") onAgent(t, true);
+    else if (kind === "compare") onGo("compare", t);
+    else onChat(t, true);
   };
 
   const toDo = open.filter((t) => !t.result);
@@ -87,49 +118,107 @@ export function Hub({
     open.length ? `${open.length} thing${open.length === 1 ? "" : "s"} on your list` : "Your list is clear",
     open.some((t) => t.result) ? `the AI worked on ${open.filter((t) => t.result).length}` : undefined,
     overdue.length ? `${overdue.length} overdue` : undefined,
-    thisWeek ? `${thisWeek} chat${thisWeek === 1 ? "" : "s"} this week` : undefined,
+    thisWeek ? `${thisWeek} session${thisWeek === 1 ? "" : "s"} this week` : undefined,
   ].filter(Boolean);
+  const current = KINDS.find((k) => k.id === kind)!;
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-    <div className="mx-auto grid w-full max-w-4xl gap-6 p-4 sm:p-8">
-      <header className="grid gap-1">
-        <p className="text-sm text-muted-foreground">{now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p>
-        <h1 className="text-3xl font-semibold tracking-tight">{greeting(now.getHours())}</h1>
-        <p className="text-muted-foreground" aria-label="Your brief">
-          {brief.join(" · ")}.
-        </p>
-      </header>
+      <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-8 sm:px-8 sm:py-12">
+        <header className="grid gap-2">
+          <p className="text-sm text-muted-foreground">{now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p>
+          <h1 className="text-4xl font-semibold tracking-tight">{greeting(now.getHours())}</h1>
+          <p className="text-lg text-muted-foreground" aria-label="Your brief">
+            {brief.join(", ")}.
+          </p>
+        </header>
 
-      <section aria-label="Start something" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[
-          { label: "New chat", hint: "Ask anything", icon: <MessageSquare />, tone: "bg-sky-500/15 text-sky-600 dark:text-sky-300", run: () => onChat() },
-          { label: "Agent task", hint: "Multi-step work", icon: <Bot />, tone: "bg-violet-500/15 text-violet-600 dark:text-violet-300", run: () => onAgent() },
-          { label: "Compare", hint: "Ask several models", icon: <Columns2 />, tone: "bg-amber-500/15 text-amber-600 dark:text-amber-300", run: () => onGo("compare") },
-          { label: "Code", hint: "Build an app", icon: <Code2 />, tone: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300", run: () => onGo("code") },
-        ].map((a) => (
-          <button
-            key={a.label}
-            onClick={a.run}
-            className="group grid gap-2 rounded-xl border bg-card p-4 text-left transition hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-md [&_svg]:size-5"
+        <section aria-label="Start something" className="grid gap-2">
+          <div role="tablist" aria-label="What to start" className="flex flex-wrap gap-1">
+            {KINDS.map((k) => (
+              <button
+                key={k.id}
+                role="tab"
+                aria-selected={kind === k.id}
+                onClick={() => setKind(k.id)}
+                className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground aria-selected:bg-muted aria-selected:font-medium aria-selected:text-foreground [&_svg]:size-4"
+              >
+                {k.icon} {k.label}
+              </button>
+            ))}
+          </div>
+          <form
+            className="relative rounded-2xl border bg-card shadow-sm focus-within:ring-2 focus-within:ring-ring/40"
+            onSubmit={(e) => {
+              e.preventDefault();
+              go();
+            }}
           >
-            <span className={`flex size-9 items-center justify-center rounded-lg ${a.tone}`}>{a.icon}</span>
-            <span className="font-medium">{a.label}</span>
-            <span className="text-xs text-muted-foreground">{a.hint}</span>
-          </button>
-        ))}
-      </section>
+            <Textarea
+              aria-label="What do you want to get done?"
+              placeholder={current.placeholder}
+              value={ask}
+              onChange={(e) => setAsk(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  go();
+                }
+              }}
+              rows={3}
+              className="min-h-28 resize-none border-0 bg-transparent px-4 pt-4 pr-14 text-base shadow-none focus-visible:ring-0"
+            />
+            <Button type="submit" size="icon" aria-label={`Start ${current.label.toLowerCase()}`} disabled={!ask.trim()} className="absolute right-3 bottom-3 rounded-full">
+              <ArrowUp />
+            </Button>
+          </form>
+        </section>
 
-      <div className="grid gap-6 md:grid-cols-[3fr_2fr]">
-        <section aria-labelledby="hub-tasks" className="grid content-start gap-3 rounded-xl border p-4">
-          <div className="flex items-center gap-2">
-            <ListTodo className="size-4" />
-            <h2 id="hub-tasks" className="font-semibold">
+        <section aria-labelledby="hub-tasks" className="grid content-start gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <ListTodo className="size-5" />
+            <h2 id="hub-tasks" className="text-lg font-semibold">
               Your list
             </h2>
             <span className="ml-auto" />
+            <Popover open={picking} onOpenChange={setPicking}>
+              <PopoverTrigger asChild>
+                <Button size="sm" variant="outline">
+                  <Plus /> Bring in a session or folder
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-80 p-0">
+                <Command>
+                  <CommandInput placeholder="Find a session or folder" />
+                  <CommandList>
+                    <CommandEmpty>Nothing matches.</CommandEmpty>
+                    {folders.length + code.length > 0 && (
+                      <CommandGroup heading="Folders">
+                        {folders.map((f) => (
+                          <CommandItem key={f.id} value={`folder ${f.name}`} onSelect={() => bringIn({ kind: "folder", id: f.id, title: f.name })}>
+                            <FolderOpen /> {f.name}
+                          </CommandItem>
+                        ))}
+                        {code.map((p) => (
+                          <CommandItem key={p.id} value={`code ${p.name}`} onSelect={() => bringIn({ kind: "code", id: p.id, title: p.name })}>
+                            <Code2 /> {p.name}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    )}
+                    <CommandGroup heading="Sessions">
+                      {sessions.slice(0, 50).map((c) => (
+                        <CommandItem key={c.id} value={`session ${c.title} ${c.id}`} onSelect={() => bringIn({ kind: "chat", id: c.id, title: c.title || "Session" })}>
+                          {c.workspace === "cowork" ? <Workflow /> : <MessageSquare />} <span className="truncate">{c.title || "Session"}</span>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
             {open.length > 0 && hasModel && (
-              <Button size="sm" variant="outline" onClick={() => onChat(planPrompt(tasks, new Date()))}>
+              <Button size="sm" variant="outline" onClick={() => onChat(planPrompt(tasks, new Date()), true)}>
                 <Wand2 /> Plan my day
               </Button>
             )}
@@ -140,31 +229,31 @@ export function Hub({
             ) : (
               toDo.length > 0 &&
               canWork && (
-                <Button size="sm" onClick={() => void workOnList()} title="The AI drafts, researches and plans each task while you do something else">
-                  <Sparkles /> Work on my list
+                <Button size="sm" onClick={() => void workOnList()} title="The AI drafts, researches and plans each item while you do something else">
+                  <Bot /> Work on my list
                 </Button>
               )
             )}
           </div>
           {workingOn && (
-            <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Loader2 className="size-3.5 animate-spin" /> Working on &ldquo;{tasks.find((t) => t.id === workingOn)?.text}&rdquo;. You can switch tabs; it keeps going while MoonlightC is open.
-            </p>
+            <div className="grid gap-1">
+              <MoonLoader label={`Working on "${tasks.find((t) => t.id === workingOn)?.text}"`} />
+              <p className="text-xs text-muted-foreground">You can switch tabs. It keeps going while MoonlightC is open.</p>
+            </div>
           )}
           <form
-            className="grid gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               add();
             }}
           >
-            <Input aria-label="New task" placeholder="Add a task or reminder" value={text} onChange={(e) => setText(e.target.value)} className="w-full" />
-            <div className="flex items-center gap-2">
-              <Input aria-label="Due" title="Remind me at (optional)" type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} className="min-w-0 flex-1 text-muted-foreground" />
-              <Button type="submit" size="sm" disabled={!text.trim()} aria-label="Add task">
-                <Plus /> Add
-              </Button>
-            </div>
+            <Input
+              aria-label="New task"
+              placeholder='Add to your list. Times work too: "call mom tomorrow 5pm"'
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              className="h-11 w-full text-base"
+            />
           </form>
           {open.some((t) => t.due) && (
             <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -185,46 +274,56 @@ export function Hub({
             </p>
           )}
           {sorted.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing here yet. Add what&apos;s on your mind and the AI can turn it into a plan.</p>
+            <p className="text-sm text-muted-foreground">Nothing here yet. Add what&apos;s on your mind, or bring in a session, and the AI can work on it for you.</p>
           ) : (
-            <ul aria-label="Tasks" className="grid gap-1">
+            <ul aria-label="Tasks" className="grid divide-y rounded-xl border">
               {sorted.map((t) => {
                 const late = !t.done && isPast(t.due, now.getTime());
                 return (
-                  <li key={t.id} className="group grid gap-1 rounded-md px-1 py-1.5 hover:bg-accent/50">
-                    <div className="flex items-center gap-2">
-                    <button
-                      role="checkbox"
-                      aria-checked={!!t.done}
-                      aria-label={`Done: ${t.text}`}
-                      onClick={() => write(tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)))}
-                      className="flex size-5 shrink-0 items-center justify-center rounded-full border aria-checked:border-primary aria-checked:bg-primary aria-checked:text-primary-foreground [&_svg]:size-3"
-                    >
-                      {t.done && <Check />}
-                    </button>
-                    <span className={`min-w-0 flex-1 truncate text-sm ${t.done ? "text-muted-foreground line-through" : ""}`}>{t.text}</span>
-                    {t.due && <span className={`shrink-0 text-xs ${late ? "text-destructive" : "text-muted-foreground"}`}>{dueLabel(t.due, now)}</span>}
-                    {!t.done && hasModel && (
+                  <li key={t.id} className="group grid gap-1 px-3 py-2.5">
+                    <div className="flex items-center gap-3">
                       <button
-                        aria-label={`Ask the agent to do: ${t.text}`}
-                        title="Hand this to the agent"
-                        onClick={() => onAgent(t.text)}
+                        role="checkbox"
+                        aria-checked={!!t.done}
+                        aria-label={`Done: ${t.text}`}
+                        onClick={() => write(tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)))}
+                        className="flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground/50 aria-checked:border-primary aria-checked:bg-primary aria-checked:text-primary-foreground [&_svg]:size-3"
+                      >
+                        {t.done && <Check />}
+                      </button>
+                      {t.link && (
+                        <button
+                          title={`Open ${t.link.title}`}
+                          aria-label={`Open ${t.link.title}`}
+                          onClick={() => (t.link!.kind === "chat" ? onOpenChat(t.link!.id) : t.link!.kind === "code" ? onGo("code") : onChat())}
+                          className="text-muted-foreground hover:text-foreground [&_svg]:size-4"
+                        >
+                          {t.link.kind === "folder" ? <FolderOpen /> : t.link.kind === "code" ? <Code2 /> : <MessageSquare />}
+                        </button>
+                      )}
+                      <span className={`min-w-0 flex-1 truncate ${t.done ? "text-muted-foreground line-through" : ""}`}>{t.text}</span>
+                      {t.due && <span className={`shrink-0 text-sm ${late ? "text-destructive" : "text-muted-foreground"}`}>{dueLabel(t.due, now)}</span>}
+                      {!t.done && hasModel && (
+                        <button
+                          aria-label={`Ask the agent to do: ${t.text}`}
+                          title="Hand this to the agent"
+                          onClick={() => onAgent(t.text)}
+                          className="rounded p-1 text-muted-foreground opacity-70 hover:bg-accent hover:text-foreground group-hover:opacity-100 [&_svg]:size-4"
+                        >
+                          <Bot />
+                        </button>
+                      )}
+                      <button
+                        aria-label={`Delete ${t.text}`}
+                        onClick={() => write(tasks.filter((x) => x.id !== t.id))}
                         className="rounded p-1 text-muted-foreground opacity-70 hover:bg-accent hover:text-foreground group-hover:opacity-100 [&_svg]:size-4"
                       >
-                        <Bot />
+                        <Trash2 />
                       </button>
-                    )}
-                    <button
-                      aria-label={`Delete ${t.text}`}
-                      onClick={() => write(tasks.filter((x) => x.id !== t.id))}
-                      className="rounded p-1 text-muted-foreground opacity-70 hover:bg-accent hover:text-foreground group-hover:opacity-100 [&_svg]:size-4"
-                    >
-                      <Trash2 />
-                    </button>
                     </div>
-                    {workingOn === t.id && <p className="pl-7 text-xs text-muted-foreground">Working on it…</p>}
+                    {workingOn === t.id && <p className="pl-8 text-xs text-muted-foreground">Working on it…</p>}
                     {t.failed && !t.result && workingOn !== t.id && (
-                      <p className="flex flex-wrap items-center gap-2 pl-7 text-xs text-destructive">
+                      <p className="flex flex-wrap items-center gap-2 pl-8 text-xs text-destructive">
                         The AI couldn&apos;t work on this: {t.failed}
                         <Button size="xs" variant="outline" onClick={() => void workOnList(t.id)} disabled={!!workingOn}>
                           Try again
@@ -232,13 +331,13 @@ export function Hub({
                       </p>
                     )}
                     {t.result && (
-                      <details className="pl-7 text-sm">
+                      <details className="pl-8 text-sm">
                         <summary className="cursor-pointer text-xs font-medium text-foreground/80 hover:text-foreground">What the AI did{t.by ? ` (${t.by})` : ""}</summary>
                         <div className="mt-2 grid gap-2 rounded-md border bg-card p-3">
                           <Markdown text={t.result} streaming={false} />
                           <div className="flex gap-2">
                             <Button size="xs" variant="outline" onClick={() => onChat(`About my task "${t.text}". Here's what you drafted:\n\n${t.result}\n\n`)}>
-                              Continue in chat
+                              Continue in a session
                             </Button>
                             <Button size="xs" variant="ghost" onClick={() => write(tasks.map((x) => (x.id === t.id ? { ...x, result: undefined, by: undefined } : x)))}>
                               Clear
@@ -253,36 +352,7 @@ export function Hub({
             </ul>
           )}
         </section>
-
-        <section aria-labelledby="hub-recent" className="grid content-start gap-3 rounded-xl border p-4">
-          <h2 id="hub-recent" className="font-semibold">
-            Pick up where you left off
-          </h2>
-          {recent.length === 0 ? (
-            <div className="grid justify-items-start gap-3">
-              <p className="text-sm text-muted-foreground">{hasModel ? "Your recent chats will show here." : "Connect a model to start. Google, Groq and others have free plans with no card."}</p>
-              {!hasModel && (
-                <Button size="sm" variant="outline" onClick={() => onChat()}>
-                  Connect a model <ArrowRight />
-                </Button>
-              )}
-            </div>
-          ) : (
-            <ul className="grid gap-1">
-              {recent.map((c) => (
-                <li key={c.id}>
-                  <button onClick={() => onOpenChat(c.id)} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-accent [&_svg]:size-4">
-                    {c.workspace === "cowork" ? <Bot className="shrink-0 text-muted-foreground" /> : <MessageSquare className="shrink-0 text-muted-foreground" />}
-                    <span className="min-w-0 flex-1 truncate">{c.title}</span>
-                    <ArrowRight className="shrink-0 text-muted-foreground" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
       </div>
-    </div>
     </div>
   );
 }

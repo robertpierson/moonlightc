@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronRight, Copy, Download, FolderInput, FolderOpen, History, Link2, Lock, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search, Trash2, Undo2 } from "lucide-react";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { ChevronDown, FolderCode, FolderPlus, Settings2, ChevronRight, Copy, Download, FolderInput, FolderOpen, History, Link2, Lock, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search, Trash2, Undo2 } from "lucide-react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
 import { shareChat } from "@/lib/share";
@@ -27,6 +27,9 @@ import { chatText } from "@/lib/summarize";
 import { InstallApp } from "@/components/site/install-app";
 import { textOf } from "./message";
 import { openSettingsAt } from "@/lib/open-settings";
+
+/** Ctrl+Shift+N anywhere in Chat: start naming a new folder in the sidebar. */
+export const NEW_FOLDER_EVENT = "moonc:new-folder";
 
 /** How many recent chats the sidebar shows; the rest live on the All chats page. */
 export const RECENT_LIMIT = 5;
@@ -111,7 +114,7 @@ export function ChatList({ chats, activeId, onSelect, onDeleted, showProject }: 
                 className="flex w-full items-center gap-1.5 rounded-md px-2.5 py-2 pr-9 text-left text-sm hover:bg-accent aria-[current=page]:bg-accent"
               >
                 {c.pinned && <Pin className="size-3 shrink-0 text-muted-foreground" />}
-                <span className="min-w-0 truncate">{c.title || "New chat"}</span>
+                <span className="min-w-0 truncate">{c.title || "New session"}</span>
                 {showProject && c.projectId && <span className="ml-auto shrink-0 text-xs text-muted-foreground">{projects.find((p) => p.id === c.projectId)?.name}</span>}
               </button>
               <DropdownMenu>
@@ -135,7 +138,7 @@ export function ChatList({ chats, activeId, onSelect, onDeleted, showProject }: 
                   {projects.length > 0 && (
                     <DropdownMenuSub>
                       <DropdownMenuSubTrigger>
-                        <FolderInput /> Move to project
+                        <FolderInput /> Move to folder
                       </DropdownMenuSubTrigger>
                       <DropdownMenuSubContent>
                         {projects.map((p) =>
@@ -262,8 +265,13 @@ export function Sidebar({
   onOpenProject,
   workspace = "chat",
   top,
+  codeFolders,
+  onNewCode,
 }: {
   top?: React.ReactNode;
+  /** Code projects, shown with the folders (Chat and Code share one list). */
+  codeFolders?: React.ReactNode;
+  onNewCode?: () => void;
   activeId?: string;
   onSelect: (id: string) => void;
   onNew: () => void;
@@ -282,17 +290,49 @@ export function Sidebar({
 
   const found = useMemo(() => (q.trim() ? chats.filter((c) => matches(c, q)).sort(byRecent) : []), [chats, q]);
   const recent = useMemo(() => [...chats].sort(byRecent).slice(0, RECENT_LIMIT), [chats]);
-  const label = workspace === "cowork" ? "task" : "chat";
+  const label = workspace === "cowork" ? "task" : "session";
+  const [naming, setNaming] = useState(false);
+  // Ctrl+Shift+N (or the + menu) starts a new folder right here in the list.
+  useEffect(() => {
+    if (workspace !== "chat") return;
+    const go = () => setNaming(true);
+    addEventListener(NEW_FOLDER_EVENT, go);
+    return () => removeEventListener(NEW_FOLDER_EVENT, go);
+  }, [workspace]);
   // The keyboard shortcut, shown on the button so people with a keyboard learn it (only where there's a mouse).
   const mac = useSyncExternalStore(noSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform), () => false);
   const keys = prettyShortcut(useLook().shortcuts.newChat, mac);
 
   return (
     <nav aria-label="Chats" className="flex min-h-0 flex-1 flex-col gap-2 p-2">
-      <Button onClick={onNew} className="justify-start" title={`New ${label} (${keys})`}>
-        <Plus /> New {label}
-        <kbd aria-hidden className="ml-auto hidden font-sans text-xs opacity-60 pointer-fine:inline">{keys}</kbd>
-      </Button>
+      <div className="flex gap-1">
+        <Button onClick={onNew} className="flex-1 justify-start" title={`New ${label} (${keys})`}>
+          <Plus /> New {label}
+          <kbd aria-hidden className="ml-auto hidden font-sans text-xs opacity-60 pointer-fine:inline">{keys}</kbd>
+        </Button>
+        {workspace === "chat" && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" aria-label="More ways to start">
+                <ChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem onSelect={onNew}>
+                <MessageSquarePlus /> New session <span className="ml-auto text-xs text-muted-foreground">{keys}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setNaming(true)}>
+                <FolderPlus /> New folder <span className="ml-auto text-xs text-muted-foreground">{prettyShortcut("mod+shift+n", mac)}</span>
+              </DropdownMenuItem>
+              {onNewCode && (
+                <DropdownMenuItem onSelect={onNewCode}>
+                  <FolderCode /> New code project
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input aria-label={`Search ${label}s`} placeholder={`Search ${label}s`} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={clearOnEscape(q, setQ)} className="pl-8" />
@@ -307,9 +347,37 @@ export function Sidebar({
         ) : (
           <>
             {top}
-            {workspace === "chat" && projects.length > 0 && (
-              <section aria-label="Your projects" className="mb-2">
-                <h3 className="px-2.5 py-1 text-xs font-medium text-muted-foreground">Projects</h3>
+            {workspace === "chat" && (projects.length > 0 || naming || codeFolders) && (
+              <section aria-label="Your folders" className="mb-2">
+                <h3 className="px-2.5 py-1 text-xs font-medium text-muted-foreground">Folders</h3>
+                {naming && (
+                  <form
+                    className="px-1 pb-1"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const name = new FormData(e.currentTarget).get("name")?.toString().trim();
+                      setNaming(false);
+                      if (!name) return;
+                      const id = crypto.randomUUID();
+                      update((st) => ({ ...st, projects: [{ id, name: name.slice(0, 60), instructions: "", files: [], createdAt: Date.now() }, ...(st.projects ?? [])] }));
+                      setOpen((o) => [...o, id]);
+                    }}
+                  >
+                    <Input
+                      name="name"
+                      aria-label="Folder name"
+                      placeholder="Folder name"
+                      autoFocus
+                      onBlur={(e) => e.currentTarget.form?.requestSubmit()}
+                      onKeyDown={(e) => {
+                        if (e.key !== "Escape") return;
+                        e.preventDefault();
+                        e.currentTarget.value = "";
+                        setNaming(false);
+                      }}
+                    />
+                  </form>
+                )}
                 <ul className="grid gap-0.5">
                   {projects.map((p) => {
                     const inside = chats.filter((c) => c.projectId === p.id).sort(byRecent);
@@ -325,11 +393,17 @@ export function Sidebar({
                           >
                             <ChevronRight className={`size-3.5 transition-transform ${isOpen ? "rotate-90" : ""}`} />
                           </button>
-                          <button onClick={() => onOpenProject(p.id)} className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left text-sm hover:bg-accent">
+                          <button
+                            onClick={() => setOpen((o) => (isOpen ? o.filter((x) => x !== p.id) : [...o, p.id]))}
+                            className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left text-sm hover:bg-accent"
+                          >
                             <FolderOpen className="size-4 shrink-0" />
                             <span className="truncate">{p.name}</span>
                             <span className="ml-auto text-xs text-muted-foreground">{inside.length || ""}</span>
                           </button>
+                          <Button variant="ghost" size="icon-xs" aria-label={`Folder settings for ${p.name}`} title="Instructions and files for this folder" onClick={() => onOpenProject(p.id)}>
+                            <Settings2 />
+                          </Button>
                         </div>
                         {isOpen && (
                           <div className="ml-5 border-l pl-1">
@@ -340,6 +414,7 @@ export function Sidebar({
                     );
                   })}
                 </ul>
+                {codeFolders}
               </section>
             )}
             <section aria-label="Recent">
@@ -427,7 +502,7 @@ function Trash({ workspace }: { workspace: "chat" | "cowork" }) {
   // One chat deleted for good can still come back for a few seconds, in case the wrong row was clicked.
   const forget = (c: (typeof trash)[number]) => {
     deleteForever(c.id);
-    toast(`Deleted "${c.title || "New chat"}" for good.`, {
+    toast(`Deleted "${c.title || "New session"}" for good.`, {
       duration: 8000,
       action: { label: "Undo", onClick: () => update((s) => ({ ...s, trash: [c, ...(s.trash ?? []).filter((x) => x.id !== c.id)] })) },
     });
@@ -454,7 +529,7 @@ function Trash({ workspace }: { workspace: "chat" | "cowork" }) {
       <ul className="grid gap-1">
         {trash.map((c) => (
           <li key={c.id} className="flex min-w-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm hover:bg-accent">
-            <span className="min-w-0 flex-1 truncate">{c.title || "New chat"}</span>
+            <span className="min-w-0 flex-1 truncate">{c.title || "New session"}</span>
             <Button size="icon-sm" variant="ghost" aria-label={`Restore ${c.title}`} onClick={() => restoreChat(c.id)}>
               <Undo2 />
             </Button>

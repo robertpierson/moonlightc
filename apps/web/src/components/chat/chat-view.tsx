@@ -1,5 +1,8 @@
 "use client";
 
+import { MoonLoader } from "./moon-loader";
+import { imageConnection, makeChatImage } from "@/lib/chat-image";
+import { Crescent } from "@/components/ui/crescent";
 import { useChat } from "@ai-sdk/react";
 import { HOME_TOOLS, homePcClient, homeScreenOn, homeToolNeedsOk, runHomeScreen, runHomeTool } from "@/lib/home-pc";
 import { routeLocal } from "@/lib/local-transport";
@@ -34,6 +37,8 @@ import {
   FileText,
   FolderOpen,
   Lightbulb,
+  BookOpen,
+  Columns2,
   MapPinned,
   PenLine,
   Scale,
@@ -120,15 +125,13 @@ function costLabel(m: UIMessage): string | undefined {
 const COWORK_INSTRUCTIONS =
   "Cowork: you're working alongside the person on their own computer. Use the folders, screen and browser tabs they shared when it helps, say what you're about to do before doing it, and stop to ask whenever something could delete, buy, send or publish anything.";
 
-/** Icon colors for the idea cards; bright enough to read in light and dark themes. */
-const STARTER_TONES = ["text-amber-600 dark:text-amber-300", "text-sky-600 dark:text-sky-300", "text-emerald-600 dark:text-emerald-300", "text-violet-600 dark:text-violet-300"];
 
 // [label, text it puts in the box, one line on what it's for, icon]
 const STARTERS = [
-  ["Explain simply", "Explain this to me simply: ", "Any topic, in plain words", Lightbulb],
+  ["Explain simply", "Explain this to me simply: ", "Any topic, in plain words", BookOpen],
   ["Write a message", "Help me write a message to ", "Emails, texts and posts", PenLine],
   ["Plan my week", "Help me plan my week. Here's what I have going on: ", "Turn a busy week into a plan", CalendarDays],
-  ["Brainstorm", "Give me 10 ideas for ", "Ten ideas to pick from", Sparkles],
+  ["Brainstorm", "Give me 10 ideas for ", "Ten ideas to pick from", Lightbulb],
 ] as const;
 // Agent ideas in the desktop app, where it can reach your files.
 const COWORK_STARTERS = [
@@ -161,6 +164,7 @@ export function ChatView({
   onOpenArtifact,
   initialFiles,
   initialText,
+  sendInitial,
   bigInput,
   projectId,
   cowork,
@@ -178,6 +182,8 @@ export function ChatView({
   initialFiles?: FileUIPart[];
   /** Text already in the message box (e.g. a summary carried over from another chat). */
   initialText?: string;
+  /** Send initialText right away (started from Today's box) instead of leaving it to finish. */
+  sendInitial?: boolean;
   bigInput?: boolean;
   projectId?: string;
   /** Cowork: the AI may use shared folders, this PC's screen and shared browser tabs (each with permission). */
@@ -224,6 +230,7 @@ export function ChatView({
   // isn't yanked back down on every streamed word.
   const pinned = useRef(true);
   const [away, setAway] = useState(false);
+  const [far, setFar] = useState(false);
   // The key and model travel with each request, so switching models mid-chat just works.
   const messagesRef = useRef<UIMessage[]>(chat.messages);
   const lastUserText = () => {
@@ -380,11 +387,11 @@ export function ChatView({
           : undefined,
         accounts: accountsRef.current,
         temperature: mode.temperature,
-        tools:
-          getState().webTools || mode.research
-            ? { search: getState().searchKey }
-            : undefined,
+        // Tools are always on for cloud models; local models answer from what they know.
+        tools: !getProvider(providerId).local || mode.research ? { search: getState().searchKey } : undefined,
         research: mode.research || undefined,
+        // Pictures in chat: the model can call make_image when you have an image model connected.
+        images: !getProvider(providerId).local && !!imageConnection() ? true : undefined,
         modTools: (getState().mods ?? [])
           .filter((m) => m.enabled && m.code)
           .flatMap((m) =>
@@ -454,6 +461,16 @@ export function ChatView({
     onFinish: ({ message }) => coolDown((message.metadata as { skipped?: { id: string; wait: number }[] } | undefined)?.skipped),
     onToolCall: async ({ toolCall }) => {
       if (toolCall.dynamic) return;
+      if (toolCall.toolName === "make_image") {
+        const i = toolCall.input as { prompt?: string; aspect_ratio?: string };
+        try {
+          const made = await makeChatImage(String(i.prompt ?? ""), i.aspect_ratio);
+          addToolOutput({ tool: "make_image", toolCallId: toolCall.toolCallId, output: { ok: true, imageId: made.id, model: made.model, note: "The picture is shown to the person. Don't describe it in detail." } } as never);
+        } catch (e) {
+          addToolOutput({ tool: "make_image", toolCallId: toolCall.toolCallId, output: { error: e instanceof Error ? e.message : String(e) } } as never);
+        }
+        return;
+      }
       if (toolCall.toolName === "computer" && !desktop() && homeScreenOn()) {
         try {
           const ci = toolCall.input as { action: string; destructive?: boolean; reason?: string };
@@ -592,6 +609,11 @@ export function ChatView({
   }, [error, model]);
 
   const streaming = status === "streaming" || status === "submitted";
+  // Waiting = sent, nothing on screen yet. Some models (Claude Code, local) open an empty reply first.
+  const tailMsg = messages.at(-1);
+  const waiting =
+    status === "submitted" ||
+    (status === "streaming" && tailMsg?.role === "assistant" && !tailMsg.parts.some((p) => (p.type === "text" || p.type === "reasoning" ? p.text.trim() : p.type !== "step-start")));
   useEffect(() => {
     messagesRef.current = messages;
   }, [messages]);
@@ -601,7 +623,7 @@ export function ChatView({
     const saved = getState().chats.find((c) => c.id === chat.id) ?? chat;
     saveChat({
       ...saved,
-      title: saved.title || (first ? textOf(first).slice(0, 60) : "New chat"),
+      title: saved.title || (first ? textOf(first).slice(0, 60) : "New session"),
       model,
       modeId: mode.id,
       projectId,
@@ -771,6 +793,15 @@ export function ChatView({
     setAttachments([]);
   };
 
+  // Started from Today: send what was typed there once, as soon as the session opens.
+  const sentInitial = useRef(false);
+  useEffect(() => {
+    if (!sendInitial || !initialText || sentInitial.current) return;
+    sentInitial.current = true;
+    setInput("");
+    void submit(undefined, initialText);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on open
+  }, []);
   const lastAssistant = messages.findLastIndex((m) => m.role === "assistant");
   // ArrowUp in the empty message box opens the last message you sent for editing.
   const lastUser = messages.findLastIndex((m) => m.role === "user");
@@ -880,15 +911,14 @@ export function ChatView({
           const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
           pinned.current = atBottom;
           setAway(!atBottom);
+          setFar(el.scrollTop > 800);
         }}
       >
         <QuoteSelection onQuote={(t) => setInput((v) => `${t.split("\n").map((l) => `> ${l}`).join("\n")}\n\n${v}`)} />
-        <div className="mx-auto flex w-full max-w-[var(--chat-width,48rem)] flex-col gap-6 px-4 py-6">
+        <div className="mx-auto flex w-full max-w-[var(--chat-width,52rem)] flex-col gap-6 px-4 py-6">
           {messages.length === 0 && (
             <div className="flex flex-col items-center gap-3 pt-2 text-center">
-              <span aria-hidden className="mb-1 grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-violet-500/25 to-sky-500/10 text-violet-600 ring-1 ring-violet-500/25 dark:text-violet-300">
-                <Sparkles className="size-6" />
-              </span>
+              <Crescent className="mb-1 size-10 text-primary drop-shadow-[0_0_14px_color-mix(in_oklab,var(--primary)_40%,transparent)]" />
               <h2 className="text-3xl font-semibold tracking-tight">
                 {mode.private ? "Private chat" : cowork ? "What should the agent do?" : userName ? `What can I help with, ${userName}?` : "What can I help with?"}
               </h2>
@@ -1015,12 +1045,7 @@ export function ChatView({
               </Button>
             </div>
           )}
-          {status === "submitted" && (
-            <div
-              className="size-2.5 animate-pulse rounded-full bg-primary"
-              aria-label="Waiting for the model"
-            />
-          )}
+          {waiting && <MoonLoader label={cowork ? "Planning" : "Thinking"} />}
           {error && (
             <div
               role="alert"
@@ -1092,6 +1117,22 @@ export function ChatView({
         </div>
       </div>
 
+      {far && (
+        // Back to the top of a long session in one click.
+        <div className="pointer-events-none relative">
+          <Button
+            type="button"
+            size="icon-lg"
+            variant="outline"
+            aria-label="Back to top"
+            title="Back to top"
+            className="pointer-events-auto absolute -top-14 right-4 rounded-full shadow-md"
+            onClick={() => document.querySelector("[data-slot=chat-scroll]")?.scrollTo({ top: 0, behavior: "smooth" })}
+          >
+            <ArrowUp className="size-5" />
+          </Button>
+        </div>
+      )}
       {away && messages.length > 0 && (
         <div className="pointer-events-none relative">
           <Button
@@ -1111,7 +1152,7 @@ export function ChatView({
         </div>
       )}
 
-      <form onSubmit={submit} className="mx-auto w-full max-w-[var(--chat-width,48rem)] px-4 pb-4">
+      <form onSubmit={submit} className="mx-auto w-full max-w-[var(--chat-width,52rem)] px-4 pb-4">
         {onDeviceModel && <OnDeviceStatus onOpenKeys={onOpenKeys} />}
         {ask && (
           <div role="alertdialog" aria-label="Allow on your home PC?" className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 text-sm">
@@ -1309,13 +1350,19 @@ export function ChatView({
               replyText={() => (lastAssistant >= 0 ? messages[lastAssistant].parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join(" ") : "")}
               onSay={(t) => void submit(undefined, t)}
             />
-            <WebToggle />
+            {onCompare && !cowork && !mode.private && (
+              <Button type="button" variant="ghost" size="sm" title="Ask up to three models this and combine their answers" onClick={() => onCompare(input)}>
+                <Columns2 /> <span className="max-sm:sr-only">Compare</span>
+              </Button>
+            )}
+            <LocalNote providerId={findModel(model)?.conn.providerId} />
             {cowork && desktop() && (
               <Button
                 type="button"
                 variant={computerOn ? "secondary" : "ghost"}
                 size="sm"
                 aria-pressed={computerOn}
+                data-use-pc
                 title="Let the AI see and control this PC (you'll be asked first)"
                 onClick={() => setComputerOn((v) => !v)}
               >
@@ -1329,63 +1376,41 @@ export function ChatView({
       </form>
       {messages.length === 0 && usable && !needsSearch && !mode.private && !mode.research && (
         // A first idea of what to ask; it fills the box for you to finish (nothing is sent).
-        <div className="mx-auto grid w-full max-w-[var(--chat-width,48rem)] grid-cols-2 gap-2 px-4 pb-6 sm:grid-cols-4">
-          {(cowork ? (desktop() ? COWORK_STARTERS : WEB_AGENT_STARTERS) : STARTERS).map(([label, text, hint, Icon], i) => (
-            <button
-              key={label}
-              type="button"
-              aria-label={label}
-              aria-describedby={`starter-${label.replace(/\W+/g, "-")}`}
-              className="group flex flex-col items-start gap-1.5 rounded-xl border bg-card p-3 text-left text-sm shadow-xs transition hover:-translate-y-0.5 hover:border-foreground/25 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => {
-                setInput(text);
-                requestAnimationFrame(() => {
-                  const box = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
-                  box?.focus();
-                  box?.setSelectionRange(text.length, text.length);
-                });
-              }}
-            >
-              <Icon aria-hidden className={`size-4 ${STARTER_TONES[i % STARTER_TONES.length]}`} />
-              <span className="font-medium">{label}</span>
-              <span id={`starter-${label.replace(/\W+/g, "-")}`} className="text-xs text-muted-foreground">
-                {hint}
-              </span>
-            </button>
+        <ul className="mx-auto w-full max-w-[var(--chat-width,52rem)] divide-y divide-border/60 px-4 pb-6">
+          {(cowork ? (desktop() ? COWORK_STARTERS : WEB_AGENT_STARTERS) : STARTERS).map(([label, text, hint, Icon]) => (
+            <li key={label}>
+              <button
+                type="button"
+                aria-label={label}
+                className="group flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => {
+                  setInput(text);
+                  requestAnimationFrame(() => {
+                    const box = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]');
+                    box?.focus();
+                    box?.setSelectionRange(text.length, text.length);
+                  });
+                }}
+              >
+                <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
+                <span className="font-medium">{label}</span>
+                <span className="truncate text-muted-foreground">{hint}</span>
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );
 }
 
-function WebToggle() {
-  const on = useStore((s) => !!s.webTools);
-  const hasSearch = useStore((s) => !!s.searchKey);
+/** Tools (web search, links, Python, connectors) are always on; say so only where they aren't. */
+function LocalNote({ providerId }: { providerId?: string }) {
+  if (!providerId || providerId === "claude-code" || !getProvider(providerId).local) return null;
   return (
-    <Button
-      type="button"
-      variant={on ? "secondary" : "ghost"}
-      size="sm"
-      aria-pressed={on}
-      title={
-        hasSearch
-          ? "Let the AI search the web, read links and run Python"
-          : "Let the AI read links and run Python (add a search key in Models and keys to search the web too)"
-      }
-      onClick={() => {
-        update((s) => ({ ...s, webTools: !s.webTools }));
-        // The title above never shows on a phone, so say what the switch did.
-        if (on) toast("Tools off. The AI will answer from what it already knows.", { id: "tools" });
-        else
-          toast.success(hasSearch ? "Tools on. The AI can search the web, read links and run Python." : "Tools on. The AI can read links and run Python.", {
-            id: "tools",
-            description: hasSearch ? undefined : "To let it search the web too, add a search key in Models and keys.",
-          });
-      }}
-    >
-      <Wrench /> Tools
-    </Button>
+    <span className="px-1 text-xs text-muted-foreground" title="Models on your own computer answer from what they already know. Pick a cloud model to search the web or use connectors.">
+      Offline model, no web or tools
+    </span>
   );
 }
 

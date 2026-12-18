@@ -152,6 +152,9 @@
   }
   html {
     @apply font-sans;
+    /* Text grows a little on big and tall (vertical) monitors so it stays easy to read. */
+    --base-font: clamp(16px, 0.5vmax + 7.5px, 19px);
+    font-size: var(--base-font);
   }
 }
 /* Settings "unsaved changes" bar */
@@ -211,4 +214,85 @@ html[data-motion="calm"] *::after {
    longer drags the whole page or, in a phone browser, reloads it in the middle of a reply (Chrome's pull to refresh). */
 .h-dvh:has(main) .overflow-y-auto {
   overscroll-behavior-y: contain;
+}
+
+/* Chat: three little moons waxing and waning while the model starts answering. */
+.moon-loader {
+  display: inline-flex;
+  gap: 0.4rem;
+}
+.moon-loader i {
+  position: relative;
+  display: block;
+  width: 0.8rem;
+  height: 0.8rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--primary);
+  box-shadow: 0 0 10px color-mix(in oklab, var(--primary) 45%, transparent);
+  animation: moon-bob 2.4s ease-in-out infinite;
+}
+.moon-loader i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--background);
+  animation: moon-phase 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.moon-loader i:nth-child(2),
+.moon-loader i:nth-child(2)::after {
+  animation-delay: 0.3s;
+}
+.moon-loader i:nth-child(3),
+.moon-loader i:nth-child(3)::after {
+  animation-delay: 0.6s;
+}
+@keyframes moon-phase {
+  0% {
+    transform: translateX(-15%);
+  }
+  50% {
+    transform: translateX(110%);
+  }
+  50.01% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(-15%);
+  }
+}
+@keyframes moon-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+.moon-loader-text {
+  background: linear-gradient(90deg, var(--muted-foreground) 40%, var(--foreground) 50%, var(--muted-foreground) 60%) 0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: moon-shimmer 2.4s linear infinite;
+}
+@keyframes moon-shimmer {
+  to {
+    background-position: -150% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moon-loader i,
+  .moon-loader i::after,
+  .moon-loader-text {
+    animation: none;
+  }
+  .moon-loader i::after {
+    transform: translateX(-45%);
+  }
+  .moon-loader-text {
+    color: var(--muted-foreground);
+  }
 }

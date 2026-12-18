@@ -491,7 +491,7 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
             <div className="grid gap-3 rounded-xl border p-4">
               <span className="text-sm font-medium">Keyboard shortcuts</span>
               <ShortcutInput label="Command palette" value={look.shortcuts.palette} onChange={(v) => setLook({ shortcuts: { ...look.shortcuts, palette: v } })} />
-              <ShortcutInput label="New chat" value={look.shortcuts.newChat} onChange={(v) => setLook({ shortcuts: { ...look.shortcuts, newChat: v } })} />
+              <ShortcutInput label="New session" value={look.shortcuts.newChat} onChange={(v) => setLook({ shortcuts: { ...look.shortcuts, newChat: v } })} />
             </div>
           )}
           <Button variant="ghost" className="justify-self-start" onClick={() => update((s) => ({ ...s, look: DEFAULT_LOOK, distroId: undefined }))}>

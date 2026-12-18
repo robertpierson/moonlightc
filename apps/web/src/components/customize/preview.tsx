@@ -80,7 +80,7 @@ export function ThemeShowcase({ look, inherit }: { look: Partial<Look>; inherit?
       <div className="hidden w-[30%] max-w-48 shrink-0 flex-col gap-1 border-r bg-sidebar p-3 sm:flex">
         <p className="mb-1 px-1 font-semibold">MoonlightC</p>
         <p className="mb-2 bg-primary px-2.5 py-1.5 text-primary-foreground" style={{ borderRadius: r(0.8) }}>
-          + New chat
+          + New session
         </p>
         {chats.map((c, i) => (
           <p key={c} className={`truncate px-2 py-1 ${i === 0 ? "bg-accent font-medium" : "text-muted-foreground"}`} style={{ borderRadius: r(0.6) }}>

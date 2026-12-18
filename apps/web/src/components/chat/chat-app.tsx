@@ -47,6 +47,8 @@ import { OPEN_HUB_EVENT, useHubReminders } from "@/lib/hub-tasks";
 import { availableViews, paletteSections, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
 import { Resizer } from "@/components/ui/resizer";
 import { CodeSidebar } from "@/components/code/code-sidebar";
+import { NewProject } from "@/components/code/new-project";
+import { useCodeProjects } from "@/lib/code-store";
 import { CoworkAccess } from "@/components/cowork/cowork-access";
 import type { SettingsSection } from "@/components/settings/settings";
 import { applyDistro, LookApplier, useLook } from "@/components/customize/look";
@@ -76,9 +78,9 @@ import { checkHomeLink, connectHomePc, findHomePc, homeScreenOn, linkHomePcModel
 import { ModelPicker } from "./model-picker";
 import { ModeSelect, ModesDialog, useModes } from "./modes";
 import { CommandPalette } from "./command-palette";
-import { AllChats, Sidebar } from "./sidebar";
+import { AllChats, NEW_FOLDER_EVENT, Sidebar } from "./sidebar";
 
-const VIEW_TITLES: Record<View, string> = { chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All chats", cowork: "Agent", code: "Code", hub: "Hub", subscriptions: "Subscriptions", library: "Projects", studio: "Studio", compare: "Compare answers", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
+const VIEW_TITLES: Record<View, string> = { chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All sessions", cowork: "Agent", code: "Code", hub: "Today", subscriptions: "Subscriptions", library: "Folders", studio: "Studio", compare: "Ask several models", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
 
 function distroDefaultMode() {
   const s = getState();
@@ -113,7 +115,7 @@ function Shell() {
             <span aria-hidden className="mb-1 size-12 rounded-2xl bg-primary/10 ring-1 ring-primary/20" />
             <h2 className="text-3xl font-semibold tracking-tight">What can I help with?</h2>
           </div>
-          <div className="mx-auto w-full max-w-[var(--chat-width,48rem)] px-4 pb-4">
+          <div className="mx-auto w-full max-w-[var(--chat-width,52rem)] px-4 pb-4">
             <div className="h-[6.25rem] rounded-2xl border bg-card" />
           </div>
         </div>
@@ -201,6 +203,8 @@ function Inner() {
   const [workspace, setWorkspace] = useState<Workspace>(() => workspaceOf(view, "chat"));
   const [codeProjectId, setCodeProjectId] = useState<string>();
   const [codeChatId, setCodeChatId] = useState<string>();
+  const [creatingCode, setCreatingCode] = useState(false);
+  const codeProjects = useCodeProjects();
   const [libraryProject, setLibraryProject] = useState<string>();
   const [remoteDevice, setRemoteDevice] = useState<string>();
   const [section, setSection] = useState<SettingsSection>("general");
@@ -210,6 +214,7 @@ function Inner() {
   // "/app?q=..." (from the website's "Ask anything" box) puts that question in the message box. It's never sent by
   // itself; the person reads it and presses Send.
   // Sharing to the installed app from another app (Android's Share menu) arrives as title, text and url.
+  const [sendPending, setSendPending] = useState(false);
   const [pendingText, setPendingText] = useState<string | undefined>(() => {
     const p = new URLSearchParams(location.search);
     const shared = [...new Set(["title", "text", "url"].map((k) => p.get(k)?.trim()).filter(Boolean))].join("\n");
@@ -285,6 +290,7 @@ function Inner() {
   const start = (c: Chat = newChat(), ws: "chat" | "cowork" = workspace === "cowork" ? "cowork" : "chat") => {
     if (blocked()) return;
     setPendingText(undefined);
+    setSendPending(false);
     setDraft(ws === "cowork" ? { ...c, workspace: "cowork" } : c);
     setActiveId(undefined);
     setDraftModel(undefined);
@@ -353,10 +359,20 @@ ${summary}
     addEventListener("moonc:open-keys", open);
     return () => removeEventListener("moonc:open-keys", open);
   }, []);
+  // Each tab comes back to the session you left open there.
+  const lastIn = useRef<Partial<Record<"chat" | "cowork", string>>>({});
   const switchWorkspace = (w: Workspace) => {
+    const isCowork = chat.workspace === "cowork";
+    if (activeId) lastIn.current[isCowork ? "cowork" : "chat"] = activeId;
     if (w === "code") return go("code");
     if (w === "hub") return go("hub");
-    const isCowork = chat.workspace === "cowork";
+    const back = lastIn.current[w];
+    if (back && back !== activeId && getState().chats.some((c) => c.id === back)) {
+      if (blocked()) return;
+      setActiveId(back);
+      setArtifact(undefined);
+      return go(w);
+    }
     if (w === "cowork") return isCowork ? go("cowork") : start(newChat(), "cowork");
     return isCowork ? start(newChat(), "chat") : go("chat");
   };
@@ -450,6 +466,17 @@ ${summary}
         e.preventDefault();
         start();
       }
+      // Ctrl+Shift+N: new folder. Ctrl+1/2/3: Chat, Agent, Today.
+      if (matchShortcut(e, "mod+shift+n")) {
+        e.preventDefault();
+        if (workspace !== "chat") switchWorkspace("chat");
+        setTimeout(() => dispatchEvent(new Event(NEW_FOLDER_EVENT)), 0);
+      }
+      const tab = (["chat", "cowork", "hub"] as const)[["1", "2", "3"].indexOf(e.key)];
+      if (tab && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        switchWorkspace(tab);
+      }
       // Ctrl+, (Cmd+, on a Mac) opens Settings, as in most desktop apps.
       if (matchShortcut(e, "mod+,")) {
         e.preventDefault();
@@ -542,6 +569,7 @@ ${summary}
       onOpenArtifact={setArtifact}
       initialFiles={pendingFiles}
       initialText={pendingText}
+      sendInitial={sendPending}
       bigInput={look.bigInput}
       projectId={saved ? chat.projectId : (draftProject)}
     />
@@ -553,17 +581,7 @@ ${summary}
         <WorkspaceSwitch workspace={workspace} onChange={switchWorkspace} hidden={look.hidden} />
         <SectionNav workspace={workspace} view={view} onChange={go} hidden={look.hidden} />
       </div>
-      {workspace === "code" ? (
-        <CodeSidebar
-          projectId={codeProjectId}
-          chatId={codeChatId}
-          onSelect={(id, chatId) => {
-            setCodeProjectId(id);
-            setCodeChatId(chatId);
-            go("code");
-          }}
-        />
-      ) : (
+      {(
         <Sidebar
           top={
             workspace === "cowork" && accountsEnabled ? (
@@ -585,15 +603,31 @@ ${summary}
               </>
             ) : undefined
           }
-          workspace={workspace === "hub" ? "chat" : workspace /* Hub shows the Chat list */}
-          activeId={saved && view === (workspace === "hub" ? "chat" : workspace) ? chat.id : undefined}
+          workspace={workspace === "cowork" ? "cowork" : "chat" /* Hub and Code show the Chat list */}
+          activeId={saved && view === (workspace === "cowork" ? "cowork" : "chat") ? chat.id : undefined}
           onSelect={(id) => {
             if (blocked()) return;
             setActiveId(id);
             setArtifact(undefined);
-            setView(workspace === "hub" ? "chat" : workspace);
+            setView(workspace === "cowork" ? "cowork" : "chat");
             setNavOpen(false);
           }}
+          codeFolders={
+            codeProjects.length ? (
+              <CodeSidebar
+                embedded
+                projectId={view === "code" ? codeProjectId : undefined}
+                chatId={view === "code" ? codeChatId : undefined}
+                onSelect={(id, chatId) => {
+                  setCodeProjectId(id);
+                  setCodeChatId(chatId);
+                  go("code");
+                  setNavOpen(false);
+                }}
+              />
+            ) : undefined
+          }
+          onNewCode={() => setCreatingCode(true)}
           onNew={() => start()}
           onAllChats={() => go("chats")}
           onOpenProject={(id) => {
@@ -603,6 +637,15 @@ ${summary}
         />
       )}
       <SettingsButton active={view === "settings"} onClick={() => openSettings(section)} onProfile={() => openSettings("profile")} />
+      <NewProject
+        open={creatingCode}
+        onOpenChange={setCreatingCode}
+        onCreate={(p) => {
+          setCodeProjectId(p.id);
+          setCodeChatId(undefined);
+          go("code");
+        }}
+      />
     </div>
   );
 
@@ -800,15 +843,20 @@ ${summary}
           {view === "friends" && <Friends onSignIn={() => openSettings("account")} />}
           {view === "hub" && (
             <Hub
-              onChat={(text) => {
+              onChat={(text, send) => {
                 start(newChat(), "chat");
                 if (text) setPendingText(text);
+                if (send) setSendPending(true);
               }}
-              onAgent={(text) => {
+              onAgent={(text, send) => {
                 start(newChat(), "cowork");
                 if (text) setPendingText(text);
+                if (send) setSendPending(true);
               }}
-              onGo={go}
+              onGo={(v, text) => {
+                if (v === "compare" && text) void import("@/components/compare/compare").then((m) => (m.setComparePrompt(text), go("compare")));
+                else go(v);
+              }}
               onOpenChat={(id) => {
                 const c = chats.find((x) => x.id === id);
                 setActiveId(id);

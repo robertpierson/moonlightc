@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { NewProject } from "./new-project";
 
 /** The Code sidebar: projects (each a group of chats, with its own files), like Chat's projects. */
-export function CodeSidebar({ projectId, chatId, onSelect }: { projectId?: string; chatId?: string; onSelect: (projectId: string, chatId?: string) => void }) {
+export function CodeSidebar({ projectId, chatId, onSelect, embedded }: { projectId?: string; chatId?: string; onSelect: (projectId: string, chatId?: string) => void; embedded?: boolean }) {
   const projects = useCodeProjects();
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState<string>();
@@ -98,14 +98,14 @@ export function CodeSidebar({ projectId, chatId, onSelect }: { projectId?: strin
                       className="flex w-full min-w-0 items-center gap-1.5 rounded-md px-2 py-1.5 pr-8 text-left text-sm hover:bg-accent aria-[current=page]:bg-accent"
                     >
                       <MessageSquare className="size-3.5 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0 truncate">{c.title || "New chat"}</span>
+                      <span className="min-w-0 truncate">{c.title || "New session"}</span>
                     </button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button
                           variant="ghost"
                           size="icon-xs"
-                          aria-label={`Options for chat ${c.title || "New chat"}`}
+                          aria-label={`Options for chat ${c.title || "New session"}`}
                           className="absolute top-1/2 right-1 -translate-y-1/2 opacity-100 mouse:opacity-0 mouse:group-hover:opacity-100 mouse:focus-visible:opacity-100 data-[state=open]:opacity-100"
                         >
                           <MoreHorizontal />
@@ -139,6 +139,13 @@ export function CodeSidebar({ projectId, chatId, onSelect }: { projectId?: strin
     );
   };
 
+  // Inside the Chat sidebar: just the code folders, listed with the other folders.
+  if (embedded)
+    return projects.length ? (
+      <ul aria-label="Code projects" className="grid gap-0.5">
+        {projects.map(project)}
+      </ul>
+    ) : null;
   return (
     <nav aria-label="Code projects" className="flex min-h-0 flex-1 flex-col gap-2 p-2">
       <Button className="justify-start" onClick={() => setCreating(true)}>
@@ -168,7 +175,7 @@ function restoreCodeChat(id: string) {
 /** Delete one Code chat for good, with a few seconds to take it back in case the wrong row was clicked. */
 function forgetCodeChat(t: NonNullable<ReturnType<typeof getState>["codeTrash"]>[number]) {
   update((s) => ({ ...s, codeTrash: (s.codeTrash ?? []).filter((x) => x.chat.id !== t.chat.id) }));
-  toast(`Deleted "${t.chat.title || "New chat"}" for good.`, {
+  toast(`Deleted "${t.chat.title || "New session"}" for good.`, {
     duration: 8000,
     action: { label: "Undo", onClick: () => update((s) => ({ ...s, codeTrash: [t, ...(s.codeTrash ?? []).filter((x) => x.chat.id !== t.chat.id)] })) },
   });
@@ -185,7 +192,7 @@ export function CodeTrash() {
         {trash.map((t) => (
           <li key={t.chat.id} className="flex min-w-0 items-center gap-1 rounded-md px-2 py-1 hover:bg-accent">
             <span className="min-w-0 flex-1 truncate" title={t.projectName}>
-              {t.chat.title || "New chat"}
+              {t.chat.title || "New session"}
             </span>
             <Button size="icon-xs" variant="ghost" aria-label={`Restore ${t.chat.title}`} onClick={() => restoreCodeChat(t.chat.id)}>
               <Undo2 />

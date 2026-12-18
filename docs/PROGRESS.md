@@ -2,6 +2,16 @@ STATUS: BUILDING
 
 # MoonlightC progress
 
+## Owner requests 2026-12-18 (big cleanup, see docs/PLAN.md for detail)
+- [ ] A Chat: moon loader, no sparkle, no Tools button, + New session/New folder, Code and Compare inside chat, images in chat, keys, scroll-to-top, bigger, keep state
+- [ ] B Hub becomes Today: import picker, one-line list, Make area, Everything list, distinct tabs
+- [ ] C Settings: save bar, contrast, removals, delete-all with 2FA, Models & usage dashboard, ladder, connectors, plugins, commands, survey, account sync, appearance, PC storage
+- [ ] D Model library: HF search top, model overviews
+- [ ] E Agent: simpler connect strip, suggestions, moon
+- [ ] F Website: What's new articles, staff panel
+- [ ] G Desktop: hide menu bar, uninstall export + feedback
+- [ ] H Automations into Today, Friends into Community, Studio as gallery
+
 ## Phases (SPEC §14)
 - [x] 0 Setup: prerequisites, GitHub repo, Supabase project, Vercel project, monorepo scaffold, CI — gate: `pnpm build` green, empty app live at moonlightc.vercel.app
 - [ ] 1 Accounts and metrics: sign-in methods, identity linking, onboarding, profiles, PostHog, /admin, privacy, terms

@@ -4,7 +4,8 @@ import { TASKS } from "@/lib/auto-model";
 import { getState } from "@/lib/store";
 import type { UIMessage } from "ai";
 import { AppWindow, Brain, ListChecks, Check, Columns2, MousePointerClick, Copy, FileText, GitBranch, Link2, Loader2, Globe, Plug, Puzzle, Search, Terminal, Pencil, RotateCcw, Volume2, VolumeX, Wand2 } from "lucide-react";
-import { useImperativeHandle, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { useGallery } from "@/lib/gallery";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { utterance } from "@/lib/voice";
@@ -74,6 +75,23 @@ interface ToolPart {
   input?: { query?: string; url?: string };
   output?: { results?: { title: string; url: string }[]; title?: string; url?: string };
   errorText?: string;
+}
+
+type ImagePart = { state: string; input?: { prompt?: string }; output?: { imageId?: string; error?: string } };
+/** A picture the AI made in this chat (kept in your Studio gallery on this device). */
+function ChatImage({ part }: { part: ImagePart }) {
+  const item = useGallery().find((g) => g.id === part.output?.imageId);
+  const url = useMemo(() => (item ? URL.createObjectURL(item.blob) : undefined), [item]);
+  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
+  if (part.output?.error) return <p className="mb-2 text-sm text-destructive">Couldn&apos;t make the picture: {part.output.error}</p>;
+  if (!part.output) return <div className="mb-2 grid aspect-square w-full max-w-sm animate-pulse place-items-center rounded-xl border bg-muted text-sm text-muted-foreground">Painting…</div>;
+  if (!url) return <p className="mb-2 text-sm text-muted-foreground">This picture is in the Studio gallery on the device that made it.</p>;
+  return (
+    <a href={url} download={`moonlightc-${part.output.imageId}.png`} className="mb-2 block w-full max-w-md" title="Download">
+      {/* eslint-disable-next-line @next/next/no-img-element -- a local blob URL */}
+      <img src={url} alt={part.input?.prompt ?? "Picture"} className="w-full rounded-xl border" />
+    </a>
+  );
 }
 
 function ToolCall({ part }: { part: ToolPart }) {
@@ -351,6 +369,8 @@ export function Message({
                   <summary className="cursor-pointer select-none">Thinking</summary>
                   <div className="mt-1 border-l-2 pl-3 whitespace-pre-wrap">{p.text}</div>
                 </details>
+              ) : p.type === "tool-make_image" ? (
+                <ChatImage key={i} part={p as unknown as ImagePart} />
               ) : p.type === "tool-run_python" ? (
                 <PythonCall key={i} part={p as unknown as PyPart} />
               ) : p.type === "tool-web_search" || p.type === "tool-fetch_url" ? (

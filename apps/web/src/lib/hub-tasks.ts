@@ -18,6 +18,8 @@ export interface HubTask {
   by?: string;
   /** Why the AI couldn't work on it. */
   failed?: string;
+  /** A session or folder you brought in from Today, so the AI can keep working on it. */
+  link?: { kind: "chat" | "folder" | "code"; id: string; title: string };
 }
 
 const KEY = "moonc:hub";

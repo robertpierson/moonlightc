@@ -21,70 +21,45 @@ export function CoworkAccess({ onOpenSettings, onOpenScreen }: { onOpenSettings:
   const [phone] = useState(() => matchMedia("(pointer: coarse) and (hover: none)").matches);
   const home = useHomePc();
   const homeScreen = !!home.client && home.tiers.includes("view") && home.tiers.includes("control");
-  const getApp = (
-    <Button size="xs" variant="outline" asChild>
-      <a href="/download">Get the app</a>
-    </Button>
-  );
   useEffect(() => {
     b?.files.grants().then(setFolders);
   }, [b]);
 
-  const chip = "flex min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-sm [&>svg]:size-4 [&>svg]:shrink-0";
+  // One slim line: what the agent can reach, each with one click to change it.
+  const pill = "flex min-w-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground [&>svg]:size-3.5 [&>svg]:shrink-0";
+  const dot = (on: boolean) => <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${on ? "bg-emerald-500" : "bg-muted-foreground/40"}`} />;
   return (
-    <section aria-label="What the agent can use" className="grid gap-2 border-b p-3 sm:grid-cols-3">
-      {!b && (
-        // Say plainly what works here today, so the desktop-only items below don't read as the whole story.
-        <p className="text-sm text-muted-foreground sm:col-span-3">
-          <span className="font-medium text-foreground">Works in this browser now:</span> files you attach and web search. The items below need a little setup.
-        </p>
-      )}
-      <div className={chip}>
-        <FolderOpen />
-        {b ? (
-          <>
-            <span className="min-w-0 flex-1 leading-snug text-pretty">{folders.length ? `${folders.length} shared folder${folders.length > 1 ? "s" : ""}` : "No folders shared"}</span>
-            <Button size="xs" variant="outline" onClick={() => b.files.grant().then(setFolders)}>
-              Share a folder
-            </Button>
-          </>
-        ) : accountsEnabled ? (
+    <section aria-label="What the agent can use" className="flex flex-wrap items-center gap-2 border-b px-4 py-2">
+      <span className="text-xs font-medium text-muted-foreground">Can use</span>
+      {b ? (
+        <button type="button" className={pill} title={folders.join("\n") || "Share a folder so the agent can read and (with your OK) change files in it"} onClick={() => b.files.grant().then(setFolders)}>
+          {dot(folders.length > 0)}
+          <FolderOpen /> {folders.length ? `${folders.length} folder${folders.length > 1 ? "s" : ""}` : "Share a folder"}
+        </button>
+      ) : accountsEnabled ? (
+        <span className={`${pill} hover:bg-transparent`}>
           <HomePcChip onSetup={() => onOpenSettings("account")} onOpenScreen={onOpenScreen} />
-        ) : (
-          <>
-            <span className="min-w-0 flex-1 leading-snug text-pretty text-muted-foreground">Your files: needs the desktop app</span>
-            {getApp}
-          </>
-        )}
-      </div>
-      <div className={chip}>
-        <Monitor />
-        <span className="min-w-0 flex-1 leading-snug text-pretty text-muted-foreground">
-          {b ? "Screen: turn on Use this PC below (you approve each session)" : homeScreen ? "Screen: the AI can see and use your home PC" : accountsEnabled ? "Screen: connect your home PC to let the AI use it" : "Your screen: needs the desktop app"}
         </span>
-        {!b && !accountsEnabled && getApp}
-        {!b && accountsEnabled && !homeScreen && (
-          <Button size="xs" variant="outline" onClick={() => onOpenSettings("account")}>
-            Set up
-          </Button>
-        )}
-      </div>
-      {/* Phones can't install Chrome extensions, so there's nothing to set up there. */}
-      {phone && !ext && !b ? (
-        <div className={chip}>
-          <Globe />
-          <span className="min-w-0 flex-1 text-muted-foreground">Browser tabs: works with Chrome on a computer</span>
-        </div>
       ) : (
-      <div className={chip}>
-        <Globe />
-        <span className="min-w-0 flex-1 leading-snug text-pretty text-muted-foreground">{ext ? "Browser: share a tab from the extension icon" : b ? "Browser tabs: use the Chrome extension in Chrome" : "Browser tabs: needs the Chrome extension"}</span>
-        {!ext && !b && (
-          <Button size="xs" variant="outline" onClick={() => onOpenSettings("browser")}>
-            Set up
-          </Button>
-        )}
-      </div>
+        <a href="/download" className={pill}>
+          {dot(false)}
+          <FolderOpen /> Files need the desktop app
+        </a>
+      )}
+      <button
+        type="button"
+        className={pill}
+        title={b ? "Turn on Use this PC in the box below. You approve each session." : "Let the AI see and use your home PC"}
+        onClick={() => (b ? document.querySelector<HTMLButtonElement>("[data-use-pc]")?.focus() : onOpenSettings("account"))}
+      >
+        {dot(!!homeScreen)}
+        <Monitor /> {b ? "Screen" : homeScreen ? "Home PC screen" : "Screen: set up"}
+      </button>
+      {!(phone && !ext && !b) && (
+        <button type="button" className={pill} title={ext ? "Share a tab from the extension icon in Chrome" : "Add the Chrome extension to let the agent use tabs you share"} onClick={() => !ext && onOpenSettings("browser")}>
+          {dot(ext)}
+          <Globe /> {ext ? "Browser tabs" : "Browser: add extension"}
+        </button>
       )}
     </section>
   );
