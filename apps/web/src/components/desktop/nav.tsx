@@ -86,6 +86,35 @@ export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspac
   );
 }
 
+/**
+ * On phones the three tabs also sit along the bottom edge, where a thumb reaches them, so switching between Chat,
+ * Agent and Hub doesn't need the menu. Hidden on wider screens (the sidebar has them) and on short screens such as a
+ * phone held sideways or with the keyboard open, where every line of height goes to the conversation.
+ */
+export function PhoneTabs({ workspace, onChange, hidden = [] }: { workspace: Workspace; onChange: (w: Workspace) => void; hidden?: string[] }) {
+  const tabs = [
+    { id: "chat" as const, label: "Chat", icon: <MessageSquare /> },
+    { id: "cowork" as const, label: "Agent", icon: <Bot /> },
+    { id: "hub" as const, label: "Hub", icon: <Sparkles /> },
+  ].filter((t) => t.id !== "cowork" || !hidden.includes(t.id));
+  const current = workspace === "code" ? "chat" : workspace;
+  return (
+    <nav aria-label="Tabs" className="grid shrink-0 border-t bg-background md:hidden [@media(max-height:560px)]:hidden" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          aria-current={current === t.id ? "page" : undefined}
+          onClick={() => onChange(t.id)}
+          className="grid min-h-14 place-items-center content-center gap-0.5 text-xs font-medium text-muted-foreground aria-[current=page]:text-foreground [&_svg]:size-5 aria-[current=page]:[&_svg]:text-violet-600 dark:aria-[current=page]:[&_svg]:text-violet-300"
+        >
+          {t.icon}
+          {t.label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 /** The extra sections for the current mode (chat things in Chat, code things in Code). */
 export function SectionNav({ workspace, view, onChange, hidden = [] }: { workspace: Workspace; view: View; onChange: (v: View) => void; hidden?: string[] }) {
   const isDesktop = !!desktop();
