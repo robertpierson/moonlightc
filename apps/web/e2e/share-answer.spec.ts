@@ -94,3 +94,13 @@ test("no Share button when this server can't share", async ({ page }) => {
   await expect(answer.getByRole("button", { name: "Copy" })).toBeVisible();
   await expect(answer.getByRole("button", { name: "Share this answer" })).toHaveCount(0);
 });
+
+// Link previews get a picture of the shared question, and the page says so in its tags.
+test("a shared link has its own preview picture", async ({ page, request }) => {
+  const r = await request.get(`/share/${ID}/opengraph-image`);
+  expect(r.status()).toBe(200);
+  expect(r.headers()["content-type"]).toContain("image/png");
+  await page.goto(`/share/${ID}`);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", new RegExp(`/share/${ID}/opengraph-image`));
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+});

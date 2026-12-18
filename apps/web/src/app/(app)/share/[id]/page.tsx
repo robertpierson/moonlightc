@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     const d = r?.ok ? ((await r.json()) as { title?: string } | null) : null;
     if (d?.title) title = d.title;
   }
-  return { title: `${title} · MoonlightC`, description: "A chat shared from MoonlightC.", openGraph: { title, description: "A chat shared from MoonlightC.", siteName: "MoonlightC" }, robots: { index: false, follow: false } };
+  return { title: `${title} · MoonlightC`, description: "Shared from MoonlightC. Ask your own question, free, no account.", openGraph: { title, description: "Shared from MoonlightC. Ask your own question, free, no account.", siteName: "MoonlightC" }, robots: { index: false, follow: false } };
 }
 
 export default function Page() {
