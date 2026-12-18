@@ -3,13 +3,14 @@
 import { TASKS } from "@/lib/auto-model";
 import { getState } from "@/lib/store";
 import type { UIMessage } from "ai";
-import { AppWindow, Brain, Check, Columns2, MousePointerClick, Copy, FileText, GitBranch, Link2, Loader2, Globe, Plug, Puzzle, Search, Terminal, Pencil, RotateCcw, Volume2, VolumeX, Wand2 } from "lucide-react";
+import { AppWindow, Brain, ListChecks, Check, Columns2, MousePointerClick, Copy, FileText, GitBranch, Link2, Loader2, Globe, Plug, Puzzle, Search, Terminal, Pencil, RotateCcw, Volume2, VolumeX, Wand2 } from "lucide-react";
 import { useImperativeHandle, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { utterance } from "@/lib/voice";
 import { Textarea } from "@/components/ui/textarea";
 import { extractArtifacts, type Artifact } from "@/lib/artifacts";
+import { groupSteps } from "@/lib/steps";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -343,7 +344,8 @@ export function Message({
           </>
         ) : (
           <>
-            {message.parts.map((p, i) =>
+            {groupSteps(message.parts).map((g, gi, all) => {
+              const renderPart = (p: (typeof message.parts)[number], i: number) =>
               p.type === "reasoning" && p.text ? (
                 <details key={i} className="mb-2 text-sm text-muted-foreground">
                   <summary className="cursor-pointer select-none">Thinking</summary>
@@ -379,8 +381,25 @@ export function Message({
                 <ConnectorCall key={i} part={p as unknown as ConnectorPart} onApproval={onApproval} />
               ) : p.type === "text" ? (
                 <Markdown key={i} text={p.text} streaming={streaming} />
-              ) : null,
-            )}
+              ) : null;
+              if (!g.steps) return renderPart(g.items[0][0], g.items[0][1]);
+              const live = streaming && gi === all.length - 1;
+              return (
+                <div key={`steps-${g.items[0][1]}`} role="group" aria-label="Steps" className="mb-3 rounded-xl border bg-card/60 p-3">
+                  <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                    {live ? <Loader2 className="size-3.5 animate-spin" /> : <ListChecks className="size-3.5" />}
+                    {live ? `Working, step ${g.items.length}` : `${g.items.length} steps`}
+                  </p>
+                  <ol className="grid gap-0.5 border-l-2 border-border pl-3 [&>li>*]:mb-0.5">
+                    {g.items.map(([p, i]) => (
+                      <li key={i} className="min-w-0">
+                        {renderPart(p, i)}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              );
+            })}
           </>
         )}
       </div>
