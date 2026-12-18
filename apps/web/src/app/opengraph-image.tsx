@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 // The picture shown when someone shares a MoonlightC link (Discord, iMessage, X...): the headline over a silver sky,
 // with the moon's edge rising along the bottom, like the website.
-export const alt = "MoonlightC: every AI, one window.";
+export const alt = "MoonlightC: free AI in your browser. No key, no account.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -29,10 +29,10 @@ export default function OpenGraphImage() {
           MoonlightC
         </div>
         <div style={{ marginTop: 44, fontSize: 104, fontWeight: 600, letterSpacing: -5, lineHeight: 1, color: "#0e1628", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center" }}>
-          <span>Every AI,</span>
-          <span>one window.</span>
+          <span>Free AI,</span>
+          <span>in your browser.</span>
         </div>
-        <div style={{ marginTop: 28, fontSize: 30, color: "#4a5368" }}>Claude, GPT, Gemini and more, with your own keys. Free.</div>
+        <div style={{ marginTop: 28, fontSize: 30, color: "#4a5368" }}>No key. No account. Open source.</div>
         {/* The moon's edge, with a soft halo. */}
         <svg width="1200" height="630" viewBox="0 0 1200 630" style={{ position: "absolute", left: 0, top: 0 }}>
           <defs>

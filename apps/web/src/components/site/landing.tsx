@@ -28,9 +28,9 @@ const EVERYTHING = [
 
 /** Newest real features, newest first (keep in step with lib/whats-new.ts). */
 const LATEST = [
-  { date: "November 18, 2026", title: "Commands", body: "Type / and a plain word: /translate spanish good morning, /summarize, /model claude. Make your own in one line.", href: "/course/commands", action: "How commands work" },
-  { date: "November 18, 2026", title: "The free course", body: "Everything in the app in short lessons, from your first chat to putting your own website online with Vercel and Supabase.", href: "/course", action: "Start the course" },
-  { date: "November 12, 2026", title: "Free AI with free keys", body: "Add a free key from Google, Groq or another company with a free plan, then pick Free. When one model is busy, the next one answers.", href: "/course/free", action: "Use AI for free" },
+  { date: "December 18, 2026", title: "Hub", body: "A home for your day: a short brief, your tasks with reminders, and one tap to plan your day with AI.", href: "/app?open=hub", action: "Open Hub" },
+  { date: "December 17, 2026", title: "Free AI in your browser", body: "Chat with no key and no account. A small AI downloads once and runs on your computer, so nothing you type leaves it.", href: "/app", action: "Start chatting free" },
+  { date: "December 17, 2026", title: "Compare answers", body: "Ask once and see several models answer side by side.", href: "/app?open=compare", action: "Try Compare" },
 ];
 
 export function Landing() {
@@ -43,22 +43,25 @@ export function Landing() {
         <section className="hero sky relative -mt-16 flex flex-col overflow-hidden pt-16">
           <div className="relative z-10 mx-auto flex max-w-5xl flex-col items-center px-4 pt-[clamp(2.5rem,9vh,6rem)] text-center sm:px-6">
             <h1 className="text-[clamp(3rem,8.2vw,6.25rem)] leading-[0.98]">
-              <Words text="Every AI," />
+              <Words text="Free AI," />
               <br />
-              <Words text="one window." start={2} />
+              <Words text="in your browser." start={2} />
             </h1>
             <p className="fade-up mt-6 max-w-[40ch] text-lg text-[var(--mist)] sm:text-xl" style={{ "--d": "0.6s" } as React.CSSProperties}>
-              Claude, GPT, Gemini, Grok and hundreds more in one app, with your own keys. Free and open source.
+              Start chatting with no key and no account. When you want more, add a free Google or Groq key, or bring Claude and GPT. Open source.
             </p>
             {/* No entrance animation here: the buttons are the one thing a visitor must see right away. */}
             <div className="hero-ctas mt-8 flex flex-wrap justify-center gap-3">
-              <Link href="/download" className="cta-download btn-primary px-7 py-3 text-base">
+              <Link prefetch={false} href="/app" className="cta-web btn-primary px-7 py-3 text-base">
+                Start chatting free
+              </Link>
+              <Link href="/download" className="cta-download btn-silver px-7 py-3 text-base">
                 Download
               </Link>
-              <Link prefetch={false} href="/app" className="cta-web btn-silver px-7 py-3 text-base">
-                Open web app
-              </Link>
             </div>
+            <p className="mt-4 max-w-[46ch] text-sm text-[var(--faint)]">
+              The no-key AI is small and runs on your computer&apos;s graphics chip. Where a device can&apos;t run it, the app shows the free keys instead.
+            </p>
           </div>
           <div
             aria-hidden
@@ -100,7 +103,7 @@ export function Landing() {
             Try it now.
           </h2>
           <p className="mx-auto mt-4 mb-10 max-w-[44ch] text-lg text-[var(--mist)]">
-            Type a question. The app opens with it ready to send, and asks for a key the first time.
+            Type a question. The app opens with it ready to send. Start free in your browser, or connect any model.
           </p>
           <AskBox />
         </section>

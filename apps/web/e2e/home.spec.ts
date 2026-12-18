@@ -5,14 +5,14 @@ test("home page: hero, links and footer all work", async ({ page, request }) => 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await expect(page).toHaveTitle("MoonlightC");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(/Every AI,\s*one window\./);
+  await expect(page).toHaveTitle("MoonlightC: free AI in your browser");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(/Free AI,\s*in your browser\./);
 
   // Every internal link on the page resolves.
   const hrefs = await page.locator("a[href^='/']").evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")!))]);
   for (const h of hrefs) expect((await request.get(h)).status(), h).toBe(200);
 
-  await page.getByRole("link", { name: "Open web app" }).first().click();
+  await page.getByRole("link", { name: "Start chatting free" }).first().click();
   await expect(page).toHaveURL(/\/app$/);
   expect(errors).toEqual([]);
 });
