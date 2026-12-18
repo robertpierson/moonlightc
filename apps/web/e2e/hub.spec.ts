@@ -82,6 +82,7 @@ test("Hub: Plan my day works before any model is connected", async ({ page }) =>
   await page.getByRole("button", { name: "Plan my day" }).click();
   // Chat opens with the plan written in, and a free way to send it (here, the free Google key steps).
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue(/- Finish the essay/);
+  await expect(page.getByLabel("Message", { exact: true })).toHaveAttribute("placeholder", "Type a question, then start free above");
   await expect(page.getByRole("region", { name: "Get a free AI" })).toBeVisible();
 });
 

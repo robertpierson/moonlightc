@@ -1237,10 +1237,14 @@ export function ChatView({
               aria-label="Message"
               placeholder={
                 canSend
-                  ? "Message MoonlightC…"
+                  ? cowork
+                    ? "Give the agent a goal…"
+                    : "Message MoonlightC…"
                   : needsSearch
                     ? "Add a web search key to use Deep Research"
-                    : "Connect a model to start chatting"
+                    : cowork
+                      ? "Type a goal, then connect a free model above"
+                      : "Type a question, then start free above"
               }
               value={input}
               role="combobox"
