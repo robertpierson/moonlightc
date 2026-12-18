@@ -106,7 +106,7 @@ let canShare: Promise<boolean> | undefined;
 /** Whether this server can make share links. Asked once per page load. */
 export function sharingOn(): Promise<boolean> {
   canShare ??= fetch("/api/share")
-    .then((r) => (r.ok ? (r.json() as Promise<{ on?: boolean }>) : {}))
+    .then((r): Promise<{ on?: boolean }> | { on?: boolean } => (r.ok ? r.json() : {}))
     .then((d) => d.on === true)
     .catch(() => false);
   return canShare;
