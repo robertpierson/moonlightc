@@ -28,6 +28,7 @@ test("the agent's setup items fold away until asked for, and remember it", async
   await more.click();
   await expect(region.getByText(/^Browser tabs:/)).toBeVisible();
   await expect(region.getByRole("button", { name: "Hide setup" })).toHaveAttribute("aria-expanded", "true");
-  await page.reload();
+  // The app tidies ?open= out of the address, so open the Agent tab again rather than reloading.
+  await page.goto("/app?open=cowork");
   await expect(page.getByRole("region", { name: "What the agent can use" }).getByText(/^Browser tabs:/)).toBeVisible();
 });
