@@ -40,7 +40,8 @@ test("Hub: add, finish and keep tasks; jump into Agent", async ({ page }) => {
   await expect(list).toContainText("Email the landlord");
   await expect(page.getByLabel("Your brief")).toContainText("1 thing on your list");
 
-  await page.reload();
+  // The list is kept on this device: it's still there after the page loads again.
+  await page.goto("/app?open=hub");
   await expect(list).toContainText("Email the landlord");
   await page.getByRole("checkbox", { name: "Done: Email the landlord" }).click();
   await expect(page.getByRole("checkbox", { name: "Done: Email the landlord" })).toHaveAttribute("aria-checked", "true");
