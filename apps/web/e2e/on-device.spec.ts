@@ -134,6 +134,7 @@ test("Agent offers the free key instead of the on-device AI, and says why when t
   await page.goto("/app?open=cowork");
   await expect(page.getByRole("region", { name: "Get a free AI" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Chat now, free" })).toHaveCount(0);
+  await expect(page.getByLabel("Message", { exact: true })).toHaveAttribute("placeholder", "Type a goal, then connect a free model above");
 
   // Chat still starts on the device.
   await page.goto("/app");
