@@ -1,5 +1,4 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { nav } from "./helpers";
 
 // Community and Friends against the deployed site, with its Supabase answered here: a pretend signed-in person
 // ("shawn") and a friend ("maya"). No real accounts or data are made. The database rules themselves are checked in SQL
@@ -101,8 +100,9 @@ test("Friends: add by username, read and send messages", async ({ page }) => {
   page.on("pageerror", (e) => crashes.push(e.message));
   const db = await fakeSupabase(page);
   await signIn(page);
-  await page.goto("/app");
-  await nav(page, "Friends");
+  // Friends lives inside Community now.
+  await page.goto("/app?open=community");
+  await page.getByRole("tab", { name: "Friends" }).click();
   await expect(page.getByText("@shawn")).toBeVisible();
   await page.getByLabel("Friend's username").fill("@sam_k");
   await page.getByRole("button", { name: "Add", exact: true }).click();

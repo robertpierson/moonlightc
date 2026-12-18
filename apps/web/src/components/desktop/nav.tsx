@@ -69,7 +69,7 @@ export function paletteSections(hidden: string[] = []): { id: View; label: strin
 export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspace: Workspace; onChange: (w: Workspace) => void; hidden?: string[] }) {
   const tabs = [
     // Each tab keeps its own color on its icon and underline, so you see where you are at a glance.
-    { id: "chat" as const, label: "Chat", icon: <MessageSquare />, key: "1", tone: "[&_svg]:text-primary after:bg-primary" },
+    { id: "chat" as const, label: "Chat", icon: <MessageSquare />, key: "1", tone: "[&_svg]:text-violet-600 dark:[&_svg]:text-violet-400 after:bg-violet-500" },
     { id: "cowork" as const, label: "Agent", icon: <Bot />, key: "2", tone: "[&_svg]:text-amber-600 dark:[&_svg]:text-amber-400 after:bg-amber-500" },
     { id: "hub" as const, label: "Today", icon: <Sun />, key: "3", tone: "[&_svg]:text-sky-600 dark:[&_svg]:text-sky-400 after:bg-sky-500" },
     { id: "everything" as const, label: "All", icon: <LayoutGrid />, key: "4", tone: "[&_svg]:text-emerald-600 dark:[&_svg]:text-emerald-400 after:bg-emerald-500" },

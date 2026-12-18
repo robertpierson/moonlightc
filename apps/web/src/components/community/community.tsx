@@ -92,7 +92,7 @@ export function Community({ onSignIn }: { onSignIn: () => void }) {
           <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
             <aside className="grid content-start gap-3">
               <div role="radiogroup" aria-label="Kind" className="grid gap-0.5">
-                {[{ id: undefined, name: "Everything", note: "All kinds" }, ...KINDS].map((k) => {
+                {[{ id: undefined, name: "All kinds", note: "All kinds" }, ...KINDS].map((k) => {
                   const Icon = KIND_ICON[k.id ?? "all"];
                   return (
                     <button key={k.name} role="radio" aria-checked={kind === k.id} onClick={() => setKind(k.id)} className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm hover:bg-muted aria-checked:bg-muted aria-checked:font-medium">
