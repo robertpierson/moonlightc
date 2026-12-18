@@ -28,7 +28,8 @@ import { deleteProjectWithUndo, getProject, saveProject, useCodeProjects } from 
 import { desktop } from "@/lib/desktop";
 import { findModel, getState, useStore, type ModelRef } from "@/lib/store";
 import { isAuto, resolveAuto } from "@/lib/auto-model";
-import { freeId, freePool, isFree } from "@/lib/free-models";
+import { FREE, freeId, freePool, isFree } from "@/lib/free-models";
+import { FreeKeyStart } from "@/components/chat/free-key-start";
 
 // The terminal only exists in the PC app, so its code loads only when it's opened there.
 const ProjectTerminal = dynamic(() => import("./project-terminal").then((m) => m.ProjectTerminal), { ssr: false, loading: () => <PanelLoading /> });
@@ -53,6 +54,8 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
   const [initial] = useState(() => project.chats?.find((c) => c.id === id)?.messages ?? []);
   const lastModel = useStore((s) => s.lastModel);
   const [model, setModel] = useState<ModelRef | undefined>(lastModel);
+  // Nothing connected yet: the free Google key steps sit right here instead of a dead end at send.
+  const noKeys = useStore((s) => s.connections.length === 0);
   // Unsent text stays when you switch away and come back (per project chat, on this device), like Chat.
   const draftKey = `moonc:code-draft:${project.id}:${chatId ?? "new"}`;
   const [input, setInput] = useState(() => (typeof localStorage === "undefined" ? "" : (localStorage.getItem(draftKey) ?? "")));
@@ -213,6 +216,9 @@ Find the cause, explain it in one plain sentence, then fix it.` });
       >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 text-sm">
           {messages.length === 0 && <p className="text-muted-foreground">Describe the app or change you want. For example: &quot;a tip calculator with a dark theme&quot;.</p>}
+          {messages.length === 0 && noKeys && (
+            <FreeKeyStart onOpenKeys={() => dispatchEvent(new Event("moonc:open-keys"))} onConnected={() => setModel(FREE)} connectedNote="Google connected. Describe your app and send." />
+          )}
           {messages.map((m, i) =>
             m.role === "user" ? (
               <Message key={m.id} message={m} streaming={false} isLast={false} />
