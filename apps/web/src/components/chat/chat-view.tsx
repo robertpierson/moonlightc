@@ -911,7 +911,7 @@ export function ChatView({
         </div>
       )}
       <div
-        className={`min-h-0 overflow-y-auto ${messages.length === 0 ? "flex-none" : "flex-1"}`}
+        className={`min-h-0 overflow-y-auto ${messages.length === 0 ? "flex-initial" : "flex-1"}`}
         data-slot="chat-scroll"
         onScroll={(e) => {
           const el = e.currentTarget;
