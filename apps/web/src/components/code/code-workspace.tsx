@@ -26,7 +26,7 @@ import { applyChange, codeInstructions, pushToGitHub, zipProject, type CodeProje
 import { routeLocal } from "@/lib/local-transport";
 import { deleteProjectWithUndo, getProject, saveProject, useCodeProjects } from "@/lib/code-store";
 import { desktop } from "@/lib/desktop";
-import { findModel, getState, useStore, type ModelRef } from "@/lib/store";
+import { findModel, getState, update, useStore, type ModelRef } from "@/lib/store";
 import { isAuto, resolveAuto } from "@/lib/auto-model";
 import { FREE, freeId, freePool, isFree } from "@/lib/free-models";
 import { FreeKeyStart } from "@/components/chat/free-key-start";
@@ -310,6 +310,8 @@ Find the cause, explain it in one plain sentence, then fix it.` });
                   onClick={() => {
                     retryOnSwitch.current = true;
                     setModel(otherModel.ref);
+                    // Saving the chat reopens it, which starts from the last model used, so remember this one.
+                    update((st) => ({ ...st, lastModel: otherModel.ref }));
                   }}
                 >
                   Try {otherModel.name}
