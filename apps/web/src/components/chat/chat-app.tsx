@@ -76,6 +76,7 @@ import { checkHomeLink, connectHomePc, findHomePc, homeScreenOn, linkHomePcModel
 import { ModelPicker } from "./model-picker";
 import { ModeSelect, ModesDialog, useModes } from "./modes";
 import { addKit, loadKit, readyKit } from "@/lib/kits";
+import { noteSource } from "@/lib/first-message";
 import { CommandPalette } from "./command-palette";
 import { AllChats, Sidebar } from "./sidebar";
 
@@ -218,6 +219,7 @@ function Inner() {
   });
   // Then drop it from the address, so a reload doesn't put it back.
   useEffect(() => {
+    noteSource();
     const u = new URL(location.href);
     const keys = ["q", "title", "text", "url"].filter((k) => u.searchParams.has(k));
     if (!keys.length) return;
