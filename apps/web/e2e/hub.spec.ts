@@ -77,6 +77,8 @@ test("Hub: Plan my day works before any model is connected", async ({ page }) =>
   await page.goto("/app?open=hub");
   await page.getByLabel("New task").fill("Finish the essay");
   await page.getByRole("button", { name: "Add task" }).click();
+  // Handing a task to the agent is offered too; the agent screen has the same free ways to start.
+  await expect(page.getByRole("button", { name: "Ask the agent to do: Finish the essay" })).toBeVisible();
   await page.getByRole("button", { name: "Plan my day" }).click();
   // Chat opens with the plan written in, and a free way to send it (here, the free Google key steps).
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue(/- Finish the essay/);

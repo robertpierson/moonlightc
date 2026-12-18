@@ -205,7 +205,7 @@ export function Hub({
                     </button>
                     <span className={`min-w-0 flex-1 truncate text-sm ${t.done ? "text-muted-foreground line-through" : ""}`}>{t.text}</span>
                     {t.due && <span className={`shrink-0 text-xs ${late ? "text-destructive" : "text-muted-foreground"}`}>{dueLabel(t.due, now)}</span>}
-                    {!t.done && hasModel && (
+                    {!t.done && (
                       <button
                         aria-label={`Ask the agent to do: ${t.text}`}
                         title="Hand this to the agent"
