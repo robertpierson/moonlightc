@@ -9,6 +9,7 @@ import { activePlugins, activeServers, mcpPayload } from "@/lib/project-tools";
 import { getProvider } from "@moonc/core";
 import { track } from "@/lib/analytics";
 import { OpenRouterSignIn } from "./keys-dialog";
+import { FreeKeyStart } from "./free-key-start";
 import { BROWSER_TOOLS, callExtension, hasExtension } from "@/lib/browser-ext";
 import {
   expandPluginCommand,
@@ -685,6 +686,9 @@ export function ChatView({
   const offerOnDevice = useOnDeviceOffer();
   // A question carried in from a shared answer or a study kit goes out with the same tap that starts the free AI.
   const sendOnStart = useRef(false);
+  const queueSend = () => {
+    sendOnStart.current = !!input.trim();
+  };
   const chatOnDevice = async () => {
     // Set before starting: picking the model can re-render (and run the effect below) before startOnDevice returns.
     sendOnStart.current = !!input.trim();
@@ -826,7 +830,7 @@ export function ChatView({
   }, [model]);
 
   useEffect(() => {
-    if (!sendOnStart.current || model?.connectionId !== ON_DEVICE_CONN) return;
+    if (!sendOnStart.current || !(model?.connectionId === ON_DEVICE_CONN || isFree(model))) return;
     sendOnStart.current = false;
     void submit();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, right after the free AI was picked
@@ -961,17 +965,7 @@ export function ChatView({
                     </p>
                   </div>
                 ) : (
-                  <div className="grid justify-items-center gap-3">
-                    <div className="flex flex-wrap justify-center gap-2">
-                      <Button onClick={onOpenKeys}>
-                        <KeyRound /> Connect a model
-                      </Button>
-                      <OpenRouterSignIn compact />
-                    </div>
-                    <p className="max-w-sm text-center text-sm text-muted-foreground">
-                      No key yet? Google, Groq and others have free plans with no card. Connect a model shows them under Start free.
-                    </p>
-                  </div>
+                  <FreeKeyStart onOpenKeys={onOpenKeys} onConnected={queueSend} />
                 )
               ) : needsSearch ? (
                 <Button onClick={onOpenKeys}>
