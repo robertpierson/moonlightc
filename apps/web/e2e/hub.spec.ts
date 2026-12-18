@@ -30,10 +30,10 @@ test("the app has Chat, Agent and Hub tabs, with Code inside Chat", async ({ pag
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Good|Up late/);
 });
 
-// With no model yet, the Hub points straight at connecting one.
-test("Hub: with no model, one tap leads to connecting one", async ({ page }) => {
+// With no model yet, the Hub points straight at Chat's free ways to start.
+test("Hub: with no model, one tap leads to starting free", async ({ page }) => {
   await page.goto("/app?open=hub");
-  await page.getByRole("region", { name: "Pick up where you left off" }).getByRole("button", { name: "Connect a model" }).click();
+  await page.getByRole("region", { name: "Pick up where you left off" }).getByRole("button", { name: "Start chatting free" }).click();
   await expect(page).toHaveTitle(/^Chat/);
   await expect(page.getByRole("button", { name: "Connect a model" }).first()).toBeVisible();
 });
@@ -71,6 +71,16 @@ test("Hub: the AI plans your day from your list", async ({ page }) => {
   const box = page.getByLabel("Message", { exact: true });
   await expect(box).toHaveValue(/^Plan my day\./);
   await expect(box).toHaveValue(/- Finish the essay/);
+});
+
+test("Hub: Plan my day works before any model is connected", async ({ page }) => {
+  await page.goto("/app?open=hub");
+  await page.getByLabel("New task").fill("Finish the essay");
+  await page.getByRole("button", { name: "Add task" }).click();
+  await page.getByRole("button", { name: "Plan my day" }).click();
+  // Chat opens with the plan written in, and a free way to send it (here, the free Google key steps).
+  await expect(page.getByLabel("Message", { exact: true })).toHaveValue(/- Finish the essay/);
+  await expect(page.getByRole("region", { name: "Get a free AI" })).toBeVisible();
 });
 
 // A task whose time has come pops up once while the app is open, with a way to the Hub.

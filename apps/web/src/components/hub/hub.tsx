@@ -128,7 +128,8 @@ export function Hub({
               Your list
             </h2>
             <span className="ml-auto" />
-            {open.length > 0 && hasModel && (
+            {/* With no model yet, Chat opens with the plan written in and a free way to send it. */}
+            {open.length > 0 && (
               <Button size="sm" variant="outline" onClick={() => onChat(planPrompt(tasks, new Date()))}>
                 <Wand2 /> Plan my day
               </Button>
@@ -260,10 +261,10 @@ export function Hub({
           </h2>
           {recent.length === 0 ? (
             <div className="grid justify-items-start gap-3">
-              <p className="text-sm text-muted-foreground">{hasModel ? "Your recent chats will show here." : "Connect a model to start. Google, Groq and others have free plans with no card."}</p>
+              <p className="text-sm text-muted-foreground">{hasModel ? "Your recent chats will show here." : "Your recent chats will show here. Chat has free ways to start, with no card."}</p>
               {!hasModel && (
                 <Button size="sm" variant="outline" onClick={() => onChat()}>
-                  Connect a model <ArrowRight />
+                  Start chatting free <ArrowRight />
                 </Button>
               )}
             </div>
