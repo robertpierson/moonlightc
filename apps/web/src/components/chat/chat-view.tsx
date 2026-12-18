@@ -34,7 +34,9 @@ import {
   FileText,
   FolderOpen,
   Lightbulb,
+  MapPinned,
   PenLine,
+  Scale,
   Search,
   MousePointerClick,
   Wrench,
@@ -118,21 +120,29 @@ function costLabel(m: UIMessage): string | undefined {
 const COWORK_INSTRUCTIONS =
   "Cowork: you're working alongside the person on their own computer. Use the folders, screen and browser tabs they shared when it helps, say what you're about to do before doing it, and stop to ask whenever something could delete, buy, send or publish anything.";
 
-// [label, text it puts in the box, one line on what it's for, icon]
 /** Icon colors for the idea cards; bright enough to read in light and dark themes. */
 const STARTER_TONES = ["text-amber-600 dark:text-amber-300", "text-sky-600 dark:text-sky-300", "text-emerald-600 dark:text-emerald-300", "text-violet-600 dark:text-violet-300"];
 
+// [label, text it puts in the box, one line on what it's for, icon]
 const STARTERS = [
   ["Explain simply", "Explain this to me simply: ", "Any topic, in plain words", Lightbulb],
   ["Write a message", "Help me write a message to ", "Emails, texts and posts", PenLine],
   ["Plan my week", "Help me plan my week. Here's what I have going on: ", "Turn a busy week into a plan", CalendarDays],
   ["Brainstorm", "Give me 10 ideas for ", "Ten ideas to pick from", Sparkles],
 ] as const;
+// Agent ideas in the desktop app, where it can reach your files.
 const COWORK_STARTERS = [
   ["Organize a folder", "Look at my Downloads folder and suggest how to organize it.", "A tidy plan for messy files", FolderOpen],
   ["Find a file", "Find the file on my computer that ", "Describe it, the agent looks", Search],
   ["Summarize a document", "Read this file and summarize it: ", "The key points of a long file", FileText],
   ["Fix something", "Help me fix this on my computer: ", "Step by step help with a problem", Wrench],
+] as const;
+// Agent ideas in a browser, where it can search the web and read files you attach but not reach your computer.
+const WEB_AGENT_STARTERS = [
+  ["Research a topic", "Research this and give me a short report with sources: ", "Searches the web and cites sources", Search],
+  ["Summarize a file", "Summarize the file I attached in five bullet points.", "Attach a PDF or document first", FileText],
+  ["Compare options", "Compare these and recommend one, with pros and cons: ", "A clear pick with reasons", Scale],
+  ["Plan a trip", "Plan a 3-day trip to ", "Day by day, with places to see", MapPinned],
 ] as const;
 
 const MODEL_PROBLEM = /doesn't recognize this model|isn't on your .{1,40} plan|out of credit/;
@@ -880,8 +890,9 @@ export function ChatView({
                 <Sparkles className="size-6" />
               </span>
               <h2 className="text-3xl font-semibold tracking-tight">
-                {mode.private ? "Private chat" : userName ? `What can I help with, ${userName}?` : "What can I help with?"}
+                {mode.private ? "Private chat" : cowork ? "What should the agent do?" : userName ? `What can I help with, ${userName}?` : "What can I help with?"}
               </h2>
+              {cowork && !mode.private && <p className="max-w-md text-sm text-muted-foreground">Give it a goal. It plans, uses tools and shows each step as it works.</p>}
               {mode.private && (
                 <p className="max-w-sm text-sm text-muted-foreground">
                   Nothing in this chat is saved. Close it or start a new chat
@@ -1319,7 +1330,7 @@ export function ChatView({
       {messages.length === 0 && usable && !needsSearch && !mode.private && !mode.research && (
         // A first idea of what to ask; it fills the box for you to finish (nothing is sent).
         <div className="mx-auto grid w-full max-w-[var(--chat-width,48rem)] grid-cols-2 gap-2 px-4 pb-6 sm:grid-cols-4">
-          {(cowork ? COWORK_STARTERS : STARTERS).map(([label, text, hint, Icon], i) => (
+          {(cowork ? (desktop() ? COWORK_STARTERS : WEB_AGENT_STARTERS) : STARTERS).map(([label, text, hint, Icon], i) => (
             <button
               key={label}
               type="button"
