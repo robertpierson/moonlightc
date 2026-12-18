@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { desktop } from "./desktop";
 import type { Chat } from "./store";
 import { supabase } from "./supabase/client";
@@ -25,3 +26,101 @@ export type SharedLink = { id: string; title: string; created_at: string };
 export const sharedLinks = async () => ((await supabase().from("shared_chats").select("id, title, created_at").order("created_at", { ascending: false })).data ?? []) as SharedLink[];
 export const unshare = async (id: string) => void (await supabase().from("shared_chats").delete().eq("id", id));
 export const shareUrl = (id: string) => `${desktop() ? SITE : location.origin}/share/${id}`;
+
+// ---- Sharing one answer, no account needed ----
+
+type MyShare = { id: string; token: string; title: string; at: number };
+const MINE = "moonc:my-shares";
+const BROWSER = "moonc:share-browser";
+const randomKey = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+function browserKey() {
+  let k = localStorage.getItem(BROWSER);
+  if (!k || !/^[A-Za-z0-9_-]{16,40}$/.test(k)) {
+    k = randomKey();
+    localStorage.setItem(BROWSER, k);
+  }
+  return k;
+}
+
+const myShares = (): MyShare[] => {
+  try {
+    return JSON.parse(localStorage.getItem(MINE) ?? "[]") as MyShare[];
+  } catch {
+    return [];
+  }
+};
+
+/** The secret this browser kept for a link it made, if any (it lets you stop sharing it). */
+export const shareToken = (id: string) => myShares().find((s) => s.id === id)?.token;
+
+/** Strip text files that were pasted into a question; the link keeps only what was typed. */
+export const typedPart = (text: string) => text.replace(/<file name="[^"]*">\n[\s\S]*?\n<\/file>\n\n/g, "").trim();
+
+/** A short name for a shared answer: the start of its question. */
+export function shareTitle(question: string) {
+  const q = question.replace(/\s+/g, " ").trim();
+  return q ? (q.length > 80 ? `${q.slice(0, 79)}…` : q) : "Shared answer";
+}
+
+/** Put one question and its answer at a link anyone can open. Works signed out. Returns the link. */
+export async function shareAnswer(question: string, answer: string): Promise<string> {
+  const q = typedPart(question);
+  const title = shareTitle(q);
+  const token = randomKey();
+  const r = await fetch("/api/share", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q, answer: answer.trim(), title, browser: browserKey(), token }) });
+  const d = (await r.json().catch(() => ({}))) as { id?: string; error?: string };
+  if (!r.ok || !d.id) throw new Error(d.error ?? "Couldn't make the link. Try again.");
+  localStorage.setItem(MINE, JSON.stringify([{ id: d.id, token, title, at: Date.now() }, ...myShares()].slice(0, 200)));
+  return shareUrl(d.id);
+}
+
+/** Stop sharing a link this browser made. */
+export async function unshareAnswer(id: string) {
+  const token = shareToken(id);
+  if (!token) return false;
+  const r = await fetch(`/api/share/${id}`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) });
+  if (r.ok) localStorage.setItem(MINE, JSON.stringify(myShares().filter((s) => s.id !== id)));
+  return r.ok;
+}
+
+/** Hand a link on: the phone's share sheet where there is one, else copy it. Says which happened. */
+export async function handOn(url: string, title: string): Promise<"shared" | "copied" | "shown"> {
+  if (typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches) {
+    try {
+      await navigator.share({ title, url });
+      return "shared";
+    } catch (e) {
+      if ((e as Error).name === "AbortError") return "shown";
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    return "copied";
+  } catch {
+    return "shown";
+  }
+}
+
+let canShare: Promise<boolean> | undefined;
+/** Whether this server can make share links. Asked once per page load. */
+export function sharingOn(): Promise<boolean> {
+  canShare ??= fetch("/api/share")
+    .then((r) => (r.ok ? (r.json() as Promise<{ on?: boolean }>) : {}))
+    .then((d) => d.on === true)
+    .catch(() => false);
+  return canShare;
+}
+
+/** True once we know this server can make share links. */
+export function useSharingOn() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void sharingOn().then((v) => live && setOn(v));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return on;
+}

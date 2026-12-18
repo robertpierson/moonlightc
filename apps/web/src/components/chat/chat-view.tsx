@@ -99,6 +99,7 @@ import { firstModel } from "@/lib/openrouter-auth";
 import { summarize } from "@/lib/summarize";
 import { reportError } from "@/lib/analytics";
 import { Message, textOf, type MessageHandle, type Usage } from "./message";
+import { handOn, shareAnswer, shareTitle, typedPart, useSharingOn } from "@/lib/share";
 import { MicButton } from "./mic-button";
 import { TalkButton } from "./talk-button";
 import { openSettingsAt } from "@/lib/open-settings";
@@ -208,6 +209,7 @@ export function ChatView({
     requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]')?.focus({ preventScroll: true }));
   }, []);
   const [computerOn, setComputerOn] = useState(false);
+  const sharingOn = useSharingOn();
   // Cowork on another device: a change or command on the home PC waits for the person's OK here.
   const [ask, setAsk] = useState<{ what: string; decide: (ok: boolean) => void }>();
   const googleTokenRef = useRef<string | undefined>(undefined);
@@ -582,6 +584,23 @@ export function ChatView({
       });
     },
   });
+  // Share one question and its answer at a link. Phones get the share sheet; elsewhere the link is copied.
+  const shareOne = async (i: number) => {
+    const answer = textOf(messages[i]).trim();
+    const asked = messages.slice(0, i).findLast((m) => m.role === "user");
+    const question = asked ? typedPart(textOf(asked)) : "";
+    const making = toast.loading("Making a link…");
+    try {
+      const url = await shareAnswer(question, answer);
+      const how = await handOn(url, shareTitle(question));
+      toast.dismiss(making);
+      if (how === "copied") toast.success("Link copied. Anyone with it can read this answer.", { description: url });
+      else if (how === "shown") toast("Here's your link. Anyone with it can read this answer.", { description: url, duration: 15000 });
+    } catch (e) {
+      toast.dismiss(making);
+      toast.error((e as Error).message);
+    }
+  };
   // A model this key can't use: say so next to it in the model menu, so it isn't picked again by mistake.
   useEffect(() => {
     if (error) reportError(error.message, "chat");
@@ -1004,6 +1023,11 @@ export function ChatView({
                 mode.private
                   ? undefined
                   : () => onBranch(messages.slice(0, i + 1))
+              }
+              onShare={
+                sharingOn && m.role === "assistant" && !mode.private && !(streaming && i === messages.length - 1) && textOf(m).trim()
+                  ? () => void shareOne(i)
+                  : undefined
               }
             />
           ))}
