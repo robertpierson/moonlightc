@@ -1982,7 +1982,8 @@ export function ChatView({
         !mode.research && (
           // A first idea of what to ask; it fills the box for you to finish (nothing is sent).
           <>
-            {usable && !needsSearch && (
+            {/* The Agent shows its ideas from the first visit too, so a newcomer sees what it can do before getting a key. */}
+            {(usable || cowork) && !needsSearch && (
             <ul className="mx-auto w-full max-w-[var(--chat-width,52rem)] divide-y divide-border/60 px-4 pb-2">
               {(cowork
                 ? desktop()

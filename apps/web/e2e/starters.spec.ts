@@ -40,6 +40,15 @@ test("with no model yet, the first screen links to Code, Compare and study kits"
   await expect(page).toHaveTitle(/^Code/);
 });
 
+// Before any model is connected, the Agent still shows what it can do; an idea only fills the box.
+test("with no model yet, the Agent tab shows its ideas", async ({ page }) => {
+  await page.goto("/app?open=cowork");
+  await expect(page.getByRole("heading", { name: "What should the agent do?" })).toBeVisible();
+  await page.getByRole("button", { name: "Pick the best option" }).click({ timeout: 8000 });
+  await expect(page.getByLabel("Message", { exact: true })).toHaveValue(/^Compare these and recommend one/);
+  await expect(page.locator('[data-role="user"]')).toHaveCount(0);
+});
+
 // In a browser the Agent offers jobs it can really do here (web and attached files), not ones that need your computer.
 test("the Agent tab has its own heading and browser-ready ideas", async ({ page }) => {
   await page.goto("/app");
