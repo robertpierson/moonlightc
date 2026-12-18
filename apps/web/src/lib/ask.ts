@@ -1,6 +1,7 @@
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { matchModel } from "./commands";
 import { routeLocal } from "./local-transport";
+import { freePool, isFree } from "./free-models";
 import { findModel, getState } from "./store";
 
 export type Turn = { role: "user" | "assistant"; text: string };
@@ -12,7 +13,9 @@ export const allModels = () => getState().connections.flatMap((conn) => conn.mod
 export function pickModel(query?: string, skip: string[] = []) {
   const all = allModels().filter((m) => !skip.includes(m.conn.providerId));
   if (query) return matchModel(query, all);
-  const last = findModel(getState().lastModel);
+  // Free stands for the free models; work outside a chat uses the first one.
+  const s = getState();
+  const last = findModel(isFree(s.lastModel) ? freePool(s.connections, s.freePicks)[0] : s.lastModel);
   return last && !skip.includes(last.conn.providerId) ? { ...last.model, conn: last.conn } : all[0];
 }
 
