@@ -17,9 +17,8 @@ import { stopWork, useWorkingOn, workOnList, workerModel } from "@/lib/hub-worke
 import Markdown from "@/components/chat/markdown";
 
 function greeting(h: number) {
-  if (h < 5) return "Up late";
-  if (h < 12) return "Good morning";
-  if (h < 18) return "Good afternoon";
+  if (h >= 5 && h < 12) return "Good morning";
+  if (h >= 12 && h < 18) return "Good afternoon";
   return "Good evening";
 }
 

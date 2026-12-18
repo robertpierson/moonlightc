@@ -31,7 +31,7 @@ test("the app has Chat, Agent and Today tabs, with Code inside Chat", async ({ p
   await expect(page).toHaveTitle(/^Code/);
   await openMenu(page);
   await modes.getByRole("button", { name: "Today" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Good|Up late/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Good (morning|afternoon|evening)$/);
 });
 
 // With no model yet, the Hub points straight at Chat's free ways to start.
@@ -162,7 +162,7 @@ test("a phone switches Chat, Agent, Today and All from the bottom", async ({ pag
   await expect(tab("Chat")).toHaveAttribute("aria-current", "page");
   await test.step("Today", async () => {
     await tab("Today").click({ timeout: 8000 });
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Good|Up late/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Good (morning|afternoon|evening)$/);
     await expect(tab("Today")).toHaveAttribute("aria-current", "page");
   });
   await test.step("All", async () => {
@@ -186,7 +186,7 @@ test("a phone switches Chat, Agent, Today and All from the bottom", async ({ pag
       await page.goto(`/app?open=${open}`);
       await expect(tab("Chat")).toHaveAttribute("aria-current", "page");
       await tab("Today").click({ timeout: 8000 });
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Good|Up late/);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Good (morning|afternoon|evening)$/);
     });
   }
 });
