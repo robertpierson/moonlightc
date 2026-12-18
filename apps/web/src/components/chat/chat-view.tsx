@@ -763,6 +763,14 @@ export function ChatView({
     if (!conn || !conn.models.some((m) => m.id.endsWith(":free"))) return undefined;
     return { connectionId: conn.id, modelId: firstModel(conn.models) };
   }, [model]);
+  // Any failed answer: one click tries the same message on another model you've connected.
+  const otherModel = useMemo(() => {
+    if (!model || isAuto(model) || isFree(model)) return undefined;
+    for (const c of getState().connections)
+      for (const m of c.models)
+        if (!(c.id === model.connectionId && m.id === model.modelId) && !m.id.endsWith(":free")) return { ref: { connectionId: c.id, modelId: m.id }, name: m.name || m.id };
+    return undefined;
+  }, [model]);
   const retryOnSwitch = useRef(false);
   useEffect(() => {
     if (!retryOnSwitch.current) return;
@@ -1056,6 +1064,18 @@ export function ChatView({
                   }}
                 >
                   Use a free model
+                </Button>
+              )}
+              {otherModel && !/credit|rejected your key/.test(error.message) && !error.message.startsWith(SIGNED_OUT) && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    retryOnSwitch.current = true;
+                    patchChat(chat.id, { model: otherModel.ref });
+                  }}
+                >
+                  Try {otherModel.name}
                 </Button>
               )}
               <Button
