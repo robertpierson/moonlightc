@@ -1,6 +1,15 @@
 // "What's new" in Settings: recent changes in plain English, newest first. Only things that really shipped.
 export const WHATS_NEW: { version: string; date: string; items: string[] }[] = [
   {
+    version: "0.6.79",
+    date: "December 18, 2026",
+    items: [
+      "Three tabs: Chat (with Code and Compare inside), Agent for multi-step work, and Hub with your daily brief, tasks and reminders.",
+      "A new chat home: the message box in the middle with ideas under it.",
+      "Type moonlightc in any terminal on this PC to chat with your models, like claude. moonlightc \"question\" answers once; git diff | moonlightc \"review this\" reads piped text; moonlightc --models lists them.",
+    ],
+  },
+  {
     version: "0.6.78",
     date: "December 16, 2026",
     items: ["If Claude Code gets signed out, the chat shows a Sign in button: approve it in your browser and your message is sent again. No terminal needed."],

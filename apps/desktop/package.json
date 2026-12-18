@@ -1,7 +1,7 @@
 {
   "name": "@moonc/desktop",
   "productName": "MoonlightC",
-  "version": "0.6.78",
+  "version": "0.6.79",
   "private": true,
   "description": "Every AI in one place, with your own keys.",
   "author": "MoonlightC contributors",
@@ -59,6 +59,7 @@
       "**/node_modules/node-pty/**",
       "**/node_modules/koffi/**",
       "src/watchdog.cjs",
+      "src/cli.mjs",
       "src/MoonlightCInput.cs"
     ],
     "protocols": [

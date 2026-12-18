@@ -248,3 +248,8 @@ Alternatives: bundle the FreeLLMAPI server in the desktop app (desktop-only, a s
 - What: when Claude Code is signed out, the chat offers Sign in. It runs Claude Code's own `claude auth login`; the browser is usually signed in already, so it is one approval.
 - Why: MoonlightC never sees or stores the login.
 - Alternatives: `claude setup-token` (lasts a year, but MoonlightC would have to keep a long-lived secret; needs the owner's OK).
+
+## 2026-12-18: `moonlightc` terminal command asks the running app
+- What: a small Node script run by MoonlightC.exe itself (ELECTRON_RUN_AS_NODE), talking to the app over 127.0.0.1 with a per-start secret; the app's window answers with the normal chat pipeline.
+- Why: keys and connections live in the app; no Node install needed, no second copy of the provider code, Claude Code works too. The .cmd goes in WindowsApps, which Windows already puts on PATH, so no PATH edit.
+- Alternatives: an npm package (public release, needs keys of its own); adding the install folder to PATH (system setting change).

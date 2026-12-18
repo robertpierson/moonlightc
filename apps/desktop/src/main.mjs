@@ -16,6 +16,7 @@ import { hardware } from "./hardware.mjs";
 import * as ollama from "./ollama.mjs";
 import * as projects from "./projects.mjs";
 import * as terminals from "./terminals.mjs";
+import { installCommand, startCliHost } from "./cli-host.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const devURL = process.env.MOONC_DEV_URL; // e.g. http://localhost:3000 while developing
@@ -864,6 +865,10 @@ app.whenReady().then(async () => {
     }
   }
   createWindow();
+  // `moonlightc` in a terminal (src/cli.mjs) asks this window, so it uses the same models and keys.
+  const cli = startCliHost({ file: path.join(app.getPath("userData"), "cli.json"), send: (...a) => win && !win.isDestroyed() && win.webContents.send(...a) });
+  handle("cli:reply", (_e, id, chunk) => cli.reply(id, chunk));
+  if (app.isPackaged && !testRun) installCommand();
   if (!testRun) createTray();
   if (app.isPackaged && !testRun) health.keeperReady();
   if (pendingLink) win.webContents.once("did-finish-load", () => setTimeout(() => win.webContents.send("deep-link", pendingLink), 1500));

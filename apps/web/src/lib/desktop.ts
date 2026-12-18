@@ -122,6 +122,12 @@ export interface MooncBridge {
     stop(id: string): Promise<boolean>;
     onEvent(cb: (id: string, line: string) => void): () => void;
   };
+  /** `moonlightc` in a terminal asks the app (lib/cli-host.ts). Missing in older PC apps. */
+  cli?: {
+    onAsk(cb: (id: string, kind: "ask" | "models", payload: never) => void): () => void;
+    onStop(cb: (id: string) => void): () => void;
+    reply(id: string, chunk: Record<string, unknown>): Promise<void>;
+  };
   /** API keys already set up on this computer (standard environment variables). */
   keys: { scan(): Promise<{ provider: string; source: string; value: string; masked: string }[]> };
   /** Remote control of this PC from your other devices (every call is checked against what the person allowed). */

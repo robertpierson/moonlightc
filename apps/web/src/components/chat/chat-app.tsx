@@ -71,6 +71,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { isOnline } from "@/lib/remote";
 import { summarize } from "@/lib/summarize";
 import { syncClaudeCode } from "@/lib/claude-code";
+import { serveCli } from "@/lib/cli-host";
 import { checkHomeLink, connectHomePc, findHomePc, homeScreenOn, linkHomePcModels } from "@/lib/home-pc";
 import { ModelPicker } from "./model-picker";
 import { ModeSelect, ModesDialog, useModes } from "./modes";
@@ -133,6 +134,11 @@ function Inner() {
   // ?keys=1 (from onboarding) opens the key form straight away.
   const [keysOpen, setKeysOpen] = useState(() => new URLSearchParams(location.search).has("keys"));
   // Desktop: Claude Code on this PC shows up as models (Chat, Cowork and Code).
+  // `moonlightc` in a terminal on this PC answers with the same models.
+  useEffect(() => {
+    const b = desktop();
+    return b ? serveCli(b) : undefined;
+  }, []);
   // Other devices: your home PC's models (Claude Code, local ones) show up too, without a remote session.
   useEffect(() => {
     if (desktop()) syncClaudeCode().catch(() => {});

@@ -1,6 +1,7 @@
 import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
+import { spawnSync } from "node:child_process";
 import { _electron as electron, expect, test } from "@playwright/test";
 
 let app;
@@ -583,6 +584,37 @@ test("signed out of Claude Code: Sign in in the chat fixes it and sends the mess
     await p2.getByRole("alert").getByRole("button", { name: "Sign in" }).click();
     await expect(p2.getByText("Hello from Claude")).toBeVisible({ timeout: 20_000 });
     await expect(p2.getByText("Claude Code needs you to sign in again.")).toHaveCount(0);
+  } finally {
+    await a2.evaluate(({ app }) => app.quit());
+  }
+});
+
+test("moonlightc in a terminal answers with the app's own models", async () => {
+  test.setTimeout(90_000);
+  // A stand-in for the claude CLI that is signed in and repeats what it was asked.
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "moonc-fake-claude-"));
+  const js = path.join(bin, "fake.js");
+  fs.writeFileSync(js, `const a=process.argv.slice(2).join(" ");if(a==="--version")console.log("9.9.9 (Claude Code)");else{let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{console.log(JSON.stringify({type:"assistant",message:{content:[{type:"text",text:"You said: "+s.trim().split("\\n").pop()}]}}));console.log(JSON.stringify({type:"result",subtype:"success"}));});}`);
+  if (process.platform === "win32") fs.writeFileSync(path.join(bin, "claude.cmd"), `@node "${js}" %*\r\n`);
+  else fs.writeFileSync(path.join(bin, "claude"), `#!/bin/sh\nexec node "${js}" "$@"\n`, { mode: 0o755 });
+  const ud = fs.mkdtempSync(path.join(os.tmpdir(), "moonc-e2e-cli-"));
+  const sep = process.platform === "win32" ? ";" : ":";
+  const a2 = await electron.launch({ args: ["."], env: { ...process.env, PATH: `${bin}${sep}${process.env.PATH}`, Path: `${bin}${sep}${process.env.PATH}`, MOONC_E2E_USER_DATA: ud, MOONC_E2E_CLAUDE: "1" }, cwd: new URL("..", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1") });
+  const cli = (...args) => {
+    const r = spawnSync(process.execPath, [new URL("../src/cli.mjs", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1"), ...args], { env: { ...process.env, MOONC_CLI_FILE: path.join(ud, "cli.json") }, encoding: "utf8", timeout: 60_000, input: "" });
+    return { out: r.stdout + r.stderr, code: r.status };
+  };
+  try {
+    const p2 = await a2.firstWindow();
+    await p2.waitForURL(/127\.0\.0\.1:\d+\/app/);
+    await expect.poll(() => cli("--models").out, { timeout: 30_000 }).toMatch(/Sonnet 5\.5/);
+    const r = cli("-m", "sonnet", "hello from the terminal");
+    expect(r.out).toContain("You said: hello from the terminal");
+    expect(r.code).toBe(0);
+    expect(cli("-m", "nosuchmodel", "hi").out).toMatch(/No model matching "nosuchmodel"/);
+    // Without the secret, nothing answers.
+    const { port } = JSON.parse(fs.readFileSync(path.join(ud, "cli.json"), "utf8"));
+    expect((await fetch(`http://127.0.0.1:${port}/models`, { method: "POST" })).status).toBe(403);
   } finally {
     await a2.evaluate(({ app }) => app.quit());
   }

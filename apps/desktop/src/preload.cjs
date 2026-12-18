@@ -85,6 +85,19 @@ contextBridge.exposeInMainWorld("moonc", {
       return () => ipcRenderer.removeListener("claude:event", f);
     },
   },
+  cli: {
+    onAsk: (cb) => {
+      const f = (_e, id, kind, payload) => cb(id, kind, payload);
+      ipcRenderer.on("cli:ask", f);
+      return () => ipcRenderer.removeListener("cli:ask", f);
+    },
+    onStop: (cb) => {
+      const f = (_e, id) => cb(id);
+      ipcRenderer.on("cli:stop", f);
+      return () => ipcRenderer.removeListener("cli:stop", f);
+    },
+    reply: (id, chunk) => invoke("cli:reply", id, chunk),
+  },
   storage: {
     settings: () => invoke("storage:settings"),
     setSettings: (next) => invoke("storage:setSettings", next),
