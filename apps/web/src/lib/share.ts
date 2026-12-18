@@ -172,8 +172,10 @@ export function sharingOn(): Promise<boolean> {
 }
 
 /** True once we know this server can make share links. */
-export function useSharingOn() {
-  const [on, setOn] = useState(false);
+export const useSharingOn = () => useSharing() === true;
+/** Like useSharingOn, but undefined until the server has answered, so nothing flickers while it loads. */
+export function useSharing() {
+  const [on, setOn] = useState<boolean>();
   useEffect(() => {
     let live = true;
     void sharingOn().then((v) => live && setOn(v));

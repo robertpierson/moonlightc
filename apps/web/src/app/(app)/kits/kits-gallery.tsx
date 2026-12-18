@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { KITS, kitAppHref, type Kit } from "@/lib/kits";
-import { handOn, kitUrl, shareKit, useSharingOn } from "@/lib/share";
+import { handOn, kitUrl, shareKit, useSharing } from "@/lib/share";
 import { track } from "@/lib/analytics";
 
 const TONES = ["text-amber-600 dark:text-amber-300", "text-sky-600 dark:text-sky-300", "text-emerald-600 dark:text-emerald-300", "text-violet-600 dark:text-violet-300", "text-rose-600 dark:text-rose-300"];
@@ -28,7 +28,7 @@ export async function shareReadyKit(k: Kit) {
 
 /** The ten ready-made study kits, and a form to make and share your own. */
 export function KitsGallery() {
-  const sharing = useSharingOn();
+  const sharing = useSharing();
   const [name, setName] = useState("");
   const [about, setAbout] = useState("");
   const [instructions, setInstructions] = useState("");
@@ -121,8 +121,10 @@ export function KitsGallery() {
               )}
             </div>
           </form>
-        ) : (
+        ) : sharing === false ? (
           <p className="text-sm text-muted-foreground">You can make your own in MoonlightC under Modes, then share it from there.</p>
+        ) : (
+          <div className="h-24" aria-hidden />
         )}
       </section>
       <footer className="border-t pt-4 text-sm text-muted-foreground">
