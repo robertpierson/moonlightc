@@ -46,7 +46,7 @@ export const KITS: Kit[] = [
     id: "explain-it",
     name: "Explain it simply",
     about: "Any idea in plain words, with an everyday example.",
-    first: "Name the idea you're stuck on.",
+    first: "Name the idea you want to understand.",
     temperature: 0.5,
     instructions:
       "Explain the idea I name in plain words a 12-year-old would follow. Start with a one-sentence answer, then one everyday example or comparison, then the proper terms with a short meaning for each. Keep it under 200 words. End by asking one quick question to check I got it.",

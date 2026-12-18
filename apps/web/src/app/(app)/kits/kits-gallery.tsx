@@ -53,7 +53,7 @@ export function KitsGallery() {
       <header className="grid gap-2">
         <h1 className="text-3xl font-semibold">Study kits</h1>
         <p className="max-w-2xl text-muted-foreground">
-          Ready-made study helpers. Pick one and it opens in MoonlightC, ready to go. Free, no account. Share any kit with a friend or a class as a link.
+          Ready-made learning tools. Each one helps you understand the material, not skip it: hints before answers, questions that check your understanding, and feedback that leaves your writing yours. Pick one and it opens in MoonlightC, free and with no account. Share any kit with a classmate or a class as a link.
         </p>
       </header>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -10,6 +10,8 @@ test("use a ready-made study kit from the gallery", async ({ page }) => {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/kits");
   await expect(page.getByRole("heading", { name: "Study kits", level: 1 })).toBeVisible();
+  // The kits are framed as learning the material, not doing the work for you.
+  await expect(page.getByText(/helps you understand the material, not skip it/)).toBeVisible();
   await expect(page.getByRole("link", { name: /^Use / })).toHaveCount(10);
 
   await page.getByRole("link", { name: "About Quiz me" }).click();
