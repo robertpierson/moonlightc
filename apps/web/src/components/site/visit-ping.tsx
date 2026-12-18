@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { track } from "@/lib/analytics";
+import { noteSource } from "@/lib/first-message";
 
 /**
  * Counts one visit per page per browser tab session, with where the visitor came from: a ?ref= tag on the link
@@ -11,6 +12,7 @@ import { track } from "@/lib/analytics";
 export function VisitPing() {
   const path = usePathname();
   useEffect(() => {
+    noteSource();
     const page = path.toLowerCase();
     const key = `moonc:visit:${page}`;
     try {

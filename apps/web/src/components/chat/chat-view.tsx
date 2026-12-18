@@ -1,5 +1,6 @@
 "use client";
 
+import { countFirstMessage } from "@/lib/first-message";
 import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import { HOME_TOOLS, homePcClient, homeScreenOn, homeToolNeedsOk, runHomeScreen, runHomeTool } from "@/lib/home-pc";
@@ -787,6 +788,7 @@ export function ChatView({
     );
     const used = findModel(isFree(model) ? freePool(getState().connections, getState().freePicks)[0] : isAuto(model) ? getState().autoPicks?.everyday : model);
     if (used) track("message.sent", { provider: used.conn.providerId, where: getProvider(used.conn.providerId).local ? "local" : "cloud" });
+    countFirstMessage();
     setInput("");
     setAttachments([]);
   };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { track } from "./analytics";
 import { desktop } from "./desktop";
 import type { Chat } from "./store";
 import { supabase } from "./supabase/client";
@@ -111,6 +112,36 @@ export async function unshareKit(id: string) {
   if (r.ok) localStorage.setItem(MINE, JSON.stringify(myShares().filter((s) => s.id !== id)));
   return r.ok;
 }
+
+// ---- Counting who opened a link (no names, just a number) ----
+
+const OPENED = "moonc:opened";
+
+/** Count one open of someone else's shared link, once per browser. Your own links don't count. */
+export function countOpen(kind: "answer" | "kit", id: string) {
+  if (shareToken(id)) return;
+  try {
+    const seen = JSON.parse(localStorage.getItem(OPENED) ?? "[]") as string[];
+    if (seen.includes(id)) return;
+    localStorage.setItem(OPENED, JSON.stringify([...seen.slice(-199), id]));
+  } catch {
+    return;
+  }
+  track("share.opened", { kind, id });
+}
+
+/** How many people opened a link this browser made, or null if it isn't yours or the number can't be read. */
+export async function opensOf(kind: "answer" | "kit", id: string): Promise<number | null> {
+  const token = shareToken(id);
+  if (!token) return null;
+  const r = await fetch("/api/opens", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, id, token }) }).catch(() => null);
+  if (!r?.ok) return null;
+  const d = (await r.json().catch(() => ({}))) as { opens?: unknown };
+  return typeof d.opens === "number" ? d.opens : null;
+}
+
+/** "Opened by 3 people" for the person who made the link. */
+export const opensLine = (n: number) => (n === 0 ? "Nobody has opened it yet" : `Opened by ${n} ${n === 1 ? "person" : "people"}`);
 
 /** Hand a link on: the phone's share sheet where there is one, else copy it. Says which happened. */
 export async function handOn(url: string, title: string): Promise<"shared" | "copied" | "shown"> {

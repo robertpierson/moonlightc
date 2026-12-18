@@ -6,7 +6,8 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { shareToken, unshareAnswer } from "@/lib/share";
+import { track } from "@/lib/analytics";
+import { countOpen, opensLine, opensOf, shareToken, unshareAnswer } from "@/lib/share";
 
 const Markdown = dynamic(() => import("@/components/chat/markdown"), { ssr: false, loading: () => <div className="h-5" /> });
 
@@ -20,6 +21,7 @@ export function SharedChat() {
   const { id } = useParams<{ id: string }>();
   const [chat, setChat] = useState<Shared | null>();
   const [mine, setMine] = useState(false);
+  const [opens, setOpens] = useState<number | null>(null);
   const [ask, setAsk] = useState("");
   useEffect(() => {
     let live = true;
@@ -29,7 +31,11 @@ export function SharedChat() {
         (d) => {
           if (!live) return;
           setChat(d?.messages ? d : null);
-          setMine(!!shareToken(id));
+          if (!d?.messages) return;
+          const own = !!shareToken(id);
+          setMine(own);
+          if (own) void opensOf("answer", id).then((n) => live && setOpens(n));
+          else countOpen("answer", id);
         },
         () => live && setChat(null),
       );
@@ -45,6 +51,7 @@ export function SharedChat() {
   };
   const go = () => {
     const q = ask.trim();
+    if (!mine) track("share.asked", { kind: "answer" });
     location.href = `/app?${new URLSearchParams({ ...(q ? { q } : {}), ref: "share" })}`;
   };
   return (
@@ -59,6 +66,7 @@ export function SharedChat() {
             <h1 className="text-2xl font-semibold">{chat.title}</h1>
             <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
               Shared {new Date(chat.created_at).toLocaleDateString()} · read-only
+              {mine && opens !== null && <span>· {opensLine(opens)}</span>}
               {mine && (
                 <Button variant="link" size="sm" className="h-auto p-0 text-sm" onClick={() => void stop()}>
                   Stop sharing

@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { kitAppHref, loadKit, readyKit, type Kit } from "@/lib/kits";
-import { handOn, kitUrl, shareToken, unshareKit } from "@/lib/share";
+import { countOpen, handOn, kitUrl, opensLine, opensOf, shareToken, unshareKit } from "@/lib/share";
 import { track } from "@/lib/analytics";
 import { linkToast } from "../kits-gallery";
 
@@ -15,6 +15,7 @@ export function KitView() {
   const { id } = useParams<{ id: string }>();
   const [kit, setKit] = useState<Kit | null | undefined>(() => readyKit(id));
   const [mine, setMine] = useState(false);
+  const [opens, setOpens] = useState<number | null>(null);
   useEffect(() => {
     if (readyKit(id)) return;
     let live = true;
@@ -22,7 +23,11 @@ export function KitView() {
       (k) => {
         if (!live) return;
         setKit(k ?? null);
-        setMine(!!shareToken(id));
+        if (!k) return;
+        const own = !!shareToken(id);
+        setMine(own);
+        if (own) void opensOf("kit", id).then((n) => live && setOpens(n));
+        else countOpen("kit", id);
       },
       () => live && setKit(null),
     );
@@ -58,7 +63,9 @@ export function KitView() {
           <div className="grid gap-3 rounded-2xl border bg-card p-5 shadow-sm">
             <div className="flex flex-wrap items-center gap-2">
               <Button asChild size="lg">
-                <a href={kitAppHref({ id })}>Use this kit</a>
+                <a href={kitAppHref({ id })} onClick={() => !readyKit(id) && !mine && track("share.asked", { kind: "kit" })}>
+                  Use this kit
+                </a>
               </Button>
               <Button variant="ghost" onClick={() => void share()}>
                 <Share2 /> Share this kit
@@ -72,6 +79,7 @@ export function KitView() {
             <p className="text-sm text-muted-foreground">
               Free, no account. It opens MoonlightC with this kit turned on{kit.first ? `. Then: ${kit.first}` : "."}
             </p>
+            {mine && opens !== null && <p className="text-sm font-medium">{opensLine(opens)}.</p>}
           </div>
           <details className="rounded-xl border p-4">
             <summary className="cursor-pointer font-medium">What it tells the AI</summary>
