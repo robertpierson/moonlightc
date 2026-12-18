@@ -27,6 +27,9 @@ export async function POST(req: Request) {
     if (name === "session.start" && where) await sb.from("profiles").update({ country: where }).eq("id", data.user.id).is("country", null);
   } else if (name === "download") {
     await sb.rpc("log_download", { os: String(row.props.os ?? "") });
+  } else if (name === "site.visit") {
+    // Website visits from people who aren't signed in: only the page and where the visitor came from.
+    await sb.rpc("log_visit", { page: String(row.props.page ?? ""), source: String(row.props.source ?? "") });
   }
   return new Response(null, { status: 204 });
 }

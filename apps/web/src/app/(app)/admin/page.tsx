@@ -52,6 +52,9 @@ async function Numbers() {
   const { data, error } = await sb.rpc("admin_overview", { days: 30 });
   if (error || !data) notFound();
   const o = data as Overview;
+  // Website visits (anonymous). Missing if the database hasn't got the function yet; the rest of the page still shows.
+  const { data: visitData } = await sb.rpc("admin_visits", { days: 30 });
+  const v = visitData as { total: number; by_day: Record<string, number>; by_source: Record<string, number>; by_page: Record<string, number> } | null;
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "–");
   return (
     <div className="grid gap-8">
@@ -82,6 +85,17 @@ async function Numbers() {
           ))}
         </div>
       </section>
+      {v && (
+        <section aria-label="Website visits" className="grid gap-4">
+          <h2 className="font-semibold">Website visits (last 30 days): {v.total}</h2>
+          <p className="text-sm text-muted-foreground">One per page per visit. Launch links carry a tag like ?ref=hn so you can see which post sent people.</p>
+          <Bars title="Visits per day" data={v.by_day} keepOrder />
+          <div className="grid gap-8 md:grid-cols-2">
+            <Bars title="Where visitors came from" data={v.by_source} />
+            <Bars title="Pages visited" data={v.by_page} />
+          </div>
+        </section>
+      )}
       <Bars title="Sign-ups per day (last 30 days)" data={Object.fromEntries(o.signups.map((s) => [s.day, s.count]))} keepOrder />
       <div className="grid gap-8 md:grid-cols-2">
         <Bars title="How people signed up" data={o.signup_methods} />
