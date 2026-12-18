@@ -37,7 +37,11 @@ Do them in order. When done, tell Claude "done, continue".
 1. On the PC: MoonlightC > Cowork > Storage > switch on "Let my other devices store files on this PC".
 2. On the Chromebook: moonlightc.vercel.app > Cowork > Storage. Your PC opens by itself; drag a file in.
 
-## Waiting on your OK: desktop 0.6.80 (three tabs, Hub works on your list, moonlightc terminal command, Sign in button for Claude Code, resizable panels, full screen and developer tools in Code, readable Claude Code steps, taskbar preview fix, start Code projects from a folder, encrypted Storage in Cowork, Code preview fix, projects on every device)
+## Waiting on your OK: desktop 0.6.81 (draft built Dec 18)
+Everything tab, self-updater ("Restart to update"), new-model notices, Community redesign, goodbye page on uninstall, and all of 0.6.80 below.
+Reply "publish 0.6.81" so everyone gets it. After that, future versions install themselves with one click.
+
+## Older: desktop 0.6.80 (three tabs, Hub works on your list, moonlightc terminal command, Sign in button for Claude Code, resizable panels, full screen and developer tools in Code, readable Claude Code steps, taskbar preview fix, start Code projects from a folder, encrypted Storage in Cowork, Code preview fix, projects on every device)
 Reply "publish 0.6.80" so everyone gets it (it includes the 0.6.71-0.6.79 drafts, which can be deleted if you say so).
 In Code, pick Claude Code as the model and ask it to build something: Preview shows the result when it finishes.
 1. Already installed on your PC (0.6.80, Dec 18). Publishing only matters for other people's downloads.
