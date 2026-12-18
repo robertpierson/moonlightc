@@ -567,13 +567,13 @@ ${summary}
               </>
             ) : undefined
           }
-          workspace={workspace}
-          activeId={saved && view === workspace ? chat.id : undefined}
+          workspace={workspace === "hub" ? "chat" : workspace /* Hub shows the Chat list */}
+          activeId={saved && view === (workspace === "hub" ? "chat" : workspace) ? chat.id : undefined}
           onSelect={(id) => {
             if (blocked()) return;
             setActiveId(id);
             setArtifact(undefined);
-            setView(workspace);
+            setView(workspace === "hub" ? "chat" : workspace);
             setNavOpen(false);
           }}
           onNew={() => start()}
