@@ -1,6 +1,11 @@
 // "What's new" in Settings: recent changes in plain English, newest first. Only things that really shipped.
 export const WHATS_NEW: { version: string; date: string; items: string[] }[] = [
   {
+    version: "0.6.80",
+    date: "December 18, 2026",
+    items: ["Hub > Work on my list: the AI takes each open task while you do something else. It writes drafts, works out what you need to know, lists next steps and says what it needs from you. Its work stays with the task."],
+  },
+  {
     version: "0.6.79",
     date: "December 18, 2026",
     items: [
