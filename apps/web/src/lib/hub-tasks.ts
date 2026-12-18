@@ -1,0 +1,100 @@
+"use client";
+
+import { useEffect, useSyncExternalStore } from "react";
+import { toast } from "sonner";
+
+/** One thing to do. Kept on this device only. */
+export interface HubTask {
+  id: string;
+  text: string;
+  /** Local date and time it's due, "YYYY-MM-DDTHH:mm" (from a datetime-local box). */
+  due?: string;
+  done?: boolean;
+  /** Set once its reminder has shown, so it shows only once. */
+  reminded?: boolean;
+  createdAt: number;
+}
+
+const KEY = "moonc:hub";
+const listeners = new Set<() => void>();
+let cache: HubTask[] | undefined;
+
+export function readHubTasks(): HubTask[] {
+  if (cache) return cache;
+  try {
+    cache = (JSON.parse(localStorage.getItem(KEY) ?? "{}") as { tasks?: HubTask[] }).tasks ?? [];
+  } catch {
+    cache = [];
+  }
+  return cache;
+}
+const EMPTY: HubTask[] = [];
+export function writeHubTasks(tasks: HubTask[]) {
+  cache = tasks;
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ tasks }));
+  } catch {
+    // Storage full or blocked: the list still works until the page closes.
+  }
+  listeners.forEach((l) => l());
+}
+function subscribe(l: () => void) {
+  listeners.add(l);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== KEY) return;
+    cache = undefined;
+    l();
+  };
+  addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(l);
+    removeEventListener("storage", onStorage);
+  };
+}
+export const useHubTasks = () => useSyncExternalStore(subscribe, readHubTasks, () => EMPTY);
+
+/** Whether a due time has passed. */
+export const isPast = (due: string | undefined, now = Date.now()) => !!due && new Date(due).getTime() <= now;
+
+/** Tasks whose time has come and that haven't been reminded about yet. */
+export function dueReminders(tasks: HubTask[], now = Date.now()) {
+  return tasks.filter((t) => !t.done && !t.reminded && isPast(t.due, now));
+}
+
+async function systemNotice(t: HubTask) {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  try {
+    // Phones only show notices through the service worker.
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) return void (await reg.showNotification("Reminder", { body: t.text, tag: `hub-${t.id}` }));
+    new Notification("Reminder", { body: t.text, tag: `hub-${t.id}` });
+  } catch {
+    // The in-app notice still shows.
+  }
+}
+
+/** Fired when a reminder's "Open Hub" is pressed; the app listens and switches to the Hub. */
+export const OPEN_HUB_EVENT = "moonc:open-hub";
+
+/**
+ * While the app is open, shows each Hub reminder once when its time comes: an in-app notice with a way to the Hub,
+ * and a system notice too if the person turned those on. Nothing runs when the app is closed.
+ */
+export function useHubReminders() {
+  useEffect(() => {
+    const check = () => {
+      const tasks = readHubTasks();
+      const due = dueReminders(tasks);
+      if (!due.length) return;
+      const ids = new Set(due.map((t) => t.id));
+      writeHubTasks(tasks.map((t) => (ids.has(t.id) ? { ...t, reminded: true } : t)));
+      for (const t of due) {
+        toast(`Reminder: ${t.text}`, { duration: 20_000, action: { label: "Open Hub", onClick: () => dispatchEvent(new Event(OPEN_HUB_EVENT)) } });
+        void systemNotice(t);
+      }
+    };
+    check();
+    const timer = setInterval(check, 30_000);
+    return () => clearInterval(timer);
+  }, []);
+}
