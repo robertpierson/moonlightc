@@ -154,6 +154,15 @@ test("a phone switches Chat, Agent and Hub from the bottom", async ({ page }, in
     await expect(page.getByRole("heading", { name: "What can I help with?" })).toBeVisible();
     await expect(tab("Chat")).toHaveAttribute("aria-current", "page");
   });
+  // Code and Compare sit inside Chat, and the tabs stay so there's always a way out.
+  for (const open of ["code", "compare"]) {
+    await test.step(open, async () => {
+      await page.goto(`/app?open=${open}`);
+      await expect(tab("Chat")).toHaveAttribute("aria-current", "page");
+      await tab("Hub").click({ timeout: 8000 });
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Good|Up late/);
+    });
+  }
 });
 
 test("wide screens keep the tabs in the sidebar only", async ({ page }, info) => {
