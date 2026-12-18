@@ -83,3 +83,13 @@ test("a new code project with nothing connected offers the free Google key right
   await expect(page.getByRole("combobox", { name: "Choose model" })).toHaveText(/Free/);
   await expect(page.getByRole("region", { name: "Get a free AI" })).toHaveCount(0);
 });
+
+test("a blank code project offers app ideas that fill the box", async ({ page }) => {
+  await page.goto("/app");
+  await nav(page, "Code");
+  await page.getByRole("button", { name: "New code project" }).click();
+  await page.getByLabel("Name").fill("Ideas");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("group", { name: "App ideas" }).getByRole("button", { name: "A planets quiz that keeps score" }).click();
+  await expect(page.getByLabel("Describe a change")).toHaveValue("A planets quiz that keeps score");
+});
