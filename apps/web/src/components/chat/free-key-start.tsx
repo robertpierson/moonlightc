@@ -42,7 +42,15 @@ export function FreeKeyStart({ onOpenKeys, onConnected }: { onOpenKeys: () => vo
   }
 
   return (
-    <section aria-label="Get a free AI" className="grid w-full max-w-md gap-3 rounded-2xl border bg-card p-4 text-left text-sm">
+    <>
+      {/* A phone held sideways has no room for the steps: the two ways in, as before. */}
+      <div className="hidden flex-wrap justify-center gap-2 [@media(max-height:560px)]:flex">
+        <Button onClick={onOpenKeys}>
+          <KeyRound /> Connect a model
+        </Button>
+        <OpenRouterSignIn compact />
+      </div>
+    <section aria-label="Get a free AI" className="grid w-full max-w-md gap-3 rounded-2xl border bg-card p-4 text-left text-sm [@media(max-height:560px)]:hidden">
       <h3 className="text-base font-semibold">Get a free AI in about a minute</h3>
       <ol className="grid list-decimal gap-2 pl-5">
         <li>
@@ -50,7 +58,7 @@ export function FreeKeyStart({ onOpenKeys, onConnected }: { onOpenKeys: () => vo
             href={google.keyUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-2"
+            className="inline-flex items-center gap-1 font-medium underline underline-offset-2"
           >
             Open Google AI Studio <ExternalLink className="size-3.5" />
           </a>{" "}
@@ -88,5 +96,6 @@ export function FreeKeyStart({ onOpenKeys, onConnected }: { onOpenKeys: () => vo
         <OpenRouterSignIn compact />
       </div>
     </section>
+    </>
   );
 }
