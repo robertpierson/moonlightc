@@ -2,6 +2,7 @@
 
 import type { UIMessage, UIMessageChunk } from "ai";
 import { useSyncExternalStore } from "react";
+import { toast } from "sonner";
 import { getState, updateNow } from "./store";
 
 // Chat with a small AI that runs inside the browser (WebGPU), so a first-time visitor can start with no key and no
@@ -17,6 +18,28 @@ export const ON_DEVICE_MODELS = [
   { id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", name: "Qwen 2.5 1.5B · on this device, smarter", size: "about 1.6 GB" },
   { id: "SmolLM2-360M-Instruct-q4f16_1-MLC", name: "SmolLM2 360M · on this device, fastest", size: "about 0.4 GB" },
 ] as const;
+
+const BIG = ON_DEVICE_MODELS[0];
+const SMALLEST = ON_DEVICE_MODELS[2];
+
+/**
+ * Which on-device model to start with. Phones and low-memory computers get the smallest one: it downloads
+ * in a fraction of the time and doesn't run out of graphics memory. Everyone else gets the 1B model.
+ */
+export function pickStarter(d: { memoryGB?: number; coarse: boolean; width: number }) {
+  const light = (d.memoryGB !== undefined && d.memoryGB <= 4) || (d.coarse && d.width < 820);
+  return light ? SMALLEST : BIG;
+}
+
+export function starterModel() {
+  if (typeof window === "undefined") return BIG;
+  const memoryGB = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  const coarse = !!window.matchMedia?.("(pointer: coarse)").matches;
+  return pickStarter({ memoryGB, coarse, width: window.innerWidth });
+}
+
+/** Errors that mean the model was too big for this device's graphics memory. */
+export const tooBig = (m: string) => /device.*lost|out of memory|OOM|allocate/i.test(m);
 
 const SYSTEM =
   "You are MoonlightC's on-device assistant: a small AI model running privately in the user's web browser. " +
@@ -124,7 +147,7 @@ function load(model: string): Promise<Engine> {
 function friendly(err: unknown) {
   const m = err instanceof Error ? err.message : String(err);
   if (m.startsWith("This browser") || m.startsWith("The on-device") || m.startsWith("This device")) return m;
-  if (/device.*lost|out of memory|OOM|allocate/i.test(m)) return "This device ran out of graphics memory. Pick the fastest on-device model, or connect a free cloud model.";
+  if (tooBig(m)) return "This device ran out of graphics memory. Pick the fastest on-device model, or connect a free cloud model.";
   if (/fetch|network|Failed to load/i.test(m)) return "The on-device model couldn't download. Check your connection and try again.";
   return `The on-device model couldn't start: ${m}`;
 }
@@ -133,14 +156,15 @@ function friendly(err: unknown) {
 export async function startOnDevice(): Promise<boolean> {
   if (!(await canRunOnDevice())) return false;
   const models = ON_DEVICE_MODELS.map((m) => ({ id: m.id, name: m.name }));
+  const starter = starterModel();
   updateNow((s) => ({
     ...s,
     connections: s.connections.some((c) => c.id === ON_DEVICE_CONN)
       ? s.connections
       : [...s.connections, { id: ON_DEVICE_CONN, providerId: ON_DEVICE_PROVIDER, label: "On this device (free, private)", apiKey: "", models, addedAt: Date.now() }],
-    lastModel: { connectionId: ON_DEVICE_CONN, modelId: models[0].id },
+    lastModel: { connectionId: ON_DEVICE_CONN, modelId: starter.id },
   }));
-  void load(models[0].id).catch(() => {});
+  void loadOrShrink(starter.id).catch(() => {});
   return true;
 }
 
@@ -162,6 +186,22 @@ export function fitHistory(messages: { role: string; content: string }[]) {
   return out;
 }
 
+/**
+ * Load the model; if it's too big for this device's graphics memory, switch to the smallest one once,
+ * remember that choice and say so, instead of leaving the person with an error.
+ */
+async function loadOrShrink(modelId: string) {
+  try {
+    return await load(modelId);
+  } catch (err) {
+    const m = err instanceof Error ? err.message : String(err);
+    if (modelId === SMALLEST.id || !tooBig(m)) throw err;
+    updateNow((s) => ({ ...s, lastModel: { connectionId: ON_DEVICE_CONN, modelId: SMALLEST.id } }));
+    toast("This device ran low on graphics memory, so I switched to the fastest on-device AI.");
+    return load(SMALLEST.id);
+  }
+}
+
 /** A reply from the on-device model, streamed in the AI SDK's format. */
 export function onDeviceStream(modelId: string, messages: UIMessage[], signal?: AbortSignal): ReadableStream<UIMessageChunk> {
   return new ReadableStream<UIMessageChunk>({
@@ -171,7 +211,7 @@ export function onDeviceStream(modelId: string, messages: UIMessage[], signal?: 
       ctl.enqueue({ type: "text-start", id });
       try {
         if (!(await canRunOnDevice())) throw new Error("This browser can't run AI on the device. Connect a free cloud model instead.");
-        const e = await load(modelId);
+        const e = await loadOrShrink(modelId);
         const plain = fitHistory(
           messages
             .filter((m) => m.role === "user" || m.role === "assistant")

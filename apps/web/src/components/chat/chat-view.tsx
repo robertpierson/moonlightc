@@ -49,7 +49,7 @@ import {
   Square,
   X,
 } from "lucide-react";
-import { ON_DEVICE_CONN, ON_DEVICE_MODELS, startOnDevice, useOnDevice, useOnDeviceOffer } from "@/lib/on-device";
+import { ON_DEVICE_CONN, startOnDevice, starterModel, useOnDevice, useOnDeviceOffer } from "@/lib/on-device";
 import { toast } from "sonner";
 import { networkProblem } from "@/components/offline-banner";
 import { showLocalPreview } from "@/lib/local-preview";
@@ -936,7 +936,7 @@ export function ChatView({
                       <Sparkles /> Chat now, free
                     </Button>
                     <p className="max-w-sm text-center text-sm text-muted-foreground">
-                      Runs a small AI right in your browser. No key, no account, and nothing you type leaves this device. It downloads once ({ON_DEVICE_MODELS[0].size}).
+                      Runs a small AI right in your browser. No key, no account, and nothing you type leaves this device. It downloads once ({starterModel().size}).
                     </p>
                     <div className="flex flex-wrap justify-center gap-2 pt-1">
                       <Button variant="outline" onClick={onOpenKeys}>
