@@ -30,6 +30,14 @@ test("the app has Chat, Agent and Hub tabs, with Code inside Chat", async ({ pag
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Good|Up late/);
 });
 
+// With no model yet, the Hub points straight at connecting one.
+test("Hub: with no model, one tap leads to connecting one", async ({ page }) => {
+  await page.goto("/app?open=hub");
+  await page.getByRole("region", { name: "Pick up where you left off" }).getByRole("button", { name: "Connect a model" }).click();
+  await expect(page).toHaveTitle(/^Chat/);
+  await expect(page.getByRole("button", { name: "Connect a model" }).first()).toBeVisible();
+});
+
 // Hub keeps your own list, gives a short brief, and starts work in the other tabs.
 test("Hub: add, finish and keep tasks; jump into Agent", async ({ page }) => {
   await page.goto("/app?open=hub");
