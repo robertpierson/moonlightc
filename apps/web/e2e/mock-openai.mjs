@@ -158,6 +158,15 @@ createServer(async (req, res) => {
       res.write(`data: ${JSON.stringify({ id: "x", object: "chat.completion.chunk", created: 0, model: body.model, choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }] })}\n\n`);
       return res.end("data: [DONE]\n\n");
     }
+    // Two facts at once: two tool calls in one turn, so the reply shows them as a list of steps.
+    const both = prompt.match(/remember both (.+) and (.+)/);
+    if (both && body.tools?.some((t) => t.function.name === "save_memory") && !toolMsg) {
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      const calls = [both[1], both[2]].map((fact, index) => ({ index, id: `call_mem${index}`, type: "function", function: { name: "save_memory", arguments: JSON.stringify({ fact }) } }));
+      res.write(`data: ${JSON.stringify({ id: "x", object: "chat.completion.chunk", created: 0, model: body.model, choices: [{ index: 0, delta: { role: "assistant", tool_calls: calls }, finish_reason: null }] })}\n\n`);
+      res.write(`data: ${JSON.stringify({ id: "x", object: "chat.completion.chunk", created: 0, model: body.model, choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }] })}\n\n`);
+      return res.end("data: [DONE]\n\n");
+    }
     const rememberFact = prompt.match(/remember that (.+)/)?.[1];
     if (rememberFact && body.tools?.some((t) => t.function.name === "save_memory") && !toolMsg) {
       res.writeHead(200, { "content-type": "text/event-stream" });
