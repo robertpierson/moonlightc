@@ -45,6 +45,15 @@ export function planPrompt(tasks: HubTask[], now: Date) {
 const linkTask = (link: NonNullable<HubTask["link"]>): HubTask => ({ id: crypto.randomUUID(), text: `Keep going on "${link.title}"`, link, createdAt: Date.now() });
 
 type Kind = "chat" | "agent" | "compare";
+/** Ready-made starts shown under the box while it's empty, so a new visitor sees what each kind is for. */
+const IDEAS: Record<Kind, string[]> = {
+  chat: ["Draft a follow-up email after a job interview", "Turn my meeting notes into action items", "Make a weekly meal plan with a shopping list"],
+  agent: ["Research the best laptops under $800 and compare them", "Plan a three-day trip to Chicago on a budget", "Find free online courses for learning Excel"],
+  compare: ["Which is better for a small business: a website or a social page?", "Explain inflation in two sentences", "Write a tagline for a coffee shop"],
+};
+/** Examples for an empty list. A tap fills the box so you see how times are read; nothing is added until you press Enter. */
+const LIST_EXAMPLES = ["Send the quarterly report Friday 3pm", "Call the dentist tomorrow 10am", "Renew my passport"];
+
 const KINDS: { id: Kind; label: string; icon: React.ReactNode; placeholder: string }[] = [
   { id: "chat", label: "Session", icon: <MessageSquare />, placeholder: "Ask, write, plan or build something…" },
   { id: "agent", label: "Agent task", icon: <Bot />, placeholder: "Give the agent a goal. It plans and works step by step…" },
@@ -173,6 +182,20 @@ export function Hub({
               <ArrowUp />
             </Button>
           </form>
+          {!ask.trim() && (
+            <div role="group" aria-label="Ideas to start with" className="flex flex-wrap gap-2">
+              {IDEAS[kind].map((idea) => (
+                <button
+                  key={idea}
+                  type="button"
+                  onClick={() => setAsk(idea)}
+                  className="rounded-full border px-3 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  {idea}
+                </button>
+              ))}
+            </div>
+          )}
         </section>
 
         <section aria-labelledby="hub-tasks" className="grid content-start gap-4">
@@ -281,7 +304,22 @@ export function Hub({
             </p>
           )}
           {sorted.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing here yet. Add what&apos;s on your mind, or bring in a session, and the AI can work on it for you.</p>
+            <div className="grid gap-2">
+              <p className="text-sm text-muted-foreground">Nothing here yet. Add what&apos;s on your mind, or bring in a session, and the AI can work on it for you.</p>
+              <div role="group" aria-label="List examples" className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-muted-foreground">For example:</span>
+                {LIST_EXAMPLES.map((ex) => (
+                  <button
+                    key={ex}
+                    type="button"
+                    onClick={() => setText(ex)}
+                    className="rounded-full border px-3 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    {ex}
+                  </button>
+                ))}
+              </div>
+            </div>
           ) : (
             <ul aria-label="Tasks" className="grid divide-y rounded-xl border">
               {sorted.map((t) => {
