@@ -68,7 +68,8 @@ test("desktop sections: local models, terminal, projects", async () => {
   await expect(page.getByRole("heading", { name: "Local models" })).toBeVisible();
   await expect(page.getByText(/This computer: .* GB memory/)).toBeVisible({ timeout: 15000 });
   // Terminal and local projects live in Code.
-  await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Code" }).click();
+  await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Chat" }).click();
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Code", exact: true }).click();
   await page.getByRole("button", { name: "Terminal" }).click();
   await expect(page.getByTestId("terminal").first()).toBeVisible();
   await page.getByRole("button", { name: "Local projects" }).click();
@@ -110,7 +111,8 @@ test("gate: download a local model with one click and chat with it (no cloud inv
 test("gate: Claude Code opens in the built-in terminal (if installed)", async () => {
   const tools = await page.evaluate(() => window.moonc.terminals.tools());
   test.skip(!tools.find((t) => t.id === "claude")?.installed, "Claude Code isn't installed on this machine");
-  await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Code" }).click();
+  await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Chat" }).click();
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Code", exact: true }).click();
   await page.getByRole("button", { name: "Terminal" }).click();
   await page.getByRole("main").getByRole("button", { name: "Claude Code" }).click();
   await expect(page.getByRole("tab", { name: "Claude Code" })).toBeVisible();
@@ -212,8 +214,8 @@ test("computer use through chat: the model takes a screenshot after the PC appro
       localStorage.setItem("moonc:v1", JSON.stringify(s));
     });
     await page.reload();
-    // Screen control lives in Cowork.
-    await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Cowork" }).click();
+    // Screen control lives in Agent.
+    await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Agent" }).click();
     await page.getByRole("button", { name: "New task" }).click();
     await page.getByRole("button", { name: "Use this PC" }).click();
     await page.getByLabel("Message", { exact: true }).fill("please use the computer");
@@ -245,7 +247,7 @@ test("files: the AI reads shared folders and asks before writing", async () => {
       localStorage.setItem("moonc:v1", JSON.stringify(s));
     });
     await page.reload();
-    await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Cowork" }).click();
+    await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Agent" }).click();
     await page.getByRole("button", { name: "New task" }).click();
     await page.getByLabel("Message", { exact: true }).fill("list my files");
     await page.getByRole("button", { name: "Send message" }).click();
@@ -432,7 +434,8 @@ test("your Claude Code is a model in Chat (if installed)", async () => {
 });
 
 test("terminal: Ctrl+V pastes (e.g. a sign-in code)", async () => {
-  await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Code" }).click();
+  await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Chat" }).click();
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Code", exact: true }).click();
   await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Terminal" }).click();
   const term = page.getByTestId("terminal").last();
   await expect(term).toBeVisible();
@@ -588,7 +591,8 @@ test("signed out of Claude Code: Sign in in the chat fixes it and sends the mess
 test("a Code project's terminal runs in its own folder, and files changed there show up in the project", async () => {
   test.setTimeout(90_000);
   await page.reload();
-  await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Code" }).click();
+  await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Chat" }).click();
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Code", exact: true }).click();
   await page.getByRole("button", { name: "New project" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Term Test");
   await page.getByRole("button", { name: "Create project" }).click();
