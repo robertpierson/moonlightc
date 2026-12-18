@@ -39,6 +39,9 @@ function startingModels(): (ModelRef | undefined)[] {
   return [first, second];
 }
 
+/** Questions where models tend to answer differently, so the first showdown is worth a look (and a share). */
+const IDEAS = ["Write a two-line poem about Mondays", "Explain black holes to a 10-year-old", "Plan a fun date night for under $20"];
+
 let pending = "";
 /** Fill in the question the next time Compare opens (from "Compare answers" on a chat message). */
 export function setComparePrompt(text: string) {
@@ -174,6 +177,15 @@ export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) =
                 }}
                 rows={3}
               />
+              {!prompt.trim() && !asked && (
+                <div role="group" aria-label="Question ideas" className="flex flex-wrap gap-2">
+                  {IDEAS.map((q) => (
+                    <Button key={q} type="button" size="sm" variant="outline" className="h-auto whitespace-normal py-1.5 text-left" onClick={() => setPrompt(q)}>
+                      {q}
+                    </Button>
+                  ))}
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-2">
                 {running ? (
                   <Button type="button" variant="outline" onClick={() => stops.current.forEach((s) => s.abort())}>

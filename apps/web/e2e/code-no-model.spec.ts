@@ -67,7 +67,7 @@ test("with Free picked, the code assistant answers from the free models", async 
     const next = page.getByRole("group", { name: "Next steps" });
     await expect(next).toBeVisible();
     await next.getByRole("button", { name: "Make it look nicer" }).click({ timeout: 8000 });
-    await expect(page.getByText(/Make the app look more polished/)).toBeVisible();
+    await expect(page.getByText(/Make the app look more polished/).first()).toBeVisible();
   });
 });
 

@@ -18,6 +18,12 @@ test("compare two models and continue with the better answer", async ({ page }) 
   await nav(page, "Compare");
   await expect(page.getByRole("heading", { name: "Compare" })).toBeVisible();
 
+  // An empty box offers a few questions; one tap fills it in.
+  const ideas = page.getByRole("group", { name: "Question ideas" });
+  await ideas.getByRole("button", { name: "Explain black holes to a 10-year-old" }).click();
+  await expect(page.getByLabel("Question to compare")).toHaveValue("Explain black holes to a 10-year-old");
+  await expect(ideas).toHaveCount(0);
+
   await page.getByLabel("Question to compare").fill("which is faster");
   await page.getByRole("button", { name: "Ask both" }).click();
   const first = page.getByRole("region", { name: "Answer 1" });
