@@ -28,7 +28,17 @@ test.afterAll(() => context?.close());
  * letting the click race it (the click lands; the "page closed" error was only the race). */
 async function answer(prompt: Page, name: "Allow" | "Deny") {
   await prompt.getByRole("button", { name }).waitFor();
-  await Promise.all([prompt.waitForEvent("close"), prompt.getByRole("button", { name }).evaluate((b: HTMLElement) => b.click())]);
+  // The click closes the prompt window, so the evaluate call can lose its page
+  // before it returns. That is the expected outcome, not a failure.
+  await Promise.all([
+    prompt.waitForEvent("close"),
+    prompt
+      .getByRole("button", { name })
+      .evaluate((b: HTMLElement) => b.click())
+      .catch((e: Error) => {
+        if (!/closed/.test(e.message)) throw e;
+      }),
+  ]);
 }
 
 async function send(app: Page, text: string) {
