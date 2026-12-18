@@ -27,6 +27,8 @@ import { routeLocal } from "@/lib/local-transport";
 import { deleteProjectWithUndo, getProject, saveProject, useCodeProjects } from "@/lib/code-store";
 import { desktop } from "@/lib/desktop";
 import { findModel, getState, useStore, type ModelRef } from "@/lib/store";
+import { isAuto, resolveAuto } from "@/lib/auto-model";
+import { freeId, freePool, isFree } from "@/lib/free-models";
 
 // The terminal only exists in the PC app, so its code loads only when it's opened there.
 const ProjectTerminal = dynamic(() => import("./project-terminal").then((m) => m.ProjectTerminal), { ssr: false, loading: () => <PanelLoading /> });
@@ -35,6 +37,14 @@ const ProjectTerminal = dynamic(() => import("./project-terminal").then((m) => m
 function needModel() {
   toast("Connect a model to send this. Your message is kept.");
   dispatchEvent(new Event("moonc:open-keys"));
+}
+
+/** Free and Auto stand for real models: Free starts with the first free model, Auto uses the Coding pick. */
+function resolveModel(r?: ModelRef) {
+  const s = getState();
+  if (isFree(r)) return findModel(freePool(s.connections, s.freePicks)[0]);
+  if (isAuto(r)) return findModel(resolveAuto("coding", s.autoPicks));
+  return findModel(r);
 }
 
 function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; chatId?: string; onChange: (p: CodeProject) => void; onChat: (id: string) => void }) {
@@ -62,15 +72,24 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
   }, [model]);
 
   const body = () => {
-    const found = findModel(modelRef.current);
+    const found = resolveModel(modelRef.current);
     if (!found) return {};
     const { apiKey, providerId, baseURL } = found.conn;
+    // Free: the server tries the free models in turn and uses the first that answers, as in Chat.
+    const s = getState();
+    const pool = isFree(modelRef.current)
+      ? freePool(s.connections, s.freePicks).flatMap((r) => {
+          const f = findModel(r);
+          return f ? [{ connection: { apiKey: f.conn.apiKey, providerId: f.conn.providerId, baseURL: f.conn.baseURL }, modelId: f.model.id, id: freeId(r) }] : [];
+        })
+      : undefined;
     const p = projectRef.current;
     const perm = getState().codePermission ?? "auto";
     const skills = skillsInstructions(activePlugins(p.pluginIds));
     return {
       connection: { apiKey, providerId, baseURL },
       modelId: found.model.id,
+      ...(pool ? { pool } : {}),
       thinking: getState().thinking,
       instructions: [codeInstructions(p), skills].filter(Boolean).join("\n\n"),
       code: perm === "plan" ? "plan" : true,
@@ -166,7 +185,7 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
   useEffect(() => {
     const on = (e: Event) => {
       if (busyRef.current) return void toast("The assistant is still working. Try Fix it again when it's done.");
-      if (!findModel(modelRef.current)) return void needModel();
+      if (!resolveModel(modelRef.current)) return void needModel();
       sendMessage({ text: `The preview shows this error:
 
 ${(e as CustomEvent<string>).detail}
@@ -259,7 +278,7 @@ Find the cause, explain it in one plain sentence, then fix it.` });
         onSubmit={(e) => {
           e.preventDefault();
           if (!input.trim() || busy) return;
-          if (!findModel(model)) return needModel();
+          if (!resolveModel(model)) return needModel();
           sendMessage({ text: composeText(input.trim(), attached), files: attached.flatMap((a) => (a.kind === "file" ? [a.part] : [])) });
           setInput("");
           setAttached([]);
