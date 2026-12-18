@@ -68,3 +68,81 @@ test("a browser with no usable graphics chip isn't offered it", async ({ page })
   await expect(page.getByRole("button", { name: "Connect a model" }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Chat now, free" })).toHaveCount(0);
 });
+
+// A fake engine that records which model was asked for. The 1B model "runs out of graphics memory".
+const fakeEngine = () => {
+  const asked: string[] = [];
+  (window as unknown as { __asked: string[] }).__asked = asked;
+  (window as unknown as { __mooncWebLLM: unknown }).__mooncWebLLM = {
+    async CreateMLCEngine(id: string) {
+      asked.push(id);
+      if (id.startsWith("Llama")) throw new Error("GPUDevice was lost: out of memory");
+      return {
+        interruptGenerate() {},
+        chat: {
+          completions: {
+            async create() {
+              return (async function* () {
+                yield { choices: [{ delta: { content: `Answer from ${id}` } }] };
+              })();
+            },
+          },
+        },
+      };
+    },
+  };
+};
+
+test("a phone starts with the smallest on-device AI", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phones only");
+  await page.addInitScript(fakeEngine);
+  await page.goto("/app");
+  await expect(page.getByText("It downloads once (about 0.4 GB).")).toBeVisible();
+  await page.getByRole("button", { name: "Chat now, free" }).click();
+  await expect(page.getByRole("combobox", { name: "Choose model" })).toHaveText(/fastest/);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __asked: string[] }).__asked)).toEqual(["SmolLM2-360M-Instruct-q4f16_1-MLC"]);
+});
+
+test("when the 1B model runs out of graphics memory, chat switches to the smallest one and still answers", async ({ page, isMobile }) => {
+  test.skip(isMobile, "phones already start with the smallest");
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "deviceMemory", { configurable: true, get: () => 8 });
+  });
+  await page.addInitScript(fakeEngine);
+  await page.goto("/app");
+  await expect(page.getByText("It downloads once (about 0.9 GB).")).toBeVisible();
+  await page.getByRole("button", { name: "Chat now, free" }).click();
+  await page.getByLabel("Message", { exact: true }).fill("hello");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByText("Answer from SmolLM2-360M-Instruct-q4f16_1-MLC")).toBeVisible();
+  await expect(page.getByText("This device ran low on graphics memory, so I switched to the fastest on-device AI.").first()).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Choose model" })).toHaveText(/fastest/);
+});
+
+test("a question carried in from a shared answer goes out with the same tap that starts the free AI", async ({ page }) => {
+  await page.addInitScript(fakeEngine);
+  await page.goto("/app?q=What%20is%20a%20prime%20number%3F");
+  await expect(page.getByLabel("Message", { exact: true })).toHaveValue("What is a prime number?");
+  await page.getByRole("button", { name: "Ask now, free" }).click();
+  await expect(page.getByText("Answer from SmolLM2-360M-Instruct-q4f16_1-MLC")).toBeVisible();
+  await expect(page.getByLabel("Message", { exact: true })).toHaveValue("");
+});
+
+// The agent works through tools, which the small on-device AI can't use, so Agent points at a free cloud model.
+test("Agent offers the free key instead of the on-device AI, and says why when the on-device AI is picked", async ({ page }) => {
+  await page.addInitScript(fakeEngine);
+  await page.goto("/app?open=cowork");
+  await expect(page.getByRole("region", { name: "Get a free AI" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Chat now, free" })).toHaveCount(0);
+  await expect(page.getByLabel("Message", { exact: true })).toHaveAttribute("placeholder", "Type a goal, then connect a free model above");
+
+  // Chat still starts on the device.
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Chat now, free" }).click();
+  await expect(page.getByRole("combobox", { name: "Choose model" })).toHaveText(/device|fastest/);
+
+  await page.goto("/app?open=cowork");
+  await expect(page.getByText("can't use the agent's tools")).toBeVisible();
+  await page.getByRole("button", { name: "Connect a free model" }).click();
+  await expect(page.getByRole("dialog", { name: "Models and keys" })).toBeVisible();
+});

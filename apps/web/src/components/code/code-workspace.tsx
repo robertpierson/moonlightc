@@ -26,7 +26,10 @@ import { applyChange, codeInstructions, pushToGitHub, zipProject, type CodeProje
 import { routeLocal } from "@/lib/local-transport";
 import { deleteProjectWithUndo, getProject, saveProject, useCodeProjects } from "@/lib/code-store";
 import { desktop } from "@/lib/desktop";
-import { findModel, getState, useStore, type ModelRef } from "@/lib/store";
+import { findModel, getState, update as updateStore, useStore, type ModelRef } from "@/lib/store";
+import { isAuto, resolveAuto } from "@/lib/auto-model";
+import { FREE, freeId, freePool, isFree } from "@/lib/free-models";
+import { FreeKeyStart } from "@/components/chat/free-key-start";
 
 // The terminal only exists in the PC app, so its code loads only when it's opened there.
 const ProjectTerminal = dynamic(() => import("./project-terminal").then((m) => m.ProjectTerminal), { ssr: false, loading: () => <PanelLoading /> });
@@ -37,12 +40,33 @@ function needModel() {
   dispatchEvent(new Event("moonc:open-keys"));
 }
 
+const STARTERS = ["A tip calculator with a dark theme", "A to-do list that remembers my tasks", "A planets quiz that keeps score"];
+
+/** After the assistant changes the app, a few common next asks, so nobody stalls on what to type next. */
+const NEXT_STEPS = [
+  { label: "Make it look nicer", prompt: "Make the app look more polished: better spacing, colors and type. Keep everything working." },
+  { label: "Make it work on phones", prompt: "Make the app work well on a phone screen: big enough buttons, nothing cut off." },
+  { label: "Add a feature", prompt: "Add one small feature that fits this app well. Say in one sentence what you added." },
+  { label: "Check for bugs", prompt: "Look over the app for bugs or anything confusing, fix what you find, and list the fixes briefly." },
+] as const;
+
+/** Free and Auto stand for real models: Free starts with the first free model, Auto uses the Coding pick. */
+function resolveModel(r?: ModelRef) {
+  const s = getState();
+  if (isFree(r)) return findModel(freePool(s.connections, s.freePicks)[0]);
+  if (isAuto(r)) return findModel(resolveAuto("coding", s.autoPicks));
+  return findModel(r);
+}
+
 function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; chatId?: string; onChange: (p: CodeProject) => void; onChat: (id: string) => void }) {
   // Each project holds several chats; this panel shows one (or a new one, saved after its first message).
   const [id] = useState(() => chatId ?? crypto.randomUUID());
   const [initial] = useState(() => project.chats?.find((c) => c.id === id)?.messages ?? []);
   const lastModel = useStore((s) => s.lastModel);
   const [model, setModel] = useState<ModelRef | undefined>(lastModel);
+  const fresh = project.history.length === 0 && !project.folder && !project.repo;
+  // Nothing connected yet: the free Google key steps sit right here instead of a dead end at send.
+  const noKeys = useStore((s) => s.connections.length === 0);
   // Unsent text stays when you switch away and come back (per project chat, on this device), like Chat.
   const draftKey = `moonc:code-draft:${project.id}:${chatId ?? "new"}`;
   const [input, setInput] = useState(() => (typeof localStorage === "undefined" ? "" : (localStorage.getItem(draftKey) ?? "")));
@@ -62,15 +86,24 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
   }, [model]);
 
   const body = () => {
-    const found = findModel(modelRef.current);
+    const found = resolveModel(modelRef.current);
     if (!found) return {};
     const { apiKey, providerId, baseURL } = found.conn;
+    // Free: the server tries the free models in turn and uses the first that answers, as in Chat.
+    const s = getState();
+    const pool = isFree(modelRef.current)
+      ? freePool(s.connections, s.freePicks).flatMap((r) => {
+          const f = findModel(r);
+          return f ? [{ connection: { apiKey: f.conn.apiKey, providerId: f.conn.providerId, baseURL: f.conn.baseURL }, modelId: f.model.id, id: freeId(r) }] : [];
+        })
+      : undefined;
     const p = projectRef.current;
     const perm = getState().codePermission ?? "auto";
     const skills = skillsInstructions(activePlugins(p.pluginIds));
     return {
       connection: { apiKey, providerId, baseURL },
       modelId: found.model.id,
+      ...(pool ? { pool } : {}),
       thinking: getState().thinking,
       instructions: [codeInstructions(p), skills].filter(Boolean).join("\n\n"),
       code: perm === "plan" ? "plan" : true,
@@ -119,6 +152,21 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
     },
   });
   const busy = status === "streaming" || status === "submitted";
+  // A failed reply: one click tries it again on another model you've connected, as in Chat.
+  const otherModel =
+    model && !isAuto(model) && !isFree(model)
+      ? getState()
+          .connections.flatMap((c) => c.models.map((m) => ({ ref: { connectionId: c.id, modelId: m.id }, name: m.name || m.id })))
+          .find((o) => !(o.ref.connectionId === model.connectionId && o.ref.modelId === model.modelId) && !o.ref.modelId.endsWith(":free"))
+      : undefined;
+  const retryOnSwitch = useRef(false);
+  useEffect(() => {
+    if (!retryOnSwitch.current) return;
+    retryOnSwitch.current = false;
+    clearError();
+    void regenerate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, right after the model changed
+  }, [model]);
   // Screenshots and files to send with the next message (pasted, dropped or picked), as in Chat.
   const [attached, setAttached] = useState<Attachment[]>([]);
   const picker = useRef<HTMLInputElement>(null);
@@ -166,7 +214,7 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
   useEffect(() => {
     const on = (e: Event) => {
       if (busyRef.current) return void toast("The assistant is still working. Try Fix it again when it's done.");
-      if (!findModel(modelRef.current)) return void needModel();
+      if (!resolveModel(modelRef.current)) return void needModel();
       sendMessage({ text: `The preview shows this error:
 
 ${(e as CustomEvent<string>).detail}
@@ -193,7 +241,23 @@ Find the cause, explain it in one plain sentence, then fix it.` });
         }}
       >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 text-sm">
-          {messages.length === 0 && <p className="text-muted-foreground">Describe the app or change you want. For example: &quot;a tip calculator with a dark theme&quot;.</p>}
+          {messages.length === 0 && !fresh && <p className="text-muted-foreground">Describe the app or change you want. For example: &quot;a tip calculator with a dark theme&quot;.</p>}
+          {messages.length === 0 && fresh && (
+            // A blank project: a few starting points, so the first app is one tap and a send away.
+            <div className="grid gap-2">
+              <p className="text-muted-foreground">Describe the app you want, or start from one of these:</p>
+              <div role="group" aria-label="App ideas" className="flex flex-wrap gap-2">
+                {STARTERS.map((t) => (
+                  <Button key={t} type="button" size="sm" variant="outline" className="h-auto whitespace-normal py-1.5 text-left" onClick={() => setInput(t)}>
+                    {t}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+          {messages.length === 0 && noKeys && (
+            <FreeKeyStart onOpenKeys={() => dispatchEvent(new Event("moonc:open-keys"))} onConnected={() => setModel(FREE)} connectedNote="Google connected. Describe your app and send." />
+          )}
           {messages.map((m, i) =>
             m.role === "user" ? (
               <Message key={m.id} message={m} streaming={false} isLast={false} />
@@ -216,10 +280,43 @@ Find the cause, explain it in one plain sentence, then fix it.` });
               </div>
             ),
           )}
+          {!busy && !error && !pending && messages.at(-1)?.role === "assistant" && messages.at(-1)?.parts.some((p) => p.type === "tool-write_files") && (
+            <div role="group" aria-label="Next steps" className="flex flex-wrap gap-2">
+              {NEXT_STEPS.map((n) => (
+                <Button
+                  key={n.label}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    if (!resolveModel(model)) return needModel();
+                    sendMessage({ text: n.prompt });
+                  }}
+                >
+                  {n.label}
+                </Button>
+              ))}
+            </div>
+          )}
           {error && (
             <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2">
               <span className="min-w-0 flex-1 break-words">{plainError(error.message)}</span>
               {/* Try the same request again, so nothing has to be typed twice. */}
+              {otherModel && !/credit|rejected your key/.test(error.message) && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    retryOnSwitch.current = true;
+                    setModel(otherModel.ref);
+                    // Saving the chat reopens it, which starts from the last model used, so remember this one.
+                    updateStore((st) => ({ ...st, lastModel: otherModel.ref }));
+                  }}
+                >
+                  Try {otherModel.name}
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="outline"
@@ -259,7 +356,7 @@ Find the cause, explain it in one plain sentence, then fix it.` });
         onSubmit={(e) => {
           e.preventDefault();
           if (!input.trim() || busy) return;
-          if (!findModel(model)) return needModel();
+          if (!resolveModel(model)) return needModel();
           sendMessage({ text: composeText(input.trim(), attached), files: attached.flatMap((a) => (a.kind === "file" ? [a.part] : [])) });
           setInput("");
           setAttached([]);

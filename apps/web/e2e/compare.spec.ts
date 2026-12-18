@@ -18,6 +18,12 @@ test("compare two models and continue with the better answer", async ({ page }) 
   await nav(page, "Compare");
   await expect(page.getByRole("heading", { name: "Ask several models" })).toBeVisible();
 
+  // An empty box offers a few questions; one tap fills it in.
+  const ideas = page.getByRole("group", { name: "Question ideas" });
+  await ideas.getByRole("button", { name: "Explain black holes to a 10-year-old" }).click();
+  await expect(page.getByLabel("Question to compare")).toHaveValue("Explain black holes to a 10-year-old");
+  await expect(ideas).toHaveCount(0);
+
   await page.getByLabel("Question to compare").fill("which is faster");
   await page.getByRole("button", { name: "Ask both" }).click();
   const first = page.getByRole("region", { name: "Answer 1" });
@@ -44,7 +50,20 @@ test("compare two models and continue with the better answer", async ({ page }) 
   await expect(page.getByLabel("Question to compare")).toHaveValue("which is faster");
 });
 
-test("compare without a model points to connecting one", async ({ page }) => {
+test("compare without a model offers a free Google key, which unlocks Compare", async ({ page }) => {
+  // Stand in for Google's model list (CI can't reach Google).
+  await page.route("**/api/models", (r) =>
+    r.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ models: [{ id: "gemini-2.5-flash", name: "Gemini 2.5 Flash" }, { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro" }] }),
+    }),
+  );
   await page.goto("/app?open=compare");
-  await expect(page.getByText("Connect a model first.")).toBeVisible();
+  const start = page.getByRole("region", { name: "Get a free AI" });
+  await expect(start.getByRole("link", { name: "Open Google AI Studio" })).toBeVisible();
+  await expect(start.getByRole("button", { name: "Connect a model" })).toBeVisible();
+  await start.getByLabel("Google key").fill("AIzaSyTestKey000000000000000000000000000");
+  await start.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(page.getByText("Google connected. Pick two models and ask.")).toBeVisible();
+  await expect(page.getByLabel("Question to compare")).toBeVisible();
 });

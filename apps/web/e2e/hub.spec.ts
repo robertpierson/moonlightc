@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { nav, openMenu } from "./helpers";
+import { openMenu } from "./helpers";
 
 let pageErrors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -26,14 +26,16 @@ test("the app has Chat, Agent and Today tabs, with Code inside Chat", async ({ p
   const modes = page.getByRole("group", { name: "Mode" }).locator("visible=true");
   await expect(modes.getByRole("button")).toHaveText(["Chat", "Agent", "Today", "All"]);
   // Code opens from the command palette now (and the chat sidebar's "+" menu).
-  await nav(page, "Code");
+  await page.keyboard.press("Escape");
+  await page.goto("/app?open=code");
   await expect(page).toHaveTitle(/^Code/);
+  await openMenu(page);
   await modes.getByRole("button", { name: "Today" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Good|Up late/);
 });
 
-// With no model yet, the Hub points straight at connecting one.
-test("Hub: with no model, one tap leads to connecting one", async ({ page }) => {
+// With no model yet, the Hub points straight at Chat's free ways to start.
+test("Hub: with no model, one tap leads to starting free", async ({ page }) => {
   await page.goto("/app?open=hub");
   await page.getByLabel("What do you want to get done?").fill("Plan a trip");
   await page.getByRole("button", { name: "Start session" }).click();
@@ -79,6 +81,19 @@ test("Hub: the AI plans your day from your list", async ({ page }) => {
   await expect(page.getByText(/- Finish the essay/).first()).toBeVisible();
 });
 
+test("Hub: Plan my day works before any model is connected", async ({ page }) => {
+  await page.goto("/app?open=hub");
+  await page.getByLabel("New task").fill("Finish the essay");
+  await page.getByLabel("New task").press("Enter");
+  // Handing a task to the agent is offered too; the agent screen has the same free ways to start.
+  await expect(page.getByRole("button", { name: "Ask the agent to do: Finish the essay" })).toBeVisible();
+  await page.getByRole("button", { name: "Plan my day" }).click();
+  // Chat opens with the plan written in, and a free way to send it (here, the free Google key steps).
+  await expect(page.getByLabel("Message", { exact: true })).toHaveValue(/- Finish the essay/);
+  await expect(page.getByLabel("Message", { exact: true })).toHaveAttribute("placeholder", "Type a question, then start free above");
+  await expect(page.getByRole("region", { name: "Get a free AI" })).toBeVisible();
+});
+
 // A task whose time has come pops up once while the app is open, with a way to the Hub.
 test("Hub: a reminder pops up when its time comes", async ({ page }) => {
   await page.addInitScript(() => {
@@ -122,4 +137,50 @@ test("Hub: the AI works on your list in the background", async ({ page }) => {
   await page.getByText(/What the AI did/).first().click();
   await page.getByRole("button", { name: "Continue in a session" }).first().click();
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue(/^About my task "Email the landlord"/);
+});
+
+// On phones the tabs also sit at the bottom, so switching doesn't need the menu.
+test("a phone switches Chat, Agent, Today and All from the bottom", async ({ page }, info) => {
+  test.skip(info.project.name !== "mobile", "phones only");
+  await page.goto("/app");
+  const tabs = page.getByRole("navigation", { name: "Tabs" });
+  const tab = (name: string) => tabs.getByRole("button", { name, exact: true });
+  await expect(tabs.getByRole("button")).toHaveText(["Chat", "Agent", "Today", "All"]);
+  await expect(tab("Chat")).toHaveAttribute("aria-current", "page");
+  await test.step("Today", async () => {
+    await tab("Today").click({ timeout: 8000 });
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Good|Up late/);
+    await expect(tab("Today")).toHaveAttribute("aria-current", "page");
+  });
+  await test.step("All", async () => {
+    await tab("All").click({ timeout: 8000 });
+    await expect(page.getByRole("heading", { name: "Everything" })).toBeVisible();
+    await expect(tab("All")).toHaveAttribute("aria-current", "page");
+  });
+  await test.step("Agent", async () => {
+    await tab("Agent").click({ timeout: 8000 });
+    await expect(page.getByRole("heading", { name: "What should the agent do?" })).toBeVisible();
+    await expect(tab("Agent")).toHaveAttribute("aria-current", "page");
+  });
+  await test.step("Chat", async () => {
+    await tab("Chat").click({ timeout: 8000 });
+    await expect(page.getByRole("heading", { name: "What can I help with?" })).toBeVisible();
+    await expect(tab("Chat")).toHaveAttribute("aria-current", "page");
+  });
+  // Code and Compare sit inside Chat, and the tabs stay so there's always a way out.
+  for (const open of ["code", "compare"]) {
+    await test.step(open, async () => {
+      await page.goto(`/app?open=${open}`);
+      await expect(tab("Chat")).toHaveAttribute("aria-current", "page");
+      await tab("Today").click({ timeout: 8000 });
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Good|Up late/);
+    });
+  }
+});
+
+test("wide screens keep the tabs in the sidebar only", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "wide screens only");
+  await page.goto("/app");
+  await expect(page.getByRole("heading", { name: "What can I help with?" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Tabs" })).toBeHidden();
 });

@@ -21,6 +21,20 @@ export async function POST(req: Request) {
   const row = { name, props: cleanProps(body.props), country: where, surface, ...deviceOf(req.headers.get("user-agent") ?? "") };
 
   const sb = await serverSupabase();
+  // The sharing loop and first messages are counted the same way for everyone, signed in or not: only the kind of
+  // link, the link's id (to add one to its open count) or where the person first came from.
+  if (name === "share.opened") {
+    await sb.rpc("log_share_open", { p_kind: String(row.props.kind ?? ""), p_id: String(row.props.id ?? "") });
+    return new Response(null, { status: 204 });
+  }
+  if (name === "share.asked") {
+    await sb.rpc("log_share_ask", { p_kind: String(row.props.kind ?? "") });
+    return new Response(null, { status: 204 });
+  }
+  if (name === "chat.first_message") {
+    await sb.rpc("log_first_message", { p_source: String(row.props.source ?? "") });
+    return new Response(null, { status: 204 });
+  }
   const { data } = await sb.auth.getUser();
   if (data.user) {
     await sb.from("events").insert({ ...row, user_id: data.user.id });

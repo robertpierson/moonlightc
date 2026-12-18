@@ -218,8 +218,9 @@ export function Hub({
                 </Command>
               </PopoverContent>
             </Popover>
-            {open.length > 0 && hasModel && (
-              <Button size="sm" variant="outline" onClick={() => onChat(planPrompt(tasks, new Date()), true)}>
+            {/* With no model yet, Chat opens with the plan written in and a free way to send it. */}
+            {open.length > 0 && (
+              <Button size="sm" variant="outline" onClick={() => onChat(planPrompt(tasks, new Date()), hasModel)}>
                 <Wand2 /> Plan my day
               </Button>
             )}
@@ -309,7 +310,7 @@ export function Hub({
                       )}
                       <span className={`min-w-0 flex-1 truncate ${t.done ? "text-muted-foreground line-through" : ""}`}>{t.text}</span>
                       {t.due && <span className={`shrink-0 text-sm ${late ? "text-destructive" : "text-muted-foreground"}`}>{dueLabel(t.due, now)}</span>}
-                      {!t.done && hasModel && (
+                      {!t.done && (
                         <button
                           aria-label={`Ask the agent to do: ${t.text}`}
                           title="Hand this to the agent"

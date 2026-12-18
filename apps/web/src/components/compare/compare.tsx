@@ -2,8 +2,10 @@
 
 import dynamic from "next/dynamic";
 import { DefaultChatTransport, type ChatTransport, type UIMessage, type UIMessageChunk } from "ai";
-import { Columns2, KeyRound, Merge, MessageSquarePlus, Plus, Square, X } from "lucide-react";
+import { Columns2, Loader2, Merge, MessageSquarePlus, Plus, Share2, Square, X } from "lucide-react";
 import { MoonLoader } from "@/components/chat/moon-loader";
+import { toast } from "sonner";
+import { handOn, shareShowdown, shareTitle, useSharingOn } from "@/lib/share";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,6 +14,7 @@ import { classifyTask, isAuto, resolveAuto } from "@/lib/auto-model";
 import { freePool, isFree } from "@/lib/free-models";
 import { routeLocal } from "@/lib/local-transport";
 import { findModel, getState, saveChat, useStore, type ModelRef } from "@/lib/store";
+import { FreeKeyStart } from "@/components/chat/free-key-start";
 
 const Markdown = dynamic(() => import("@/components/chat/markdown"), { ssr: false });
 
@@ -37,6 +40,9 @@ function startingModels(): (ModelRef | undefined)[] {
   return [first, second];
 }
 
+/** Questions where models tend to answer differently, so the first showdown is worth a look (and a share). */
+const IDEAS = ["Write a two-line poem about Mondays", "Explain black holes to a 10-year-old", "Plan a fun date night for under $20"];
+
 let pending = "";
 /** Fill in the question the next time Compare opens (from "Compare answers" on a chat message). */
 export function setComparePrompt(text: string) {
@@ -59,6 +65,24 @@ export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) =
   const [merged, setMerged] = useState<{ text: string; status: "running" | "done" | "error"; error?: string }>();
 
   const running = cols.some((c) => c.status === "running") || merged?.status === "running";
+  const sharingOn = useSharingOn();
+  const finished = cols.filter((c) => c.status === "done" && c.text.trim());
+  const [sharing, setSharing] = useState(false);
+
+  // One link with the question and every model's answer side by side, for a group chat or a post.
+  async function shareIt() {
+    setSharing(true);
+    try {
+      const url = await shareShowdown(asked, finished.map((c) => ({ model: nameOf(c.model), text: c.text })));
+      const how = await handOn(url, `Showdown: ${shareTitle(asked)}`);
+      if (how === "copied") toast.success("Link copied. Anyone with it can see this showdown.", { description: url });
+      else if (how === "shown") toast("Here's your link. Anyone with it can see this showdown.", { description: url, duration: 15000 });
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setSharing(false);
+    }
+  }
 
   const patch = (i: number, p: Partial<Column>) => setCols((cs) => cs.map((c, j) => (j === i ? { ...c, ...p } : c)));
 
@@ -155,12 +179,8 @@ export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) =
           <p className="text-sm text-muted-foreground">Get a second opinion before you trust an answer. Ask up to three models at once, combine them into one answer that shows where they disagree, and carry on from the one you want.</p>
         </div>
         {!hasModels ? (
-          <div className="grid justify-items-start gap-2 rounded-xl border p-4 text-sm">
-            <span>Connect a model first. Google, Groq and others have free plans with no card.</span>
-            <Button onClick={onOpenKeys}>
-              <KeyRound /> Connect a model
-            </Button>
-          </div>
+          // Google's free key unlocks several models at once, which is all Compare needs.
+          <FreeKeyStart onOpenKeys={onOpenKeys} onConnected={() => {}} connectedNote="Google connected. Pick two models and ask." />
         ) : (
           <>
             <form
@@ -183,6 +203,15 @@ export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) =
                 }}
                 rows={3}
               />
+              {!prompt.trim() && !asked && (
+                <div role="group" aria-label="Question ideas" className="flex flex-wrap gap-2">
+                  {IDEAS.map((q) => (
+                    <Button key={q} type="button" size="sm" variant="outline" className="h-auto whitespace-normal py-1.5 text-left" onClick={() => setPrompt(q)}>
+                      {q}
+                    </Button>
+                  ))}
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-2">
                 {running ? (
                   <Button type="button" variant="outline" onClick={() => stops.current.forEach((s) => s.abort())}>
@@ -200,6 +229,16 @@ export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) =
                 )}
               </div>
             </form>
+            {sharingOn && !running && finished.length >= 2 && (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-violet-500/25 bg-violet-500/10 px-4 py-3">
+                <p className="min-w-0 flex-1 text-sm">
+                  <span className="font-medium">Which answer wins?</span> <span className="text-muted-foreground">Send this showdown to friends and let them judge. No account needed to open it.</span>
+                </p>
+                <Button type="button" onClick={() => void shareIt()} disabled={sharing}>
+                  {sharing ? <Loader2 className="animate-spin" /> : <Share2 />} Share this showdown
+                </Button>
+              </div>
+            )}
             <div className={`grid gap-3 ${cols.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
               {cols.map((c, i) => (
                 <section key={i} aria-label={`Answer ${i + 1}`} className="grid min-w-0 content-start gap-2 rounded-xl border bg-card p-3">

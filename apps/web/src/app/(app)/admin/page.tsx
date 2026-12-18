@@ -55,6 +55,9 @@ async function Numbers() {
   // Website visits (anonymous). Missing if the database hasn't got the function yet; the rest of the page still shows.
   const { data: visitData } = await sb.rpc("admin_visits", { days: 30 });
   const v = visitData as { total: number; by_day: Record<string, number>; by_source: Record<string, number>; by_page: Record<string, number> } | null;
+  // Sharing and first messages (anonymous). Missing on an older database; the rest still shows.
+  const { data: growthData } = await sb.rpc("admin_growth", { days: 30 });
+  const g = growthData as { first_messages: number; first_by_source: Record<string, number>; shares: number; opens: number; asks: number; shares_by_kind: Record<string, number> } | null;
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "–");
   return (
     <div className="grid gap-8">
@@ -93,6 +96,29 @@ async function Numbers() {
           <div className="grid gap-8 md:grid-cols-2">
             <Bars title="Where visitors came from" data={v.by_source} />
             <Bars title="Pages visited" data={v.by_page} />
+          </div>
+        </section>
+      )}
+      {g && (
+        <section aria-label="Sharing and first messages" className="grid gap-4">
+          <h2 className="font-semibold">Sharing and first messages (last 30 days)</h2>
+          <p className="text-sm text-muted-foreground">A user is someone who sent at least one message, signed in or not. Shares come from the share buttons; opens and questions asked come from the people who got the links.</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              ["People who sent a first message", g.first_messages],
+              ["Links shared", g.shares],
+              ["Shared links opened", g.opens],
+              ["Asked their own question", g.asks],
+            ].map(([k, n]) => (
+              <div key={k} className="rounded-xl border p-4">
+                <div className="text-sm text-muted-foreground">{k}</div>
+                <div className="text-2xl font-semibold">{n}</div>
+              </div>
+            ))}
+          </div>
+          <div className="grid gap-8 md:grid-cols-2">
+            <Bars title="Where first messages came from" data={g.first_by_source} />
+            <Bars title="What people shared" data={g.shares_by_kind} />
           </div>
         </section>
       )}

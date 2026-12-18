@@ -3,7 +3,7 @@
 import { TASKS } from "@/lib/auto-model";
 import { getState } from "@/lib/store";
 import type { UIMessage } from "ai";
-import { AppWindow, Brain, ListChecks, Check, Columns2, MousePointerClick, Copy, FileText, GitBranch, Link2, Loader2, Globe, Plug, Puzzle, Search, Terminal, Pencil, RotateCcw, Volume2, VolumeX, Wand2 } from "lucide-react";
+import { AppWindow, Brain, ListChecks, Check, Columns2, MousePointerClick, Copy, FileText, GitBranch, Link2, Loader2, Globe, Plug, Puzzle, Search, Terminal, Pencil, RotateCcw, Share2, Volume2, VolumeX, Wand2 } from "lucide-react";
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useGallery } from "@/lib/gallery";
 import dynamic from "next/dynamic";
@@ -222,6 +222,7 @@ export function Message({
   onRework,
   onOpenArtifact,
   onApproval,
+  onShare,
 }: {
   ref?: React.Ref<MessageHandle>;
   message: UIMessage;
@@ -237,6 +238,8 @@ export function Message({
   onRework?: (prompt: string) => void;
   onOpenArtifact?: (a: Artifact) => void;
   onApproval?: (id: string, approved: boolean) => void;
+  /** Put this question and answer at a link anyone can open. */
+  onShare?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -461,6 +464,11 @@ export function Message({
               <Action label={speaking ? "Stop reading" : "Read aloud"} onClick={speak}>
                 {speaking ? <VolumeX /> : <Volume2 />}
               </Action>
+              {onShare && (
+                <Action label="Share this answer" onClick={onShare}>
+                  <Share2 />
+                </Action>
+              )}
               {isLast && onRegenerate && (
                 <Action label="Regenerate" onClick={onRegenerate}>
                   <RotateCcw />

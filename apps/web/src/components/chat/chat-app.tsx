@@ -46,7 +46,7 @@ import { freePool, isFree } from "@/lib/free-models";
 import type { Artifact } from "@/lib/artifacts";
 import { PREVIEW_EVENT } from "@/lib/local-preview";
 import { OPEN_HUB_EVENT, useHubReminders } from "@/lib/hub-tasks";
-import { availableViews, paletteSections, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
+import { availableViews, paletteSections, PhoneTabs, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
 import { Resizer } from "@/components/ui/resizer";
 import { CodeSidebar } from "@/components/code/code-sidebar";
 import { NewProject } from "@/components/code/new-project";
@@ -79,6 +79,8 @@ import { serveCli } from "@/lib/cli-host";
 import { checkHomeLink, connectHomePc, findHomePc, homeScreenOn, linkHomePcModels } from "@/lib/home-pc";
 import { ModelPicker } from "./model-picker";
 import { ModeSelect, ModesDialog, useModes } from "./modes";
+import { addKit, loadKit, readyKit } from "@/lib/kits";
+import { noteSource } from "@/lib/first-message";
 import { CommandPalette } from "./command-palette";
 import { AllChats, NEW_FOLDER_EVENT, Sidebar } from "./sidebar";
 
@@ -225,12 +227,36 @@ function Inner() {
   });
   // Then drop it from the address, so a reload doesn't put it back.
   useEffect(() => {
+    noteSource();
     const u = new URL(location.href);
     const keys = ["q", "title", "text", "url"].filter((k) => u.searchParams.has(k));
     if (!keys.length) return;
     for (const k of keys) u.searchParams.delete(k);
     history.replaceState(history.state, "", u.pathname + u.search + u.hash);
   }, []);
+  // "/app?kit=quiz-me" (from a study kit's page or link) turns that kit on as this chat's mode. It's added to your
+  // modes, so you can pick it again later.
+  const [kitLink] = useState(() => new URLSearchParams(location.search).get("kit"));
+  useEffect(() => {
+    if (!kitLink) return;
+    const u = new URL(location.href);
+    u.searchParams.delete("kit");
+    history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    let live = true;
+    void loadKit(kitLink).then((k) => {
+      if (!live) return;
+      if (!k) {
+        toast.error("That kit link doesn't work anymore. Whoever made it may have stopped sharing it.", { id: "kit" });
+        return;
+      }
+      setDraftMode(addKit(k));
+      toast.success(`${k.name} is on`, { id: "kit", description: k.first ?? "Send a message to start.", duration: 8000 });
+      track("kit.used", { kit: readyKit(k.id) ? k.id : "shared" });
+    });
+    return () => {
+      live = false;
+    };
+  }, [kitLink]);
   const [sideChat, setSideChat] = useState(false);
   const [remoteLive, setRemoteLive] = useState(false);
   const [remoteDevice2, setRemoteDevice2] = useState<string>();
@@ -309,6 +335,10 @@ function Inner() {
   useEffect(() => {
     startRef.current = start;
   });
+  const goRef = useRef(go);
+  useEffect(() => {
+    goRef.current = go;
+  });
 
   // Back (the phone's back gesture, the browser's button, a mouse's side button) returns to the section you came
   // from, instead of leaving the app. The address stays /app; each section only adds a history step.
@@ -355,6 +385,15 @@ ${summary}
     };
     addEventListener("moonc:continue", go);
     return () => removeEventListener("moonc:continue", go);
+  }, []);
+  // The empty chat's "More to try" buttons open Code or Compare.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const to = (e as CustomEvent<string>).detail;
+      if (to === "code" || to === "compare") goRef.current(to);
+    };
+    addEventListener("moonc:go", on);
+    return () => removeEventListener("moonc:go", on);
   }, []);
   // Any screen (Code, the model list) can ask for Models and keys without being handed a callback.
   useEffect(() => {
@@ -958,6 +997,7 @@ ${summary}
           )}
           {chatView}
           </>)}
+          {(view === "chat" || view === "cowork" || view === "hub" || view === "everything" || view === "code" || view === "compare") && !quick && <PhoneTabs workspace={workspace} onChange={switchWorkspace} hidden={look.hidden} />}
         </main>
         {localPreview && !artifact && (
           <aside className="fixed inset-0 z-40 md:relative md:inset-auto md:z-auto md:w-[min(var(--size-site,50%),75%)] md:shrink-0 md:border-l">
