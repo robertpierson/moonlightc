@@ -8,7 +8,6 @@ import { bigNumber, budgetState, money, monthValue, REFERENCE_PRICE, summarizeUs
 import { desktop, type ClaudeLimits } from "@/lib/desktop";
 import { Switch } from "@/components/ui/switch";
 import { update } from "@/lib/store";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 type OpenRouterUsage = { label?: string; used: number; limit: number | null; limitRemaining: number | null; freeTier: boolean; credits: { total: number; used: number } | null };

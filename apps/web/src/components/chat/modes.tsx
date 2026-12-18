@@ -1,7 +1,8 @@
 "use client";
 
 import { MODE_LIBRARY } from "@/lib/mode-library";
-import { ChevronDown, Pencil, Pin, PinOff, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
+import { AskAiToMake } from "@/components/settings/ask-ai-make";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -274,7 +275,7 @@ export function ModesManager({ onDirtyChange }: { onDirtyChange?: (dirty: boolea
   ) : (
     <div className="grid gap-3">
       <p className="text-sm text-muted-foreground">
-        Pinned modes show first in the mode menu. The rest are under “More
+        Modes that are on show in the mode menu. The rest wait under “More
         options”.
       </p>
       <ul className="divide-y rounded-lg border">
@@ -284,20 +285,11 @@ export function ModesManager({ onDirtyChange }: { onDirtyChange?: (dirty: boolea
           return (
             <li key={m.id} className="flex items-center gap-2 p-2 pl-3 text-sm">
               <span className="flex-1 truncate font-medium">{m.name}</span>
-              {isPinned && (
-                <span className="text-xs text-muted-foreground">
-                  In main menu
-                </span>
-              )}
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={`${isPinned ? "Unpin" : "Pin"} ${m.name}`}
-                aria-pressed={isPinned}
-                onClick={() => togglePin(m.id)}
-              >
-                {isPinned ? <PinOff /> : <Pin />}
-              </Button>
+              <Switch
+                aria-label={`Show ${m.name} in the mode menu`}
+                checked={isPinned}
+                onCheckedChange={() => togglePin(m.id)}
+              />
               {own && (
                 <>
                   <Button
@@ -329,6 +321,18 @@ export function ModesManager({ onDirtyChange }: { onDirtyChange?: (dirty: boolea
       <Button onClick={() => setEditing(blank())}>
         <Plus /> New mode
       </Button>
+      <AskAiToMake
+        what="chat mode"
+        fields='{"name": "2-3 word name", "instructions": "the system prompt, a few clear sentences", "temperature": 0.7}'
+        onMade={(m) =>
+          setEditing({
+            ...blank(),
+            name: String(m.name ?? "").slice(0, 40),
+            instructions: String(m.instructions ?? ""),
+            temperature: typeof m.temperature === "number" ? Math.min(2, Math.max(0, m.temperature)) : undefined,
+          })
+        }
+      />
       <section aria-labelledby="mode-library-h" className="mt-4 grid gap-2">
         <h3 id="mode-library-h" className="font-medium">
           Ready-made modes

@@ -2,9 +2,10 @@
 
 import type { Factor, UserIdentity } from "@supabase/supabase-js";
 import { Download, Loader2, LogOut, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
-import { syncNow, useSyncStatus } from "@/lib/sync-supabase";
+import { autoSyncOn, setAutoSync, syncNow, useSyncStatus } from "@/lib/sync-supabase";
+import { Switch } from "@/components/ui/switch";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -46,17 +47,46 @@ export function AccountPanel() {
   );
 }
 
+const onlineNow = () => navigator.onLine;
+const watchOnline = (f: () => void) => (addEventListener("online", f), addEventListener("offline", f), () => (removeEventListener("online", f), removeEventListener("offline", f)));
+
 function SyncStatus() {
   const s = useSyncStatus();
+  const online = useSyncExternalStore(watchOnline, onlineNow, () => true);
+  const [auto, setAuto] = useState(autoSyncOn);
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm">
-      <RefreshCw className={`size-4 ${s.running ? "animate-spin" : ""}`} />
-      <span className="flex-1">
-        {s.error ? `Sync problem: ${s.error}` : s.at ? `Chats, settings and keys synced ${new Date(s.at).toLocaleTimeString()}` : "Syncing your chats, settings and keys…"}
-      </span>
-      <Button size="sm" variant="outline" disabled={s.running} onClick={() => syncNow()}>
-        Sync now
-      </Button>
+    <div className="grid gap-2 rounded-lg border p-3 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <RefreshCw className={`size-4 ${s.running ? "animate-spin" : ""}`} />
+        <span className="flex-1">
+          {!online
+            ? "You're offline. Changes stay on this device and sync when you're back online."
+            : s.error
+              ? `Sync problem: ${s.error}`
+              : s.at
+                ? `Chats, settings and keys synced ${new Date(s.at).toLocaleTimeString()}`
+                : auto
+                  ? "Syncing your chats, settings and keys…"
+                  : "Auto sync is off on this device."}
+        </span>
+        <Button size="sm" variant="outline" disabled={s.running || !online} onClick={() => syncNow()}>
+          Sync now
+        </Button>
+      </div>
+      <label className="flex items-center justify-between gap-3">
+        <span>
+          Auto sync
+          <span className="block text-xs text-muted-foreground">Off: this device only syncs when you press Sync now.</span>
+        </span>
+        <Switch
+          aria-label="Auto sync"
+          checked={auto}
+          onCheckedChange={(v) => {
+            setAuto(v);
+            setAutoSync(v);
+          }}
+        />
+      </label>
     </div>
   );
 }

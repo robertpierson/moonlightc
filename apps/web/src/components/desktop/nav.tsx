@@ -1,6 +1,6 @@
 "use client";
 
-import { Blocks, Bot, Clock, Code2, Columns2, Users, Cpu, FolderGit2, FolderOpen, MessageSquare, Palette, Receipt, Search, Settings as SettingsIcon, Sun, SquareTerminal } from "lucide-react";
+import { Blocks, Bot, Clock, Code2, Columns2, Users, Cpu, FolderGit2, FolderOpen, MessageSquare, Palette, Receipt, Search, Settings as SettingsIcon, Sun, SquareTerminal, LayoutGrid } from "lucide-react";
 import type { ViewId } from "@/lib/customize";
 import { desktop } from "@/lib/desktop";
 import Link from "next/link";
@@ -14,15 +14,16 @@ import { prettyShortcut } from "@/lib/customize";
 
 const noSubscribe = () => () => {};
 
-export type View = "chat" | "remote" | "storage" | "community" | "friends" | "chats" | "library" | "studio" | "compare" | "subscriptions" | "automations" | "cowork" | "code" | "terminal" | "projects" | "models" | "settings" | "hub";
+export type View = "everything" | "chat" | "remote" | "storage" | "community" | "friends" | "chats" | "library" | "studio" | "compare" | "subscriptions" | "automations" | "cowork" | "code" | "terminal" | "projects" | "models" | "settings" | "hub";
 /** Three tabs: Chat (Code lives inside it), Agent ("cowork" inside the app) and Hub. */
-export type Workspace = "chat" | "cowork" | "code" | "hub";
+export type Workspace = "chat" | "cowork" | "code" | "hub" | "everything";
 
 /** Which of the three modes a screen belongs to (Settings keeps whichever mode you came from). */
 export function workspaceOf(v: View, previous: Workspace): Workspace {
   if (v === "code" || v === "terminal" || v === "projects") return "code";
   if (v === "cowork" || v === "remote" || v === "storage") return "cowork";
   if (v === "hub") return "hub";
+  if (v === "everything") return "everything";
   if (v === "settings") return previous;
   return "chat";
 }
@@ -33,9 +34,7 @@ const CHAT_ITEMS: Item[] = [
   { id: "models", label: "Model library", icon: <Cpu />, desktopOnly: true },
   { id: "terminal", label: "Terminal", icon: <SquareTerminal />, desktopOnly: true },
   { id: "studio", label: "Studio", icon: <Palette /> },
-  { id: "automations", label: "Automations", icon: <Clock />, desktopOnly: true },
   { id: "community", label: "Community", icon: <Blocks />, needsAccounts: true },
-  { id: "friends", label: "Friends", icon: <Users />, needsAccounts: true },
 ];
 // Reachable from the command palette and links, not the sidebar.
 const CODE_ITEMS: Item[] = [
@@ -44,6 +43,8 @@ const CODE_ITEMS: Item[] = [
   { id: "library", label: "Folders", icon: <FolderOpen /> },
   { id: "projects", label: "Local projects", icon: <FolderGit2 />, desktopOnly: true },
   { id: "subscriptions", label: "Subscriptions", icon: <Receipt /> },
+  { id: "friends", label: "Friends", icon: <Users />, needsAccounts: true },
+  { id: "automations", label: "Automations", icon: <Clock />, desktopOnly: true },
 ];
 
 /** Sections this device can show (desktop-only ones need the desktop app), for Settings > Appearance. */
@@ -56,6 +57,7 @@ export function paletteSections(hidden: string[] = []): { id: View; label: strin
     { id: "chat", label: "Chat" },
     { id: "cowork", label: "Agent" },
     { id: "hub", label: "Today" },
+    { id: "everything", label: "Everything" },
   ];
   const items = [...CHAT_ITEMS, ...CODE_ITEMS]
     .filter((i) => (isDesktop || !i.desktopOnly) && (accountsEnabled || !i.needsAccounts))
@@ -66,9 +68,11 @@ export function paletteSections(hidden: string[] = []): { id: View; label: strin
 /** Chat (with Code inside), Agent and Hub. */
 export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspace: Workspace; onChange: (w: Workspace) => void; hidden?: string[] }) {
   const tabs = [
-    { id: "chat" as const, label: "Chat", icon: <MessageSquare /> },
-    { id: "cowork" as const, label: "Agent", icon: <Bot /> },
-    { id: "hub" as const, label: "Today", icon: <Sun /> },
+    // Each tab keeps its own color on its icon and underline, so you see where you are at a glance.
+    { id: "chat" as const, label: "Chat", icon: <MessageSquare />, key: "1", tone: "[&_svg]:text-primary after:bg-primary" },
+    { id: "cowork" as const, label: "Agent", icon: <Bot />, key: "2", tone: "[&_svg]:text-amber-600 dark:[&_svg]:text-amber-400 after:bg-amber-500" },
+    { id: "hub" as const, label: "Today", icon: <Sun />, key: "3", tone: "[&_svg]:text-sky-600 dark:[&_svg]:text-sky-400 after:bg-sky-500" },
+    { id: "everything" as const, label: "All", icon: <LayoutGrid />, key: "4", tone: "[&_svg]:text-emerald-600 dark:[&_svg]:text-emerald-400 after:bg-emerald-500" },
   ].filter((t) => t.id !== "cowork" || !hidden.includes(t.id));
   const current = workspace === "code" ? "chat" : workspace;
   return (
@@ -78,9 +82,11 @@ export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspac
           key={t.id}
           aria-current={current === t.id ? "page" : undefined}
           onClick={() => onChange(t.id)}
-          className="flex items-center justify-center gap-1.5 rounded-md px-1.5 py-1.5 text-sm font-medium aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm aria-[current=page]:ring-1 aria-[current=page]:ring-border [&_svg]:size-4"
+          title={`${t.id === "everything" ? "Everything" : t.label} (Ctrl+${t.key})`}
+          className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-1 pt-1.5 pb-2 text-xs font-medium text-muted-foreground after:absolute after:inset-x-3 after:bottom-0.5 after:h-0.5 after:rounded-full after:opacity-0 hover:text-foreground aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm aria-[current=page]:ring-1 aria-[current=page]:ring-border aria-[current=page]:after:opacity-100 [&_svg]:size-4 [&_svg]:shrink-0 ${current === t.id ? t.tone : ""}`}
         >
-          {t.icon} {t.label}
+          {t.icon}
+          <span className="max-w-full truncate">{t.label}</span>
         </button>
       ))}
     </div>

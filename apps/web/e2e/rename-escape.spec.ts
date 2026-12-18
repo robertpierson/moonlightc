@@ -25,9 +25,9 @@ test("Esc cancels renaming a chat, and clears the chat search", async ({ page })
   await expect(nav.getByText("Trip ideas")).toBeVisible();
   await expect(nav.getByText("Something else")).toHaveCount(0);
 
-  const search = nav.getByLabel("Search chats");
+  const search = nav.getByLabel("Search sessions");
   await search.fill("nothing like this");
-  await expect(nav.getByText("No chats match.")).toBeVisible();
+  await expect(nav.getByText("No sessions match.")).toBeVisible();
   await search.press("Escape");
   await expect(search).toHaveValue("");
   await expect(nav.getByText("Trip ideas")).toBeVisible();

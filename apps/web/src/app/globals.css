@@ -309,3 +309,10 @@ html.theme-fade *::after {
     fill 0.4s ease,
     stroke 0.4s ease !important;
 }
+
+/* Company logos (public/brands), drawn in the current text color. */
+.brand-mark {
+  display: inline-block;
+  background: currentColor;
+  mask: var(--m) center / contain no-repeat;
+}

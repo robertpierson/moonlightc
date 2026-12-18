@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Bell, Bot, Check, Code2, Columns2, FolderOpen, ListTodo, MessageSquare, Plus, Square, Trash2, Wand2, Workflow } from "lucide-react";
+import { ArrowUp, Bell, Bot, Check, Clock, Code2, Columns2, FolderOpen, ListTodo, MessageSquare, Plus, Square, Trash2, Wand2, Workflow } from "lucide-react";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { isPast, useHubTasks, writeHubTasks as write, type HubTask } from "@/lib/hub-tasks";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { MoonLoader } from "@/components/chat/moon-loader";
 import { parseDue } from "@/lib/parse-due";
 import { useCodeProjects } from "@/lib/code-store";
 import { useStore } from "@/lib/store";
+import { desktop } from "@/lib/desktop";
 import { stopWork, useWorkingOn, workOnList, workerModel } from "@/lib/hub-worker";
 import Markdown from "@/components/chat/markdown";
 
@@ -62,7 +63,7 @@ export function Hub({
 }: {
   onChat: (text?: string, send?: boolean) => void;
   onAgent: (text?: string, send?: boolean) => void;
-  onGo: (view: "compare" | "code", text?: string) => void;
+  onGo: (view: "compare" | "code" | "automations", text?: string) => void;
   onOpenChat: (id: string) => void;
 }) {
   const tasks = useHubTasks();
@@ -233,6 +234,11 @@ export function Hub({
                   <Bot /> Work on my list
                 </Button>
               )
+            )}
+            {desktop() && (
+              <Button size="sm" variant="ghost" onClick={() => onGo("automations")} title="Things the AI does on a schedule, like a morning news brief">
+                <Clock /> Automations
+              </Button>
             )}
           </div>
           {workingOn && (

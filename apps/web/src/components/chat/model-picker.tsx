@@ -1,5 +1,6 @@
 "use client";
 
+import { ProviderMark } from "@/components/ui/provider-mark";
 import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Gift, Sparkles, Star } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -150,7 +151,7 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
                   <Check className={isFree(value) ? "opacity-100" : "opacity-0"} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1">
-                      Free <Gift className="size-3.5 text-link" />
+                      Free first <Gift className="size-3.5 text-link" />
                     </div>
                     <div className="truncate text-xs text-muted-foreground">
                       {freePicked
@@ -170,6 +171,7 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
                 {conns.map((c) => (
                   <CommandItem key={c.id} value={`company ${c.label}`} onSelect={() => setProvider(c.id)} className="gap-2">
                     <Check className={value?.connectionId === c.id ? "opacity-100" : "opacity-0"} />
+                    <ProviderMark id={c.providerId} name={c.label} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate">{c.label}</div>
                       <div className="truncate text-xs text-muted-foreground">

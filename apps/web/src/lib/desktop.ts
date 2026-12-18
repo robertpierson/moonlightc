@@ -114,6 +114,13 @@ export interface MooncBridge {
     prepare(id: string, name: string, files: Record<string, string>): Promise<string>;
     collect(id: string, name: string): Promise<{ files: Record<string, string>; skipped: string[] }>;
   };
+  /** The app's own updater. Missing in older PC apps. */
+  update?: {
+    status(): Promise<DesktopUpdate>;
+    check(): Promise<DesktopUpdate>;
+    install(): Promise<boolean>;
+    onStatus(cb: (s: DesktopUpdate) => void): () => void;
+  };
   claude: {
     status(): Promise<{ installed: boolean; version?: string }>;
     /** Opens Claude's sign-in page in the browser; true once signed in. Missing in older PC apps. */
@@ -135,8 +142,9 @@ export interface MooncBridge {
   /** Remote control of this PC from your other devices (every call is checked against what the person allowed). */
   /** PC storage (desktop/src/storage.mjs). Paths are "/"-separated and relative to the MoonlightC Storage folder. */
   storage?: {
-    settings(): Promise<{ on: boolean; maxGB: number; dir: string; used: number; free: number }>;
-    setSettings(next: { on: boolean; maxGB: number }): Promise<{ on: boolean; maxGB: number; dir: string; used: number; free: number }>;
+    /** viewOnly is missing in older PC apps. */
+    settings(): Promise<{ on: boolean; maxGB: number; viewOnly?: boolean; dir: string; used: number; free: number }>;
+    setSettings(next: { on: boolean; maxGB: number; viewOnly?: boolean }): Promise<{ on: boolean; maxGB: number; viewOnly?: boolean; dir: string; used: number; free: number }>;
     openFolder(): Promise<string>;
     list(clientId: string, rel: string): Promise<StorageListing>;
     mkdir(clientId: string, rel: string, name: string): Promise<{ ok: true }>;
@@ -218,3 +226,4 @@ export type StorageListing = { path: string; entries: { name: string; dir: boole
 
 type LimitWindow = { used: number; resetsAt?: string };
 export type ClaudeLimits = { fiveHour?: LimitWindow; week?: LimitWindow; weekOpus?: LimitWindow; weekSonnet?: LimitWindow };
+export type DesktopUpdate = { status: "idle" | "checking" | "downloading" | "ready" | "error"; version?: string; latest?: string; error?: string; notes?: string };

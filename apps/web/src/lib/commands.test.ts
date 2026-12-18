@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUILT_IN, fill, find, matchModel, mine, parse, suggest } from "./commands";
+import { BUILT_IN, fill, find, matchModel, mine, parse, parseLoop, suggest } from "./commands";
 
 const all = [...mine([{ name: "tweet", prompt: "Turn this into a tweet: {input}" }, { name: "explain", prompt: "Explain like a pirate" }]), ...BUILT_IN];
 
@@ -26,6 +26,14 @@ describe("commands", () => {
     expect(suggest("/tr", all).map((c) => c.name)[0]).toBe("translate");
     expect(suggest("/", all).length).toBe(all.length);
     expect(suggest("/tr hi", all)).toEqual([]);
+  });
+
+  it("reads /loop timings, never faster than a minute", () => {
+    expect(parseLoop("10m check the build")).toEqual({ every: 600_000, prompt: "check the build" });
+    expect(parseLoop("2 hours ship it")).toBeUndefined();
+    expect(parseLoop("2h ship it")).toEqual({ every: 7_200_000, prompt: "ship it" });
+    expect(parseLoop("5s spam")?.every).toBe(60_000);
+    expect(parseLoop("stop")).toBeUndefined();
   });
 
   it("finds a model from plain words", () => {

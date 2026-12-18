@@ -1,5 +1,25 @@
 // "What's new" in Settings: recent changes in plain English, newest first. Only things that really shipped.
-export const WHATS_NEW: { version: string; date: string; items: string[] }[] = [
+// Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
+export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
+  {
+    version: "0.6.81",
+    date: "December 18, 2026",
+    title: "A calmer app with one place for everything",
+    items: [
+      "Chat now holds your sessions, folders and code projects in one sidebar. The plus button makes a new session, folder or code project.",
+      "Hub is now Today. Type once and pick a session, an agent task or several models. Add tasks with times like \"call mom tomorrow 5pm\".",
+      "A moon shows while a model thinks, for every model.",
+      "Compare opens from the chat box. Ask up to three models, then combine their answers into one.",
+      "Ask for a picture in chat and the image shows up in the reply. Studio keeps the gallery.",
+      "Settings has a Models and usage page. You see your tokens, what they cost at API prices, and your Claude 5 hour and weekly limits.",
+      "Every theme has a light side and a dark side. Switching fades instead of flashing.",
+      "Switches show clear on and off states in every theme. Settings ask you to save or cancel before you leave.",
+      "New one click connectors: Context7, Hugging Face, Figma, Neon, Netlify and more. Each connector shows its logo and a Reconnect button.",
+      "Type /loop 10m and a message to send the message again every 10 minutes.",
+      "Friends moved into Community. Automations open from Today.",
+      "The desktop menu bar hides. Press Alt to show the menu.",
+    ],
+  },
   {
     version: "0.6.80",
     date: "December 18, 2026",

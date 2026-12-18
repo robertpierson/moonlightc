@@ -3,6 +3,7 @@
 import { getProvider, PROVIDERS, type ModelInfo } from "@moonc/core";
 import { track } from "@/lib/analytics";
 import { ExternalLink, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { ProviderMark } from "@/components/ui/provider-mark";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -61,7 +62,7 @@ const SEARCH = [
   },
 ] as const;
 
-function SearchKeySection() {
+export function SearchKeySection() {
   const saved = useStore((s) => s.searchKey);
   const [provider, setProvider] =
     useState<(typeof SEARCH)[number]["id"]>("tavily");
@@ -512,7 +513,8 @@ export function KeysPanel() {
           aria-label="Connected providers"
         >
           {connections.map((c) => (
-            <li key={c.id} className="flex items-center gap-2 p-3 text-sm">
+            <li key={c.id} className="flex items-center gap-3 p-3 text-sm">
+              <ProviderMark id={c.providerId} name={c.label} className="size-5" />
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{c.label}</div>
                 <div className="text-muted-foreground">
@@ -523,9 +525,10 @@ export function KeysPanel() {
                 </div>
               </div>
               {getProvider(c.providerId).free && (
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title="Free in the model menu uses this key's free plan">
-                  In Free
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title="Free first, in the model menu, uses this key's free plan">
+                  Free first
                   <Switch
+                    size="sm"
                     aria-label={`Use ${c.label} in Free`}
                     checked={inFree(c)}
                     onCheckedChange={(on) =>
@@ -539,6 +542,7 @@ export function KeysPanel() {
                   variant="ghost"
                   size="icon"
                   aria-label={`Refresh ${c.label} models`}
+                  title="Check for new models from this company"
                   onClick={() => refresh(c)}
                   disabled={refreshing === c.id}
                 >
@@ -565,9 +569,9 @@ export function KeysPanel() {
       <section aria-label="Start free" className="grid gap-2 rounded-lg border p-3">
         <h3 className="text-sm font-medium">Start free</h3>
         <p className="text-xs text-muted-foreground">
-          These companies have free plans. Add a key from one or more, then pick <strong>Free</strong> in the model menu: each message goes to
-          their free models, and if one is at its limit, the next one answers. A key with billing turned on can still be charged, so switch it
-          out of Free above if that&apos;s the case.
+          These companies have free plans. Add a key from one or more, then pick <strong>Free first</strong> in the model menu: each message goes
+          to their free models, and if one is at its limit, the next one answers. A key with billing turned on can still be charged, so turn off
+          Free first for it above if that&apos;s the case.
         </p>
         <div className="flex flex-wrap gap-2">
           {freeCompanies().map((f) => (
@@ -585,7 +589,7 @@ export function KeysPanel() {
                 setPicked(f.id);
               }}
             >
-              {f.name}
+              <ProviderMark id={f.id} name={f.name} /> {f.name}
             </Button>
           ))}
         </div>
@@ -608,7 +612,7 @@ export function KeysPanel() {
                 setPicked(id);
               }}
             >
-              {name}
+              <ProviderMark id={id} name={name} /> {name}
             </Button>
           ))}
         </div>
@@ -729,7 +733,6 @@ export function KeysPanel() {
           your own PC (desktop app &gt; Model library). Running your own FreeLLMAPI server? Add it as Custom with its address.
         </p>
       </form>
-      <SearchKeySection />
     </div>
   );
 }
@@ -743,7 +746,7 @@ function FreeSettings({ connections }: { connections: SavedConnection[] }) {
   const toggle = (id: string, on: boolean) => setPicks(on ? [...(picks ?? []), id] : (picks ?? []).filter((x) => x !== id));
   return (
     <section aria-label="Free models" className="grid gap-2 rounded-lg border p-3 text-sm">
-      <h3 className="font-medium">Free in the model menu</h3>
+      <h3 className="font-medium">Free first, in the model menu</h3>
       <label className="flex items-start gap-2">
         <input type="radio" name="free-mode" className="mt-1 accent-primary" checked={!picks} onChange={() => setPicks(undefined)} />
         <span>
@@ -757,7 +760,7 @@ function FreeSettings({ connections }: { connections: SavedConnection[] }) {
         <input type="radio" name="free-mode" className="mt-1 accent-primary" checked={!!picks} onChange={() => setPicks(picks ?? [])} />
         <span>
           Only the ones I pick
-          <span className="block text-xs text-muted-foreground">Free switches between just these.</span>
+          <span className="block text-xs text-muted-foreground">Free first switches between just these.</span>
         </span>
       </label>
       {picks && (
@@ -776,7 +779,7 @@ function FreeSettings({ connections }: { connections: SavedConnection[] }) {
               })}
             </fieldset>
           ))}
-          {!picks.length && <p className="text-xs text-muted-foreground">Tick at least one model to use Free.</p>}
+          {!picks.length && <p className="text-xs text-muted-foreground">Tick at least one model to use Free first.</p>}
         </div>
       )}
     </section>

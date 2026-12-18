@@ -200,6 +200,28 @@ export function LocalModels({ onChat }: { onChat: () => void }) {
 
         {status?.running && (
           <>
+            <section aria-labelledby="hf-h">
+              <h3 id="hf-h" className="mb-1 font-semibold">Find a model</h3>
+              <p className="mb-3 text-sm text-muted-foreground">Search thousands of models on Hugging Face. MoonlightC downloads the recommended size of each.</p>
+              <form onSubmit={search} className="flex gap-2">
+                <Input aria-label="Search Hugging Face models" placeholder="For example: llama, qwen coder, mistral" value={q} onChange={(e) => setQ(e.target.value)} />
+                <Button type="submit" variant="outline"><Search /> Search</Button>
+              </form>
+              {hf && (
+                <ul aria-label="Hugging Face results" className="mt-3 divide-y rounded-xl border">
+                  {hf.length === 0 && <li className="p-3 text-sm text-muted-foreground">No GGUF models match.</li>}
+                  {hf.map((r) => (
+                    <li key={r.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
+                      <span className="min-w-0 flex-1 truncate font-medium">{r.id}</span>
+                      <span className="text-xs text-muted-foreground">{r.downloads.toLocaleString()} downloads</span>
+                      <div className="w-full sm:w-72">
+                        <DownloadButton name={`hf.co/${r.id}`} installed={isInstalled(`hf.co/${r.id}`)} onDone={refresh} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
             <section aria-labelledby="installed-h">
               <h3 id="installed-h" className="mb-3 font-semibold">On this computer</h3>
               {local.length === 0 ? (
@@ -235,7 +257,8 @@ export function LocalModels({ onChat }: { onChat: () => void }) {
             </section>
 
             <section aria-labelledby="store-h">
-              <h3 id="store-h" className="mb-3 font-semibold">Model Store</h3>
+              <h3 id="store-h" className="mb-1 font-semibold">Picked for you</h3>
+              <p className="mb-3 text-sm text-muted-foreground">What each one is good at, and how it runs on this PC. Green ones are the safe choice.</p>
               <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {catalog.models.map((m) => {
                   const v = hw && verdict(m.sizeGB, hw);
@@ -254,28 +277,6 @@ export function LocalModels({ onChat }: { onChat: () => void }) {
               </ul>
             </section>
 
-            <section aria-labelledby="hf-h">
-              <h3 id="hf-h" className="mb-1 font-semibold">Search Hugging Face</h3>
-              <p className="mb-3 text-sm text-muted-foreground">Thousands of GGUF models. Ollama downloads the recommended size of each.</p>
-              <form onSubmit={search} className="flex gap-2">
-                <Input aria-label="Search Hugging Face models" placeholder="For example: llama, qwen coder, mistral" value={q} onChange={(e) => setQ(e.target.value)} />
-                <Button type="submit" variant="outline"><Search /> Search</Button>
-              </form>
-              {hf && (
-                <ul aria-label="Hugging Face results" className="mt-3 divide-y rounded-xl border">
-                  {hf.length === 0 && <li className="p-3 text-sm text-muted-foreground">No GGUF models match.</li>}
-                  {hf.map((r) => (
-                    <li key={r.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
-                      <span className="min-w-0 flex-1 truncate font-medium">{r.id}</span>
-                      <span className="text-xs text-muted-foreground">{r.downloads.toLocaleString()} downloads</span>
-                      <div className="w-full sm:w-72">
-                        <DownloadButton name={`hf.co/${r.id}`} installed={isInstalled(`hf.co/${r.id}`)} onDone={refresh} />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
           </>
         )}
       </div>

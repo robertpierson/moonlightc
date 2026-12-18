@@ -141,11 +141,16 @@ export function CodeSidebar({ projectId, chatId, onSelect, embedded }: { project
 
   // Inside the Chat sidebar: just the code folders, listed with the other folders.
   if (embedded)
-    return projects.length ? (
-      <ul aria-label="Code projects" className="grid gap-0.5">
-        {projects.map(project)}
-      </ul>
-    ) : null;
+    return (
+      <>
+        {projects.length > 0 && (
+          <ul aria-label="Code projects" className="grid gap-0.5">
+            {projects.map(project)}
+          </ul>
+        )}
+        <CodeTrash />
+      </>
+    );
   return (
     <nav aria-label="Code projects" className="flex min-h-0 flex-1 flex-col gap-2 p-2">
       <Button className="justify-start" onClick={() => setCreating(true)}>

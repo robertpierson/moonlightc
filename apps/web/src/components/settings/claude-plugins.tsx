@@ -22,19 +22,38 @@ type Draft = Omit<ClaudePlugin, "id" | "enabled" | "installedAt">;
 const serverId = (pluginId: string, server: string) => `plugin-${pluginId}-${server}`;
 const ghLink = (s: PluginSource) => `https://github.com/${s.repo}${s.path ? `/tree/${s.ref}/${s.path}` : ""}`;
 
-// The owner's kit: what he uses in Claude Code, plus a few that make the AI faster and cheaper to run.
+// Ready bundles: a few plugins that work well together, installed in one click.
 const OFFICIAL = (name: string): PluginSource => ({ repo: "anthropics/claude-plugins-official", ref: "HEAD", path: `plugins/${name}` });
-const KIT: { name: string; what: string; source: PluginSource }[] = [
-  { name: "caveman", what: "Short, to-the-point answers (far fewer tokens)", source: { repo: "JuliusBrussee/caveman", ref: "HEAD", path: "" } },
-  { name: "ponytail", what: "Simplest code that works, no bloat", source: { repo: "DietrichGebert/ponytail", ref: "HEAD", path: "" } },
-  { name: "frontend-design", what: "Distinctive, polished web design", source: OFFICIAL("frontend-design") },
-  { name: "ui-ux-pro-max", what: "Styles, colors, fonts and UX rules", source: { repo: "nextlevelbuilder/ui-ux-pro-max-skill", ref: "HEAD", path: "" } },
-  { name: "code-review", what: "Reviews code for bugs", source: OFFICIAL("code-review") },
-  { name: "code-simplifier", what: "Cleans up and simplifies code", source: OFFICIAL("code-simplifier") },
-  { name: "commit-commands", what: "/commit, push and pull requests", source: OFFICIAL("commit-commands") },
-  { name: "feature-dev", what: "Plans and builds features step by step", source: OFFICIAL("feature-dev") },
-  { name: "context7", what: "Up-to-date docs for any library", source: { repo: "anthropics/claude-plugins-official", ref: "HEAD", path: "external_plugins/context7" } },
-  { name: "skill-creator", what: "Make your own skills", source: OFFICIAL("skill-creator") },
+type KitItem = { name: string; what: string; source: PluginSource };
+const BUNDLES: { name: string; what: string; items: KitItem[] }[] = [
+  {
+    name: "Coding",
+    what: "Plan features, review and simplify code, commit with one command",
+    items: [
+      { name: "feature-dev", what: "Plans and builds features step by step", source: OFFICIAL("feature-dev") },
+      { name: "code-review", what: "Reviews code for bugs", source: OFFICIAL("code-review") },
+      { name: "code-simplifier", what: "Cleans up and simplifies code", source: OFFICIAL("code-simplifier") },
+      { name: "commit-commands", what: "/commit, push and pull requests", source: OFFICIAL("commit-commands") },
+      { name: "context7", what: "Up-to-date docs for any library", source: { repo: "anthropics/claude-plugins-official", ref: "HEAD", path: "external_plugins/context7" } },
+    ],
+  },
+  {
+    name: "Web design",
+    what: "Polished pages with real style rules",
+    items: [
+      { name: "frontend-design", what: "Distinctive, polished web design", source: OFFICIAL("frontend-design") },
+      { name: "ui-ux-pro-max", what: "Styles, colors, fonts and UX rules", source: { repo: "nextlevelbuilder/ui-ux-pro-max-skill", ref: "HEAD", path: "" } },
+    ],
+  },
+  {
+    name: "Save tokens",
+    what: "Shorter answers and leaner code, so limits last longer",
+    items: [
+      { name: "caveman", what: "Short, to-the-point answers", source: { repo: "JuliusBrussee/caveman", ref: "HEAD", path: "" } },
+      { name: "ponytail", what: "Simplest code that works", source: { repo: "DietrichGebert/ponytail", ref: "HEAD", path: "" } },
+    ],
+  },
+  { name: "Make your own", what: "Write skills of your own", items: [{ name: "skill-creator", what: "Make your own skills", source: OFFICIAL("skill-creator") }] },
 ];
 
 /** Install Claude Code plugins from GitHub and use their skills, commands, agents and connectors here. */
@@ -103,41 +122,48 @@ export function ClaudePlugins() {
         </p>
       </div>
 
-      <section aria-labelledby="kit-h" className="grid gap-3 rounded-xl border border-primary/40 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id="kit-h" className="font-medium">
-            Shawn&apos;s kit
-          </h3>
-          <Button
-            size="sm"
-            disabled={!!busy || KIT.every((k) => installed.some((x) => x.name === k.name))}
-            onClick={() =>
-              run("plugin:the kit", async () => {
-                const failed: string[] = [];
-                for (const k of KIT) {
-                  if (getState().plugins?.some((x) => x.name === k.name)) continue;
-                  try {
-                    const p = await fetchPlugin(k.source, k.name);
-                    update((s) => ({ ...s, plugins: [...(s.plugins ?? []).filter((x) => x.name !== p.name), { ...p, id: crypto.randomUUID(), enabled: true, installedAt: Date.now() }] }));
-                  } catch {
-                    failed.push(k.name);
-                  }
-                }
-                if (failed.length) throw new Error(`Installed the rest; couldn't read ${failed.join(", ")} from GitHub right now. Try again later.`);
-                toast.success("Kit installed.");
-              })
-            }
-          >
-            {KIT.every((k) => installed.some((x) => x.name === k.name)) ? "All installed" : "Install all"}
-          </Button>
-        </div>
-        <ul className="grid gap-1 text-sm sm:grid-cols-2">
-          {KIT.map((k) => (
-            <li key={k.name}>
-              <span className="font-medium">{k.name}</span> <span className="text-muted-foreground">{k.what}</span>
-              {installed.some((x) => x.name === k.name) && <span className="text-emerald-600"> ✓</span>}
-            </li>
-          ))}
+      <section aria-labelledby="kit-h" className="grid gap-3">
+        <h3 id="kit-h" className="font-medium">
+          Ready bundles
+        </h3>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {BUNDLES.map((bundle) => {
+            const done = bundle.items.every((k) => installed.some((x) => x.name === k.name));
+            return (
+              <li key={bundle.name} className="grid content-start gap-2 rounded-xl border p-4">
+                <div className="flex items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{bundle.name}</p>
+                    <p className="text-sm text-muted-foreground">{bundle.what}</p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant={done ? "ghost" : "default"}
+                    disabled={!!busy || done}
+                    onClick={() =>
+                      run(`plugin:${bundle.name}`, async () => {
+                        const failed: string[] = [];
+                        for (const k of bundle.items) {
+                          if (getState().plugins?.some((x) => x.name === k.name)) continue;
+                          try {
+                            const p = await fetchPlugin(k.source, k.name);
+                            update((s) => ({ ...s, plugins: [...(s.plugins ?? []).filter((x) => x.name !== p.name), { ...p, id: crypto.randomUUID(), enabled: true, installedAt: Date.now() }] }));
+                          } catch {
+                            failed.push(k.name);
+                          }
+                        }
+                        if (failed.length) throw new Error(`Installed the rest; couldn't read ${failed.join(", ")} from GitHub right now. Try again later.`);
+                        toast.success(`${bundle.name} installed.`);
+                      })
+                    }
+                  >
+                    {done ? "Installed" : "Install"}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">{bundle.items.map((k) => k.name).join(", ")}</p>
+              </li>
+            );
+          })}
         </ul>
       </section>
 

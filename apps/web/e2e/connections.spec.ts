@@ -54,7 +54,7 @@ test("connectors that need a sign-in: discovery, registration, PKCE, then tools"
   // The fake server's sign-in page approves at once and sends us back to the app.
   await expect(page.getByText("Notes connected with 1 tool.")).toBeVisible({ timeout: 20000 });
   await expect(page.getByRole("list", { name: "Your connectors" })).toContainText("Notes");
-  await expect(page.getByRole("button", { name: "Sign in again" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reconnect" })).toBeVisible();
   expect(page.url()).not.toContain("mcpauth");
 });
 

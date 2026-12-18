@@ -77,6 +77,9 @@ export function SiteFooter() {
           <Link href="/questions" className="hover:text-[var(--ink)]">
             Questions
           </Link>
+          <Link href="/news" className="hover:text-[var(--ink)]">
+            What&apos;s new
+          </Link>
           <a href={`https://github.com/${REPO}`} className="hover:text-[var(--ink)]">
             GitHub
           </a>

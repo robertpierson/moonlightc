@@ -16,6 +16,7 @@ import { GitHubDashboard } from "./github";
 import { AccountCards } from "./google";
 import { XCard } from "./x";
 import { count } from "@/lib/count";
+import { SearchKeySection } from "@/components/chat/keys-dialog";
 
 const GITHUB_MCP = "https://api.githubcopilot.com/mcp/";
 
@@ -150,7 +151,7 @@ function ConnectorCard({ s }: { s: McpServer }) {
       patch(s.id, { tools });
       toast.success(`${s.name} works: ${tools.length} tool${tools.length === 1 ? "" : "s"} ready.`);
     } catch (e) {
-      toast.error(e instanceof NeedsSignIn ? `${s.name} needs you to sign in again. Click Sign in again, or remove it and connect it once more.` : `${s.name} isn't answering: ${e instanceof Error ? e.message : String(e)}`);
+      toast.error(e instanceof NeedsSignIn ? `${s.name} needs you to sign in again. Click Reconnect, or remove it and connect it once more.` : `${s.name} isn't answering: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy(false);
     }
@@ -158,12 +159,12 @@ function ConnectorCard({ s }: { s: McpServer }) {
   return (
     <li className="grid gap-3 rounded-xl border p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Plug className="size-4" />
+        {s.kind === "http" && s.url ? <SiteIcon url={s.url} /> : <Plug className="size-4" />}
         <span className="font-medium">{s.name}</span>
         <Badge variant="secondary">{count(s.tools.length, "tool")}</Badge>
         {s.oauth && (
           <Button size="xs" variant="outline" onClick={() => beginMcpSignIn({ id: s.id, name: s.name, url: s.url! }, s.oauth).catch((e: Error) => toast.error(e.message))}>
-            Sign in again
+            Reconnect
           </Button>
         )}
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{s.kind === "http" ? s.url : [s.command, ...(s.args ?? [])].join(" ")}</span>
@@ -193,7 +194,7 @@ function ConnectorCard({ s }: { s: McpServer }) {
         </Button>
       </div>
       <details>
-        <summary className="cursor-pointer text-sm text-muted-foreground">Tool permissions</summary>
+        <summary className="cursor-pointer text-sm text-muted-foreground">Tools ({s.tools.filter((t) => s.policy[t.name] !== "never").length} of {s.tools.length} on)</summary>
         <ul className="mt-2 grid max-h-80 gap-1 overflow-y-auto">
           {s.tools.map((t) => (
             <li key={t.name} className="flex items-center gap-2 text-sm">
@@ -263,7 +264,11 @@ function NewToken({ s }: { s: McpServer }) {
 }
 
 // Official MCP servers that let any app sign in (dynamic client registration), so they work with one click.
-const SIGN_IN_PRESETS: { name: string; url: string; what: string; more?: boolean }[] = [
+// open: no sign-in needed, it connects straight away.
+const SIGN_IN_PRESETS: { name: string; url: string; what: string; more?: boolean; open?: boolean }[] = [
+  { name: "Context7", url: "https://mcp.context7.com/mcp", what: "Up-to-date library docs for coding", open: true },
+  { name: "Hugging Face", url: "https://huggingface.co/mcp", what: "Models, datasets and Spaces", open: true },
+  { name: "Figma", url: "https://mcp.figma.com/mcp", what: "Designs to code" },
   { name: "Notion", url: "https://mcp.notion.com/mcp", what: "Pages and databases" },
   { name: "Linear", url: "https://mcp.linear.app/mcp", what: "Issues and projects" },
   { name: "Jira & Confluence", url: "https://mcp.atlassian.com/v1/mcp", what: "Atlassian work items and docs" },
@@ -272,6 +277,12 @@ const SIGN_IN_PRESETS: { name: string; url: string; what: string; more?: boolean
   { name: "Canva", url: "https://mcp.canva.com/mcp", what: "Designs" },
   { name: "Vercel", url: "https://mcp.vercel.com", what: "Projects and deployments" },
   { name: "Supabase", url: "https://mcp.supabase.com/mcp", what: "Databases and projects" },
+  { name: "Neon", url: "https://mcp.neon.tech/mcp", what: "Postgres databases", more: true },
+  { name: "Netlify", url: "https://netlify-mcp.netlify.app/mcp", what: "Sites and deploys", more: true },
+  { name: "Prisma", url: "https://mcp.prisma.io/mcp", what: "Prisma Postgres databases", more: true },
+  { name: "ClickUp", url: "https://mcp.clickup.com/mcp", what: "Tasks and docs", more: true },
+  { name: "Miro", url: "https://mcp.miro.com/", what: "Boards", more: true },
+  { name: "Granola", url: "https://mcp.granola.ai/mcp", what: "Meeting notes", more: true },
   { name: "Zapier", url: "https://mcp.zapier.com/api/mcp/mcp", what: "Thousands of apps via Zapier", more: true },
   { name: "monday.com", url: "https://mcp.monday.com/mcp", what: "Boards and items", more: true },
   { name: "Airtable", url: "https://mcp.airtable.com/mcp", what: "Bases and records", more: true },
@@ -301,6 +312,13 @@ function SignInGallery({ have }: { have: McpServer[] }) {
               onClick={async () => {
                 setBusy(p.url);
                 try {
+                  if (p.open) {
+                    const base = { id: crypto.randomUUID(), name: p.name, kind: "http" as const, url: p.url };
+                    const tools = await fetchTools(base);
+                    save({ ...base, enabled: true, tools, policy: {} });
+                    toast.success(`${p.name} connected with ${tools.length} tool${tools.length === 1 ? "" : "s"}.`);
+                    return;
+                  }
                   await beginMcpSignIn({ id: crypto.randomUUID(), name: p.name, url: p.url });
                 } catch (e) {
                   toast.error(e instanceof Error ? e.message : String(e));
@@ -310,8 +328,8 @@ function SignInGallery({ have }: { have: McpServer[] }) {
               }}
               className="flex h-full w-full flex-col items-start gap-0.5 rounded-xl border p-3 text-left text-sm hover:border-primary disabled:opacity-60"
             >
-              <span className="flex items-center gap-1 font-medium">
-                {busy === p.url && <Loader2 className="size-3.5 animate-spin" />} {p.name}
+              <span className="flex items-center gap-1.5 font-medium">
+                {busy === p.url ? <Loader2 className="size-3.5 animate-spin" /> : <SiteIcon url={p.url} />} {p.name}
               </span>
               <span className="text-xs text-muted-foreground">{p.what}</span>
             </button>
@@ -326,6 +344,13 @@ function SignInGallery({ have }: { have: McpServer[] }) {
       <p className="text-xs text-muted-foreground">You sign in on the service&apos;s own page. MoonlightC never sees your password.</p>
     </section>
   );
+}
+
+/** The service's own site icon, from its domain (a public favicon service; only the domain is sent). */
+function SiteIcon({ url }: { url: string }) {
+  const host = new URL(url).hostname.split(".").slice(-2).join(".");
+  // eslint-disable-next-line @next/next/no-img-element -- a 16px favicon, next/image adds nothing
+  return <img src={`https://icons.duckduckgo.com/ip3/${host}.ico`} alt="" width={16} height={16} className="size-4 shrink-0 rounded-sm" loading="lazy" />;
 }
 
 export function Connections() {
@@ -360,6 +385,7 @@ export function Connections() {
         </section>
         {adding && <AddConnector key={adding} preset={adding === "github" ? "github" : undefined} onDone={() => setAdding(undefined)} />}
         <SignInGallery have={servers} />
+        <SearchKeySection />
         <AccountCards />
         <XCard />
         {github?.token && <GitHubDashboard token={github.token} />}

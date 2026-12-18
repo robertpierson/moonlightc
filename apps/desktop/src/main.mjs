@@ -17,6 +17,7 @@ import * as ollama from "./ollama.mjs";
 import * as projects from "./projects.mjs";
 import * as terminals from "./terminals.mjs";
 import { installCommand, startCliHost } from "./cli-host.mjs";
+import * as updater from "./updater.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const devURL = process.env.MOONC_DEV_URL; // e.g. http://localhost:3000 while developing
@@ -245,7 +246,7 @@ const startHidden = process.argv.includes("--hidden");
 const webPreferences = { preload: path.join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false };
 
 function createWindow() {
-  win = new BrowserWindow({ width: 1280, height: 840, minWidth: 360, minHeight: 500, backgroundColor: "#0e1220", title: "MoonlightC", icon: windowIcon(), show: !testRun && !startHidden, webPreferences: { ...webPreferences, backgroundThrottling: false } });
+  win = new BrowserWindow({ width: 1280, height: 840, minWidth: 360, minHeight: 500, backgroundColor: "#0e1220", title: "MoonlightC", icon: windowIcon(), autoHideMenuBar: true, show: !testRun && !startHidden, webPreferences: { ...webPreferences, backgroundThrottling: false } });
   lockDown(win);
   win.loadURL(appURL + "/app");
   health.watchWindow(win);
@@ -634,6 +635,12 @@ const claudeEnv = () => {
 let claudeSignIn;
 // Your Claude plan's 5-hour and weekly limits, read with Claude Code's own sign-in (the same call its /usage makes).
 // The token stays in this process; only the percentages and reset times go to the window.
+// App updates: the window shows "Restart to update" once a checked installer is downloaded.
+handle("update:status", () => updater.status());
+handle("update:check", () => updater.check());
+handle("update:install", () => updater.install(() => (health.skipKeeper(), (quitting = true), app.quit())));
+updater.onChange((s) => win?.webContents.send("update:status", s));
+
 handle("claude:limits", async () => {
   try {
     const file = path.join(os.homedir(), ".claude", ".credentials.json");
@@ -854,6 +861,10 @@ app.whenReady().then(async () => {
   listenForSecondCopy().catch(() => {});
   if (selftest) runSelftest().catch(() => {});
   if (!testRun) health.applyStayAwake();
+  if (app.isPackaged && !testRun) {
+    setTimeout(() => void updater.check(), 60_000);
+    setInterval(() => void updater.check(), 6 * 3_600_000);
+  }
   // So "why did it stop?" and "why did the PC sleep?" have answers next time.
   if (app.isPackaged && !testRun) {
     health.log(`started ${app.getVersion()}${startHidden ? " (hidden)" : ""}`);

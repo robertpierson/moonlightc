@@ -6,8 +6,10 @@ test("Cowork's 'what it can use' notes show in full, not cut off", async ({ page
   await openMenu(page);
   await page.getByRole("group", { name: "Mode" }).locator("visible=true").getByRole("button", { name: "Agent" }).click();
   const region = page.getByRole("region", { name: "What the agent can use" });
-  // Phones can't run the extension, so they say where browser tabs work instead.
-  await expect(region).toContainText(info.project.name === "mobile" ? "works with Chrome on a computer" : "needs the Chrome extension");
+  // Phones can't run the extension, so they don't offer browser tabs at all.
+  await expect(region).toContainText("Can use");
+  if (info.project.name === "mobile") await expect(region).not.toContainText("Browser");
+  else await expect(region).toContainText("Browser: add extension");
   const clipped = await region
     .locator("span")
     .evaluateAll((spans) => spans.filter((s) => s.scrollWidth > s.clientWidth + 1).map((s) => s.textContent));

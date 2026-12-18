@@ -14,5 +14,6 @@ test("the command palette jumps to any section", async ({ page, isMobile }) => {
   await page.keyboard.press("Control+k");
   await page.getByPlaceholder("Type a command, chat or model…").fill("code");
   await page.getByRole("option", { name: "Code" }).click();
-  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Code" })).toHaveAttribute("aria-current", "page");
+  // Code isn't in the side list any more; the palette is how you get there.
+  await expect(page).toHaveTitle(/^Code/);
 });

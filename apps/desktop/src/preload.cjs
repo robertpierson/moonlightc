@@ -74,6 +74,16 @@ contextBridge.exposeInMainWorld("moonc", {
     prepare: (id, name, files) => invoke("code:prepare", id, name, files),
     collect: (id, name) => invoke("code:collect", id, name),
   },
+  update: {
+    status: () => invoke("update:status"),
+    check: () => invoke("update:check"),
+    install: () => invoke("update:install"),
+    onStatus: (cb) => {
+      const f = (_e, s) => cb(s);
+      ipcRenderer.on("update:status", f);
+      return () => ipcRenderer.removeListener("update:status", f);
+    },
+  },
   claude: {
     status: () => invoke("claude:status"),
     signIn: () => invoke("claude:signIn"),

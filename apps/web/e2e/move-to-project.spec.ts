@@ -30,19 +30,19 @@ test("moving a chat to a project says so, can be undone, and marks where it is",
 
   const options = page.getByRole("button", { name: /^Options for / }).first();
   await options.click();
-  await page.getByRole("menuitem", { name: "Move to project" }).click();
+  await page.getByRole("menuitem", { name: "Move to folder" }).click();
   await page.getByRole("menuitem", { name: "Bakery" }).click();
   await expect(page.getByText("Moved to Bakery.")).toBeVisible();
 
   await options.click();
-  await page.getByRole("menuitem", { name: "Move to project" }).click();
+  await page.getByRole("menuitem", { name: "Move to folder" }).click();
   await expect(page.getByRole("menuitem", { name: "Bakery" })).toHaveAttribute("data-disabled", "");
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Undo" }).click();
   await options.click();
-  await page.getByRole("menuitem", { name: "Move to project" }).click();
+  await page.getByRole("menuitem", { name: "Move to folder" }).click();
   await expect(page.getByRole("menuitem", { name: "Bakery" })).not.toHaveAttribute("data-disabled", "");
   await expect(page.getByRole("menuitem", { name: "No project" })).toHaveCount(0);
 });

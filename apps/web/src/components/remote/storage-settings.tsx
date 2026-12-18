@@ -12,7 +12,7 @@ import { desktop } from "@/lib/desktop";
 import { bytes } from "@/lib/pc-storage";
 import { updateNow } from "@/lib/store";
 
-type St = { on: boolean; maxGB: number; dir: string; used: number; free: number };
+type St = { on: boolean; maxGB: number; viewOnly?: boolean; dir: string; used: number; free: number };
 
 /** Desktop app: Settings > PC storage. Off by default; only the person at this PC can switch it. */
 export function StorageSettings({ onSetup }: { onSetup: () => void }) {
@@ -24,7 +24,7 @@ export function StorageSettings({ onSetup }: { onSetup: () => void }) {
   }, [s]);
   if (!s) return <p className="text-sm">Update MoonlightC on this PC to use PC storage.</p>;
   if (!st) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  const save = async (next: { on: boolean; maxGB: number }) => {
+  const save = async (next: { on: boolean; maxGB: number; viewOnly?: boolean }) => {
     const x = await s.setSettings(next);
     setSt(x);
     setLimit(String(x.maxGB));
@@ -46,7 +46,7 @@ export function StorageSettings({ onSetup }: { onSetup: () => void }) {
             id="pc-storage"
             checked={st.on}
             onCheckedChange={async (on) => {
-              const x = await save({ on, maxGB: st.maxGB });
+              const x = await save({ on, maxGB: st.maxGB, viewOnly: st.viewOnly });
               toast.success(x.on ? "PC storage is on. On your other device, open Agent > Storage." : "PC storage is off.");
             }}
           />
@@ -68,11 +68,30 @@ export function StorageSettings({ onSetup }: { onSetup: () => void }) {
               </Button>
             </div>
 
+            {st.viewOnly !== undefined && (
+              <div className="flex items-start justify-between gap-4 rounded-xl border p-4">
+                <div className="grid gap-0.5">
+                  <Label htmlFor="storage-view-only" className="font-medium">
+                    View only
+                  </Label>
+                  <span className="text-sm text-muted-foreground">Other devices can browse and download, but not upload, rename or delete.</span>
+                </div>
+                <Switch
+                  id="storage-view-only"
+                  checked={st.viewOnly}
+                  onCheckedChange={async (viewOnly) => {
+                    await save({ on: true, maxGB: st.maxGB, viewOnly });
+                    toast.success(viewOnly ? "Other devices can only look and download now." : "Other devices can add and change files again.");
+                  }}
+                />
+              </div>
+            )}
+
             <form
               className="flex flex-wrap items-end gap-2"
               onSubmit={async (e) => {
                 e.preventDefault();
-                const x = await save({ on: true, maxGB: Number(limit) });
+                const x = await save({ on: true, maxGB: Number(limit), viewOnly: st.viewOnly });
                 toast.success(`Space limit set to ${x.maxGB} GB.`);
               }}
             >

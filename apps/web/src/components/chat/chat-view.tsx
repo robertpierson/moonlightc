@@ -18,7 +18,7 @@ import {
 } from "@/lib/claude-plugins";
 import { AUTO, classifyTask, isAuto, resolveAuto } from "@/lib/auto-model";
 import { coolDown, FREE, freeId, freePool, isFree } from "@/lib/free-models";
-import { BUILT_IN, fill, find, matchModel, mine, parse, suggest, type ChatCommand } from "@/lib/commands";
+import { BUILT_IN, fill, find, matchModel, mine, parse, parseLoop, suggest, type ChatCommand } from "@/lib/commands";
 import { useTheme } from "next-themes";
 import { estimateCost } from "@moonc/core";
 import { budgetState, contextUse, money, monthValue } from "@/lib/usage";
@@ -51,6 +51,7 @@ import {
   Sparkles,
   Square,
   X,
+  Repeat,
 } from "lucide-react";
 import { ON_DEVICE_CONN, ON_DEVICE_MODELS, startOnDevice, useOnDevice, useOnDeviceOffer } from "@/lib/on-device";
 import { toast } from "sonner";
@@ -135,16 +136,16 @@ const STARTERS = [
 ] as const;
 // Agent ideas in the desktop app, where it can reach your files.
 const COWORK_STARTERS = [
-  ["Organize a folder", "Look at my Downloads folder and suggest how to organize it.", "A tidy plan for messy files", FolderOpen],
-  ["Find a file", "Find the file on my computer that ", "Describe it, the agent looks", Search],
-  ["Summarize a document", "Read this file and summarize it: ", "The key points of a long file", FileText],
-  ["Fix something", "Help me fix this on my computer: ", "Step by step help with a problem", Wrench],
+  ["Tidy my Downloads", "Sort my Downloads folder into folders by type and date. Show me the plan first and wait for my OK before moving anything.", "Plans first, moves files after your OK", FolderOpen],
+  ["Receipts to a spreadsheet", "Read the receipts and invoices in the folder I share and make a CSV with date, vendor and total.", "Pulls totals out of PDFs and photos", FileText],
+  ["Research and write it up", "Research this on the web and save a one-page report with sources in my shared folder: ", "Searches, reads, then writes a file", Search],
+  ["What's wrong on my screen", "Look at my screen and tell me what's wrong and how to fix it.", "Reads the screen and walks you through", Wrench],
 ] as const;
 // Agent ideas in a browser, where it can search the web and read files you attach but not reach your computer.
 const WEB_AGENT_STARTERS = [
-  ["Research a topic", "Research this and give me a short report with sources: ", "Searches the web and cites sources", Search],
-  ["Summarize a file", "Summarize the file I attached in five bullet points.", "Attach a PDF or document first", FileText],
-  ["Compare options", "Compare these and recommend one, with pros and cons: ", "A clear pick with reasons", Scale],
+  ["Research with sources", "Research this and give me a short report with sources: ", "Searches several sites and cites them", Search],
+  ["Pull facts from a file", "Read the file I attached and list every date, name and amount in a table.", "Attach a PDF or document first", FileText],
+  ["Pick the best option", "Compare these and recommend one, with pros and cons and current prices: ", "Checks the web, then picks one", Scale],
   ["Plan a trip", "Plan a 3-day trip to ", "Day by day, with places to see", MapPinned],
 ] as const;
 
@@ -263,6 +264,9 @@ export function ChatView({
   const [signingIn, setSigningIn] = useState(false);
   const [menuAt, setMenuAt] = useState(0);
   const [menuShut, setMenuShut] = useState(false);
+  const [loop, setLoop] = useState<{ every: number; prompt: string }>();
+  const streamingRef = useRef(false);
+  const submitRef = useRef<(e?: React.FormEvent, said?: string) => Promise<unknown>>(undefined);
   const menu = menuShut ? [] : suggest(input, commands);
 
   /** Runs an app command. */
@@ -274,11 +278,20 @@ export function ChatView({
       return;
     }
     setInput("");
-    if (name === "new") return actions ? actions.newChat() : undefined;
-    if (name === "tools") {
-      const on = !getState().webTools;
-      update((s) => ({ ...s, webTools: on }));
-      return say(on ? "Tools on: the AI can search the web, read links and run Python." : "Tools off.");
+    if (name === "new" || name === "clear") return actions ? actions.newChat() : undefined;
+    if (name === "loop") {
+      if (!arg || /^(stop|off|end)$/i.test(arg)) {
+        if (loop) setLoop(undefined);
+        return say(loop ? "Loop stopped." : "Type how often and what to send, like /loop 10m check the build. /loop stop ends it.");
+      }
+      const l = parseLoop(arg);
+      if (!l) {
+        setInput(`/loop ${arg}`);
+        return toast.error("Start with how often, like /loop 10m, /loop 30s or /loop 2h, then the message.");
+      }
+      setLoop(l);
+      void submit(undefined, l.prompt);
+      return say(`Sending it every ${l.every >= 3_600_000 ? `${l.every / 3_600_000}h` : `${Math.round(l.every / 60_000)}m`} while this chat is open. /loop stop ends it.`);
     }
     if (name === "preview") {
       if (!arg) {
@@ -609,6 +622,20 @@ export function ChatView({
   }, [error, model]);
 
   const streaming = status === "streaming" || status === "submitted";
+  useEffect(() => {
+    streamingRef.current = streaming;
+  }, [streaming]);
+  // /loop: resend a message on a timer while this chat is open. Waits for a reply in progress to finish.
+  useEffect(() => {
+    if (!loop) return;
+    let next = Date.now() + loop.every;
+    const t = setInterval(() => {
+      if (Date.now() < next || streamingRef.current) return;
+      next = Date.now() + loop.every;
+      void submitRef.current?.(undefined, loop.prompt);
+    }, 5000);
+    return () => clearInterval(t);
+  }, [loop]);
   // Waiting = sent, nothing on screen yet. Some models (Claude Code, local) open an empty reply first.
   const tailMsg = messages.at(-1);
   const waiting =
@@ -742,7 +769,7 @@ export function ChatView({
     // No model yet: don't swallow the message. Keep it in the box and open the key setup it needs.
     if (!canSend) {
       toast(needsSearch ? "Add a web search key to send this. Your message is kept." : "Connect a model to send this. Your message is kept.");
-      onOpenKeys();
+      if (needsSearch) openSettingsAt("connectors"); else onOpenKeys();
       return;
     }
     if (cmd && (cmd.from === "Built in" || cmd.from === "Yours")) text = fill(cmd, typed!.input);
@@ -792,6 +819,9 @@ export function ChatView({
     setInput("");
     setAttachments([]);
   };
+  useEffect(() => {
+    submitRef.current = submit;
+  });
 
   // Started from Today: send what was typed there once, as soon as the session opens.
   const sentInitial = useRef(false);
@@ -970,7 +1000,7 @@ export function ChatView({
                   </div>
                 )
               ) : needsSearch ? (
-                <Button onClick={onOpenKeys}>
+                <Button onClick={() => openSettingsAt("connectors")}>
                   <KeyRound /> Add a web search key
                 </Button>
               ) : null}
@@ -1356,6 +1386,11 @@ export function ChatView({
               </Button>
             )}
             <LocalNote providerId={findModel(model)?.conn.providerId} />
+            {loop && (
+              <Button type="button" variant="secondary" size="sm" title={`Looping: ${loop.prompt}`} onClick={() => setLoop(undefined)}>
+                <Repeat /> Every {loop.every >= 3_600_000 ? `${loop.every / 3_600_000}h` : `${Math.round(loop.every / 60_000)}m`}, stop
+              </Button>
+            )}
             {cowork && desktop() && (
               <Button
                 type="button"

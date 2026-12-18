@@ -3,14 +3,15 @@ STATUS: BUILDING
 # MoonlightC progress
 
 ## Owner requests 2026-12-18 (big cleanup, see docs/PLAN.md for detail)
-- [ ] A Chat: moon loader, no sparkle, no Tools button, + New session/New folder, Code and Compare inside chat, images in chat, keys, scroll-to-top, bigger, keep state
-- [ ] B Hub becomes Today: import picker, one-line list, Make area, Everything list, distinct tabs
-- [ ] C Settings: save bar, contrast, removals, delete-all with 2FA, Models & usage dashboard, ladder, connectors, plugins, commands, survey, account sync, appearance, PC storage
-- [ ] D Model library: HF search top, model overviews
-- [ ] E Agent: simpler connect strip, suggestions, moon
-- [ ] F Website: What's new articles, staff panel
-- [ ] G Desktop: hide menu bar, uninstall export + feedback
-- [ ] H Automations into Today, Friends into Community, Studio as gallery
+- [x] A Chat: moon loader, crescent instead of sparkle, Tools button gone (local models say "no web or tools"), + menu with New session / New folder / New code project, code projects and Compare inside chat, images in chat (make_image tool), Ctrl+1/2/3 + Ctrl+Shift+N, back-to-top, bigger text, per-tab last session
+- [x] B Today: import picker, one-line list with times, Session/Agent/Several-models box, Automations button, mode tabs each with their own color (sidebar lists sessions, folders and code together, so no separate Everything tab)
+- [x] C Settings: save bar Cancel/Save, high-contrast switches, General trimmed (no color mode/default model/web tools), Memory on/off in General, Usage/Memory/Files/What's new/Staff out of the list, Models & usage dashboard with real Claude 5h/weekly limits, Free first + logos, Tavily key in Connectors, 8 more connectors + icons + Reconnect + tool counts, /loop + /clear, fewer commands, Ask AI to make commands and modes, modes on/off switches, theme families with light+dark and fade, setups ordered by level with Balanced default, Private setup. delete-all asks password + 2FA code (or DELETE when signed out), ready plugin bundles, Auto model survey, Auto sync switch + Sync now + offline notice., PC storage "View only" switch (enforced in the desktop app). Relay was already on Account
+- [x] D Model library: search at the top, then this PC, then "Picked for you" with what each is good at
+- [x] E Agent: slim "Can use" strip, multi-step suggestions (tidy Downloads with OK first, receipts to CSV, research to a file, read my screen)
+- [x] F Website: /news What's new articles (owner's style), staff panel stays at /admin (linked from Account for admins)
+- [~] G Desktop: menu bar hidden (Alt shows it), uninstall opens /goodbye feedback page (not on updates/silent). Needs a desktop release to ship
+- [x] I Owner follow-up: Everything tab (All, Ctrl+4) with bulk actions and an agent that proposes renames/folders/trash for approval; new-model notices with Try it; desktop self-updater (published releases only, SHA-256 checked, Restart to update + Check for updates in General); Community redesign (GitHub-style tabs, kinds sidebar, Most added row, richer cards)
+- [x] H Friends inside Community, Automations from Today, Studio opens on the gallery
 
 ## Phases (SPEC §14)
 - [x] 0 Setup: prerequisites, GitHub repo, Supabase project, Vercel project, monorepo scaffold, CI — gate: `pnpm build` green, empty app live at moonlightc.vercel.app

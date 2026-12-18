@@ -2,6 +2,14 @@
 
 Do them in order. When done, tell Claude "done, continue".
 
+## Try this: the big cleanup (Dec 18, 2026, 5 minutes, on the website now)
+1. Open https://moonlightc.vercel.app/app. Press the arrow next to New session: make a folder.
+2. Ask any model something. A moon shows while it thinks.
+3. Click Today (Ctrl+3). Type "call mom tomorrow 5pm" in your list.
+4. Settings, Models & usage: see your tokens. In the PC app you also see your Claude 5 hour and weekly limits.
+5. Settings, Appearance: pick a theme, then switch Light and Dark. Every theme has both.
+6. Type /loop 10m say hi in a chat. Click the "Every 10m, stop" button to end it.
+
 ## Get your first real users (see docs/GROWTH.md, 30 minutes)
 1. Record a 30-second screen clip: open moonlightc.vercel.app/?ref=tiktok, ask it something, no sign-up. Post it on TikTok and YouTube Shorts.
 2. Record one of Hub: add 3 tasks, press Work on my list, show what it wrote.

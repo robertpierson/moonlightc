@@ -24,9 +24,10 @@ export interface MyCommand {
 
 export const BUILT_IN: ChatCommand[] = [
   { name: "help", does: "Show every command", example: "/help", kind: "action", from: "Built in" },
-  { name: "new", does: "Start a new chat", example: "/new", kind: "action", from: "Built in" },
+  { name: "new", does: "Start a new session", example: "/new", kind: "action", from: "Built in" },
+  { name: "clear", does: "Start a new session (same as /new)", example: "/clear", kind: "action", from: "Built in" },
+  { name: "loop", args: "how often, then a message (or stop)", does: "Send a message again and again while this chat is open", example: "/loop 10m check the build and fix what broke", kind: "action", from: "Built in" },
   { name: "model", args: "a model's name", does: "Switch model", example: "/model claude", kind: "action", from: "Built in" },
-  { name: "tools", does: "Turn web search, links and Python on or off", example: "/tools", kind: "action", from: "Built in" },
   { name: "preview", args: "a port or localhost address", does: "Show a site running on this computer", example: "/preview 5173", kind: "action", from: "Built in" },
   { name: "theme", args: "light or dark", does: "Switch light and dark", example: "/theme dark", kind: "action", from: "Built in" },
   {
@@ -40,16 +41,6 @@ export const BUILT_IN: ChatCommand[] = [
     from: "Built in",
   },
   {
-    name: "explain",
-    args: "anything",
-    does: "Explain it simply",
-    example: "/explain how vaccines work",
-    kind: "prompt",
-    template: "Explain this simply, in plain words, with one everyday example:\n\n{input}",
-    empty: "Explain your last answer more simply, in plain words, with one everyday example.",
-    from: "Built in",
-  },
-  {
     name: "translate",
     args: "a language, then text",
     does: "Translate",
@@ -57,70 +48,6 @@ export const BUILT_IN: ChatCommand[] = [
     kind: "prompt",
     template: "Translate this into {first}. Reply with only the translation:\n\n{rest}",
     empty: "Translate your last answer into English.",
-    from: "Built in",
-  },
-  {
-    name: "fix",
-    args: "text",
-    does: "Fix spelling and grammar",
-    example: "/fix their going too the park",
-    kind: "prompt",
-    template: "Fix the spelling and grammar. Keep my wording and tone. Reply with only the fixed text:\n\n{input}",
-    from: "Built in",
-  },
-  {
-    name: "shorter",
-    args: "text (or nothing for the last answer)",
-    does: "Make it shorter",
-    example: "/shorter",
-    kind: "prompt",
-    template: "Rewrite this to about half the length, keeping every important point:\n\n{input}",
-    empty: "Rewrite your last answer to about half the length, keeping every important point.",
-    from: "Built in",
-  },
-  {
-    name: "email",
-    args: "what it's about",
-    does: "Write an email",
-    example: "/email ask my landlord to fix the heater",
-    kind: "prompt",
-    template: "Write a short, friendly, clear email about this. Include a subject line:\n\n{input}",
-    from: "Built in",
-  },
-  {
-    name: "plan",
-    args: "a goal",
-    does: "Make a step-by-step plan",
-    example: "/plan learn to cook in a month",
-    kind: "prompt",
-    template: "Make a clear step-by-step plan for this. Number the steps and keep each one short:\n\n{input}",
-    from: "Built in",
-  },
-  {
-    name: "ideas",
-    args: "a topic",
-    does: "Ten ideas",
-    example: "/ideas birthday gifts for my dad",
-    kind: "prompt",
-    template: "Give me 10 varied, specific ideas for this, one line each:\n\n{input}",
-    from: "Built in",
-  },
-  {
-    name: "pros",
-    args: "a choice",
-    does: "Pros and cons",
-    example: "/pros renting vs buying",
-    kind: "prompt",
-    template: "List the pros and cons of this, then give a one-line recommendation:\n\n{input}",
-    from: "Built in",
-  },
-  {
-    name: "code",
-    args: "what it should do",
-    does: "Write code",
-    example: "/code a python script that renames my photos by date",
-    kind: "prompt",
-    template: "Write working code for this. Explain how to run it in two or three plain steps:\n\n{input}",
     from: "Built in",
   },
 ];
@@ -164,4 +91,13 @@ export function matchModel<T extends { name: string; id: string }>(query: string
   const hits = models.filter((m) => words.every((w) => `${m.name} ${m.id}`.toLowerCase().includes(w)));
   // The shortest name is the plainest match ("Claude Sonnet 4" before "Claude Sonnet 4 (thinking, 2025-05-14)").
   return hits.sort((a, b) => a.name.length - b.name.length)[0];
+}
+
+/** "/loop 10m check the build" -> every 10 minutes. Seconds, minutes or hours; at least a minute so it can't flood a model. */
+export function parseLoop(input: string): { every: number; prompt: string } | undefined {
+  const m = input.trim().match(/^(\d+)\s*(s|sec|secs|m|min|mins|h|hr|hrs)\b\s+([\s\S]+)$/i);
+  if (!m) return undefined;
+  const unit = m[2][0].toLowerCase();
+  const ms = Number(m[1]) * (unit === "h" ? 3_600_000 : unit === "m" ? 60_000 : 1000);
+  return { every: Math.max(60_000, ms), prompt: m[3].trim() };
 }

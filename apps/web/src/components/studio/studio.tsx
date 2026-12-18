@@ -460,9 +460,10 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
           )}
         </section>
 
-        <section aria-labelledby="gallery-h">
+        {/* Once you've made things, the gallery leads and the maker sits under it. */}
+        <section aria-labelledby="gallery-h" className={gallery.length ? "order-first" : undefined}>
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <h3 id="gallery-h" className="mr-auto font-semibold">
+            <h3 id="gallery-h" className="mr-auto text-lg font-semibold">
               Gallery
             </h3>
             {/* Filters only help once there is something to filter. */}
@@ -478,7 +479,7 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
               {gallery.length === 0 ? "Everything you make is saved here on this device." : `No ${filter === "speech" ? "voice clips" : `${filter}s`} yet.`}
             </p>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {shown.slice(0, limit).map((g) => (
                 <li key={g.id} className="flex flex-col gap-2 rounded-xl border p-3">
                   <Preview item={g} className="aspect-square w-full rounded-lg bg-muted object-cover" />

@@ -11,7 +11,7 @@ export async function openMenu(page: Page) {
 }
 
 // These live inside Settings now.
-const SETTINGS: Record<string, string> = { Connections: "Connectors", Customize: "Appearance", Mods: "Plugins & mods", "Local models": "Local models", Memory: "Memory", Usage: "Usage", Commands: "Commands" };
+const SETTINGS: Record<string, string> = { Connections: "Connectors", Customize: "Appearance", Mods: "Plugins & mods", "Local models": "Local models", Memory: "General", Usage: "Models & usage", Commands: "Commands" };
 
 /** Keep whatever was changed in Settings (the Save / Reset bar blocks leaving otherwise). */
 export async function saveSettings(page: Page) {
@@ -22,12 +22,24 @@ export async function saveSettings(page: Page) {
   }
 }
 
+// These left the side menu: they open from the command palette (and from the chat sidebar / composer).
+const PALETTE: Record<string, string> = { Code: "Code", Projects: "Folders", Compare: "Compare", Subscriptions: "Subscriptions", Hub: "Today" };
+
 export async function nav(page: Page, name: string) {
   if (!SETTINGS[name] && name !== "Settings") await saveSettings(page);
+  if (PALETTE[name] && !isPhone(page)) {
+    await page.keyboard.press("Control+k");
+    await page.getByPlaceholder("Type a command, chat or model…").fill(PALETTE[name]);
+    await page.getByRole("option", { name: PALETTE[name], exact: true }).first().click();
+    return;
+  }
   await openMenu(page);
   if (SETTINGS[name]) {
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: SETTINGS[name], exact: true }).click();
+    // Memory opens from its row in General; Usage by day is folded inside Models & usage.
+    if (name === "Memory") await page.getByRole("button", { name: "See what it remembers" }).click();
+    if (name === "Usage") await page.getByText("Usage by day and by model").click();
     return;
   }
   await page.getByRole("button", { name, exact: true }).click();

@@ -22,9 +22,9 @@ const MAX_CHUNK = 256 * 1024;
 const config = () => {
   try {
     const c = JSON.parse(fs.readFileSync(CONFIG(), "utf8"));
-    return { on: c.on === true, maxGB: Number(c.maxGB) > 0 ? Math.min(MAX_GB, Number(c.maxGB)) : MAX_GB };
+    return { on: c.on === true, maxGB: Number(c.maxGB) > 0 ? Math.min(MAX_GB, Number(c.maxGB)) : MAX_GB, viewOnly: c.viewOnly === true };
   } catch {
-    return { on: false, maxGB: 100 };
+    return { on: false, maxGB: 100, viewOnly: false };
   }
 };
 export const isOn = () => config().on;
@@ -73,9 +73,9 @@ export function settings() {
   return { ...c, dir: DIR, used: c.on ? used(true) : 0, free: c.on ? freeDisk() : 0 };
 }
 export function setSettings(next) {
-  const c = { on: next?.on === true, maxGB: Math.min(MAX_GB, Math.max(1, Math.round(Number(next?.maxGB) || MAX_GB))) };
+  const c = { on: next?.on === true, maxGB: Math.min(MAX_GB, Math.max(1, Math.round(Number(next?.maxGB) || MAX_GB))), viewOnly: next?.viewOnly === true };
   fs.writeFileSync(CONFIG(), JSON.stringify(c), { mode: 0o600 });
-  audit(c.on ? "storage.on" : "storage.off", { maxGB: c.maxGB });
+  audit(c.on ? "storage.on" : "storage.off", { maxGB: c.maxGB, viewOnly: c.viewOnly });
   return settings();
 }
 /** Show the folder in File Explorer (the folder itself; nothing inside is opened). */
@@ -112,8 +112,14 @@ export function list(clientId, rel) {
   return { path: here, entries, used: used(), max: c.maxGB * 1024 ** 3, free: freeDisk() };
 }
 
+// View only: other devices can browse and download, but not add, rename or delete.
+const canChange = () => {
+  if (config().viewOnly) throw new Error("This PC's storage is view only. Change it on the PC in Settings > PC storage.");
+};
+
 export function mkdir(clientId, rel, name) {
   need(clientId);
+  canChange();
   const { real } = inside(DIR, [rel, cleanName(name)].filter(Boolean).join("/"));
   if (fs.existsSync(real)) throw new Error("Something with that name is already there.");
   fs.mkdirSync(real);
@@ -123,6 +129,7 @@ export function mkdir(clientId, rel, name) {
 
 export async function remove(clientId, rel) {
   need(clientId);
+  canChange();
   const { real, base } = inside(DIR, rel);
   if (real === base) throw new Error("The storage folder itself can't be removed.");
   await shell.trashItem(real);
@@ -132,6 +139,7 @@ export async function remove(clientId, rel) {
 
 export function rename(clientId, rel, name) {
   need(clientId);
+  canChange();
   const from = inside(DIR, rel);
   if (from.real === from.base) throw new Error("The storage folder itself can't be renamed.");
   const to = path.join(path.dirname(from.real), cleanName(name));
@@ -144,6 +152,7 @@ export function rename(clientId, rel, name) {
 
 export function begin(clientId, rel, name, size) {
   need(clientId);
+  canChange();
   const bytes = Number(size);
   if (!Number.isSafeInteger(bytes) || bytes < 0) throw new Error("Bad file size.");
   const { real: dir } = inside(DIR, rel);

@@ -5,9 +5,11 @@ const bodyColor = (page: import("@playwright/test").Page) => page.evaluate(() =>
 
 test("the installed app's title bar color follows light and dark mode", async ({ page }) => {
   await page.goto("/app");
-  await expect.poll(() => themeColor(page)).toBe(await bodyColor(page));
+  // The page color fades, so compare both as they settle.
+  await expect.poll(async () => (await themeColor(page)) === (await bodyColor(page))).toBe(true);
   const dark = await themeColor(page);
   await page.getByRole("button", { name: "Switch light or dark mode" }).first().click();
   await expect.poll(() => themeColor(page)).not.toBe(dark);
-  await expect.poll(() => themeColor(page)).toBe(await bodyColor(page));
+  // The page color fades, so compare both as they settle.
+  await expect.poll(async () => (await themeColor(page)) === (await bodyColor(page))).toBe(true);
 });

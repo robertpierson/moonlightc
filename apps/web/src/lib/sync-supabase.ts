@@ -87,6 +87,15 @@ export const useSyncStatus = () =>
     () => status,
   );
 
+// Auto sync can be paused on this device (not synced, so each device decides). Sync now still works.
+const PAUSE_KEY = "moonc:sync-auto";
+export const autoSyncOn = () => typeof localStorage === "undefined" || localStorage.getItem(PAUSE_KEY) !== "off";
+export const setAutoSync = (on: boolean) => {
+  if (on) localStorage.removeItem(PAUSE_KEY);
+  else localStorage.setItem(PAUSE_KEY, "off");
+  if (on) void runNow?.();
+};
+
 let runNow: (() => Promise<void>) | undefined;
 export const syncNow = () => runNow?.();
 
@@ -112,7 +121,8 @@ export function startSync(userId: string) {
   const cb = codeBackend(userId);
   let busy = false;
   let again = false;
-  const run = async () => {
+  const run = async (manual = false) => {
+    if (!manual && !autoSyncOn()) return;
     // Wait while Settings has unsaved edits, so they don't reach other devices before Save.
     if (isEditing()) {
       clearTimeout(timer);
@@ -142,7 +152,7 @@ export function startSync(userId: string) {
       }
     }
   };
-  runNow = run;
+  runNow = () => run(true);
   let timer: ReturnType<typeof setTimeout> | undefined = setTimeout(run, 300);
   const later = () => {
     clearTimeout(timer);
@@ -158,8 +168,8 @@ export function startSync(userId: string) {
   const live = supabase().channel(`sync:${userId}`);
   for (const table of ["chats", "user_settings", "connections", "code_projects"]) live.on("postgres_changes", { event: "*", schema: "public", table, filter: `user_id=eq.${userId}` }, soon);
   live.subscribe();
-  const every = setInterval(run, 60_000);
-  const onFocus = () => run();
+  const every = setInterval(() => void run(), 60_000);
+  const onFocus = () => void run();
   addEventListener("focus", onFocus);
   return () => {
     clearTimeout(timer);

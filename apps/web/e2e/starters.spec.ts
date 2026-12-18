@@ -40,8 +40,8 @@ test("the Agent tab has its own heading and browser-ready ideas", async ({ page 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "What should the agent do?" })).toBeVisible();
   await expect(page.getByText("shows each step as it works")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Organize a folder" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Research a topic" }).click();
+  await expect(page.getByRole("button", { name: "Tidy my Downloads" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Research with sources" }).click();
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue(/^Research this/);
   await expect(page.locator('[data-role="user"]')).toHaveCount(0);
 });

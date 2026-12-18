@@ -253,3 +253,32 @@ Alternatives: bundle the FreeLLMAPI server in the desktop app (desktop-only, a s
 - What: a small Node script run by MoonlightC.exe itself (ELECTRON_RUN_AS_NODE), talking to the app over 127.0.0.1 with a per-start secret; the app's window answers with the normal chat pipeline.
 - Why: keys and connections live in the app; no Node install needed, no second copy of the provider code, Claude Code works too. The .cmd goes in WindowsApps, which Windows already puts on PATH, so no PATH edit.
 - Alternatives: an npm package (public release, needs keys of its own); adding the install folder to PATH (system setting change).
+
+## 2026-12-18: Claude plan limits read through Claude Code's own sign-in
+- What: the desktop main process reads ~/.claude/.credentials.json and calls the same usage endpoint Claude Code's /usage uses. Only percentages and reset times reach the window; the token never leaves the main process.
+- Why: the owner wanted real 5-hour and weekly limits with no typing. Anthropic has no public API for plan limits.
+- Alternatives: manual plan prices (owner said no), scraping claude.ai (needs the browser session). Risk: the endpoint is undocumented, so the card hides itself when the call fails.
+
+## 2026-12-18: Themes are families with a light and a dark side
+- What: each theme name maps to a (dark, light) pair; Light/Dark/Device/Sun picks the side. Old light-only theme ids map to their family.
+- Why: the owner wanted every theme in both modes and one color-mode control in Appearance.
+- Alternatives: keep separate light and dark theme lists (confusing, duplicates).
+
+## 2026-12-18: Uninstall feedback page on the website
+- What: the NSIS uninstaller opens /goodbye after a real uninstall (skipped for updates and silent runs). One reason plus an optional note go to the events table via a security-definer RPC, no account.
+- Why: the owner asked for an uninstall feedback form. App data stays in AppData by default, so no export step is needed in the uninstaller.
+- Alternatives: a form inside the uninstaller (NSIS UI work, hard to test), Google Forms (third party).
+
+## 2026-12-18: Desktop self-updater from published GitHub releases
+- What: the app checks /releases/latest every 6 hours, downloads the x64 installer, verifies the SHA-256 GitHub lists for the asset, and shows "Restart to update"; install runs the NSIS installer with /S --force-run.
+- Why: the owner wants Claude-style updates. The API only returns published releases, so drafts never reach anyone and publishing stays the owner's call.
+- Alternatives: electron-updater (needs latest.yml publishing changes and code signing to be smooth); manual installs by me (doesn't scale to users).
+
+## 2026-12-18: Everything tab with an agent that proposes, you approve
+- What: a 4th tab ("All") lists every session and agent task with search, filters, bulk move/trash, and "Send the agent": the model returns JSON steps (rename, move to folder, trash) shown as a checklist; Apply runs only the ticked ones.
+- Why: the owner wants one place to manage all chats and send the agent to manage them. Trash keeps 30 days, so even approved deletes are recoverable.
+- Alternatives: let the agent act directly with tools (no review step, risky for bulk changes).
+
+## 2026-12-18: New-model notices
+- What: every 6 hours the app re-reads each cloud company's model list, saves it, and toasts what's new with a "Try it" button.
+- Why: the owner wants new models to show up by themselves, like Claude.

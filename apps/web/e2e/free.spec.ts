@@ -57,7 +57,7 @@ test("Free: only the models you pick are used", async ({ page }) => {
   await expect(page.getByRole("radio", { name: /Every free model/ })).toBeChecked();
   await page.getByRole("radio", { name: /Only the ones I pick/ }).check();
   const list = page.getByRole("group", { name: "Free models to use" });
-  await expect(list.getByText("Tick at least one model to use Free.")).toBeVisible();
+  await expect(list.getByText("Tick at least one model to use Free first.")).toBeVisible();
   await expect(list.getByRole("checkbox")).toHaveCount(2);
   await list.getByRole("checkbox", { name: /mock-small-8b/ }).check();
   await page.keyboard.press("Escape");

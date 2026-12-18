@@ -9,7 +9,7 @@ test("the Remote control shortcut always says what happened", async ({ page }) =
   await expect(page).toHaveURL(/\/app$/);
 });
 
-test("New chat is the first shortcut", async ({ request }) => {
+test("New session is the first shortcut", async ({ request }) => {
   const manifest = await (await request.get("/manifest.webmanifest")).json();
-  expect(manifest.shortcuts[0]).toMatchObject({ name: "New chat", url: "/app" });
+  expect(manifest.shortcuts[0]).toMatchObject({ name: "New session", url: "/app" });
 });

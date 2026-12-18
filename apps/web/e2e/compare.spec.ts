@@ -16,7 +16,7 @@ async function connectMock(page: Page) {
 test("compare two models and continue with the better answer", async ({ page }) => {
   await connectMock(page);
   await nav(page, "Compare");
-  await expect(page.getByRole("heading", { name: "Compare" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ask several models" })).toBeVisible();
 
   await page.getByLabel("Question to compare").fill("which is faster");
   await page.getByRole("button", { name: "Ask both" }).click();

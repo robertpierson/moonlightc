@@ -1,11 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { openMenu } from "./helpers";
 
-test("Settings > What's new lists recent changes", async ({ page }) => {
-  await page.goto("/app");
-  await openMenu(page);
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "What's new", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "What's new" })).toBeVisible();
+// What's new left Settings (it isn't linked from the app any more); the public page lists the same changes.
+test("the What's new page lists recent changes", async ({ page }) => {
+  await page.goto("/news");
+  await expect(page.getByRole("heading", { name: "What's new", level: 1 })).toBeVisible();
   await expect(page.getByText("Locked chats: hide chats behind a PIN", { exact: false })).toBeVisible();
 });

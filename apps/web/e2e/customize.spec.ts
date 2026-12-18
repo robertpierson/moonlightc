@@ -27,7 +27,8 @@ test("themes show in the big preview before you pick one", async ({ page }) => {
   await expect(page.locator("figure [data-preview-theme=ember]")).toBeVisible();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
 
-  await page.getByRole("radio", { name: "dark", exact: true }).click();
+  // Every theme is a family with a light and a dark side; the Color mode picks the side.
+  await page.getByRole("radiogroup", { name: "Color mode" }).getByRole("radio", { name: "Dark" }).click();
   await expect(page.getByRole("radio", { name: /^Frost/ })).toHaveCount(0);
   await page.getByRole("radio", { name: /^Ember/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "ember");
@@ -38,7 +39,9 @@ test("themes show in the big preview before you pick one", async ({ page }) => {
 test("theme picker, editor and reset", async ({ page }) => {
   await page.goto("/app");
   await go(page, "Customize");
-  await page.getByRole("radio", { name: /Paper/ }).click();
+  // Ink is a family: true black in dark mode, Paper by day.
+  await page.getByRole("radiogroup", { name: "Color mode" }).getByRole("radio", { name: "Light" }).click();
+  await page.getByRole("radio", { name: /^Ink/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "paper");
   await page.getByRole("radio", { name: /^Full control/ }).click();
   await page.getByLabel("primary color", { exact: true }).fill("#ff0000");
@@ -99,7 +102,8 @@ test("profile name and picture, and saving your own theme", async ({ page }) => 
   await page.keyboard.press("Escape");
 
   await go(page, "Customize");
-  await page.getByRole("radio", { name: /Paper/ }).click();
+  await page.getByRole("radiogroup", { name: "Color mode" }).getByRole("radio", { name: "Light" }).click();
+  await page.getByRole("radio", { name: /^Ink/ }).click();
   await page.getByRole("radio", { name: /^Full control/ }).click();
   await page.getByLabel("primary color", { exact: true }).fill("#123456");
   await page.getByLabel("Theme name").fill("Night ink");
@@ -111,7 +115,7 @@ test("profile name and picture, and saving your own theme", async ({ page }) => 
   await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue("--primary"))).toBe("#123456");
 });
 
-test("Settings changes wait for Save; Reset puts them back; leaving with unsaved changes is blocked", async ({ page }) => {
+test("Settings changes wait for Save; Cancel puts them back; leaving with unsaved changes is blocked", async ({ page }) => {
   await page.goto("/app");
   await go(page, "Settings");
   await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Profile" }).click();
@@ -119,7 +123,7 @@ test("Settings changes wait for Save; Reset puts them back; leaving with unsaved
   await expect(bar).toHaveCount(0);
   await page.getByLabel("Your name").fill("Draft name");
   await expect(bar).toBeVisible();
-  await bar.getByRole("button", { name: "Reset" }).click();
+  await bar.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByLabel("Your name")).toHaveValue("");
   await expect(bar).toHaveCount(0);
 
@@ -127,7 +131,7 @@ test("Settings changes wait for Save; Reset puts them back; leaving with unsaved
   await openMenu(page);
   await page.getByRole("group", { name: "Mode" }).locator("visible=true").getByRole("button", { name: "Chat" }).click();
   if ((page.viewportSize()?.width ?? 1280) < 768) await page.keyboard.press("Escape");
-  await expect(bar).toContainText("Save or reset your changes before you leave");
+  await expect(bar).toContainText("Save or cancel your changes before you leave");
   await expect(page.getByRole("navigation", { name: "Settings" })).toBeVisible();
   await bar.getByRole("button", { name: "Save changes" }).click();
   await expect(bar).toHaveCount(0);
@@ -151,7 +155,7 @@ test("appearance levels: Simple shows a few choices, Full control shows fonts, t
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, "1.2");
     el.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  await expect.poll(() => page.evaluate(() => document.documentElement.style.fontSize)).toBe("19.2px");
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.fontSize)).toBe("calc(var(--base-font) * 1.2)");
 
   await page.getByRole("radio", { name: /^Full control/ }).click();
   await page.getByRole("radiogroup", { name: "Font" }).getByRole("radio", { name: /Serif/ }).click();
@@ -159,10 +163,10 @@ test("appearance levels: Simple shows a few choices, Full control shows fonts, t
   await page.getByRole("switch", { name: /plain text/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-messages", "plain");
   await page.getByRole("radiogroup", { name: "Chat width" }).getByRole("radio", { name: "Wide" }).click();
-  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue("--chat-width"))).toBe("64rem");
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue("--chat-width"))).toBe("68rem");
 
-  // Nothing sticks until Save: Reset in the bar puts the old look back.
-  await page.getByRole("region", { name: "Unsaved changes" }).getByRole("button", { name: "Reset" }).click();
+  // Nothing sticks until Save: Cancel in the bar puts the old look back.
+  await page.getByRole("region", { name: "Unsaved changes" }).getByRole("button", { name: "Cancel" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-font", "default");
   await expect.poll(() => page.evaluate(() => document.documentElement.style.fontSize)).toBe("");
   // The level you picked is a view preference, so it stays.
@@ -186,8 +190,9 @@ test("ready-made modes: add one in a click and it joins your modes", async ({ pa
 test("trying a ready-made setup in Settings says it still needs Save", async ({ page }) => {
   await page.goto("/app");
   await go(page, "Customize");
-  await page.getByRole("button", { name: /^Studio For making/ }).click();
-  await expect(page.getByText("Trying Studio. Save changes to keep it.")).toBeVisible();
+  await page.getByRole("button", { name: /^Studio.*For making/ }).click();
+  // Unsaved: the bar asks for Save, and no "applied" toast claims it's done.
+  await expect(page.getByRole("region", { name: "Unsaved changes" })).toBeVisible();
   await expect(page.getByText("Studio applied.")).toHaveCount(0);
-  await page.getByRole("region", { name: "Unsaved changes" }).getByRole("button", { name: "Reset" }).click();
+  await page.getByRole("region", { name: "Unsaved changes" }).getByRole("button", { name: "Cancel" }).click();
 });

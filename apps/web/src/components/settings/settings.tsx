@@ -9,19 +9,23 @@ import dynamic from "next/dynamic";
 import { PanelLoading } from "@/components/panel-loading";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { getProvider } from "@moonc/core";
 import { ModelPicker } from "@/components/chat/model-picker";
 import { KeysPanel } from "@/components/chat/keys-dialog";
 import { ModesManager } from "@/components/chat/modes";
 import { ClaudePlugins } from "./claude-plugins";
 import { CommandsSettings } from "./commands";
 import { UsageDashboard, UsagePanel } from "./usage";
+import { ConfirmWipe } from "./confirm-wipe";
+import type { DesktopUpdate } from "@/lib/desktop";
+import { suggestPicks, type Goal } from "@/lib/auto-survey";
 import { MemoryManager } from "@/components/library/library";
 import { AccountPanel } from "@/components/account/account";
 import { accountsEnabled, supabase, useUser } from "@/lib/supabase/client";
 import { TwoStepGate } from "@/components/account/two-step-gate";
 import { Avatar } from "./avatar";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { TASKS } from "@/lib/auto-model";
 import { desktop } from "@/lib/desktop";
@@ -112,6 +116,11 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
         {section === "account" && (
           <Page title="Account" description="Sign-in methods, two-step sign-in and your account data.">
             <AccountPanel />
+            {admin && (
+              <Button variant="outline" className="justify-self-start" onClick={() => onSection("staff")}>
+                Staff panel
+              </Button>
+            )}
           </Page>
         )}
         {section === "general" && <General onSection={onSection} />}
@@ -141,7 +150,7 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
         )}
         {section === "auto" && <AutoModel onAddKey={() => onSection("models")} />}
         {section === "modes" && (
-          <Page title="Modes" description="A mode sets the AI's instructions and creativity. Pin the ones you use most to the top of the mode menu.">
+          <Page title="Modes" description="A mode sets the AI's instructions and creativity. Turn on the ones you want in the mode menu.">
             <ModesManager />
           </Page>
         )}
@@ -345,6 +354,7 @@ function General({ onSection }: { onSection: (s: SettingsSection) => void }) {
             <Switch aria-label="Memory" checked={memory} onCheckedChange={(v) => update((s) => ({ ...s, memory: { enabled: v, items: s.memory?.items ?? [] } }))} />
           </div>
         </Row>
+        <AppUpdates />
         {keepRunning !== undefined && (
           <Row label="Always on" hint="Keeps the window open: the X won't close it, and if something else ends MoonlightC it comes back within a few seconds. To really close it, turn this off first.">
             <Switch
@@ -401,6 +411,7 @@ function AutoModel({ onAddKey }: { onAddKey: () => void }) {
         </div>
       ) : (
         <div className="grid gap-4">
+          <AutoSurvey />
           {TASKS.map((t) => {
             const pick = picks[t.id];
             return (
@@ -420,6 +431,63 @@ function AutoModel({ onAddKey }: { onAddKey: () => void }) {
         </div>
       )}
     </Page>
+  );
+}
+
+/** Desktop only: check for a new MoonlightC now, and restart into it once it's downloaded. */
+function AppUpdates() {
+  const u = desktop()?.update;
+  const [st, setSt] = useState<DesktopUpdate>();
+  useEffect(() => {
+    if (!u) return;
+    void u.status().then(setSt);
+    return u.onStatus(setSt);
+  }, [u]);
+  if (!u) return null;
+  const text =
+    st?.status === "checking" ? "Checking…" : st?.status === "downloading" ? `Downloading ${st.version}…` : st?.status === "ready" ? `${st.version} is ready.` : st?.status === "error" ? `Couldn't update: ${st.error}` : st?.latest ? "You have the newest version." : "Updates download by themselves.";
+  return (
+    <Row label="Updates" hint={text}>
+      {st?.status === "ready" ? (
+        <Button size="sm" onClick={() => void u.install()}>
+          Restart to update
+        </Button>
+      ) : (
+        <Button size="sm" variant="outline" disabled={st?.status === "checking" || st?.status === "downloading"} onClick={() => void u.check().then(setSt)}>
+          Check for updates
+        </Button>
+      )}
+    </Row>
+  );
+}
+
+/** Two questions, then Auto's picks fill in from your connected models. You can still change any of them. */
+function AutoSurvey() {
+  const connections = useStore((s) => s.connections);
+  const [goal, setGoal] = useState<Goal>("balanced");
+  const [code, setCode] = useState(true);
+  const fill = () => {
+    const models = connections.filter((c) => !getProvider(c.providerId).media).flatMap((c) => c.models.map((m) => ({ id: m.id, name: m.name, connectionId: c.id, local: getProvider(c.providerId).local })));
+    update((s) => ({ ...s, autoPicks: suggestPicks(models, goal, code) }));
+    toast.success("Auto's models are set. Change any of them below.");
+  };
+  return (
+    <section aria-label="Set up Auto for me" className="grid gap-3 rounded-xl border p-4 text-sm">
+      <p className="font-medium">Set it up for me</p>
+      <div role="radiogroup" aria-label="What matters most" className="flex flex-wrap gap-2">
+        {([["quality", "Best answers"], ["balanced", "Balanced"], ["cheap", "Lowest cost"]] as const).map(([id, label]) => (
+          <Button key={id} role="radio" aria-checked={goal === id} size="sm" variant={goal === id ? "secondary" : "outline"} onClick={() => setGoal(id)}>
+            {label}
+          </Button>
+        ))}
+      </div>
+      <label className="flex items-center gap-2">
+        <Switch checked={code} onCheckedChange={setCode} aria-label="I write code" /> I write code
+      </label>
+      <Button className="justify-self-start" onClick={fill}>
+        Pick my models
+      </Button>
+    </section>
   );
 }
 
@@ -631,14 +699,7 @@ function Privacy() {
             <DialogTitle>Delete everything on this device?</DialogTitle>
             <DialogDescription>All chats, API keys, connections, Studio pictures and Code projects stored here will be gone for good. Export first if you want a copy.</DialogDescription>
           </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setConfirm(false)}>
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={wipe}>
-              Delete everything
-            </Button>
-          </DialogFooter>
+          <ConfirmWipe onConfirmed={wipe} onCancel={() => setConfirm(false)} />
         </DialogContent>
       </Dialog>
     </Page>

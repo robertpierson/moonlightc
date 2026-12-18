@@ -32,22 +32,20 @@ test("Chat and Code have their own sidebars; only recent chats show; chats move 
 
   // Move a chat into the project from its menu, then see it inside the project folder.
   await recent.getByRole("button", { name: "Options for Old chat 20" }).click();
-  await page.getByRole("menuitem", { name: "Move to project" }).click();
+  await page.getByRole("menuitem", { name: "Move to folder" }).click();
   await page.getByRole("menuitem", { name: "Bakery" }).click();
   await sidebar.getByRole("button", { name: "Expand Bakery" }).click();
-  await expect(sidebar.getByRole("region", { name: "Your projects" })).toContainText("Old chat 20");
+  await expect(sidebar.getByRole("region", { name: "Your folders" })).toContainText("Old chat 20");
 
   // Older chats live behind "See more".
   await sidebar.getByRole("button", { name: /See more \(15\)/ }).click();
   await expect(page.getByRole("heading", { name: "All chats" })).toBeVisible();
   await expect(page.getByRole("main")).toContainText("Old chat 1");
 
-  // Code has its own sidebar: no chat sections, projects in folders.
+  // Code opens from the palette and keeps the same sidebar: its projects list with the folders.
   await nav(page, "Code");
-  await openMenu(page);
-  await expect(page.getByRole("navigation", { name: "Code projects" }).locator("visible=true")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Sections" }).locator("visible=true").getByRole("button", { name: "Studio" })).toHaveCount(0);
-  await page.getByRole("navigation", { name: "Code projects" }).locator("visible=true").getByRole("button", { name: "New project" }).click();
+  await expect(page).toHaveTitle(/^Code/);
+  await page.getByRole("button", { name: "New code project" }).click();
   await page.getByLabel("Name").fill("Menu site");
   await page.getByRole("button", { name: "Create project" }).click();
   await openMenu(page);
@@ -88,25 +86,18 @@ test("Settings > Usage adds up tokens per model; Cowork shows what it can use", 
   await nav(page, "Usage");
   await expect(page.getByRole("region", { name: "By model" })).toContainText("mock-fast");
   await expect(page.getByRole("region", { name: "Limits and credits" })).toContainText("127.0.0.1");
-  const plans = page.getByRole("region", { name: "Your plans" });
-  await expect(plans).toContainText("tokens");
-  await page.getByLabel("Plan name").fill("Claude Pro");
-  await page.getByLabel("Monthly price in US dollars").fill("20");
-  await page.getByRole("button", { name: "Add plan" }).click();
-  await expect(plans).toContainText("Claude Pro");
-  await expect(plans).toContainText("$20.00 in plans");
 
   await nav(page, "Chat");
   await openMenu(page);
   await page.getByRole("group", { name: "Mode" }).locator("visible=true").getByRole("button", { name: "Agent" }).click();
-  await expect(page.getByRole("region", { name: "What the agent can use" })).toContainText("needs the desktop app");
+  await expect(page.getByRole("region", { name: "What the agent can use" })).toContainText("need the desktop app");
   // Live site (accounts on): a signed-out phone is pointed at sign-in to reach its home PC.
   if (process.env.BASE_URL) await expect(page.getByRole("region", { name: "What the agent can use" })).toContainText("to work on your home PC");
   await expect(page.getByRole("button", { name: "Use this PC" })).toHaveCount(0);
-  // Phones can't add Chrome extensions, so the browser chip doesn't offer to set one up there.
+  // Phones can't add Chrome extensions, so the browser pill doesn't offer to set one up there.
   const access = page.getByRole("region", { name: "What the agent can use" });
-  if (isMobile) await expect(access).toContainText("works with Chrome on a computer");
-  else await expect(access).toContainText("needs the Chrome extension");
+  if (isMobile) await expect(access).not.toContainText("Browser");
+  else await expect(access).toContainText("Browser: add extension");
 });
 
 test("code projects hold several chats, saved and reopened", async ({ page }) => {

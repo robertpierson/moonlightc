@@ -6,9 +6,9 @@ test("the open Settings section is scrolled into view, and Models and keys has o
   await page.goto("/app");
   await nav(page, "Settings");
   const tabs = page.getByRole("navigation", { name: "Settings" });
-  const models = tabs.getByRole("button", { name: "Models and keys", exact: true });
+  const models = tabs.getByRole("button", { name: "Models & usage", exact: true });
   await models.click();
   await expect(models).toHaveAttribute("aria-current", "page");
   await expect(models).toBeInViewport();
-  await expect(page.getByRole("heading", { name: "Models and keys" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Models & usage" }).first()).toBeVisible();
 });

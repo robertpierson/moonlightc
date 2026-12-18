@@ -33,6 +33,8 @@ const Terminals = dynamic(() => import("@/components/desktop/terminals").then((m
 
 import { Columns2, HardDrive, KeyRound, Menu, MessageSquare, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { checkNewModels } from "@/lib/model-watch";
+import { Everything } from "@/components/everything/everything";
 import { ThemeToggle } from "@/components/theme";
 import { OfflineBanner } from "@/components/offline-banner";
 import { Button } from "@/components/ui/button";
@@ -80,7 +82,7 @@ import { ModeSelect, ModesDialog, useModes } from "./modes";
 import { CommandPalette } from "./command-palette";
 import { AllChats, NEW_FOLDER_EVENT, Sidebar } from "./sidebar";
 
-const VIEW_TITLES: Record<View, string> = { chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All sessions", cowork: "Agent", code: "Code", hub: "Today", subscriptions: "Subscriptions", library: "Folders", studio: "Studio", compare: "Ask several models", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
+const VIEW_TITLES: Record<View, string> = { everything: "Everything", chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All sessions", cowork: "Agent", code: "Code", hub: "Today", subscriptions: "Subscriptions", library: "Folders", studio: "Studio", compare: "Ask several models", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
 
 function distroDefaultMode() {
   const s = getState();
@@ -205,6 +207,7 @@ function Inner() {
   const [codeChatId, setCodeChatId] = useState<string>();
   const [creatingCode, setCreatingCode] = useState(false);
   const codeProjects = useCodeProjects();
+  const codeTrashCount = useStore((s) => s.codeTrash?.length ?? 0);
   const [libraryProject, setLibraryProject] = useState<string>();
   const [remoteDevice, setRemoteDevice] = useState<string>();
   const [section, setSection] = useState<SettingsSection>("general");
@@ -359,6 +362,27 @@ ${summary}
     addEventListener("moonc:open-keys", open);
     return () => removeEventListener("moonc:open-keys", open);
   }, []);
+  // New models: checked a few seconds after start and every 6 hours, with a button to switch to one.
+  const pickRef = useRef(pickModel);
+  useEffect(() => {
+    pickRef.current = pickModel;
+  });
+  useEffect(() => {
+    const run = () =>
+      void checkNewModels().then((found) => {
+        for (const { conn, models } of found) {
+          const names = models.slice(0, 3).map((m) => m.name).join(", ");
+          const more = models.length > 3 ? ` and ${models.length - 3} more` : "";
+          toast(`New from ${conn.label}: ${names}${more}`, {
+            duration: 15000,
+            action: { label: "Try it", onClick: () => pickRef.current({ connectionId: conn.id, modelId: models[0].id }) },
+          });
+        }
+      });
+    const first = setTimeout(run, 8000);
+    const every = setInterval(run, 3_600_000);
+    return () => (clearTimeout(first), clearInterval(every));
+  }, []);
   // Each tab comes back to the session you left open there.
   const lastIn = useRef<Partial<Record<"chat" | "cowork", string>>>({});
   const switchWorkspace = (w: Workspace) => {
@@ -366,6 +390,7 @@ ${summary}
     if (activeId) lastIn.current[isCowork ? "cowork" : "chat"] = activeId;
     if (w === "code") return go("code");
     if (w === "hub") return go("hub");
+    if (w === "everything") return go("everything");
     const back = lastIn.current[w];
     if (back && back !== activeId && getState().chats.some((c) => c.id === back)) {
       if (blocked()) return;
@@ -472,7 +497,7 @@ ${summary}
         if (workspace !== "chat") switchWorkspace("chat");
         setTimeout(() => dispatchEvent(new Event(NEW_FOLDER_EVENT)), 0);
       }
-      const tab = (["chat", "cowork", "hub"] as const)[["1", "2", "3"].indexOf(e.key)];
+      const tab = (["chat", "cowork", "hub", "everything"] as const)[["1", "2", "3", "4"].indexOf(e.key)];
       if (tab && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
         e.preventDefault();
         switchWorkspace(tab);
@@ -613,7 +638,7 @@ ${summary}
             setNavOpen(false);
           }}
           codeFolders={
-            codeProjects.length ? (
+            codeProjects.length || codeTrashCount ? (
               <CodeSidebar
                 embedded
                 projectId={view === "code" ? codeProjectId : undefined}
@@ -796,6 +821,15 @@ ${summary}
                 setCodeProjectId(id);
                 setCodeChatId(chatId);
               }} onConnectGitHub={() => openSettings("connectors")} onOpenConnectors={() => openSettings("connectors")} />}
+          {view === "everything" && (
+            <Everything
+              onOpen={(id, kind) => {
+                if (blocked()) return;
+                setActiveId(id);
+                go(kind);
+              }}
+            />
+          )}
           {view === "chats" && (
             <AllChats
               workspace={workspace === "cowork" ? "cowork" : "chat"}

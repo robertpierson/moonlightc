@@ -84,6 +84,7 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
+      "include": "build/installer.nsh",
       "artifactName": "MoonlightC-Setup-${version}-${arch}.${ext}"
     },
     "mac": {

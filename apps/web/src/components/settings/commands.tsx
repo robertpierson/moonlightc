@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { BUILT_IN, validName } from "@/lib/commands";
+import { AskAiToMake } from "./ask-ai-make";
 import { getState, update, useStore } from "@/lib/store";
 import { deletedToast, withoutItem } from "@/lib/undo";
 
@@ -52,7 +53,7 @@ export function CommandsSettings() {
           <h2 className="text-lg font-semibold">Commands</h2>
           <p className="text-sm text-muted-foreground">
             Type <kbd className="rounded border px-1 font-mono">/</kbd> in a message to see them. A command is a word and what you want, like{" "}
-            <span className="font-mono">/translate spanish good morning</span>.
+            <span className="font-mono">/loop 10m check the build</span>. Most things you just ask the AI; commands are for what it can&apos;t do by itself.
           </p>
         </header>
 
@@ -99,6 +100,15 @@ export function CommandsSettings() {
               ))}
             </ul>
           )}
+          <AskAiToMake
+            what="slash command"
+            fields='{"name": "short-lowercase-name", "prompt": "what it sends to the AI, with {input} where the typed text goes"}'
+            onMade={(m) => {
+              setEditing(undefined);
+              setName(String(m.name ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 30));
+              setPrompt(String(m.prompt ?? ""));
+            }}
+          />
           <form onSubmit={add} aria-label={editing ? `Change /${editing}` : "Make a command"} className="grid gap-3 rounded-lg border p-4">
             <div className="grid gap-1.5">
               <Label htmlFor="cmd-name">Name</Label>
