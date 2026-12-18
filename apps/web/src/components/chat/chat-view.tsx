@@ -683,8 +683,13 @@ export function ChatView({
   }, [messages]);
 
   const offerOnDevice = useOnDeviceOffer();
+  // A question carried in from a shared answer or a study kit goes out with the same tap that starts the free AI.
+  const sendOnStart = useRef(false);
   const chatOnDevice = async () => {
-    if (await startOnDevice()) return;
+    if (await startOnDevice()) {
+      sendOnStart.current = !!input.trim();
+      return;
+    }
     toast("This browser can't run AI on the device. Connect a free model instead.");
     onOpenKeys();
   };
@@ -820,6 +825,13 @@ export function ChatView({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, right after the model changed
   }, [model]);
 
+  useEffect(() => {
+    if (!sendOnStart.current || model?.connectionId !== ON_DEVICE_CONN) return;
+    sendOnStart.current = false;
+    void submit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, right after the free AI was picked
+  }, [model]);
+
   // Start typing anywhere in a chat and it goes to the message box, so there's no need to click it first.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -933,7 +945,7 @@ export function ChatView({
                   // No key yet: start right away with a small AI that runs in this browser. Keys stay one tap away.
                   <div className="grid justify-items-center gap-3">
                     <Button size="lg" onClick={chatOnDevice}>
-                      <Sparkles /> Chat now, free
+                      <Sparkles /> {input.trim() ? "Ask now, free" : "Chat now, free"}
                     </Button>
                     <p className="max-w-sm text-center text-sm text-muted-foreground">
                       Runs a small AI right in your browser. No key, no account, and nothing you type leaves this device. It downloads once ({starterModel().size}).

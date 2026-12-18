@@ -118,3 +118,12 @@ test("when the 1B model runs out of graphics memory, chat switches to the smalle
   await expect(page.getByText("This device ran low on graphics memory, so I switched to the fastest on-device AI.").first()).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Choose model" })).toHaveText(/fastest/);
 });
+
+test("a question carried in from a shared answer goes out with the same tap that starts the free AI", async ({ page }) => {
+  await page.addInitScript(fakeEngine);
+  await page.goto("/app?q=What%20is%20a%20prime%20number%3F");
+  await expect(page.getByLabel("Message", { exact: true })).toHaveValue("What is a prime number?");
+  await page.getByRole("button", { name: "Ask now, free" }).click();
+  await expect(page.getByText("Answer from SmolLM2-360M-Instruct-q4f16_1-MLC")).toBeVisible();
+  await expect(page.getByLabel("Message", { exact: true })).toHaveValue("");
+});
