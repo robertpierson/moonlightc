@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { readyKit, SHARED_ID } from "@/lib/kit-data";
 import { KitView } from "./kit-view";
 
@@ -22,5 +23,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 export default function Page() {
-  return <KitView />;
+  return (
+    <Suspense>
+      <KitView />
+    </Suspense>
+  );
 }
