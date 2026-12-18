@@ -686,10 +686,10 @@ export function ChatView({
   // A question carried in from a shared answer or a study kit goes out with the same tap that starts the free AI.
   const sendOnStart = useRef(false);
   const chatOnDevice = async () => {
-    if (await startOnDevice()) {
-      sendOnStart.current = !!input.trim();
-      return;
-    }
+    // Set before starting: picking the model can re-render (and run the effect below) before startOnDevice returns.
+    sendOnStart.current = !!input.trim();
+    if (await startOnDevice()) return;
+    sendOnStart.current = false;
     toast("This browser can't run AI on the device. Connect a free model instead.");
     onOpenKeys();
   };
