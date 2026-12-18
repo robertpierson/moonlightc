@@ -33,6 +33,12 @@ export function CoworkAccess({ onOpenSettings, onOpenScreen }: { onOpenSettings:
   const chip = "flex min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-sm [&>svg]:size-4 [&>svg]:shrink-0";
   return (
     <section aria-label="What the agent can use" className="grid gap-2 border-b p-3 sm:grid-cols-3">
+      {!b && (
+        // Say plainly what works here today, so the desktop-only items below don't read as the whole story.
+        <p className="text-sm text-muted-foreground sm:col-span-3">
+          <span className="font-medium text-foreground">Works in this browser now:</span> files you attach and web search. The items below need a little setup.
+        </p>
+      )}
       <div className={chip}>
         <FolderOpen />
         {b ? (
