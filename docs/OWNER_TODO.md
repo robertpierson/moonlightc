@@ -18,7 +18,7 @@ Do them in order. When done, tell Claude "done, continue".
 ## Waiting on your OK: desktop 0.6.78 (Sign in button for Claude Code, resizable panels, full screen and developer tools in Code, readable Claude Code steps, taskbar preview fix, start Code projects from a folder, encrypted Storage in Cowork, Code preview fix, projects on every device)
 Reply "publish 0.6.78" so everyone gets it (it includes the 0.6.71-0.6.77 drafts, which can be deleted if you say so).
 In Code, pick Claude Code as the model and ask it to build something: Preview shows the result when it finishes.
-1. Already installed on your PC (Dec 9). Publishing only matters for other people's downloads.
+1. Already installed on your PC (0.6.78, Dec 18). Publishing only matters for other people's downloads.
 2. On the Chromebook, open moonlightc.vercel.app > Code while signed in. Your projects upload by themselves.
 3. On the PC, open Code: the same projects are there. Edit one and it updates on the Chromebook within seconds.
 4. In Code ask Claude Code to "make a small website and run it". It opens next to the chat, not in Edge.
