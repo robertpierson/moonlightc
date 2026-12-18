@@ -190,12 +190,15 @@ export function fitHistory(messages: { role: string; content: string }[]) {
  * Load the model; if it's too big for this device's graphics memory, switch to the smallest one once,
  * remember that choice and say so, instead of leaving the person with an error.
  */
+const tooBigHere = new Set<string>();
 async function loadOrShrink(modelId: string) {
+  if (tooBigHere.has(modelId)) return load(SMALLEST.id);
   try {
     return await load(modelId);
   } catch (err) {
     const m = err instanceof Error ? err.message : String(err);
     if (modelId === SMALLEST.id || !tooBig(m)) throw err;
+    tooBigHere.add(modelId);
     updateNow((s) => ({ ...s, lastModel: { connectionId: ON_DEVICE_CONN, modelId: SMALLEST.id } }));
     toast("This device ran low on graphics memory, so I switched to the fastest on-device AI.");
     return load(SMALLEST.id);
