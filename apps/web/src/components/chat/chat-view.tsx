@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import { HOME_TOOLS, homePcClient, homeScreenOn, homeToolNeedsOk, runHomeScreen, runHomeTool } from "@/lib/home-pc";
 import { routeLocal } from "@/lib/local-transport";
@@ -1377,6 +1378,15 @@ export function ChatView({
               </span>
             </button>
           ))}
+          {!cowork && (
+            <p className="col-span-full pt-1 text-center text-sm text-muted-foreground">
+              Studying?{" "}
+              <Link className="text-violet-600 underline dark:text-violet-300" href="/kits">
+                Try a study kit
+              </Link>
+              , like Quiz me or Flashcard maker.
+            </p>
+          )}
         </div>
       )}
     </div>

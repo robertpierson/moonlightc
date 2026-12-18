@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { MODE_LIBRARY } from "@/lib/mode-library";
-import { ChevronDown, Pencil, Pin, PinOff, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Pencil, Pin, PinOff, Plus, Share2, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { handOn, shareKit, useSharingOn } from "@/lib/share";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -182,6 +185,18 @@ export function ModesManager({ onDirtyChange }: { onDirtyChange?: (dirty: boolea
   const modes = useModes();
   const pinned = useStore((s) => s.pinnedModes) ?? DEFAULT_PINNED_MODES;
   const [editing, setEditing] = useState<Mode>();
+  const sharing = useSharingOn();
+  // Share one of your modes as a study kit link: whoever opens it gets MoonlightC with it turned on.
+  const shareMode = async (m: Mode) => {
+    try {
+      const url = await shareKit({ name: m.name, instructions: m.instructions, temperature: m.temperature });
+      const how = await handOn(url, m.name);
+      if (how === "copied") toast.success("Link copied", { description: `${url}\nAnyone with it can use this mode as a kit.`, duration: 8000 });
+      else if (how === "shown") toast("Here's the link", { description: url, duration: 15000 });
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
   const saved = editing && custom.find((x) => x.id === editing.id);
   const dirty = !!editing && (saved ? JSON.stringify(saved) !== JSON.stringify(editing) : !!(editing.name.trim() || editing.instructions.trim()));
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
@@ -300,6 +315,11 @@ export function ModesManager({ onDirtyChange }: { onDirtyChange?: (dirty: boolea
               </Button>
               {own && (
                 <>
+                  {sharing && m.instructions.trim() && (
+                    <Button variant="ghost" size="icon" aria-label={`Share ${m.name} as a link`} onClick={() => void shareMode(m)}>
+                      <Share2 />
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="icon"
@@ -334,6 +354,13 @@ export function ModesManager({ onDirtyChange }: { onDirtyChange?: (dirty: boolea
           Ready-made modes
         </h3>
         <p className="text-sm text-muted-foreground">Add one in a click. It joins your modes, and you can edit it like your own.</p>
+        <p className="text-sm">
+          Studying?{" "}
+          <Link className="text-violet-600 underline dark:text-violet-300" href="/kits">
+            Browse study kits
+          </Link>{" "}
+          like Quiz me, Flashcard maker and Essay feedback.
+        </p>
         <ul className="grid gap-2 sm:grid-cols-2">
           {MODE_LIBRARY.map((m) => {
             const added = custom.some((c) => c.id === `lib-${m.slug}`);

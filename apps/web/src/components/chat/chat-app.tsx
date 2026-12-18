@@ -75,6 +75,7 @@ import { serveCli } from "@/lib/cli-host";
 import { checkHomeLink, connectHomePc, findHomePc, homeScreenOn, linkHomePcModels } from "@/lib/home-pc";
 import { ModelPicker } from "./model-picker";
 import { ModeSelect, ModesDialog, useModes } from "./modes";
+import { addKit, loadKit, readyKit } from "@/lib/kits";
 import { CommandPalette } from "./command-palette";
 import { AllChats, Sidebar } from "./sidebar";
 
@@ -223,6 +224,29 @@ function Inner() {
     for (const k of keys) u.searchParams.delete(k);
     history.replaceState(history.state, "", u.pathname + u.search + u.hash);
   }, []);
+  // "/app?kit=quiz-me" (from a study kit's page or link) turns that kit on as this chat's mode. It's added to your
+  // modes, so you can pick it again later.
+  const [kitLink] = useState(() => new URLSearchParams(location.search).get("kit"));
+  useEffect(() => {
+    if (!kitLink) return;
+    const u = new URL(location.href);
+    u.searchParams.delete("kit");
+    history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    let live = true;
+    void loadKit(kitLink).then((k) => {
+      if (!live) return;
+      if (!k) {
+        toast.error("That kit link doesn't work anymore. Whoever made it may have stopped sharing it.", { id: "kit" });
+        return;
+      }
+      setDraftMode(addKit(k));
+      toast.success(`${k.name} is on`, { id: "kit", description: k.first ?? "Send a message to start.", duration: 8000 });
+      track("kit.used", { kit: readyKit(k.id) ? k.id : "shared" });
+    });
+    return () => {
+      live = false;
+    };
+  }, [kitLink]);
   const [sideChat, setSideChat] = useState(false);
   const [remoteLive, setRemoteLive] = useState(false);
   const [remoteDevice2, setRemoteDevice2] = useState<string>();
