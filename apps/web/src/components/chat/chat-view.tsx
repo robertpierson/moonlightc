@@ -764,13 +764,12 @@ export function ChatView({
     return { connectionId: conn.id, modelId: firstModel(conn.models) };
   }, [model]);
   // Any failed answer: one click tries the same message on another model you've connected.
-  const otherModel = useMemo(() => {
-    if (!model || isAuto(model) || isFree(model)) return undefined;
-    for (const c of getState().connections)
-      for (const m of c.models)
-        if (!(c.id === model.connectionId && m.id === model.modelId) && !m.id.endsWith(":free")) return { ref: { connectionId: c.id, modelId: m.id }, name: m.name || m.id };
-    return undefined;
-  }, [model]);
+  const otherModel =
+    model && !isAuto(model) && !isFree(model)
+      ? getState()
+          .connections.flatMap((c) => c.models.map((m) => ({ ref: { connectionId: c.id, modelId: m.id }, name: m.name || m.id })))
+          .find((o) => !(o.ref.connectionId === model.connectionId && o.ref.modelId === model.modelId) && !o.ref.modelId.endsWith(":free"))
+      : undefined;
   const retryOnSwitch = useRef(false);
   useEffect(() => {
     if (!retryOnSwitch.current) return;
