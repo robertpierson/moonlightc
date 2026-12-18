@@ -1,0 +1,52 @@
+import { DefaultChatTransport, type UIMessage } from "ai";
+import { matchModel } from "./commands";
+import { routeLocal } from "./local-transport";
+import { findModel, getState } from "./store";
+
+export type Turn = { role: "user" | "assistant"; text: string };
+export type Picked = NonNullable<ReturnType<typeof pickModel>>;
+
+export const allModels = () => getState().connections.flatMap((conn) => conn.models.map((m) => ({ ...m, conn })));
+
+/** A model by name, or the one last used in the app, or the first one there is. `skip` leaves out some companies. */
+export function pickModel(query?: string, skip: string[] = []) {
+  const all = allModels().filter((m) => !skip.includes(m.conn.providerId));
+  if (query) return matchModel(query, all);
+  const last = findModel(getState().lastModel);
+  return last && !skip.includes(last.conn.providerId) ? { ...last.model, conn: last.conn } : all[0];
+}
+
+// Route errors arrive as JSON bodies; show just the message.
+export const plainError = (msg: string) => {
+  try {
+    return (JSON.parse(msg) as { error?: string }).error ?? msg;
+  } catch {
+    return msg;
+  }
+};
+
+/**
+ * One answer from a model outside a chat screen (the terminal command, Hub's background work), through the same path
+ * a chat uses. Calls onText as it's written; resolves with the whole text, or rejects with the model's error.
+ */
+export async function askModel(m: Picked, turns: Turn[], chatId: string, signal: AbortSignal, onText: (t: string) => void = () => {}) {
+  const messages: UIMessage[] = turns.slice(-100).map((t, i) => ({ id: `${chatId}-${i}`, role: t.role === "assistant" ? "assistant" : "user", parts: [{ type: "text", text: String(t.text).slice(0, 200_000) }] }));
+  const body = { connection: { apiKey: m.conn.apiKey, providerId: m.conn.providerId, baseURL: m.conn.baseURL }, modelId: m.id };
+  let text = "";
+  try {
+    const stream = await routeLocal(new DefaultChatTransport({ api: "/api/chat" }), () => body).sendMessages({ trigger: "submit-message", chatId, messageId: undefined, messages, abortSignal: signal, body });
+    const reader = stream.getReader();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value.type === "text-delta") {
+        text += value.delta;
+        onText(value.delta);
+      }
+      else if (value.type === "error") throw new Error(value.errorText);
+    }
+  } catch (e) {
+    throw new Error(signal.aborted ? "Stopped." : plainError(e instanceof Error ? e.message : String(e)));
+  }
+  return text;
+}

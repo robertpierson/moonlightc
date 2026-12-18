@@ -1,11 +1,13 @@
 "use client";
 
-import { ArrowRight, Bell, Bot, Check, Code2, Columns2, ListTodo, MessageSquare, Plus, Trash2, Wand2 } from "lucide-react";
+import { ArrowRight, Bell, Bot, Check, Code2, Columns2, ListTodo, Loader2, MessageSquare, Plus, Sparkles, Square, Trash2, Wand2 } from "lucide-react";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { isPast, useHubTasks, writeHubTasks as write, type HubTask } from "@/lib/hub-tasks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useStore } from "@/lib/store";
+import { stopWork, useWorkingOn, workOnList, workerModel } from "@/lib/hub-worker";
+import Markdown from "@/components/chat/markdown";
 
 function greeting(h: number) {
   if (h < 5) return "Up late";
@@ -51,6 +53,9 @@ export function Hub({
   const tasks = useHubTasks();
   const chats = useStore((s) => s.chats);
   const hasModel = useStore((s) => s.connections.some((c) => c.models.length > 0));
+  // Re-read when connections change: background work needs a chat model (not Claude Code).
+  const canWork = useStore((s) => s.connections) && !!workerModel();
+  const workingOn = useWorkingOn();
   const [text, setText] = useState("");
   const [due, setDue] = useState("");
   const [now] = useState(() => new Date());
@@ -77,8 +82,10 @@ export function Hub({
     setDue("");
   };
 
+  const toDo = open.filter((t) => !t.result);
   const brief = [
     open.length ? `${open.length} thing${open.length === 1 ? "" : "s"} on your list` : "Your list is clear",
+    open.some((t) => t.result) ? `the AI worked on ${open.filter((t) => t.result).length}` : undefined,
     overdue.length ? `${overdue.length} overdue` : undefined,
     thisWeek ? `${thisWeek} chat${thisWeek === 1 ? "" : "s"} this week` : undefined,
   ].filter(Boolean);
@@ -120,12 +127,30 @@ export function Hub({
             <h2 id="hub-tasks" className="font-semibold">
               Your list
             </h2>
+            <span className="ml-auto" />
             {open.length > 0 && hasModel && (
-              <Button size="sm" variant="outline" className="ml-auto" onClick={() => onChat(planPrompt(tasks, new Date()))}>
+              <Button size="sm" variant="outline" onClick={() => onChat(planPrompt(tasks, new Date()))}>
                 <Wand2 /> Plan my day
               </Button>
             )}
+            {workingOn ? (
+              <Button size="sm" variant="outline" onClick={stopWork}>
+                <Square /> Stop
+              </Button>
+            ) : (
+              toDo.length > 0 &&
+              canWork && (
+                <Button size="sm" onClick={() => void workOnList()} title="The AI drafts, researches and plans each task while you do something else">
+                  <Sparkles /> Work on my list
+                </Button>
+              )
+            )}
           </div>
+          {workingOn && (
+            <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Loader2 className="size-3.5 animate-spin" /> Working on &ldquo;{tasks.find((t) => t.id === workingOn)?.text}&rdquo;. You can switch tabs; it keeps going while MoonlightC is open.
+            </p>
+          )}
           <form
             className="grid gap-2"
             onSubmit={(e) => {
@@ -166,7 +191,8 @@ export function Hub({
               {sorted.map((t) => {
                 const late = !t.done && isPast(t.due, now.getTime());
                 return (
-                  <li key={t.id} className="group flex items-center gap-2 rounded-md px-1 py-1.5 hover:bg-accent/50">
+                  <li key={t.id} className="group grid gap-1 rounded-md px-1 py-1.5 hover:bg-accent/50">
+                    <div className="flex items-center gap-2">
                     <button
                       role="checkbox"
                       aria-checked={!!t.done}
@@ -195,6 +221,32 @@ export function Hub({
                     >
                       <Trash2 />
                     </button>
+                    </div>
+                    {workingOn === t.id && <p className="pl-7 text-xs text-muted-foreground">Working on it…</p>}
+                    {t.failed && !t.result && workingOn !== t.id && (
+                      <p className="flex flex-wrap items-center gap-2 pl-7 text-xs text-destructive">
+                        The AI couldn&apos;t work on this: {t.failed}
+                        <Button size="xs" variant="outline" onClick={() => void workOnList(t.id)} disabled={!!workingOn}>
+                          Try again
+                        </Button>
+                      </p>
+                    )}
+                    {t.result && (
+                      <details className="pl-7 text-sm">
+                        <summary className="cursor-pointer text-xs font-medium text-foreground/80 hover:text-foreground">What the AI did{t.by ? ` (${t.by})` : ""}</summary>
+                        <div className="mt-2 grid gap-2 rounded-md border bg-card p-3">
+                          <Markdown text={t.result} streaming={false} />
+                          <div className="flex gap-2">
+                            <Button size="xs" variant="outline" onClick={() => onChat(`About my task "${t.text}". Here's what you drafted:\n\n${t.result}\n\n`)}>
+                              Continue in chat
+                            </Button>
+                            <Button size="xs" variant="ghost" onClick={() => write(tasks.map((x) => (x.id === t.id ? { ...x, result: undefined, by: undefined } : x)))}>
+                              Clear
+                            </Button>
+                          </div>
+                        </div>
+                      </details>
+                    )}
                   </li>
                 );
               })}

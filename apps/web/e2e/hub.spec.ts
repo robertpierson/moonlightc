@@ -91,3 +91,29 @@ test("Hub: a reminder pops up when its time comes", async ({ page }) => {
   await page.waitForTimeout(500);
   await expect(page.getByText("Reminder: Call the dentist")).toHaveCount(0);
 });
+
+// Like a helper that works while you're busy: the AI takes each open task in the background and keeps what it did.
+test("Hub: the AI works on your list in the background", async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, "needs the local mock provider");
+  await connectMock(page);
+  await page.goto("/app?open=hub");
+  for (const t of ["Email the landlord", "Plan the trip"]) {
+    await page.getByLabel("New task").fill(t);
+    await page.getByRole("button", { name: "Add task" }).click();
+  }
+  await page.getByRole("button", { name: "Work on my list" }).click();
+  await expect(page.getByText("The AI worked on 2 tasks.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/What the AI did/)).toHaveCount(2);
+  await page.getByText(/What the AI did/).first().click();
+  await expect(page.getByText(/Echo from .*Email the landlord/)).toBeVisible();
+  if (process.env.MOONC_SHOT) await page.screenshot({ path: process.env.MOONC_SHOT });
+  await expect(page.getByLabel("Your brief")).toContainText("the AI worked on 2");
+  // Nothing left to work on: the button goes away until there's a new task.
+  await expect(page.getByRole("button", { name: "Work on my list" })).toHaveCount(0);
+  // It's kept with the task.
+  await page.goto("/app?open=hub");
+  await expect(page.getByText(/What the AI did/)).toHaveCount(2);
+  await page.getByText(/What the AI did/).first().click();
+  await page.getByRole("button", { name: "Continue in chat" }).first().click();
+  await expect(page.getByLabel("Message", { exact: true })).toHaveValue(/^About my task "Email the landlord"/);
+});

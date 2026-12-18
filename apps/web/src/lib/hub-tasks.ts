@@ -13,6 +13,11 @@ export interface HubTask {
   /** Set once its reminder has shown, so it shows only once. */
   reminded?: boolean;
   createdAt: number;
+  /** What the AI got done on it in the background (Hub > Work on my list), and with which model. */
+  result?: string;
+  by?: string;
+  /** Why the AI couldn't work on it. */
+  failed?: string;
 }
 
 const KEY = "moonc:hub";
