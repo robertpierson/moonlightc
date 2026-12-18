@@ -79,7 +79,7 @@ test("Hub: a reminder pops up when its time comes", async ({ page }) => {
   await expect(page.getByRole("list", { name: "Tasks" })).toContainText("Call the dentist");
   // It only reminds once.
   await page.reload();
-  await expect(page.getByRole("list", { name: "Tasks" })).toHaveCount(0); // reload lands on Chat
+  await expect(page.getByLabel("Message", { exact: true }).or(page.getByLabel("Your brief"))).toBeVisible();
   await page.waitForTimeout(500);
   await expect(page.getByText("Reminder: Call the dentist")).toHaveCount(0);
 });
