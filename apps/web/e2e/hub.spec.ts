@@ -47,6 +47,19 @@ test("Hub: with no model, one tap leads to starting free", async ({ page }) => {
 test("Hub: add, finish and keep tasks; jump into Agent", async ({ page }) => {
   await page.goto("/app?open=hub");
   await expect(page.getByLabel("Your brief")).toContainText("Your list is clear");
+  await test.step("ideas fill the boxes without adding or sending anything", async () => {
+    const ideas = page.getByRole("group", { name: "Ideas to start with" });
+    await ideas.getByRole("button", { name: "Turn my meeting notes into action items" }).click({ timeout: 8000 });
+    await expect(page.getByLabel("What do you want to get done?")).toHaveValue("Turn my meeting notes into action items");
+    await expect(ideas).toHaveCount(0);
+    await page.getByLabel("What do you want to get done?").fill("");
+    await page.getByRole("tab", { name: "Agent task" }).click();
+    await expect(ideas).toContainText("Research the best laptops");
+    await page.getByRole("tab", { name: "Session" }).click();
+    await page.getByRole("group", { name: "List examples" }).getByRole("button", { name: "Call the dentist tomorrow 10am" }).click({ timeout: 8000 });
+    await expect(page.getByLabel("New task")).toHaveValue("Call the dentist tomorrow 10am");
+    await expect(page.getByRole("list", { name: "Tasks" })).toHaveCount(0);
+  });
   await page.getByLabel("New task").fill("Email the landlord");
   await page.getByLabel("New task").press("Enter");
   const list = page.getByRole("list", { name: "Tasks" });
@@ -77,7 +90,7 @@ test("Hub: the AI plans your day from your list", async ({ page }) => {
   await page.getByRole("button", { name: "Plan my day" }).click();
   // Plan my day sends the request in a new session, with the list in it.
   await expect(page).toHaveTitle(/^Chat/);
-  await expect(page.getByText(/^Plan my day\./).first()).toBeVisible();
+  await expect(page.getByText(/^Plan my day\./).locator("visible=true").first()).toBeVisible();
   await expect(page.getByText(/- Finish the essay/).first()).toBeVisible();
 });
 

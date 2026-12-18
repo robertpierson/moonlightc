@@ -27,8 +27,12 @@ const PALETTE: Record<string, string> = { Code: "Code", Projects: "Folders", Com
 
 export async function nav(page: Page, name: string) {
   if (!SETTINGS[name] && name !== "Settings") await saveSettings(page);
-  if (PALETTE[name] && !isPhone(page)) {
-    await page.keyboard.press("Control+k");
+  if (PALETTE[name]) {
+    // Phones have no Ctrl+K: the palette opens from "Search everything" at the foot of the menu.
+    if (isPhone(page)) {
+      await openMenu(page);
+      await page.getByRole("button", { name: "Search everything" }).click();
+    } else await page.keyboard.press("Control+k");
     await page.getByPlaceholder("Type a command, chat or model…").fill(PALETTE[name]);
     await page.getByRole("option", { name: PALETTE[name], exact: true }).first().click();
     return;
