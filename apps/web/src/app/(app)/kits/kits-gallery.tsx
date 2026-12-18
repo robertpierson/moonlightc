@@ -81,6 +81,17 @@ export function KitsGallery() {
           </li>
         ))}
       </ul>
+      <section aria-labelledby="for-teachers" className="flex flex-wrap items-center gap-3 rounded-2xl border border-violet-300 bg-violet-50 p-5 dark:border-violet-800 dark:bg-violet-950/40">
+        <div className="grid flex-1 gap-1">
+          <h2 id="for-teachers" className="text-lg font-semibold">
+            Teaching a class?
+          </h2>
+          <p className="text-sm text-muted-foreground">Pick kits for your students and get one link. They open it with no account, and you see how many opened it.</p>
+        </div>
+        <Button asChild>
+          <Link href="/class">Make a class link</Link>
+        </Button>
+      </section>
       <section aria-labelledby="make-kit" className="grid gap-3 rounded-2xl border bg-card p-5 shadow-sm">
         <h2 id="make-kit" className="text-xl font-semibold">
           Make your own kit

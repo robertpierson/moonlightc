@@ -30,7 +30,7 @@ export const shareUrl = (id: string) => `${desktop() ? SITE : location.origin}/s
 
 // ---- Sharing one answer, no account needed ----
 
-type MyShare = { id: string; token: string; title: string; at: number };
+type MyShare = { id: string; token: string; title: string; at: number; kind?: "class" };
 const MINE = "moonc:my-shares";
 const BROWSER = "moonc:share-browser";
 const randomKey = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -69,7 +69,8 @@ async function makeLink(title: string, fields: Record<string, unknown>, api = "/
   const r = await fetch(api, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...fields, title, browser: browserKey(), token }) });
   const d = (await r.json().catch(() => ({}))) as { id?: string; error?: string };
   if (!r.ok || !d.id) throw new Error(d.error ?? "Couldn't make the link. Try again.");
-  localStorage.setItem(MINE, JSON.stringify([{ id: d.id, token, title, at: Date.now() }, ...myShares()].slice(0, 200)));
+  const mine: MyShare = { id: d.id, token, title, at: Date.now(), ...(api === "/api/class" ? { kind: "class" as const } : {}) };
+  localStorage.setItem(MINE, JSON.stringify([mine, ...myShares()].slice(0, 200)));
   return d.id;
 }
 
@@ -113,12 +114,35 @@ export async function unshareKit(id: string) {
   return r.ok;
 }
 
+// ---- Class links: a class name and starter kits, for a teacher to give students ----
+
+export const classUrl = (id: string) => `${desktop() ? SITE : location.origin}/class/${id}`;
+
+/** Make a class link from ready-made kit ids. Works signed out. Returns the link. */
+export async function shareClass(c: { name: string; kits: string[] }): Promise<string> {
+  const name = c.name.replace(/\s+/g, " ").trim().slice(0, 80);
+  return classUrl(await makeLink(name, { name, kits: c.kits }, "/api/class"));
+}
+
+/** Class links this browser made, newest first. */
+export const myClassLinks = () => myShares().filter((s) => s.kind === "class").map((s) => ({ id: s.id, name: s.title, url: classUrl(s.id) }));
+
+/** Stop sharing a class link this browser made. */
+export async function unshareClass(id: string) {
+  const token = shareToken(id);
+  if (!token) return false;
+  const r = await fetch(`/api/class/${id}`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) });
+  if (r.ok) localStorage.setItem(MINE, JSON.stringify(myShares().filter((s) => s.id !== id)));
+  return r.ok;
+}
+
 // ---- Counting who opened a link (no names, just a number) ----
 
 const OPENED = "moonc:opened";
+type ShareKind = "answer" | "kit" | "class";
 
 /** Count one open of someone else's shared link, once per browser. Your own links don't count. */
-export function countOpen(kind: "answer" | "kit", id: string) {
+export function countOpen(kind: ShareKind, id: string) {
   if (shareToken(id)) return;
   try {
     const seen = JSON.parse(localStorage.getItem(OPENED) ?? "[]") as string[];
@@ -131,7 +155,7 @@ export function countOpen(kind: "answer" | "kit", id: string) {
 }
 
 /** How many people opened a link this browser made, or null if it isn't yours or the number can't be read. */
-export async function opensOf(kind: "answer" | "kit", id: string): Promise<number | null> {
+export async function opensOf(kind: ShareKind, id: string): Promise<number | null> {
   const token = shareToken(id);
   if (!token) return null;
   const r = await fetch("/api/opens", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, id, token }) }).catch(() => null);

@@ -4,7 +4,7 @@ import { accountsEnabled, serverSupabase } from "@/lib/supabase/server";
 export async function POST(req: Request) {
   if (!accountsEnabled) return Response.json({ error: "Not set up." }, { status: 503 });
   const b = (await req.json().catch(() => ({}))) as { kind?: unknown; id?: unknown; token?: unknown };
-  const kind = b.kind === "answer" || b.kind === "kit" ? b.kind : undefined;
+  const kind = b.kind === "answer" || b.kind === "kit" || b.kind === "class" ? b.kind : undefined;
   const id = typeof b.id === "string" && /^[A-Za-z0-9_-]{16,32}$/.test(b.id) ? b.id : undefined;
   const token = typeof b.token === "string" && b.token.length >= 16 && b.token.length <= 100 ? b.token : undefined;
   if (!kind || !id || !token) return Response.json({ error: "Bad request." }, { status: 400 });
