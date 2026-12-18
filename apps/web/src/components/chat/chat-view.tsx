@@ -119,6 +119,9 @@ const COWORK_INSTRUCTIONS =
   "Cowork: you're working alongside the person on their own computer. Use the folders, screen and browser tabs they shared when it helps, say what you're about to do before doing it, and stop to ask whenever something could delete, buy, send or publish anything.";
 
 // [label, text it puts in the box, one line on what it's for, icon]
+/** Icon colors for the idea cards; bright enough to read in light and dark themes. */
+const STARTER_TONES = ["text-amber-600 dark:text-amber-300", "text-sky-600 dark:text-sky-300", "text-emerald-600 dark:text-emerald-300", "text-violet-600 dark:text-violet-300"];
+
 const STARTERS = [
   ["Explain simply", "Explain this to me simply: ", "Any topic, in plain words", Lightbulb],
   ["Write a message", "Help me write a message to ", "Emails, texts and posts", PenLine],
@@ -873,7 +876,7 @@ export function ChatView({
         <div className="mx-auto flex w-full max-w-[var(--chat-width,48rem)] flex-col gap-6 px-4 py-6">
           {messages.length === 0 && (
             <div className="flex flex-col items-center gap-3 pt-2 text-center">
-              <span aria-hidden className="mb-1 grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-primary/25 to-primary/5 text-primary ring-1 ring-primary/20">
+              <span aria-hidden className="mb-1 grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-violet-500/25 to-sky-500/10 text-violet-600 ring-1 ring-violet-500/25 dark:text-violet-300">
                 <Sparkles className="size-6" />
               </span>
               <h2 className="text-3xl font-semibold tracking-tight">
@@ -1316,13 +1319,13 @@ export function ChatView({
       {messages.length === 0 && usable && !needsSearch && !mode.private && !mode.research && (
         // A first idea of what to ask; it fills the box for you to finish (nothing is sent).
         <div className="mx-auto grid w-full max-w-[var(--chat-width,48rem)] grid-cols-2 gap-2 px-4 pb-6 sm:grid-cols-4">
-          {(cowork ? COWORK_STARTERS : STARTERS).map(([label, text, hint, Icon]) => (
+          {(cowork ? COWORK_STARTERS : STARTERS).map(([label, text, hint, Icon], i) => (
             <button
               key={label}
               type="button"
               aria-label={label}
               aria-describedby={`starter-${label.replace(/\W+/g, "-")}`}
-              className="group flex flex-col items-start gap-1.5 rounded-xl border bg-card p-3 text-left text-sm shadow-xs transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group flex flex-col items-start gap-1.5 rounded-xl border bg-card p-3 text-left text-sm shadow-xs transition hover:-translate-y-0.5 hover:border-foreground/25 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               onClick={() => {
                 setInput(text);
                 requestAnimationFrame(() => {
@@ -1332,7 +1335,7 @@ export function ChatView({
                 });
               }}
             >
-              <Icon aria-hidden className="size-4 text-primary" />
+              <Icon aria-hidden className={`size-4 ${STARTER_TONES[i % STARTER_TONES.length]}`} />
               <span className="font-medium">{label}</span>
               <span id={`starter-${label.replace(/\W+/g, "-")}`} className="text-xs text-muted-foreground">
                 {hint}

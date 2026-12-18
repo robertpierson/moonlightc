@@ -96,17 +96,17 @@ export function Hub({
 
       <section aria-label="Start something" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
-          { label: "New chat", hint: "Ask anything", icon: <MessageSquare />, run: () => onChat() },
-          { label: "Agent task", hint: "Multi-step work", icon: <Bot />, run: () => onAgent() },
-          { label: "Compare", hint: "Ask several models", icon: <Columns2 />, run: () => onGo("compare") },
-          { label: "Code", hint: "Build an app", icon: <Code2 />, run: () => onGo("code") },
+          { label: "New chat", hint: "Ask anything", icon: <MessageSquare />, tone: "bg-sky-500/15 text-sky-600 dark:text-sky-300", run: () => onChat() },
+          { label: "Agent task", hint: "Multi-step work", icon: <Bot />, tone: "bg-violet-500/15 text-violet-600 dark:text-violet-300", run: () => onAgent() },
+          { label: "Compare", hint: "Ask several models", icon: <Columns2 />, tone: "bg-amber-500/15 text-amber-600 dark:text-amber-300", run: () => onGo("compare") },
+          { label: "Code", hint: "Build an app", icon: <Code2 />, tone: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300", run: () => onGo("code") },
         ].map((a) => (
           <button
             key={a.label}
             onClick={a.run}
-            className="group grid gap-2 rounded-xl border bg-card p-4 text-left transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md [&_svg]:size-5"
+            className="group grid gap-2 rounded-xl border bg-card p-4 text-left transition hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-md [&_svg]:size-5"
           >
-            <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">{a.icon}</span>
+            <span className={`flex size-9 items-center justify-center rounded-lg ${a.tone}`}>{a.icon}</span>
             <span className="font-medium">{a.label}</span>
             <span className="text-xs text-muted-foreground">{a.hint}</span>
           </button>
@@ -127,17 +127,19 @@ export function Hub({
             )}
           </div>
           <form
-            className="flex flex-wrap gap-2"
+            className="grid gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               add();
             }}
           >
-            <Input aria-label="New task" placeholder="Add a task or reminder" value={text} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1" />
-            <Input aria-label="Due" type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} className="w-auto" />
-            <Button type="submit" size="sm" disabled={!text.trim()} aria-label="Add task">
-              <Plus /> Add
-            </Button>
+            <Input aria-label="New task" placeholder="Add a task or reminder" value={text} onChange={(e) => setText(e.target.value)} className="w-full" />
+            <div className="flex items-center gap-2">
+              <Input aria-label="Due" title="Remind me at (optional)" type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} className="min-w-0 flex-1 text-muted-foreground" />
+              <Button type="submit" size="sm" disabled={!text.trim()} aria-label="Add task">
+                <Plus /> Add
+              </Button>
+            </div>
           </form>
           {open.some((t) => t.due) && (
             <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -205,7 +207,14 @@ export function Hub({
             Pick up where you left off
           </h2>
           {recent.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{hasModel ? "Your recent chats will show here." : "Connect a model to start. Google, Groq and others have free plans with no card."}</p>
+            <div className="grid justify-items-start gap-3">
+              <p className="text-sm text-muted-foreground">{hasModel ? "Your recent chats will show here." : "Connect a model to start. Google, Groq and others have free plans with no card."}</p>
+              {!hasModel && (
+                <Button size="sm" variant="outline" onClick={() => onChat()}>
+                  Connect a model <ArrowRight />
+                </Button>
+              )}
+            </div>
           ) : (
             <ul className="grid gap-1">
               {recent.map((c) => (
