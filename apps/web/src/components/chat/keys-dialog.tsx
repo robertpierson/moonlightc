@@ -30,7 +30,7 @@ import { Switch } from "@/components/ui/switch";
 import { startOpenRouterSignIn } from "@/lib/openrouter-auth";
 import { getState, update, updateNow, useStore, type SavedConnection } from "@/lib/store";
 
-async function fetchModels(c: {
+export async function fetchModels(c: {
   providerId: string;
   apiKey: string;
   baseURL?: string;
