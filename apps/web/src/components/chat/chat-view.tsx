@@ -977,6 +977,14 @@ export function ChatView({
                   },
                 });
               }}
+              onRework={
+                m.role === "assistant"
+                  ? (prompt) => {
+                      clearError();
+                      sendMessage({ text: prompt }, request());
+                    }
+                  : undefined
+              }
               onOpenArtifact={onOpenArtifact}
               onApproval={(id, approved) =>
                 addToolApprovalResponse({ id, approved })

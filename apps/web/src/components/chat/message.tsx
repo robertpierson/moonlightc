@@ -3,7 +3,7 @@
 import { TASKS } from "@/lib/auto-model";
 import { getState } from "@/lib/store";
 import type { UIMessage } from "ai";
-import { AppWindow, Brain, Check, Columns2, MousePointerClick, Copy, FileText, GitBranch, Link2, Loader2, Globe, Plug, Puzzle, Search, Terminal, Pencil, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { AppWindow, Brain, Check, Columns2, MousePointerClick, Copy, FileText, GitBranch, Link2, Loader2, Globe, Plug, Puzzle, Search, Terminal, Pencil, RotateCcw, Volume2, VolumeX, Wand2 } from "lucide-react";
 import { useImperativeHandle, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { extractArtifacts, type Artifact } from "@/lib/artifacts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "sonner";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 // The markdown renderer (code highlighting, math, diagrams) is large, so it loads only once there is an answer to show.
 const Markdown = dynamic(() => import("./markdown"), { ssr: false, loading: () => <div className="h-5" /> });
@@ -47,6 +48,15 @@ function Action({ label, onClick, children }: { label: string; onClick: () => vo
     </Tooltip>
   );
 }
+
+/** One tap to reshape the last answer, so nobody has to think up the follow-up wording. */
+export const REWORKS = [
+  { label: "Shorter", prompt: "Make that answer shorter. Keep only what matters most." },
+  { label: "Simpler words", prompt: "Explain that again in simpler words, as if to someone new to the topic." },
+  { label: "More detail", prompt: "Go deeper on that answer, with more detail and an example." },
+  { label: "As a checklist", prompt: "Turn that answer into a short checklist of steps I can follow." },
+  { label: "As a table", prompt: "Put that answer into a table." },
+] as const;
 
 const FILE_BLOCK = /<file name="([^"]*)">\n[\s\S]*?\n<\/file>\n\n/g;
 
@@ -190,6 +200,7 @@ export function Message({
   onRegenerate,
   onBranch,
   onCompare,
+  onRework,
   onOpenArtifact,
   onApproval,
 }: {
@@ -203,6 +214,8 @@ export function Message({
   onBranch?: () => void;
   /** Ask other models this same question side by side. */
   onCompare?: () => void;
+  /** Ask for the last answer again in another shape (shorter, simpler, a checklist...). */
+  onRework?: (prompt: string) => void;
   onOpenArtifact?: (a: Artifact) => void;
   onApproval?: (id: string, approved: boolean) => void;
 }) {
@@ -413,6 +426,23 @@ export function Message({
                 <Action label="Regenerate" onClick={onRegenerate}>
                   <RotateCcw />
                 </Action>
+              )}
+              {isLast && onRework && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon-sm" aria-label="Rework this answer" title="Rework this answer">
+                      <Wand2 />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    <DropdownMenuLabel>Rework this answer</DropdownMenuLabel>
+                    {REWORKS.map((r) => (
+                      <DropdownMenuItem key={r.label} onSelect={() => onRework(r.prompt)}>
+                        {r.label}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
             </>
           )}
