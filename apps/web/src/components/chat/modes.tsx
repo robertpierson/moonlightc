@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { MODE_LIBRARY } from "@/lib/mode-library";
 import { ChevronDown, Pencil, Pin, PinOff, Plus, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -355,9 +356,9 @@ export function ModesManager({ onDirtyChange }: { onDirtyChange?: (dirty: boolea
         <p className="text-sm text-muted-foreground">Add one in a click. It joins your modes, and you can edit it like your own.</p>
         <p className="text-sm">
           Studying?{" "}
-          <a className="text-violet-600 underline dark:text-violet-300" href="/kits">
+          <Link className="text-violet-600 underline dark:text-violet-300" href="/kits">
             Browse study kits
-          </a>{" "}
+          </Link>{" "}
           like Quiz me, Flashcard maker and Essay feedback.
         </p>
         <ul className="grid gap-2 sm:grid-cols-2">
