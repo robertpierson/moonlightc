@@ -10,6 +10,12 @@ Do them in order. When done, tell Claude "done, continue".
 5. Settings, Appearance: pick a theme, then switch Light and Dark. Every theme has both.
 6. Type /loop 10m say hi in a chat. Click the "Every 10m, stop" button to end it.
 
+## Try this: Everything and Community (Dec 18, 2026, 3 minutes, on the website now)
+1. Click All (Ctrl+4). Tick two chats, pick a folder from "Move to folder".
+2. Press "Make a plan" under Send the agent. Untick anything you don't want, press Apply.
+3. Open Community. Click Browse, then Commands on the left. Add one.
+4. App updates and new-model notices arrive with the next PC version. Reply "publish 0.6.81" when ready.
+
 ## Get your first real users (see docs/GROWTH.md, 30 minutes)
 1. Record a 30-second screen clip: open moonlightc.vercel.app/?ref=tiktok, ask it something, no sign-up. Post it on TikTok and YouTube Shorts.
 2. Record one of Hub: add 3 tasks, press Work on my list, show what it wrote.
