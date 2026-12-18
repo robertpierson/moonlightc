@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openMenu } from "./helpers";
 
 test.skip(!!process.env.BASE_URL, "needs the local mock provider");
 
@@ -20,5 +21,27 @@ test("starter ideas fill the message box (nothing is sent)", async ({ page }) =>
   expect(box!.y + box!.height).toBeLessThan(height * 0.85);
   await page.getByRole("button", { name: "Plan my week" }).click();
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue(/^Help me plan my week/);
+  await expect(page.locator('[data-role="user"]')).toHaveCount(0);
+});
+
+// In a browser the Agent offers jobs it can really do here (web and attached files), not ones that need your computer.
+test("the Agent tab has its own heading and browser-ready ideas", async ({ page }) => {
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Connect a model" }).click();
+  await page.getByLabel("Provider", { exact: true }).click();
+  await page.getByRole("option", { name: /Custom/ }).click();
+  await page.getByLabel("Base URL").fill("http://127.0.0.1:4010/v1");
+  await page.getByRole("button", { name: "Check key and connect" }).click();
+  await expect(page.getByText("models unlocked")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await openMenu(page);
+  await page.getByRole("group", { name: "Mode" }).locator("visible=true").getByRole("button", { name: "Agent" }).click();
+  if ((page.viewportSize()?.width ?? 1280) < 768) await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "What should the agent do?" })).toBeVisible();
+  await expect(page.getByText("shows each step as it works")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Organize a folder" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Research a topic" }).click();
+  await expect(page.getByLabel("Message", { exact: true })).toHaveValue(/^Research this/);
   await expect(page.locator('[data-role="user"]')).toHaveCount(0);
 });
