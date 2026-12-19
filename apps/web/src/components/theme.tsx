@@ -80,9 +80,20 @@ function TitleBarColor() {
     };
     sync();
     // Themes switch by changing the root's class, style or data attributes.
-    const watch = new MutationObserver(() => requestAnimationFrame(sync));
+    // The page color fades between themes, so check again once the fade is over.
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const watch = new MutationObserver(() => {
+      requestAnimationFrame(sync);
+      clearTimeout(later);
+      later = setTimeout(sync, 600);
+    });
     watch.observe(root, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
-    return () => watch.disconnect();
+    document.body.addEventListener("transitionend", sync);
+    return () => {
+      watch.disconnect();
+      clearTimeout(later);
+      document.body.removeEventListener("transitionend", sync);
+    };
   }, []);
   return null;
 }

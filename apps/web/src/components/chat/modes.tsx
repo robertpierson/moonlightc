@@ -360,7 +360,7 @@ export function ModesManager({ onDirtyChange }: { onDirtyChange?: (dirty: boolea
         <p className="text-sm text-muted-foreground">Add one in a click. It joins your modes, and you can edit it like your own.</p>
         <p className="text-sm">
           Studying?{" "}
-          <Link className="text-violet-600 underline dark:text-violet-300" href="/kits">
+          <Link className="text-link underline" href="/kits">
             Browse study kits
           </Link>{" "}
           like Quiz me, Flashcard maker and Essay feedback.

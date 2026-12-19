@@ -43,7 +43,7 @@ export function ClassMaker() {
   return (
     <main className="mx-auto grid w-full max-w-2xl gap-6 px-4 py-10">
       <header className="grid gap-2">
-        <p className="text-sm font-medium text-violet-600 dark:text-violet-300">For teachers</p>
+        <p className="text-sm font-medium text-muted-foreground">For teachers</p>
         <h1 className="text-3xl font-semibold">Make a class link</h1>
         <p className="text-muted-foreground">
           Pick the study kits your class should use and get one link. Students open it free, with no account and no sign-up. You see how many times it was opened, never who opened it.
@@ -65,10 +65,10 @@ export function ClassMaker() {
               {KITS.map((k) => {
                 const on = kits.includes(k.id);
                 return (
-                  <label key={k.id} className="flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm has-checked:border-violet-500 has-checked:bg-violet-50 dark:has-checked:bg-violet-950/40">
+                  <label key={k.id} className="flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm has-checked:border-foreground has-checked:bg-muted">
                     <input
                       type="checkbox"
-                      className="mt-0.5 size-4 accent-violet-600"
+                      className="mt-0.5 size-4 accent-current"
                       checked={on}
                       onChange={() => setKits(on ? kits.filter((x) => x !== k.id) : [...kits, k.id])}
                     />

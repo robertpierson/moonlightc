@@ -189,7 +189,7 @@ function Card({ c, own, big, onAdd, onRemoved, onSignIn, signedIn }: { c: Creati
           <AppPreview look={look} />
         ) : p.kind === "command" ? (
           <div className="grid aspect-[16/10] content-start gap-2 overflow-hidden rounded-lg bg-zinc-950 p-3 font-mono text-xs text-zinc-300">
-            <span className="text-sm text-emerald-400">/{p.command.name}</span>
+            <span className="text-sm text-muted-foreground">/{p.command.name}</span>
             <span className="line-clamp-5 text-zinc-400">{p.command.prompt}</span>
           </div>
         ) : p.kind === "mode" ? (

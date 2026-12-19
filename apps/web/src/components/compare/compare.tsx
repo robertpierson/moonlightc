@@ -230,7 +230,7 @@ export function Compare({ onOpenChat, onOpenKeys }: { onOpenChat: (id: string) =
               </div>
             </form>
             {sharingOn && !running && finished.length >= 2 && (
-              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-violet-500/25 bg-violet-500/10 px-4 py-3">
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted px-4 py-3">
                 <p className="min-w-0 flex-1 text-sm">
                   <span className="font-medium">Which answer wins?</span> <span className="text-muted-foreground">Send this showdown to friends and let them judge. No account needed to open it.</span>
                 </p>

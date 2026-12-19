@@ -127,7 +127,7 @@ export function Everything({ onOpen }: { onOpen: (id: string, kind: "chat" | "co
             {list.map((c) => (
               <li key={c.id} className="flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-muted/50">
                 <input type="checkbox" aria-label={`Pick ${c.title || "New session"}`} checked={picked.includes(c.id)} onChange={() => toggle(c.id)} className="size-4 accent-current" />
-                {c.workspace === "cowork" ? <Bot className="size-4 shrink-0 text-amber-600 dark:text-amber-400" /> : <MessageSquare className="size-4 shrink-0 text-muted-foreground" />}
+                {c.workspace === "cowork" ? <Bot className="size-4 shrink-0 text-muted-foreground" /> : <MessageSquare className="size-4 shrink-0 text-muted-foreground" />}
                 <button className="min-w-0 flex-1 truncate text-left font-medium hover:underline" onClick={() => onOpen(c.id, c.workspace === "cowork" ? "cowork" : "chat")}>
                   {c.title || "New session"}
                 </button>
@@ -176,7 +176,7 @@ function TidyAgent({ chats, scope }: { chats: Chat[]; scope: string }) {
   return (
     <section aria-label="Send the agent" className="grid gap-3 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4">
       <div className="flex items-center gap-2">
-        <Bot className="size-4 text-amber-600 dark:text-amber-400" />
+        <Bot className="size-4 text-muted-foreground" />
         <h3 className="font-medium">Send the agent</h3>
         <span className="text-xs text-muted-foreground">Works on {scope}</span>
       </div>
