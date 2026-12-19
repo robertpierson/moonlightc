@@ -174,7 +174,7 @@ function TidyAgent({ chats, scope }: { chats: Chat[]; scope: string }) {
   };
 
   return (
-    <section aria-label="Send the agent" className="grid gap-3 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4">
+    <section aria-label="Send the agent" className="grid gap-3 rounded-xl border bg-muted/40 p-4">
       <div className="flex items-center gap-2">
         <Bot className="size-4 text-muted-foreground" />
         <h3 className="font-medium">Send the agent</h3>

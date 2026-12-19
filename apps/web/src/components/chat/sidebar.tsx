@@ -459,7 +459,7 @@ export function Sidebar({
           </>
         )}
       </div>
-      <InstallApp compact className="rounded-md border px-3 py-2 text-left text-sm hover:bg-accent" />
+      <InstallApp compact className="flex items-center gap-2 rounded-md px-2 py-2 text-left text-sm text-muted-foreground hover:bg-accent hover:text-foreground" />
     </nav>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Download, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -48,6 +48,7 @@ export function InstallApp({ className, compact = false }: { className?: string;
         setEvt(undefined);
       }}
     >
+      {compact && <Download className="size-4 shrink-0" aria-hidden />}
       Install MoonlightC
     </button>
   );
