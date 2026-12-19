@@ -51,7 +51,7 @@ export function CodeSidebar({ projectId, chatId, onSelect, embedded }: { project
               className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1.5 pr-14 text-left text-sm hover:bg-accent aria-[current=page]:bg-accent"
             >
               <FolderCode className="size-4 shrink-0" />
-              <span className="truncate font-mono text-[13px]">{p.name}</span>
+              <span className="truncate text-sm">{p.name}</span>
             </button>
           )}
           <div className="absolute right-1 flex items-center opacity-100 mouse:opacity-0 mouse:group-hover:opacity-100 mouse:has-[[data-state=open]]:opacity-100 mouse:focus-within:opacity-100">
