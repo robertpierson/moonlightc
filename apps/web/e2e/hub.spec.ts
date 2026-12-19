@@ -24,7 +24,7 @@ test("the app has Chat, Agent and Today tabs, with Code inside Chat", async ({ p
   await page.goto("/app");
   await openMenu(page);
   const modes = page.getByRole("group", { name: "Mode" }).locator("visible=true");
-  await expect(modes.getByRole("button")).toHaveText(["Chat", "Agent", "Today", "All"]);
+  await expect(modes.getByRole("button")).toHaveText(["Chat", "Agent", "Today"]);
   // Code opens from the command palette now (and the chat sidebar's "+" menu).
   await page.keyboard.press("Escape");
   await page.goto("/app?open=code");
@@ -153,22 +153,24 @@ test("Hub: the AI works on your list in the background", async ({ page }) => {
 });
 
 // On phones the tabs also sit at the bottom, so switching doesn't need the menu.
-test("a phone switches Chat, Agent, Today and All from the bottom", async ({ page }, info) => {
+test("a phone switches Chat, Agent and Today from the bottom, with All chats inside Today", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "phones only");
   await page.goto("/app");
   const tabs = page.getByRole("navigation", { name: "Tabs" });
   const tab = (name: string) => tabs.getByRole("button", { name, exact: true });
-  await expect(tabs.getByRole("button")).toHaveText(["Chat", "Agent", "Today", "All"]);
+  await expect(tabs.getByRole("button")).toHaveText(["Chat", "Agent", "Today"]);
   await expect(tab("Chat")).toHaveAttribute("aria-current", "page");
   await test.step("Today", async () => {
     await tab("Today").click({ timeout: 8000 });
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Good (morning|afternoon|evening)$/);
     await expect(tab("Today")).toHaveAttribute("aria-current", "page");
   });
-  await test.step("All", async () => {
-    await tab("All").click({ timeout: 8000 });
-    await expect(page.getByRole("heading", { name: "Everything" })).toBeVisible();
-    await expect(tab("All")).toHaveAttribute("aria-current", "page");
+  await test.step("All chats, inside Today", async () => {
+    await page.getByRole("tablist", { name: "In Today" }).getByRole("tab", { name: "All chats" }).click({ timeout: 8000 });
+    await expect(page.getByRole("heading", { name: "All chats" })).toBeVisible();
+    await expect(tab("Today")).toHaveAttribute("aria-current", "page");
+    await page.getByRole("tablist", { name: "In Today" }).getByRole("tab", { name: "Today" }).click({ timeout: 8000 });
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Good (morning|afternoon|evening)$/);
   });
   await test.step("Agent", async () => {
     await tab("Agent").click({ timeout: 8000 });

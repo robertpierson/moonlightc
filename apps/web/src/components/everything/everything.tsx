@@ -58,7 +58,7 @@ export function Everything({ onOpen }: { onOpen: (id: string, kind: "chat" | "co
       <div className="mx-auto grid max-w-4xl gap-5 px-4 py-6">
         <header>
           <h2 className="flex items-center gap-2 text-2xl font-semibold">
-            <LayoutGrid className="size-5 text-emerald-600 dark:text-emerald-400" /> Everything
+            <LayoutGrid className="size-5 text-emerald-600 dark:text-emerald-400" /> All chats
           </h2>
           <p className="text-sm text-muted-foreground">
             {chats.length} chats and agent tasks{projects.length ? ` in ${projects.length} folder${projects.length === 1 ? "" : "s"}` : ""}. Pick some to move or trash, or let the agent tidy them.
