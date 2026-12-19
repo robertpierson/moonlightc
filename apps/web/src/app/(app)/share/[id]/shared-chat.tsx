@@ -82,7 +82,7 @@ export function SharedChat() {
                   .filter((m) => m.role === "assistant")
                   .map((m, i) => (
                     <section key={i} aria-label={m.model} className="grid min-w-0 content-start gap-2 rounded-xl border bg-card p-3">
-                      <h2 className="text-sm font-semibold text-violet-600 dark:text-violet-300">{m.model}</h2>
+                      <h2 className="text-sm font-semibold text-muted-foreground">{m.model}</h2>
                       <div className="min-w-0 text-sm">
                         <Markdown text={m.text} streaming={false} />
                       </div>

@@ -12,7 +12,7 @@ import { KITS, kitAppHref, type Kit } from "@/lib/kits";
 import { handOn, kitUrl, shareKit, useSharing } from "@/lib/share";
 import { track } from "@/lib/analytics";
 
-const TONES = ["text-amber-600 dark:text-amber-300", "text-sky-600 dark:text-sky-300", "text-emerald-600 dark:text-emerald-300", "text-violet-600 dark:text-violet-300", "text-rose-600 dark:text-rose-300"];
+const TONES = ["text-foreground"];
 
 /** Say what happened to a link: shared, copied, or here it is to copy by hand. */
 export function linkToast(how: "shared" | "copied" | "shown", url: string, what: string) {
@@ -81,7 +81,7 @@ export function KitsGallery() {
           </li>
         ))}
       </ul>
-      <section aria-labelledby="for-teachers" className="flex flex-wrap items-center gap-3 rounded-2xl border border-violet-300 bg-violet-50 p-5 dark:border-violet-800 dark:bg-violet-950/40">
+      <section aria-labelledby="for-teachers" className="flex flex-wrap items-center gap-3 rounded-2xl border bg-muted p-5">
         <div className="grid flex-1 gap-1">
           <h2 id="for-teachers" className="text-lg font-semibold">
             Teaching a class?

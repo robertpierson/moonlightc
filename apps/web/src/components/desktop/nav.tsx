@@ -99,8 +99,8 @@ export function TodayViews({ view, onChange }: { view: View; onChange: (v: "hub"
     { id: "everything" as const, label: "All chats", icon: <LayoutGrid /> },
   ];
   return (
-    <div className="shrink-0 border-b px-4 sm:px-8">
-      <div role="tablist" aria-label="In Today" className="mx-auto flex w-full max-w-5xl gap-1 py-2">
+    <div className="shrink-0 border-b">
+      <div role="tablist" aria-label="In Today" className="mx-auto flex w-full max-w-5xl gap-1 px-4 py-2 sm:px-8">
         {views.map((v) => (
           <button
             key={v.id}

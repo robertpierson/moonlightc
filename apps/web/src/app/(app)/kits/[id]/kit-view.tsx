@@ -56,7 +56,7 @@ export function KitView() {
       ) : (
         <>
           <header className="grid gap-2">
-            <p className="text-sm font-medium text-violet-600 dark:text-violet-300">Study kit</p>
+            <p className="text-sm font-medium text-muted-foreground">Study kit</p>
             <h1 className="text-3xl font-semibold">{kit.name}</h1>
             {kit.about && <p className="text-lg text-muted-foreground">{kit.about}</p>}
           </header>

@@ -59,12 +59,12 @@ export function ClassView() {
       ) : (
         <>
           <header className="grid gap-2">
-            <p className="text-sm font-medium text-violet-600 dark:text-violet-300">Class</p>
+            <p className="text-sm font-medium text-muted-foreground">Class</p>
             <h1 className="text-3xl font-semibold">{cls.name}</h1>
             <p className="text-muted-foreground">Your teacher picked these study kits. Pick one to open it in MoonlightC. Free, no account.</p>
           </header>
           {mine && (
-            <section aria-label="For the teacher" className="grid gap-2 rounded-xl border border-violet-300 bg-violet-50 p-4 text-sm dark:border-violet-800 dark:bg-violet-950/40">
+            <section aria-label="For the teacher" className="grid gap-2 rounded-xl border bg-muted p-4 text-sm">
               <p className="font-medium">{opens === null ? "You made this link." : opens === 1 ? "Opened 1 time." : `Opened ${opens} times.`}</p>
               <p className="text-muted-foreground">Only you see this. It never shows who opened it.</p>
               <div className="flex flex-wrap gap-2">
