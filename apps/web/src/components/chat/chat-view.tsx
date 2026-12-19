@@ -1393,7 +1393,7 @@ export function ChatView({
         <div className="mx-auto flex w-full max-w-[var(--chat-width,52rem)] flex-col gap-6 px-4 py-6">
           {messages.length === 0 && (
             <div className="flex flex-col items-center gap-3 pt-2 text-center">
-              <Crescent className="mb-1 size-10 text-primary drop-shadow-[0_0_14px_color-mix(in_oklab,var(--primary)_40%,transparent)]" />
+              <Crescent className="mb-2 size-20 text-foreground" />
               <h2 className="text-3xl font-semibold tracking-tight">
                 {mode.private
                   ? "Private chat"
