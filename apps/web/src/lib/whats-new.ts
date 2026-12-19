@@ -2,6 +2,16 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.6.83",
+    date: "December 19, 2026",
+    title: "A clean light look",
+    items: [
+      "The app starts light, like the website. You can still pick dark in Settings.",
+      "Tabs use one plain color, and the moon on the first screen is bigger and easy to see.",
+      "The thinking moons no longer bounce or shimmer.",
+    ],
+  },
+  {
     version: "0.6.82",
     date: "December 19, 2026",
     title: "Three tabs",
