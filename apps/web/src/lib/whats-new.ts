@@ -2,6 +2,16 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.6.82",
+    date: "December 19, 2026",
+    title: "Three tabs",
+    items: [
+      "The app has three tabs: Chat, Agent and Today. All chats now sits inside Today, one tap from your day.",
+      "Today shows ideas to start with and examples for your list. The Agent shows what it can do before you connect a model.",
+      "The first chat screen links to Build an app, Compare two AIs and Study kits.",
+    ],
+  },
+  {
     version: "0.6.81",
     date: "December 18, 2026",
     title: "A calmer app with one place for everything",
