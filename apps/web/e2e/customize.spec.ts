@@ -21,16 +21,21 @@ test("distros restyle the app and change which sections show", async ({ page }) 
 });
 
 test("themes show in the big preview before you pick one", async ({ page }) => {
+  // Someone who already chose dark: the app keeps it.
+  await page.addInitScript(() => {
+    if (localStorage.getItem("moonc:light-look")) return;
+    localStorage.setItem("moonc:light-look", "1");
+    localStorage.setItem("theme", "dark");
+  });
   await page.goto("/app");
   await go(page, "Customize");
-  // Ember is a dark-side theme, and the app starts light, so pick Dark first.
-  await page.getByRole("radiogroup", { name: "Color mode" }).getByRole("radio", { name: "Dark" }).click();
   await page.getByRole("radio", { name: /^Ember/ }).focus();
   await expect(page.getByText("Ember, preview only")).toBeVisible();
   await expect(page.locator("figure [data-preview-theme=ember]")).toBeVisible();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
 
   // Every theme is a family with a light and a dark side; the Color mode picks the side.
+  await page.getByRole("radiogroup", { name: "Color mode" }).getByRole("radio", { name: "Dark" }).click();
   await expect(page.getByRole("radio", { name: /^Frost/ })).toHaveCount(0);
   await page.getByRole("radio", { name: /^Ember/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "ember");
