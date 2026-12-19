@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("Everything lists every chat, moves and trashes several at once, and Undo brings them back", async ({ page, isMobile }) => {
+test("All chats (inside Today) lists every chat, moves and trashes several at once, and Undo brings them back", async ({ page, isMobile }) => {
   test.skip(isMobile, "keyboard shortcut");
   await page.addInitScript(() => {
     if (localStorage.getItem("moonc:v1")) return;
@@ -12,8 +12,11 @@ test("Everything lists every chat, moves and trashes several at once, and Undo b
   });
   await page.goto("/app");
   await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
-  await page.keyboard.press("Control+4");
-  await expect(page.getByRole("heading", { name: "Everything" })).toBeVisible();
+  // All chats sits inside the Today tab (Ctrl+3), one tap from your day.
+  await page.keyboard.press("Control+3");
+  await page.getByRole("tablist", { name: "In Today" }).getByRole("tab", { name: "All chats" }).click({ timeout: 8000 });
+  await expect(page.getByRole("heading", { name: "All chats" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "All chats" })).toHaveAttribute("aria-selected", "true");
   const list = page.getByRole("list", { name: "All chats" });
   await expect(list.getByRole("button", { name: "Tidy Downloads" })).toBeVisible();
 

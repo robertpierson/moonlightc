@@ -46,7 +46,7 @@ import { freePool, isFree } from "@/lib/free-models";
 import type { Artifact } from "@/lib/artifacts";
 import { PREVIEW_EVENT } from "@/lib/local-preview";
 import { OPEN_HUB_EVENT, useHubReminders } from "@/lib/hub-tasks";
-import { availableViews, paletteSections, PhoneTabs, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
+import { availableViews, paletteSections, PhoneTabs, SectionNav, SettingsButton, TodayViews, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
 import { Resizer } from "@/components/ui/resizer";
 import { CodeSidebar } from "@/components/code/code-sidebar";
 import { NewProject } from "@/components/code/new-project";
@@ -84,7 +84,7 @@ import { noteSource } from "@/lib/first-message";
 import { CommandPalette } from "./command-palette";
 import { AllChats, NEW_FOLDER_EVENT, Sidebar } from "./sidebar";
 
-const VIEW_TITLES: Record<View, string> = { everything: "Everything", chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All sessions", cowork: "Agent", code: "Code", hub: "Today", subscriptions: "Subscriptions", library: "Folders", studio: "Studio", compare: "Ask several models", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
+const VIEW_TITLES: Record<View, string> = { everything: "All chats", chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All sessions", cowork: "Agent", code: "Code", hub: "Today", subscriptions: "Subscriptions", library: "Folders", studio: "Studio", compare: "Ask several models", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
 
 function distroDefaultMode() {
   const s = getState();
@@ -429,7 +429,6 @@ ${summary}
     if (activeId) lastIn.current[isCowork ? "cowork" : "chat"] = activeId;
     if (w === "code") return go("code");
     if (w === "hub") return go("hub");
-    if (w === "everything") return go("everything");
     const back = lastIn.current[w];
     if (back && back !== activeId && getState().chats.some((c) => c.id === back)) {
       if (blocked()) return;
@@ -536,7 +535,7 @@ ${summary}
         if (workspace !== "chat") switchWorkspace("chat");
         setTimeout(() => dispatchEvent(new Event(NEW_FOLDER_EVENT)), 0);
       }
-      const tab = (["chat", "cowork", "hub", "everything"] as const)[["1", "2", "3", "4"].indexOf(e.key)];
+      const tab = (["chat", "cowork", "hub"] as const)[["1", "2", "3"].indexOf(e.key)];
       if (tab && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
         e.preventDefault();
         switchWorkspace(tab);
@@ -860,6 +859,7 @@ ${summary}
                 setCodeProjectId(id);
                 setCodeChatId(chatId);
               }} onConnectGitHub={() => openSettings("connectors")} onOpenConnectors={() => openSettings("connectors")} />}
+          {(view === "hub" || view === "everything") && <TodayViews view={view} onChange={go} />}
           {view === "everything" && (
             <Everything
               onOpen={(id, kind) => {

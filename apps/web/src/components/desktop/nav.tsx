@@ -16,14 +16,14 @@ const noSubscribe = () => () => {};
 
 export type View = "everything" | "chat" | "remote" | "storage" | "community" | "friends" | "chats" | "library" | "studio" | "compare" | "subscriptions" | "automations" | "cowork" | "code" | "terminal" | "projects" | "models" | "settings" | "hub";
 /** Three tabs: Chat (Code lives inside it), Agent ("cowork" inside the app) and Hub. */
-export type Workspace = "chat" | "cowork" | "code" | "hub" | "everything";
+export type Workspace = "chat" | "cowork" | "code" | "hub";
 
 /** Which of the three modes a screen belongs to (Settings keeps whichever mode you came from). */
 export function workspaceOf(v: View, previous: Workspace): Workspace {
   if (v === "code" || v === "terminal" || v === "projects") return "code";
   if (v === "cowork" || v === "remote" || v === "storage") return "cowork";
-  if (v === "hub") return "hub";
-  if (v === "everything") return "everything";
+  // All chats lives inside Today, so Today stays the current tab there.
+  if (v === "hub" || v === "everything") return "hub";
   if (v === "settings") return previous;
   return "chat";
 }
@@ -57,7 +57,7 @@ export function paletteSections(hidden: string[] = []): { id: View; label: strin
     { id: "chat", label: "Chat" },
     { id: "cowork", label: "Agent" },
     { id: "hub", label: "Today" },
-    { id: "everything", label: "Everything" },
+    { id: "everything", label: "All chats" },
   ];
   const items = [...CHAT_ITEMS, ...CODE_ITEMS]
     .filter((i) => (isDesktop || !i.desktopOnly) && (accountsEnabled || !i.needsAccounts))
@@ -72,7 +72,6 @@ export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspac
     { id: "chat" as const, label: "Chat", icon: <MessageSquare />, key: "1", tone: "[&_svg]:text-violet-600 dark:[&_svg]:text-violet-400 after:bg-violet-500" },
     { id: "cowork" as const, label: "Agent", icon: <Bot />, key: "2", tone: "[&_svg]:text-amber-600 dark:[&_svg]:text-amber-400 after:bg-amber-500" },
     { id: "hub" as const, label: "Today", icon: <Sun />, key: "3", tone: "[&_svg]:text-sky-600 dark:[&_svg]:text-sky-400 after:bg-sky-500" },
-    { id: "everything" as const, label: "All", icon: <LayoutGrid />, key: "4", tone: "[&_svg]:text-emerald-600 dark:[&_svg]:text-emerald-400 after:bg-emerald-500" },
   ].filter((t) => t.id !== "cowork" || !hidden.includes(t.id));
   const current = workspace === "code" ? "chat" : workspace;
   return (
@@ -82,13 +81,38 @@ export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspac
           key={t.id}
           aria-current={current === t.id ? "page" : undefined}
           onClick={() => onChange(t.id)}
-          title={`${t.id === "everything" ? "Everything" : t.label} (Ctrl+${t.key})`}
+          title={`${t.label} (Ctrl+${t.key})`}
           className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-1 pt-1.5 pb-2 text-xs font-medium text-muted-foreground after:absolute after:inset-x-3 after:bottom-0.5 after:h-0.5 after:rounded-full after:opacity-0 hover:text-foreground aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm aria-[current=page]:ring-1 aria-[current=page]:ring-border aria-[current=page]:after:opacity-100 [&_svg]:size-4 [&_svg]:shrink-0 ${current === t.id ? t.tone : ""}`}
         >
           {t.icon}
           <span className="max-w-full truncate">{t.label}</span>
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Inside the Today tab: your day, or every chat and agent task in one list. */
+export function TodayViews({ view, onChange }: { view: View; onChange: (v: "hub" | "everything") => void }) {
+  const views = [
+    { id: "hub" as const, label: "Today", icon: <Sun /> },
+    { id: "everything" as const, label: "All chats", icon: <LayoutGrid /> },
+  ];
+  return (
+    <div className="shrink-0 border-b px-4 sm:px-8">
+      <div role="tablist" aria-label="In Today" className="mx-auto flex w-full max-w-5xl gap-1 py-2">
+        {views.map((v) => (
+          <button
+            key={v.id}
+            role="tab"
+            aria-selected={view === v.id}
+            onClick={() => onChange(v.id)}
+            className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground aria-selected:bg-muted aria-selected:font-medium aria-selected:text-foreground [&_svg]:size-4"
+          >
+            {v.icon} {v.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -103,7 +127,6 @@ export function PhoneTabs({ workspace, onChange, hidden = [] }: { workspace: Wor
     { id: "chat" as const, label: "Chat", icon: <MessageSquare /> },
     { id: "cowork" as const, label: "Agent", icon: <Bot /> },
     { id: "hub" as const, label: "Today", icon: <Sun /> },
-    { id: "everything" as const, label: "All", icon: <LayoutGrid /> },
   ].filter((t) => t.id !== "cowork" || !hidden.includes(t.id));
   const current = workspace === "code" ? "chat" : workspace;
   return (

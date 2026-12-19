@@ -282,3 +282,7 @@ Alternatives: bundle the FreeLLMAPI server in the desktop app (desktop-only, a s
 ## 2026-12-18: New-model notices
 - What: every 6 hours the app re-reads each cloud company's model list, saves it, and toasts what's new with a "Try it" button.
 - Why: the owner wants new models to show up by themselves, like Claude.
+
+## 2026-12-18: Three tabs, with All chats inside Today
+
+The owner wants exactly three tabs: Chat, Agent and Today. The Everything list (All) is no longer a fourth tab. It opens from an "All chats" switch at the top of Today, from the command palette, and from `?open=everything`. Ctrl+1 to Ctrl+3 switch tabs.
