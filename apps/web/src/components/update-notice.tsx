@@ -6,6 +6,8 @@ import { desktop, type DesktopUpdate } from "../lib/desktop";
 
 const MINE = process.env.NEXT_PUBLIC_BUILD_ID;
 const EVERY = 30 * 60_000;
+// Coming back to the tab checks again after this long, so a fix reaches an app left open in the background.
+const ON_RETURN = 5 * 60_000;
 
 /** True when the server is on a different release than this tab. */
 export const isOutdated = (mine: string | undefined, live: string | undefined) => !!mine && !!live && mine !== live;
@@ -34,10 +36,11 @@ export function UpdateNotice() {
   }, []);
   useEffect(() => {
     if (!MINE || desktop()) return;
-    let last = Date.now();
+    // The first look happens soon after the app opens, so a copy restored from the offline cache catches up at once.
+    let last = Date.now() - EVERY + 15_000;
     let told = false;
-    const check = async () => {
-      if (told || document.hidden || Date.now() - last < EVERY) return;
+    const check = async (gap = EVERY) => {
+      if (told || document.hidden || Date.now() - last < gap) return;
       last = Date.now();
       const live = await fetch("/api/version", { cache: "no-store" })
         .then((r) => (r.ok ? (r.json() as Promise<{ build?: string }>) : undefined))
@@ -50,11 +53,14 @@ export function UpdateNotice() {
         action: { label: "Reload", onClick: () => location.reload() },
       });
     };
-    const timer = setInterval(check, EVERY);
-    document.addEventListener("visibilitychange", check);
+    const soon = setTimeout(() => void check(), 20_000);
+    const timer = setInterval(() => void check(), 60_000);
+    const back = () => void check(ON_RETURN);
+    document.addEventListener("visibilitychange", back);
     return () => {
+      clearTimeout(soon);
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", check);
+      document.removeEventListener("visibilitychange", back);
     };
   }, []);
   return null;
