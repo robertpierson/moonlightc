@@ -37,7 +37,9 @@ Do them in order. When done, tell Claude "done, continue".
 1. On the PC: MoonlightC > Cowork > Storage > switch on "Let my other devices store files on this PC".
 2. On the Chromebook: moonlightc.vercel.app > Cowork > Storage. Your PC opens by itself; drag a file in.
 
-## Waiting on your OK: desktop 0.6.81 (draft built Dec 18)
+## Done: desktop 0.6.83 published Dec 19 (you said publish). Older drafts 0.6.71-0.6.82 can be deleted if you say so.
+
+## Was: desktop 0.6.81 (draft built Dec 18)
 Everything tab, self-updater ("Restart to update"), new-model notices, Community redesign, goodbye page on uninstall, and all of 0.6.80 below.
 Reply "publish 0.6.81" so everyone gets it. After that, future versions install themselves with one click.
 
