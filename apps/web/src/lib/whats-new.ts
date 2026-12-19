@@ -2,6 +2,16 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.6.84",
+    date: "December 19, 2026",
+    title: "Plain colors everywhere",
+    items: [
+      "Community, study kits, classes and All chats use the same quiet colors as the rest of the app.",
+      "The window's title bar matches light or dark right after you switch.",
+      "Install MoonlightC in the sidebar now looks like a button, and folder names use the same type as everything else.",
+    ],
+  },
+  {
     version: "0.6.83",
     date: "December 19, 2026",
     title: "A clean light look",
