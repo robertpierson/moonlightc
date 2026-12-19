@@ -7,8 +7,9 @@ test("distros restyle the app and change which sections show", async ({ page }) 
   await page.goto("/app");
   await go(page, "Customize");
   await page.getByRole("button", { name: /^Forge/ }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "graphite");
-  await expect(page.locator("html")).toHaveClass(/dark/);
+  // The app is light by default, so Forge's Graphite family shows its light side, Silver.
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "silver");
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
 
   await page.getByRole("button", { name: /^Moon\b/ }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
@@ -22,13 +23,14 @@ test("distros restyle the app and change which sections show", async ({ page }) 
 test("themes show in the big preview before you pick one", async ({ page }) => {
   await page.goto("/app");
   await go(page, "Customize");
+  // Ember is a dark-side theme, and the app starts light, so pick Dark first.
+  await page.getByRole("radiogroup", { name: "Color mode" }).getByRole("radio", { name: "Dark" }).click();
   await page.getByRole("radio", { name: /^Ember/ }).focus();
   await expect(page.getByText("Ember, preview only")).toBeVisible();
   await expect(page.locator("figure [data-preview-theme=ember]")).toBeVisible();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
 
   // Every theme is a family with a light and a dark side; the Color mode picks the side.
-  await page.getByRole("radiogroup", { name: "Color mode" }).getByRole("radio", { name: "Dark" }).click();
   await expect(page.getByRole("radio", { name: /^Frost/ })).toHaveCount(0);
   await page.getByRole("radio", { name: /^Ember/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "ember");
@@ -69,9 +71,10 @@ test("a shared distro link asks before applying", async ({ page, context, browse
   await page.getByRole("button", { name: "Reset everything to default" }).click();
   await page.goto(link.replace(/^https?:\/\/[^/]+/, ""));
   await expect(page.getByRole("dialog", { name: "Apply shared distro" })).toContainText("Night Owl");
-  await expect(page.locator("html")).not.toHaveAttribute("data-theme", "midnight");
+  // In the light look, the Midnight family shows its light side, Frost.
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", "frost");
   await page.getByRole("button", { name: "Apply Night Owl" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "midnight");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "frost");
 });
 
 test("shortcuts can be rebound", async ({ page, isMobile }) => {
