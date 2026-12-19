@@ -229,8 +229,6 @@ html[data-motion="calm"] *::after {
   overflow: hidden;
   border-radius: 9999px;
   background: var(--primary);
-  box-shadow: 0 0 10px color-mix(in oklab, var(--primary) 45%, transparent);
-  animation: moon-bob 2.4s ease-in-out infinite;
 }
 .moon-loader i::after {
   content: "";
@@ -262,26 +260,8 @@ html[data-motion="calm"] *::after {
     transform: translateX(-15%);
   }
 }
-@keyframes moon-bob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-3px);
-  }
-}
 .moon-loader-text {
-  background: linear-gradient(90deg, var(--muted-foreground) 40%, var(--foreground) 50%, var(--muted-foreground) 60%) 0 0 / 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: moon-shimmer 2.4s linear infinite;
-}
-@keyframes moon-shimmer {
-  to {
-    background-position: -150% 0;
-  }
+  color: var(--muted-foreground);
 }
 @media (prefers-reduced-motion: reduce) {
   .moon-loader i,

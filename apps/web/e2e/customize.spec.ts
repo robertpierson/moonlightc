@@ -7,8 +7,9 @@ test("distros restyle the app and change which sections show", async ({ page }) 
   await page.goto("/app");
   await go(page, "Customize");
   await page.getByRole("button", { name: /^Forge/ }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "graphite");
-  await expect(page.locator("html")).toHaveClass(/dark/);
+  // The app is light by default, so Forge's Graphite family shows its light side, Silver.
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "silver");
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
 
   await page.getByRole("button", { name: /^Moon\b/ }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
@@ -20,6 +21,12 @@ test("distros restyle the app and change which sections show", async ({ page }) 
 });
 
 test("themes show in the big preview before you pick one", async ({ page }) => {
+  // Someone who already chose dark: the app keeps it.
+  await page.addInitScript(() => {
+    if (localStorage.getItem("moonc:light-look")) return;
+    localStorage.setItem("moonc:light-look", "1");
+    localStorage.setItem("theme", "dark");
+  });
   await page.goto("/app");
   await go(page, "Customize");
   await page.getByRole("radio", { name: /^Ember/ }).focus();
@@ -69,9 +76,10 @@ test("a shared distro link asks before applying", async ({ page, context, browse
   await page.getByRole("button", { name: "Reset everything to default" }).click();
   await page.goto(link.replace(/^https?:\/\/[^/]+/, ""));
   await expect(page.getByRole("dialog", { name: "Apply shared distro" })).toContainText("Night Owl");
-  await expect(page.locator("html")).not.toHaveAttribute("data-theme", "midnight");
+  // In the light look, the Midnight family shows its light side, Frost.
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", "frost");
   await page.getByRole("button", { name: "Apply Night Owl" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "midnight");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "frost");
 });
 
 test("shortcuts can be rebound", async ({ page, isMobile }) => {

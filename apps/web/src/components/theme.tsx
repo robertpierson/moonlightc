@@ -9,8 +9,9 @@ import { fadeTheme } from "@/components/customize/look";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
-    // The app starts dark (easier on the eyes at night); people can switch in Settings > Appearance.
-    <NextThemes attribute="class" defaultTheme="dark" enableSystem>
+    // The app starts light, like the website; people can switch in Settings > Appearance.
+    <NextThemes attribute="class" defaultTheme="light" enableSystem>
+      <LightOnce />
       <FollowTheSun />
       <TitleBarColor />
       {children}
@@ -26,6 +27,18 @@ export function ThemeToggle() {
       <Moon className="dark:hidden" />
     </Button>
   );
+}
+
+/** The app used to start dark. Everyone moves to the light look once; a later choice of dark is kept. */
+function LightOnce() {
+  const { theme, setTheme } = useTheme();
+  useEffect(() => {
+    const key = "moonc:light-look";
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, "1");
+    if (theme !== "light") setTheme("light");
+  }, [theme, setTheme]);
+  return null;
 }
 
 /** When "Follow the sun" is on: light by day, dimmer through dusk and dawn, dark at night (checked every few minutes). */

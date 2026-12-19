@@ -69,9 +69,9 @@ export function paletteSections(hidden: string[] = []): { id: View; label: strin
 export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspace: Workspace; onChange: (w: Workspace) => void; hidden?: string[] }) {
   const tabs = [
     // Each tab keeps its own color on its icon and underline, so you see where you are at a glance.
-    { id: "chat" as const, label: "Chat", icon: <MessageSquare />, key: "1", tone: "[&_svg]:text-violet-600 dark:[&_svg]:text-violet-400 after:bg-violet-500" },
-    { id: "cowork" as const, label: "Agent", icon: <Bot />, key: "2", tone: "[&_svg]:text-amber-600 dark:[&_svg]:text-amber-400 after:bg-amber-500" },
-    { id: "hub" as const, label: "Today", icon: <Sun />, key: "3", tone: "[&_svg]:text-sky-600 dark:[&_svg]:text-sky-400 after:bg-sky-500" },
+    { id: "chat" as const, label: "Chat", icon: <MessageSquare />, key: "1", tone: "after:bg-foreground" },
+    { id: "cowork" as const, label: "Agent", icon: <Bot />, key: "2", tone: "after:bg-foreground" },
+    { id: "hub" as const, label: "Today", icon: <Sun />, key: "3", tone: "after:bg-foreground" },
   ].filter((t) => t.id !== "cowork" || !hidden.includes(t.id));
   const current = workspace === "code" ? "chat" : workspace;
   return (
@@ -136,7 +136,7 @@ export function PhoneTabs({ workspace, onChange, hidden = [] }: { workspace: Wor
           key={t.id}
           aria-current={current === t.id ? "page" : undefined}
           onClick={() => onChange(t.id)}
-          className="grid min-h-14 place-items-center content-center gap-0.5 text-xs font-medium text-muted-foreground aria-[current=page]:text-foreground [&_svg]:size-5 aria-[current=page]:[&_svg]:text-violet-600 dark:aria-[current=page]:[&_svg]:text-violet-300"
+          className="grid min-h-14 place-items-center content-center gap-0.5 text-xs font-medium text-muted-foreground aria-[current=page]:text-foreground [&_svg]:size-5 "
         >
           {t.icon}
           {t.label}
