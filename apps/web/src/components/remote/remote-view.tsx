@@ -267,6 +267,16 @@ function Screen({ client, control, mini, files }: { client: RemoteClient; contro
   // Input goes over the direct video connection when it's up (fast), otherwise through the server.
   const dc = useRef<RTCDataChannel | undefined>(undefined);
   const [game, setGame] = useState(false);
+  // Smooth by default: the PC favors frame rate and sends a slightly smaller picture (most viewers can't show the
+  // PC's full resolution anyway). "Sharp text" asks for every pixel instead, at a lower frame rate when it's busy.
+  const [sharp, setSharp] = useState(() => typeof localStorage !== "undefined" && localStorage.getItem("moonc:remote-sharp") === "1");
+  const wantHint = useRef("motion");
+  const sendHint = () => dc.current?.readyState === "open" && dc.current.send(JSON.stringify({ action: "hint", hint: wantHint.current }));
+  useEffect(() => {
+    wantHint.current = game || !sharp ? "motion" : "detail";
+    localStorage.setItem("moonc:remote-sharp", sharp ? "1" : "0");
+    sendHint();
+  }, [game, sharp]);
   // Mouse moves go on their own lane that never waits or resends (an old move is worthless); keys stay reliable.
   const moves = useRef<RTCDataChannel | undefined>(undefined);
   useEffect(() => {
@@ -325,6 +335,7 @@ function Screen({ client, control, mini, files }: { client: RemoteClient; contro
       if (!simple && h264.length && vt.setCodecPreferences) vt.setCodecPreferences([...h264, ...codecs.filter((c) => c.mimeType !== "video/H264")]);
       if (!simple) pc.addTransceiver("audio", { direction: "recvonly" });
       dc.current = pc.createDataChannel("input");
+      dc.current.addEventListener("open", sendHint);
       // Newer PCs answer on it with how they encode (shown in Speed details).
       dc.current.addEventListener("message", (m) => {
         try {
@@ -483,7 +494,6 @@ function Screen({ client, control, mini, files }: { client: RemoteClient; contro
       if (dx || dy) input({ action: "move_by", dx: Math.round(dx), dy: Math.round(dy) });
       dx = dy = 0;
     };
-    if (dc.current?.readyState === "open") dc.current.send(JSON.stringify({ action: "hint", hint: "motion" }));
     let lastEsc = 0;
     const key = (e: KeyboardEvent) => {
       const k = CODES(e.code);
@@ -545,7 +555,6 @@ function Screen({ client, control, mini, files }: { client: RemoteClient; contro
       removeEventListener("contextmenu", blockMenu);
       removeEventListener("wheel", wheel);
       for (const k of down) input({ action: "key_up", key: k });
-      if (dc.current?.readyState === "open") dc.current.send(JSON.stringify({ action: "hint", hint: "detail" }));
       if (document.pointerLockElement) document.exitPointerLock();
       (navigator as Navigator & { keyboard?: { unlock(): void } }).keyboard?.unlock();
       cancelAnimationFrame(frame);
@@ -788,6 +797,12 @@ function Screen({ client, control, mini, files }: { client: RemoteClient; contro
           {game && " · Game mode: click the screen to capture the mouse; press Esc twice quickly to leave"}
         </span>
         <span className="flex-1" />
+        {live === "video" && !game && (
+          <label className="flex items-center gap-2 text-sm" title="Every pixel of the PC's screen, for reading small text. Smoother when off.">
+            Sharp text
+            <Switch aria-label="Sharp text" checked={sharp} onCheckedChange={setSharp} />
+          </label>
+        )}
         {control && !phone && (
           <>
             <label className="flex items-center gap-2 text-sm" title="Hold keys like WASD, look around with the mouse, and send Escape to the game">
