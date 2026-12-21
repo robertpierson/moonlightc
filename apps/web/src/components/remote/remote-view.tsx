@@ -212,9 +212,14 @@ function Screen({ client, control, mini, files }: { client: RemoteClient; contro
   const [stats, setStats] = useState<Speed>({ relay: false });
   // What the PC reports about its side (newer desktop apps): whether its graphics chip encodes, and how long that takes.
   const [pcSide, setPcSide] = useState<{ hw?: boolean; encodeMs?: number; encoder?: string }>({});
+  const pcSideRef = useRef(pcSide);
+  useEffect(() => {
+    pcSideRef.current = pcSide;
+  }, [pcSide]);
   useEffect(() => {
     if (live !== "video") return;
     let before: Record<string, unknown>[] | undefined;
+    let ticks = 0;
     const t = setInterval(async () => {
       const pc = livePc.current;
       if (!pc) return;
@@ -226,9 +231,16 @@ function Screen({ client, control, mini, files }: { client: RemoteClient; contro
       // Each minute on the relay counts toward its free monthly amount (see /api/turn).
       if (s.relay && ++relaySeconds.current % 60 === 0) void supabase().rpc("add_relay_minute");
       setStats(s);
+      // Every 20 s the numbers go into the PC's own activity log, so a slow stream can be diagnosed from the PC.
+      if (++ticks % 20 === 5) {
+        const codec = all.find((x) => x.type === "codec" && String(x.mimeType).startsWith("video/"))?.mimeType;
+        const v = all.find((x) => x.type === "inbound-rtp" && x.kind === "video");
+        const speed = { ...s, codec, lost: v?.packetsLost, dropped: v?.framesDropped, freezes: v?.freezeCount, pc: pcSideRef.current, screen: `${screen.width * devicePixelRatio}x${screen.height * devicePixelRatio}` };
+        client.call("note", { text: `viewer speed ${JSON.stringify(speed)}` }).catch(() => {});
+      }
     }, 1000);
     return () => clearInterval(t);
-  }, [live]);
+  }, [live, client]);
   const [showSpeed, setShowSpeed] = useState(false);
   const heldMods = useRef(new Set<string>());
   const winKey = useRef({ down: false, used: false });
