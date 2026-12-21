@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
-import { gathered, fastStart, forgetRelay, hifiAudio, iceServers, isOnline, noRelayReason, routeKinds, whereAmI, joinChannel, leaveChannel, RemoteClient, subscribed, TIER_LABELS, uploadToPc, type Tier } from "@/lib/remote";
+import { gathered, fastStart, unsyncAudio, forgetRelay, hifiAudio, iceServers, isOnline, noRelayReason, routeKinds, whereAmI, joinChannel, leaveChannel, RemoteClient, subscribed, TIER_LABELS, uploadToPc, type Tier } from "@/lib/remote";
 import { desktop } from "@/lib/desktop";
 import { supabase } from "@/lib/supabase/client";
 import { type Speed, videoSpeed } from "@/lib/relay-stats";
@@ -357,13 +357,25 @@ function Screen({ client, control, mini, files }: { client: RemoteClient; contro
       });
       moves.current = pc.createDataChannel("moves", { ordered: false, maxRetransmits: 0 });
       const conn = pc;
-      conn.addEventListener("track", (e) => e.track.kind === "audio" && setHasAudio(true));
-      const track = new Promise<MediaStream>((resolve) => conn.addEventListener("track", (e) => e.track.kind === "video" && resolve(e.streams[0] ?? new MediaStream([e.track]))));
+      // Sound arrives in its own group (see unsyncAudio) and joins the picture's stream here, for playing only.
+      let sound: MediaStreamTrack | undefined;
+      const track = new Promise<MediaStream>((resolve) =>
+        conn.addEventListener("track", (e) => {
+          if (e.track.kind === "audio") {
+            sound = e.track;
+            setHasAudio(true);
+          } else resolve(new MediaStream([e.track]));
+        }),
+      ).then((ms) => {
+        if (sound) ms.addTrack(sound);
+        else conn.addEventListener("track", (e) => e.track.kind === "audio" && ms.addTrack(e.track));
+        return ms;
+      });
       const offer = await conn.createOffer();
       await conn.setLocalDescription({ type: "offer", sdp: simple ? offer.sdp : hifiAudio(offer.sdp) });
       await gathered(conn);
       const r = await client.call<{ sdp: string }>("rtc.offer", { sdp: simple ? conn.localDescription?.sdp : fastStart(conn.localDescription?.sdp), noAudio: simple }, 30_000);
-      await conn.setRemoteDescription({ type: "answer", sdp: r.sdp });
+      await conn.setRemoteDescription({ type: "answer", sdp: unsyncAudio(r.sdp) });
       // Show frames as soon as they arrive (no extra buffering), for the lowest delay.
       conn.getReceivers().forEach((rc) => {
         (rc as RTCRtpReceiver & { jitterBufferTarget?: number | null; playoutDelayHint?: number }).jitterBufferTarget = 0;

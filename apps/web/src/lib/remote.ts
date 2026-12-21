@@ -256,3 +256,14 @@ export const whereAmI = async () =>
   })
     .then((r) => r.json())
     .catch(() => undefined);
+
+/**
+ * Puts the PC's sound in its own stream group, so the browser stops holding each video frame back to line it up
+ * with the sound (that wait was ~70 ms). For controlling a PC, the picture coming first matters more than lip sync.
+ */
+export function unsyncAudio(sdp: string) {
+  return sdp
+    .split(/(?=\r?\nm=)/)
+    .map((sec) => (/^\r?\n?m=audio/.test(sec) ? sec.replace(/a=msid:\S+ /g, "a=msid:moonc-sound ").replace(/( msid:)\S+ /g, "$1moonc-sound ") : sec))
+    .join("");
+}
