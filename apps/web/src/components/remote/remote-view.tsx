@@ -267,14 +267,14 @@ function Screen({ client, control, mini, files }: { client: RemoteClient; contro
   // Input goes over the direct video connection when it's up (fast), otherwise through the server.
   const dc = useRef<RTCDataChannel | undefined>(undefined);
   const [game, setGame] = useState(false);
-  // Smooth by default: the PC favors frame rate and sends a slightly smaller picture (most viewers can't show the
-  // PC's full resolution anyway). "Sharp text" asks for every pixel instead, at a lower frame rate when it's busy.
-  const [sharp, setSharp] = useState(() => typeof localStorage !== "undefined" && localStorage.getItem("moonc:remote-sharp") === "1");
-  const wantHint = useRef("motion");
+  // Sharp by default (every pixel, frame rate drops when busy). "Smooth video" favors frame rate: on a slow link
+  // or a weak viewer it can queue frames and add delay, so it's opt-in. Stored under a new key (the first try defaulted on).
+  const [sharp, setSharp] = useState(() => typeof localStorage === "undefined" || localStorage.getItem("moonc:remote-smooth") !== "1");
+  const wantHint = useRef("detail");
   const sendHint = () => dc.current?.readyState === "open" && dc.current.send(JSON.stringify({ action: "hint", hint: wantHint.current }));
   useEffect(() => {
     wantHint.current = game || !sharp ? "motion" : "detail";
-    localStorage.setItem("moonc:remote-sharp", sharp ? "1" : "0");
+    localStorage.setItem("moonc:remote-smooth", sharp ? "0" : "1");
     sendHint();
   }, [game, sharp]);
   // Mouse moves go on their own lane that never waits or resends (an old move is worthless); keys stay reliable.
@@ -798,9 +798,9 @@ function Screen({ client, control, mini, files }: { client: RemoteClient; contro
         </span>
         <span className="flex-1" />
         {live === "video" && !game && (
-          <label className="flex items-center gap-2 text-sm" title="Every pixel of the PC's screen, for reading small text. Smoother when off.">
-            Sharp text
-            <Switch aria-label="Sharp text" checked={sharp} onCheckedChange={setSharp} />
+          <label className="flex items-center gap-2 text-sm" title="More frames, slightly softer picture. Turn off if it lags.">
+            Smooth video
+            <Switch aria-label="Smooth video" checked={!sharp} onCheckedChange={(on) => setSharp(!on)} />
           </label>
         )}
         {control && !phone && (
