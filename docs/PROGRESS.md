@@ -13,7 +13,7 @@ STATUS: BUILDING
 - [x] I Owner follow-up: Everything tab (All, Ctrl+4) with bulk actions and an agent that proposes renames/folders/trash for approval; new-model notices with Try it; desktop self-updater (published releases only, SHA-256 checked, Restart to update + Check for updates in General); Community redesign (GitHub-style tabs, kinds sidebar, Most added row, richer cards)
 - [x] H Friends inside Community, Automations from Today, Studio opens on the gallery
 
-- [x] J Owner 2026-12-22: Today renamed Inbox and rebuilt like Claude Duet (one thread, brief, Allow once before work, replies add tasks), Tasks view, All chats list removed, plain text tabs without icons. hub e2e 16/16, unit 370/370, full e2e 476 passed (voice flake). Sparkle/wand icons removed app-wide. Remote host scales video to the viewer screen. Desktop 0.6.85 built (Windows/Linux) and installed on the owner PC; publish as latest once the Mac build lands.
+- [x] J Owner 2026-12-22: Today renamed Inbox and rebuilt like Claude Duet (one thread, brief, Allow once before work, replies add tasks), Tasks view, All chats list removed, plain text tabs without icons. hub e2e 16/16, unit 370/370, full e2e 476 passed (voice flake). Sparkle/wand icons removed app-wide. Remote host scales video to the viewer screen. Desktop 0.6.85 published as latest (all platforms) and installed on the owner PC.
 ## Phases (SPEC §14)
 - [x] 0 Setup: prerequisites, GitHub repo, Supabase project, Vercel project, monorepo scaffold, CI — gate: `pnpm build` green, empty app live at moonlightc.vercel.app
 - [ ] 1 Accounts and metrics: sign-in methods, identity linking, onboarding, profiles, PostHog, /admin, privacy, terms
