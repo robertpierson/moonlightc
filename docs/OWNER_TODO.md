@@ -287,3 +287,11 @@ Simpler alternative: just don't shut it down at night (MoonlightC keeps it from 
 4. Under **Start free**, click **Google Gemini**, paste the key into **Paste your key**, click **Check key and connect**.
 5. Optional, for more free answers per day: do the same with Groq (https://console.groq.com/keys, **Create API Key**).
 6. Open the model menu, pick **Free**, and ask anything. Each answer says which model wrote it.
+
+
+## Try this: Inbox (Dec 22)
+1. Open MoonlightC and click Inbox (third tab, Ctrl+3).
+2. Type "remind me to call mom tomorrow 5pm" and press Enter. It shows up under Tasks.
+3. Add two more tasks. Back in Thread, MoonlightC asks first. Press Allow once.
+4. Its work lands in the thread. Press Mark done or Continue in chat.
+5. Remote control from your Chromebook should feel quicker: the PC now sends only as many pixels as your screen shows.
