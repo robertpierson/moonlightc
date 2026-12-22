@@ -58,6 +58,9 @@ test("pages can call the local API", async () => {
   expect(status).toBe(400); // same-origin call reaches the handler (bad body)
 });
 
+// Code opens from the palette or a link (it is not a sidebar section any more).
+const openCode = () => page.goto(new URL("/app?open=code", page.url()).href);
+
 // Local models lives in Settings.
 async function openLocalModels() {
   await page.getByRole("button", { name: "Settings", exact: true }).click();
@@ -70,7 +73,7 @@ test("desktop sections: local models, terminal, projects", async () => {
   await expect(page.getByText(/This computer: .* GB memory/)).toBeVisible({ timeout: 15000 });
   // Terminal and local projects live in Code.
   await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Chat" }).click();
-  await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Code", exact: true }).click();
+  await openCode();
   await page.getByRole("button", { name: "Terminal" }).click();
   await expect(page.getByTestId("terminal").first()).toBeVisible();
   await page.getByRole("button", { name: "Local projects" }).click();
@@ -113,7 +116,7 @@ test("gate: Claude Code opens in the built-in terminal (if installed)", async ()
   const tools = await page.evaluate(() => window.moonc.terminals.tools());
   test.skip(!tools.find((t) => t.id === "claude")?.installed, "Claude Code isn't installed on this machine");
   await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Chat" }).click();
-  await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Code", exact: true }).click();
+  await openCode();
   await page.getByRole("button", { name: "Terminal" }).click();
   await page.getByRole("main").getByRole("button", { name: "Claude Code" }).click();
   await expect(page.getByRole("tab", { name: "Claude Code" })).toBeVisible();
@@ -231,10 +234,10 @@ test("computer use through chat: the model takes a screenshot after the PC appro
 
 test("files: the AI reads shared folders and asks before writing", async () => {
   test.setTimeout(120_000);
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Files" }).click();
+  // Folders are shared from the Agent's "Can use" strip.
+  await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Agent" }).click();
   await page.getByRole("button", { name: "Share a folder" }).click();
-  await expect(page.getByRole("list", { name: "Shared folders" })).toContainText("moonc-share-");
+  await expect(page.getByRole("button", { name: "1 folder" })).toBeVisible();
   const { spawn } = await import("node:child_process");
   const mock = spawn(process.execPath, ["../web/e2e/mock-openai.mjs"], { env: { ...process.env, MOCK_PORT: "4013" }, stdio: "ignore" });
   try {
@@ -436,7 +439,7 @@ test("your Claude Code is a model in Chat (if installed)", async () => {
 
 test("terminal: Ctrl+V pastes (e.g. a sign-in code)", async () => {
   await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Chat" }).click();
-  await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Code", exact: true }).click();
+  await openCode();
   await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Terminal" }).click();
   const term = page.getByTestId("terminal").last();
   await expect(term).toBeVisible();
@@ -624,7 +627,7 @@ test("a Code project's terminal runs in its own folder, and files changed there 
   test.setTimeout(90_000);
   await page.reload();
   await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Chat" }).click();
-  await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Code", exact: true }).click();
+  await openCode();
   await page.getByRole("button", { name: "New project" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Term Test");
   await page.getByRole("button", { name: "Create project" }).click();
