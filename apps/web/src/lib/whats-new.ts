@@ -2,6 +2,18 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.6.85",
+    date: "December 22, 2026",
+    title: "Inbox",
+    items: [
+      "Today is now Inbox. It's one thread with MoonlightC, and it writes to you first.",
+      "Each morning you get a short brief. Finished work lands in the thread.",
+      "It asks before it starts on your tasks. Press Allow once or Not now.",
+      "Tell it things like remind me to call mom tomorrow 5pm. They go straight into Tasks.",
+      "Tabs are plain words now, with no icons. The All chats list is gone. Your chats stay in the sidebar.",
+    ],
+  },
+  {
     version: "0.6.84",
     date: "December 19, 2026",
     title: "Plain colors everywhere",

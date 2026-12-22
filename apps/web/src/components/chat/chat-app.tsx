@@ -34,7 +34,6 @@ const Terminals = dynamic(() => import("@/components/desktop/terminals").then((m
 import { Columns2, HardDrive, KeyRound, Menu, MessageSquare, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { checkNewModels } from "@/lib/model-watch";
-import { Everything } from "@/components/everything/everything";
 import { ThemeToggle } from "@/components/theme";
 import { OfflineBanner } from "@/components/offline-banner";
 import { Button } from "@/components/ui/button";
@@ -46,7 +45,7 @@ import { freePool, isFree } from "@/lib/free-models";
 import type { Artifact } from "@/lib/artifacts";
 import { PREVIEW_EVENT } from "@/lib/local-preview";
 import { OPEN_HUB_EVENT, useHubReminders } from "@/lib/hub-tasks";
-import { availableViews, paletteSections, PhoneTabs, SectionNav, SettingsButton, TodayViews, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
+import { availableViews, paletteSections, PhoneTabs, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
 import { Resizer } from "@/components/ui/resizer";
 import { CodeSidebar } from "@/components/code/code-sidebar";
 import { NewProject } from "@/components/code/new-project";
@@ -84,7 +83,7 @@ import { noteSource } from "@/lib/first-message";
 import { CommandPalette } from "./command-palette";
 import { AllChats, NEW_FOLDER_EVENT, Sidebar } from "./sidebar";
 
-const VIEW_TITLES: Record<View, string> = { everything: "All chats", chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All sessions", cowork: "Agent", code: "Code", hub: "Today", subscriptions: "Subscriptions", library: "Folders", studio: "Studio", compare: "Ask several models", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
+const VIEW_TITLES: Record<View, string> = { chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All sessions", cowork: "Agent", code: "Code", hub: "Inbox", subscriptions: "Subscriptions", library: "Folders", studio: "Studio", compare: "Ask several models", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
 
 function distroDefaultMode() {
   const s = getState();
@@ -859,16 +858,6 @@ ${summary}
                 setCodeProjectId(id);
                 setCodeChatId(chatId);
               }} onConnectGitHub={() => openSettings("connectors")} onOpenConnectors={() => openSettings("connectors")} />}
-          {(view === "hub" || view === "everything") && <TodayViews view={view} onChange={go} />}
-          {view === "everything" && (
-            <Everything
-              onOpen={(id, kind) => {
-                if (blocked()) return;
-                setActiveId(id);
-                go(kind);
-              }}
-            />
-          )}
           {view === "chats" && (
             <AllChats
               workspace={workspace === "cowork" ? "cowork" : "chat"}
@@ -935,6 +924,7 @@ ${summary}
                 setActiveId(id);
                 go(c?.workspace === "cowork" ? "cowork" : "chat");
               }}
+              onConnect={() => setKeysOpen(true)}
             />
           )}
           {view === "compare" && (
@@ -997,7 +987,7 @@ ${summary}
           )}
           {chatView}
           </>)}
-          {(view === "chat" || view === "cowork" || view === "hub" || view === "everything" || view === "code" || view === "compare") && !quick && <PhoneTabs workspace={workspace} onChange={switchWorkspace} hidden={look.hidden} />}
+          {(view === "chat" || view === "cowork" || view === "hub" || view === "code" || view === "compare") && !quick && <PhoneTabs workspace={workspace} onChange={switchWorkspace} hidden={look.hidden} />}
         </main>
         {localPreview && !artifact && (
           <aside className="fixed inset-0 z-40 md:relative md:inset-auto md:z-auto md:w-[min(var(--size-site,50%),75%)] md:shrink-0 md:border-l">

@@ -286,3 +286,8 @@ Alternatives: bundle the FreeLLMAPI server in the desktop app (desktop-only, a s
 ## 2026-12-18: Three tabs, with All chats inside Today
 
 The owner wants exactly three tabs: Chat, Agent and Today. The Everything list (All) is no longer a fourth tab. It opens from an "All chats" switch at the top of Today, from the command palette, and from `?open=everything`. Ctrl+1 to Ctrl+3 switch tabs.
+
+## 2026-12-22 Today becomes Inbox, modeled on Claude Duet
+What: the third tab is now Inbox, one thread with MoonlightC. It writes first (daily brief, finished work, "Asking first" card with Allow once / Not now), you talk to it there, "TASK:" lines in its replies land in Tasks. Tasks is the second view. The All chats list (Everything tab) and its tidy agent are removed. Tabs are plain text with no icons.
+Why: owner said the tabs looked kiddie, icons looked like AI slop, the list should not exist, and asked to copy how Claude Duet works (thread first, asks before acting).
+Alternatives: keep Today plus a restyle (rejected by owner), a cards dashboard (Duet is thread-first).

@@ -1,6 +1,6 @@
 "use client";
 
-import { Blocks, Bot, Clock, Code2, Columns2, Users, Cpu, FolderGit2, FolderOpen, MessageSquare, Palette, Receipt, Search, Settings as SettingsIcon, Sun, SquareTerminal, LayoutGrid } from "lucide-react";
+import { Search } from "lucide-react";
 import type { ViewId } from "@/lib/customize";
 import { desktop } from "@/lib/desktop";
 import Link from "next/link";
@@ -14,7 +14,7 @@ import { prettyShortcut } from "@/lib/customize";
 
 const noSubscribe = () => () => {};
 
-export type View = "everything" | "chat" | "remote" | "storage" | "community" | "friends" | "chats" | "library" | "studio" | "compare" | "subscriptions" | "automations" | "cowork" | "code" | "terminal" | "projects" | "models" | "settings" | "hub";
+export type View = "chat" | "remote" | "storage" | "community" | "friends" | "chats" | "library" | "studio" | "compare" | "subscriptions" | "automations" | "cowork" | "code" | "terminal" | "projects" | "models" | "settings" | "hub";
 /** Three tabs: Chat (Code lives inside it), Agent ("cowork" inside the app) and Hub. */
 export type Workspace = "chat" | "cowork" | "code" | "hub";
 
@@ -22,29 +22,28 @@ export type Workspace = "chat" | "cowork" | "code" | "hub";
 export function workspaceOf(v: View, previous: Workspace): Workspace {
   if (v === "code" || v === "terminal" || v === "projects") return "code";
   if (v === "cowork" || v === "remote" || v === "storage") return "cowork";
-  // All chats lives inside Today, so Today stays the current tab there.
-  if (v === "hub" || v === "everything") return "hub";
+  if (v === "hub") return "hub";
   if (v === "settings") return previous;
   return "chat";
 }
 
-type Item = { id: View; label: string; icon: React.ReactNode; desktopOnly?: boolean; needsAccounts?: boolean };
+type Item = { id: View; label: string; desktopOnly?: boolean; needsAccounts?: boolean };
 // Compare, Code and folders live inside Chat itself now (composer menu, sidebar + menu), so they aren't listed here.
 const CHAT_ITEMS: Item[] = [
-  { id: "models", label: "Model library", icon: <Cpu />, desktopOnly: true },
-  { id: "terminal", label: "Terminal", icon: <SquareTerminal />, desktopOnly: true },
-  { id: "studio", label: "Studio", icon: <Palette /> },
-  { id: "community", label: "Community", icon: <Blocks />, needsAccounts: true },
+  { id: "models", label: "Model library", desktopOnly: true },
+  { id: "terminal", label: "Terminal", desktopOnly: true },
+  { id: "studio", label: "Studio" },
+  { id: "community", label: "Community", needsAccounts: true },
 ];
 // Reachable from the command palette and links, not the sidebar.
 const CODE_ITEMS: Item[] = [
-  { id: "code", label: "Code", icon: <Code2 /> },
-  { id: "compare", label: "Compare", icon: <Columns2 /> },
-  { id: "library", label: "Folders", icon: <FolderOpen /> },
-  { id: "projects", label: "Local projects", icon: <FolderGit2 />, desktopOnly: true },
-  { id: "subscriptions", label: "Subscriptions", icon: <Receipt /> },
-  { id: "friends", label: "Friends", icon: <Users />, needsAccounts: true },
-  { id: "automations", label: "Automations", icon: <Clock />, desktopOnly: true },
+  { id: "code", label: "Code" },
+  { id: "compare", label: "Compare" },
+  { id: "library", label: "Folders" },
+  { id: "projects", label: "Local projects", desktopOnly: true },
+  { id: "subscriptions", label: "Subscriptions" },
+  { id: "friends", label: "Friends", needsAccounts: true },
+  { id: "automations", label: "Automations", desktopOnly: true },
 ];
 
 /** Sections this device can show (desktop-only ones need the desktop app), for Settings > Appearance. */
@@ -56,8 +55,7 @@ export function paletteSections(hidden: string[] = []): { id: View; label: strin
   const modes: { id: View; label: string }[] = [
     { id: "chat", label: "Chat" },
     { id: "cowork", label: "Agent" },
-    { id: "hub", label: "Today" },
-    { id: "everything", label: "All chats" },
+    { id: "hub", label: "Inbox" },
   ];
   const items = [...CHAT_ITEMS, ...CODE_ITEMS]
     .filter((i) => (isDesktop || !i.desktopOnly) && (accountsEnabled || !i.needsAccounts))
@@ -65,57 +63,32 @@ export function paletteSections(hidden: string[] = []): { id: View; label: strin
   return [...modes, ...items].filter((i) => i.id === "chat" || !hidden.includes(i.id));
 }
 
-/** Chat (with Code inside), Agent and Hub. */
+/** Chat (with Code inside), Agent and Inbox. Plain words, no icons. */
 export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspace: Workspace; onChange: (w: Workspace) => void; hidden?: string[] }) {
-  const tabs = [
-    // Each tab keeps its own color on its icon and underline, so you see where you are at a glance.
-    { id: "chat" as const, label: "Chat", icon: <MessageSquare />, key: "1", tone: "after:bg-foreground" },
-    { id: "cowork" as const, label: "Agent", icon: <Bot />, key: "2", tone: "after:bg-foreground" },
-    { id: "hub" as const, label: "Today", icon: <Sun />, key: "3", tone: "after:bg-foreground" },
-  ].filter((t) => t.id !== "cowork" || !hidden.includes(t.id));
   const current = workspace === "code" ? "chat" : workspace;
   return (
-    <div aria-label="Mode" role="group" className="grid gap-1 rounded-lg bg-muted p-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
-      {tabs.map((t) => (
+    <div aria-label="Mode" role="group" className="flex gap-4 border-b px-1">
+      {modeTabs(hidden).map((t) => (
         <button
           key={t.id}
           aria-current={current === t.id ? "page" : undefined}
           onClick={() => onChange(t.id)}
           title={`${t.label} (Ctrl+${t.key})`}
-          className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-1 pt-1.5 pb-2 text-xs font-medium text-muted-foreground after:absolute after:inset-x-3 after:bottom-0.5 after:h-0.5 after:rounded-full after:opacity-0 hover:text-foreground aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm aria-[current=page]:ring-1 aria-[current=page]:ring-border aria-[current=page]:after:opacity-100 [&_svg]:size-4 [&_svg]:shrink-0 ${current === t.id ? t.tone : ""}`}
+          className="-mb-px border-b-2 border-transparent pt-1 pb-2 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground"
         >
-          {t.icon}
-          <span className="max-w-full truncate">{t.label}</span>
+          {t.label}
         </button>
       ))}
     </div>
   );
 }
 
-/** Inside the Today tab: your day, or every chat and agent task in one list. */
-export function TodayViews({ view, onChange }: { view: View; onChange: (v: "hub" | "everything") => void }) {
-  const views = [
-    { id: "hub" as const, label: "Today", icon: <Sun /> },
-    { id: "everything" as const, label: "All chats", icon: <LayoutGrid /> },
-  ];
-  return (
-    <div className="shrink-0 border-b">
-      <div role="tablist" aria-label="In Today" className="mx-auto flex w-full max-w-5xl gap-1 px-4 py-2 sm:px-8">
-        {views.map((v) => (
-          <button
-            key={v.id}
-            role="tab"
-            aria-selected={view === v.id}
-            onClick={() => onChange(v.id)}
-            className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground aria-selected:bg-muted aria-selected:font-medium aria-selected:text-foreground [&_svg]:size-4"
-          >
-            {v.icon} {v.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
+const modeTabs = (hidden: string[]) =>
+  [
+    { id: "chat" as const, label: "Chat", key: "1" },
+    { id: "cowork" as const, label: "Agent", key: "2" },
+    { id: "hub" as const, label: "Inbox", key: "3" },
+  ].filter((t) => t.id !== "cowork" || !hidden.includes(t.id));
 
 /**
  * On phones the three tabs also sit along the bottom edge, where a thumb reaches them, so switching between Chat,
@@ -123,22 +96,16 @@ export function TodayViews({ view, onChange }: { view: View; onChange: (v: "hub"
  * phone held sideways or with the keyboard open, where every line of height goes to the conversation.
  */
 export function PhoneTabs({ workspace, onChange, hidden = [] }: { workspace: Workspace; onChange: (w: Workspace) => void; hidden?: string[] }) {
-  const tabs = [
-    { id: "chat" as const, label: "Chat", icon: <MessageSquare /> },
-    { id: "cowork" as const, label: "Agent", icon: <Bot /> },
-    { id: "hub" as const, label: "Today", icon: <Sun /> },
-  ].filter((t) => t.id !== "cowork" || !hidden.includes(t.id));
   const current = workspace === "code" ? "chat" : workspace;
   return (
-    <nav aria-label="Tabs" className="grid shrink-0 border-t bg-background md:hidden [@media(max-height:560px)]:hidden" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
-      {tabs.map((t) => (
+    <nav aria-label="Tabs" className="flex shrink-0 justify-around border-t bg-background md:hidden [@media(max-height:560px)]:hidden">
+      {modeTabs(hidden).map((t) => (
         <button
           key={t.id}
           aria-current={current === t.id ? "page" : undefined}
           onClick={() => onChange(t.id)}
-          className="grid min-h-14 place-items-center content-center gap-0.5 text-xs font-medium text-muted-foreground aria-[current=page]:text-foreground [&_svg]:size-5 "
+          className="min-h-12 flex-1 text-sm text-muted-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
         >
-          {t.icon}
           {t.label}
         </button>
       ))}
@@ -162,9 +129,9 @@ export function SectionNav({ workspace, view, onChange, hidden = [] }: { workspa
           key={i.id}
           aria-current={view === i.id ? "page" : undefined}
           onClick={() => onChange(i.id)}
-          className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm hover:bg-accent aria-[current=page]:bg-accent [&_svg]:size-4"
+          className="rounded-md px-2.5 py-2 text-left text-sm hover:bg-accent aria-[current=page]:bg-accent"
         >
-          {i.icon} {i.label}
+          {i.label}
         </button>
       ))}
     </nav>
@@ -205,7 +172,7 @@ export function SettingsButton({ active, onClick, onProfile }: { active: boolean
         onClick={onClick}
         className="flex items-center gap-1.5 rounded-md px-2.5 py-2 text-sm hover:bg-accent aria-[current=page]:bg-accent [&_svg]:size-4"
       >
-        <SettingsIcon /> Settings
+        Settings
       </button>
     </div>
   );

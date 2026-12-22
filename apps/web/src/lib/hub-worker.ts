@@ -62,7 +62,7 @@ export async function workOnList(only?: string) {
     changed();
     try {
       const result = await askModel(m, [{ role: "user", text: workPrompt(t) }], `hub-${t.id}`, busy.stop.signal);
-      patch(t.id, { result: result.trim() || "(no answer)", failed: undefined, by: m.name });
+      patch(t.id, { result: result.trim() || "(no answer)", resultAt: Date.now(), failed: undefined, by: m.name });
       finished++;
     } catch (e) {
       const stopped = busy.stop.signal.aborted;
@@ -80,7 +80,7 @@ export async function workOnList(only?: string) {
   changed();
   if (finished) {
     const msg = `The AI worked on ${finished} task${finished === 1 ? "" : "s"}.`;
-    toast.success(msg, { action: { label: "Open Hub", onClick: () => dispatchEvent(new Event(OPEN_HUB_EVENT)) } });
+    toast.success(msg, { action: { label: "Open Inbox", onClick: () => dispatchEvent(new Event(OPEN_HUB_EVENT)) } });
     if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {
       try {
         new Notification("MoonlightC", { body: msg, tag: "hub-work" });
