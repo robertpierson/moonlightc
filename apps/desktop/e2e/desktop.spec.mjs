@@ -628,7 +628,7 @@ test("a Code project's terminal runs in its own folder, and files changed there 
   await page.reload();
   await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Chat" }).click();
   await openCode();
-  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByRole("button", { name: "New code project" }).first().click();
   await page.getByLabel("Name", { exact: true }).fill("Term Test");
   await page.getByRole("button", { name: "Create project" }).click();
   await page.getByRole("tab", { name: "Terminal", exact: true }).click();
