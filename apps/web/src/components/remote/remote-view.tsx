@@ -283,7 +283,7 @@ function Screen({ client, control, mini, files }: { client: RemoteClient; contro
   // or a weak viewer it can queue frames and add delay, so it's opt-in. Stored under a new key (the first try defaulted on).
   const [sharp, setSharp] = useState(() => typeof localStorage === "undefined" || localStorage.getItem("moonc:remote-smooth") !== "1");
   const wantHint = useRef("detail");
-  const sendHint = () => dc.current?.readyState === "open" && dc.current.send(JSON.stringify({ action: "hint", hint: wantHint.current }));
+  const sendHint = () => dc.current?.readyState === "open" && dc.current.send(JSON.stringify({ action: "hint", hint: wantHint.current, w: Math.round(screen.width * devicePixelRatio), h: Math.round(screen.height * devicePixelRatio) }));
   useEffect(() => {
     wantHint.current = game || !sharp ? "motion" : "detail";
     localStorage.setItem("moonc:remote-smooth", sharp ? "0" : "1");

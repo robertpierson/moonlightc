@@ -50,29 +50,7 @@ import {
   type FileUIPart,
   type UIMessage,
 } from "ai";
-import {
-  ArrowDown,
-  ArrowUp,
-  CalendarDays,
-  FileText,
-  FolderOpen,
-  Lightbulb,
-  BookOpen,
-  Columns2,
-  MapPinned,
-  PenLine,
-  Scale,
-  Search,
-  MousePointerClick,
-  Wrench,
-  KeyRound,
-  MessageSquareQuote,
-  Paperclip,
-  Sparkles,
-  Square,
-  X,
-  Repeat,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays, FileText, FolderOpen, Lightbulb, BookOpen, Columns2, MapPinned, PenLine, Scale, Search, MousePointerClick, Wrench, KeyRound, MessageSquareQuote, Paperclip, Square, X, Repeat } from "lucide-react";
 import {
   ON_DEVICE_CONN,
   startOnDevice,
@@ -1428,8 +1406,7 @@ export function ChatView({
                   // No key yet: start right away with a small AI that runs in this browser. Keys stay one tap away.
                   <div className="grid justify-items-center gap-3">
                     <Button size="lg" onClick={chatOnDevice}>
-                      <Sparkles />{" "}
-                      {input.trim() ? "Ask now, free" : "Chat now, free"}
+                                            {input.trim() ? "Ask now, free" : "Chat now, free"}
                     </Button>
                     <p className="max-w-sm text-center text-sm text-muted-foreground">
                       Runs a small AI right in your browser. No key, no account,

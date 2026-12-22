@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Ban, Check, Loader2, MoreHorizontal, Send, Sparkles, UserMinus, UserPlus, Users, X } from "lucide-react";
+import { ArrowLeft, Ban, Check, Loader2, MoreHorizontal, Send, UserMinus, UserPlus, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -256,7 +256,7 @@ function Conversation({ friend, onBack, onGone }: { friend: Friend; onBack: () =
                 <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap ${m.kind === "ai" ? "border bg-card" : mineMsg ? "bg-selected text-selected-foreground" : "border bg-secondary"}`}>
                   {m.kind === "ai" && (
                     <span className="mb-1 flex items-center gap-1 text-xs text-muted-foreground">
-                      <Sparkles className="size-3" /> AI, asked by {mineMsg ? "you" : nameOf(friend)}
+                      AI, asked by {mineMsg ? "you" : nameOf(friend)}
                     </span>
                   )}
                   {m.body}
@@ -303,7 +303,7 @@ function Conversation({ friend, onBack, onGone }: { friend: Friend; onBack: () =
           }}
         />
         <Button type="button" variant="outline" onClick={ask} disabled={thinking} title="Sends the last few messages to your own AI model; its answer shows here for both of you">
-          {thinking ? <Loader2 className="animate-spin" /> : <Sparkles />} Ask AI
+          {thinking && <Loader2 className="animate-spin" />} Ask AI
         </Button>
         <Button type="submit" size="icon" aria-label="Send" disabled={!text.trim()}>
           <Send />

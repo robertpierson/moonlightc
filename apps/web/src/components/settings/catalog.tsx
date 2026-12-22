@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Puzzle, Search, Sparkles } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -54,7 +54,7 @@ export function Catalog({ onPlugin, onMod }: { onPlugin: (e: MarketplaceEntry) =
   const card = (i: CatalogItem, big = false) => (
     <li key={i.key} className={`flex flex-col gap-2 rounded-xl border p-4 ${big ? "w-64 shrink-0 bg-card" : ""}`}>
       <div className="flex items-center gap-2">
-        {i.kind === "mod" ? <Puzzle className="size-4 shrink-0" /> : <Sparkles className="size-4 shrink-0" />}
+        
         <span className="min-w-0 flex-1 truncate font-medium">{i.name}</span>
         <Badge variant="secondary">{i.kind === "mod" ? "Mod" : i.category === "Skills" ? "Skills" : "Plugin"}</Badge>
       </div>

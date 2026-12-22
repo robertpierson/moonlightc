@@ -1,6 +1,6 @@
 "use client";
 
-import { Code2, Files, FolderOpen, MessageSquare, Palette, Settings, Sparkles } from "lucide-react";
+import { Code2, Files, FolderOpen, MessageSquare, Palette, Settings } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LookApplier } from "@/components/customize/look";
@@ -160,7 +160,7 @@ export function MiniPanel() {
 
       <div className="mt-auto grid grid-cols-2 gap-1.5">
         <Button variant="outline" onClick={() => b.mini.quickAsk()}>
-          <Sparkles /> Quick ask
+          Quick ask
         </Button>
         <Button variant="outline" onClick={() => b.mini.quit()}>
           {keep ? "Restart" : "Quit"}

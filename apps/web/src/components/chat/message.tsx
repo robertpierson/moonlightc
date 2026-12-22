@@ -3,7 +3,7 @@
 import { TASKS } from "@/lib/auto-model";
 import { getState } from "@/lib/store";
 import type { UIMessage } from "ai";
-import { AppWindow, Brain, ListChecks, Check, Columns2, MousePointerClick, Copy, FileText, GitBranch, Link2, Loader2, Globe, Plug, Puzzle, Search, Terminal, Pencil, RotateCcw, Share2, Volume2, VolumeX, Wand2 } from "lucide-react";
+import { AppWindow, Brain, ListChecks, Check, Columns2, MousePointerClick, Copy, FileText, GitBranch, Link2, Loader2, Globe, Plug, Puzzle, Search, Terminal, Pencil, RotateCcw, Share2, Volume2, VolumeX, PencilLine } from "lucide-react";
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useGallery } from "@/lib/gallery";
 import dynamic from "next/dynamic";
@@ -478,7 +478,7 @@ export function Message({
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon-sm" aria-label="Rework this answer" title="Rework this answer">
-                      <Wand2 />
+                      <PencilLine />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start">

@@ -1,7 +1,7 @@
 "use client";
 
 import { ProviderMark } from "@/components/ui/provider-mark";
-import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Gift, Sparkles, Star } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Gift, Star } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -138,7 +138,7 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
                   <Check className={isAuto(value) ? "opacity-100" : "opacity-0"} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1">
-                      Auto <Sparkles className="size-3.5 text-link" />
+                      Auto
                     </div>
                     <div className="truncate text-xs text-muted-foreground">Picks the best of your models for each message</div>
                   </div>

@@ -282,6 +282,11 @@ export function createHostHandler(
                 // Game mode asks for smooth motion over sharp text (and back again when it ends).
                 if (a.action === "hint") {
                   const motion = a.hint === "motion";
+                  // Send no more pixels than the viewer's screen shows: a 1366x768 laptop gets about half the data,
+                  // which means less to encode, send and decode, so fewer lost packets and less delay.
+                  // ponytail: zooming in on the viewer looks softer; send full size on zoom if anyone asks.
+                  const size = stream.getVideoTracks()[0]?.getSettings();
+                  const fit = Number(a.w) > 0 && Number(a.h) > 0 && size?.width && size?.height ? Math.min(4, Math.max(1, size.width / Number(a.w), size.height / Number(a.h))) : 1;
                   stream.getVideoTracks().forEach((t) => {
                     t.contentHint = motion ? "motion" : "detail";
                     t.applyConstraints({ frameRate: { ideal: 60 } }).catch(() => {});
@@ -292,7 +297,7 @@ export function createHostHandler(
                     .forEach((s) => {
                       const p = s.getParameters();
                       if (!p.encodings?.length) return;
-                      p.encodings[0].scaleResolutionDownBy = motion ? 1.5 : 1;
+                      p.encodings[0].scaleResolutionDownBy = motion ? Math.max(fit, 1.5) : fit;
                       (p as RTCRtpSendParameters & { degradationPreference?: string }).degradationPreference = motion ? "maintain-framerate" : "balanced";
                       s.setParameters(p).catch(() => {});
                     });

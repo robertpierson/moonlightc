@@ -1,6 +1,6 @@
 "use client";
 
-import { Brain, ChartBar, HardDrive, SquareSlash, Cpu, MonitorSmartphone, Download, FolderOpen, Gauge, Globe, KeyRound, Megaphone, Palette, Plug, Puzzle, Shield, SlidersHorizontal, Sparkles, KeySquare, Trash2, Upload, UserRound, Wand2, X } from "lucide-react";
+import { Brain, ChartBar, HardDrive, SquareSlash, Cpu, MonitorSmartphone, Download, FolderOpen, Gauge, Globe, KeyRound, Megaphone, Palette, Plug, Puzzle, Shield, SlidersHorizontal, KeySquare, Trash2, Upload, UserRound, X, Shuffle, Layers } from "lucide-react";
 import { SaveBar } from "./save-bar";
 import { beginEditing, endEditing, emptyAllTrash } from "@/lib/store";
 import { RemoteSettings } from "@/components/remote/remote-settings";
@@ -50,8 +50,8 @@ const SECTIONS: { id: SettingsSection; label: string; icon: React.ReactNode; des
   { id: "models", label: "Models & usage", icon: <KeyRound /> },
   { id: "usage", label: "Usage", icon: <Gauge />, inNav: false },
   { id: "memory", label: "Memory", icon: <Brain />, inNav: false },
-  { id: "auto", label: "Auto model", icon: <Sparkles /> },
-  { id: "modes", label: "Modes", icon: <Wand2 /> },
+  { id: "auto", label: "Auto model", icon: <Shuffle /> },
+  { id: "modes", label: "Modes", icon: <Layers /> },
   { id: "commands", label: "Commands", icon: <SquareSlash /> },
   { id: "connectors", label: "Connectors", icon: <Plug /> },
   { id: "plugins", label: "Plugins & mods", icon: <Puzzle /> },

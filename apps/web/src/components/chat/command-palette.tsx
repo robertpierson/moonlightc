@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, KeyRound, MessageSquare, Moon, Plus, Sparkles, SunMoon , Settings } from "lucide-react";
+import { ArrowRight, KeyRound, MessageSquare, Moon, Plus, SunMoon, Settings } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState, useMemo } from "react";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
@@ -69,7 +69,7 @@ export function CommandPalette({ actions, sections = [] }: { actions: PaletteAct
             <KeyRound /> Models and keys
           </CommandItem>
           <CommandItem onSelect={run(actions.openModes)}>
-            <Sparkles /> Create or edit modes
+            Create or edit modes
           </CommandItem>
           <CommandItem onSelect={run(() => setTheme(resolvedTheme === "dark" ? "light" : "dark"))}>
             {resolvedTheme === "dark" ? <SunMoon /> : <Moon />} Switch to {resolvedTheme === "dark" ? "light" : "dark"} mode

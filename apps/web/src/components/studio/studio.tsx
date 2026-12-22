@@ -1,7 +1,7 @@
 "use client";
 
 import { STUDIO_PROVIDERS, type MediaKind, type MediaModel } from "@moonc/core";
-import { ChevronsUpDown, Columns3, Download, ImagePlus, KeyRound, Loader2, MessageSquare, Shuffle, Sparkles, Trash2, Wand2, X } from "lucide-react";
+import { ChevronsUpDown, Download, ImagePlus, KeyRound, Loader2, MessageSquare, Shuffle, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -347,7 +347,7 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
                   <Label htmlFor="studio-prompt">{kind === "speech" ? "Text to speak" : "Describe what you want"}</Label>
                   {kind !== "speech" && (
                     <Button type="button" size="xs" variant="ghost" disabled={!prompt.trim() || improving || !!busy} onClick={improve} title="Rewrite your idea as a detailed prompt (uses your chat model)">
-                      {improving ? <Loader2 className="animate-spin" /> : <Wand2 />} Improve prompt
+                      {improving && <Loader2 className="animate-spin" />} Improve prompt
                     </Button>
                   )}
                 </div>
@@ -419,7 +419,7 @@ export function Studio({ onOpenKeys, onSendToChat }: { onOpenKeys: () => void; o
                     </Button>
                   )}
                   <Button type="submit" disabled={!!busy || !prompt.trim() || (comparing && kind === "image" ? picks.length < 2 : !modelId)}>
-                    {busy ? <Loader2 className="animate-spin" /> : comparing && kind === "image" ? <Columns3 /> : <Sparkles />} {comparing && kind === "image" ? `Compare ${picks.length || ""}`.trim() : "Generate"}
+                    {busy && <Loader2 className="animate-spin" />} {comparing && kind === "image" ? `Compare ${picks.length || ""}`.trim() : "Generate"}
                   </Button>
                 </div>
               </div>

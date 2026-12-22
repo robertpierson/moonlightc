@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, WandSparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -43,7 +43,7 @@ export function AskAiToMake({ what, fields, onMade }: { what: string; fields: st
     <form onSubmit={go} className="flex flex-wrap gap-2" aria-label={`Ask AI to make a ${what}`}>
       <Input aria-label={`Describe the ${what}`} placeholder={`Describe a ${what} and ${model.name} fills it in`} value={idea} onChange={(e) => setIdea(e.target.value)} className="min-w-0 flex-1" />
       <Button type="submit" variant="outline" disabled={busy || !idea.trim()}>
-        {busy ? <Loader2 className="animate-spin" /> : <WandSparkles />} Make it
+        {busy && <Loader2 className="animate-spin" />} Make it
       </Button>
     </form>
   );
