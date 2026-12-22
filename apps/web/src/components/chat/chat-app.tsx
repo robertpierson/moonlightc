@@ -94,10 +94,14 @@ const newChat = (): Chat => ({ id: crypto.randomUUID(), title: "", messages: [],
 const noop = () => () => {};
 
 /** The section an /app?open=… link asks for, if this device has it. "remote" has its own sign-in flow below. */
+// Remembered after the address is tidied, so if the app remounts on load (sign-in, sync) it still opens that section.
+// ponytail: a much later remount also lands here; clear it on first navigation if that ever bothers anyone.
+let linked: View | undefined;
 function linkedSection(): View | undefined {
   const open = new URLSearchParams(location.search).get("open");
-  if (!open || open === "remote") return undefined;
-  return open === "settings" || paletteSections().some((s) => s.id === open) ? (open as View) : undefined;
+  if (!open) return linked;
+  linked = open !== "remote" && (open === "settings" || paletteSections().some((s) => s.id === open)) ? (open as View) : undefined;
+  return linked;
 }
 
 export function ChatApp() {

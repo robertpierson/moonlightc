@@ -59,7 +59,8 @@ test("pages can call the local API", async () => {
 });
 
 // Code opens from the palette or a link (it is not a sidebar section any more).
-const openCode = () => page.goto(new URL("/app?open=code", page.url()).href);
+const openSection = (id) => page.goto(new URL(`/app?open=${id}`, page.url()).href);
+const openCode = () => openSection("code");
 
 // Local models lives in Settings.
 async function openLocalModels() {
@@ -72,13 +73,11 @@ test("desktop sections: local models, terminal, projects", async () => {
   await expect(page.getByRole("heading", { name: "Local models" })).toBeVisible();
   await expect(page.getByText(/This computer: .* GB memory/)).toBeVisible({ timeout: 15000 });
   // Terminal and local projects live in Code.
-  await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Chat" }).click();
-  await openCode();
-  await page.getByRole("button", { name: "Terminal" }).click();
+  await openSection("terminal");
   await expect(page.getByTestId("terminal").first()).toBeVisible();
-  await page.getByRole("button", { name: "Local projects" }).click();
+  await openSection("projects");
   await expect(page.getByRole("button", { name: "Allow AI tool folders" })).toBeVisible();
-  await page.getByRole("button", { name: "Chat", exact: true }).click();
+  await openSection("chat");
   await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
 });
 
@@ -155,8 +154,7 @@ test("automations run on a schedule or on demand and keep a history", async () =
       s.lastModel = { connectionId: "mock4011", modelId: "mock-fast" };
       localStorage.setItem("moonc:v1", JSON.stringify(s));
     });
-    await page.reload();
-    await page.getByRole("button", { name: "Automations" }).click();
+    await openSection("automations");
     await page.getByRole("button", { name: "New automation" }).click();
     await page.getByLabel("Name", { exact: true }).fill("Brief");
     await page.getByLabel("What should the AI do?").fill("summarize my day");
@@ -515,7 +513,7 @@ test("finds API keys already set up on this PC (shown masked, added only when pi
   const k = found.find((x) => x.source === "MISTRAL_API_KEY");
   expect(k).toMatchObject({ provider: "mistral", masked: "test…3333" });
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Models and keys" }).click();
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Models & usage" }).click();
   await page.getByRole("button", { name: "Scan this PC for API keys" }).click();
   await expect(page.getByRole("list", { name: "Keys found on this PC" })).toContainText("MISTRAL_API_KEY");
   await expect(page.getByRole("list", { name: "Keys found on this PC" })).not.toContainText("0000111122223333");
