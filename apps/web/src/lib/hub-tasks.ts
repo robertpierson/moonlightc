@@ -16,7 +16,7 @@ export interface HubTask {
   /** What the AI got done on it in the background (Hub > Work on my list), and with which model. */
   result?: string;
   by?: string;
-  /** When the result arrived, so it lands in the Inbox thread in order. */
+  /** When the result arrived, so it lands in the Agent thread in order. */
   resultAt?: number;
   /** Why the AI couldn't work on it. */
   failed?: string;
@@ -98,7 +98,7 @@ export function useHubReminders() {
       const ids = new Set(due.map((t) => t.id));
       writeHubTasks(tasks.map((t) => (ids.has(t.id) ? { ...t, reminded: true } : t)));
       for (const t of due) {
-        toast(`Reminder: ${t.text}`, { duration: 20_000, action: { label: "Open Inbox", onClick: () => dispatchEvent(new Event(OPEN_HUB_EVENT)) } });
+        toast(`Reminder: ${t.text}`, { duration: 20_000, action: { label: "Open Agent", onClick: () => dispatchEvent(new Event(OPEN_HUB_EVENT)) } });
         void systemNotice(t);
       }
     };

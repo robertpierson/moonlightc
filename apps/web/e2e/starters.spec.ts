@@ -43,7 +43,7 @@ test("with no model yet, the first screen links to Code, Compare and study kits"
 // Before any model is connected, the Agent still shows what it can do; an idea only fills the box.
 test("with no model yet, the Agent tab shows its ideas", async ({ page }) => {
   await page.goto("/app?open=cowork");
-  await expect(page.getByRole("heading", { name: "What should the agent do?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What should I work on?" })).toBeVisible();
   await page.getByRole("button", { name: "Pick the best option" }).click({ timeout: 8000 });
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue(/^Compare these and recommend one/);
   await expect(page.locator('[data-role="user"]')).toHaveCount(0);
@@ -60,10 +60,10 @@ test("the Agent tab has its own heading and browser-ready ideas", async ({ page 
   await expect(page.getByText("models unlocked")).toBeVisible();
   await page.keyboard.press("Escape");
   await openMenu(page);
-  await page.getByRole("group", { name: "Mode" }).locator("visible=true").getByRole("button", { name: "Agent" }).click();
+  await page.getByRole("group", { name: "Mode" }).locator("visible=true").getByRole("button", { name: "Cloud" }).click();
   if ((page.viewportSize()?.width ?? 1280) < 768) await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "What should the agent do?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What should I work on?" })).toBeVisible();
   await expect(page.getByText("shows each step as it works")).toBeVisible();
   await expect(page.getByRole("button", { name: "Tidy my Downloads" })).toHaveCount(0);
   await page.getByRole("button", { name: "Research with sources" }).click();

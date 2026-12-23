@@ -19,24 +19,24 @@ async function connectMock(page: Page) {
   await page.keyboard.press("Escape");
 }
 
-// The three tabs: Chat (Code lives inside it), Agent and Inbox. Plain words, no icons.
-test("the app has Chat, Agent and Inbox tabs, with Code inside Chat", async ({ page }) => {
+// The three tabs: Chat (Code lives inside it), Cloud and Agent. Plain words, no icons.
+test("the app has Chat, Cloud and Agent tabs, with Code inside Chat", async ({ page }) => {
   await page.goto("/app");
   await openMenu(page);
   const modes = page.getByRole("group", { name: "Mode" }).locator("visible=true");
-  await expect(modes.getByRole("button")).toHaveText(["Chat", "Agent", "Inbox"]);
+  await expect(modes.getByRole("button")).toHaveText(["Chat", "Cloud", "Agent"]);
   await expect(modes.locator("svg")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.goto("/app?open=code");
   await expect(page).toHaveTitle(/^Code/);
   await openMenu(page);
-  await modes.getByRole("button", { name: "Inbox" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+  await modes.getByRole("button", { name: "Agent" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Agent" })).toBeVisible();
   await expect(page.getByLabel("Your brief")).toContainText(/Good (morning|afternoon|evening)\./);
 });
 
-// With no model yet, what you tell the Inbox still lands in Tasks, and one tap connects a model.
-test("Inbox: with no model, messages become tasks and Connect a model opens the key form", async ({ page }) => {
+// With no model yet, what you tell the Agent still lands in Tasks, and one tap connects a model.
+test("Agent: with no model, messages become tasks and Connect a model opens the key form", async ({ page }) => {
   await page.goto("/app?open=hub");
   await page.getByLabel("Message MoonlightC").fill("Call the dentist tomorrow 10am");
   await page.getByLabel("Message MoonlightC").press("Enter");
@@ -49,8 +49,8 @@ test("Inbox: with no model, messages become tasks and Connect a model opens the 
   await expect(page.getByRole("dialog", { name: "Models and keys" })).toBeVisible();
 });
 
-// Tasks: add with times, tick off, keep after reload, delete, hand one to the agent.
-test("Inbox: add, finish and keep tasks; hand one to the agent", async ({ page }) => {
+// Tasks: add with times, tick off, keep after reload, delete, send one to Cloud.
+test("Agent: add, finish and keep tasks; send one to Cloud", async ({ page }) => {
   await page.goto("/app?open=hub");
   await expect(page.getByLabel("Your brief")).toContainText("Your list is clear");
   await page.getByRole("tab", { name: "Tasks" }).click();
@@ -71,11 +71,11 @@ test("Inbox: add, finish and keep tasks; hand one to the agent", async ({ page }
 
   await page.getByLabel("New task").fill("Book the flights");
   await page.getByLabel("New task").press("Enter");
-  await page.getByRole("button", { name: "Ask the agent to do: Book the flights" }).click();
-  await expect(page).toHaveTitle(/^Agent/);
+  await page.getByRole("button", { name: "Send to Cloud: Book the flights" }).click();
+  await expect(page).toHaveTitle(/^Cloud/);
 });
 
-test("Inbox: you talk to it in the thread, and Plan my day answers there too", async ({ page }) => {
+test("Agent: you talk to it in the thread, and Plan my day answers there too", async ({ page }) => {
   test.skip(!!process.env.BASE_URL, "needs the local mock provider");
   await connectMock(page);
   await page.goto("/app?open=hub");
@@ -87,14 +87,14 @@ test("Inbox: you talk to it in the thread, and Plan my day answers there too", a
   await page.getByLabel("New task").fill("Finish the essay");
   await page.getByLabel("New task").press("Enter");
   await page.getByRole("tab", { name: "Thread" }).click();
-  // Plan my day stays in the Inbox: you see the ask and the answer in the thread.
+  // Plan my day stays in the Agent: you see the ask and the answer in the thread.
   await page.getByLabel("Your brief").getByRole("button", { name: "Plan my day" }).click();
   await expect(thread.locator("p", { hasText: /^Plan my day$/ })).toBeVisible();
   await expect(thread.getByRole("article", { name: "From MoonlightC" }).last()).toContainText("Finish the essay", { timeout: 20_000 });
-  await expect(page).toHaveTitle(/^Inbox/);
+  await expect(page).toHaveTitle(/^Agent/);
 });
 
-test("Inbox: Plan my day works before any model is connected", async ({ page }) => {
+test("Agent: Plan my day works before any model is connected", async ({ page }) => {
   await page.goto("/app?open=hub");
   await page.getByRole("tab", { name: "Tasks" }).click();
   await page.getByLabel("New task").fill("Finish the essay");
@@ -106,8 +106,8 @@ test("Inbox: Plan my day works before any model is connected", async ({ page }) 
   await expect(page.getByRole("region", { name: "Get a free AI" })).toBeVisible();
 });
 
-// A task whose time has come pops up once while the app is open, with a way to the Inbox.
-test("Inbox: a reminder pops up when its time comes", async ({ page }) => {
+// A task whose time has come pops up once while the app is open, with a way to the Agent.
+test("Agent: a reminder pops up when its time comes", async ({ page }) => {
   await page.addInitScript(() => {
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
@@ -115,8 +115,8 @@ test("Inbox: a reminder pops up when its time comes", async ({ page }) => {
   });
   await page.goto("/app");
   await expect(page.getByText("Reminder: Call the dentist")).toBeVisible();
-  await page.getByRole("button", { name: "Open Inbox" }).click();
-  await expect(page).toHaveTitle(/^Inbox/);
+  await page.getByRole("button", { name: "Open Agent" }).click();
+  await expect(page).toHaveTitle(/^Agent/);
   await expect(page.getByLabel("Your brief")).toContainText("Overdue: Call the dentist");
   await page.reload();
   await expect(page.getByLabel("Message", { exact: true }).or(page.getByLabel("Your brief"))).toBeVisible();
@@ -125,7 +125,7 @@ test("Inbox: a reminder pops up when its time comes", async ({ page }) => {
 });
 
 // Like Duet: it offers to work on your list and waits for Allow once. Results land in the thread.
-test("Inbox: asks first, then works on your list in the background", async ({ page }) => {
+test("Agent: asks first, then works on your list in the background", async ({ page }) => {
   test.skip(!!process.env.BASE_URL, "needs the local mock provider");
   await connectMock(page);
   await page.goto("/app?open=hub");
@@ -145,7 +145,7 @@ test("Inbox: asks first, then works on your list in the background", async ({ pa
   await page.getByLabel("New task").press("Enter");
   await page.getByRole("tab", { name: "Thread" }).click();
   await ask.getByRole("button", { name: "Allow once" }).click();
-  await expect(page.getByText("The AI worked on 3 tasks.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Your agent worked on 3 tasks.")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("article", { name: /^Finished: / })).toHaveCount(3);
   await expect(page.getByRole("article", { name: "Finished: Email the landlord" })).toContainText(/Echo from/);
   if (process.env.MOONC_SHOT) await page.screenshot({ path: process.env.MOONC_SHOT });
@@ -158,27 +158,109 @@ test("Inbox: asks first, then works on your list in the background", async ({ pa
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue(/^About my task "Email the landlord"/);
 });
 
+/** Stands in for the microphone, the voice and the camera: "hears" each line in turn, then silence. */
+async function fakeCall(page: Page, lines: string[]) {
+  await page.addInitScript((lines) => {
+    const w = window as unknown as Record<string, unknown>;
+    const spoken: string[] = (w.__spoken = []);
+    let n = 0;
+    class FakeRecognition {
+      onstart?: () => void;
+      onresult?: (e: unknown) => void;
+      onend?: () => void;
+      timer?: ReturnType<typeof setTimeout>;
+      start() {
+        this.timer = setTimeout(() => {
+          this.onstart?.();
+          const line = lines[n++];
+          if (line) this.onresult?.({ results: [[{ transcript: line }]] });
+          this.onend?.();
+        }, 300);
+      }
+      abort() {
+        clearTimeout(this.timer);
+        this.onend?.();
+      }
+    }
+    w.webkitSpeechRecognition = w.SpeechRecognition = FakeRecognition;
+    speechSynthesis.speak = (u) => {
+      spoken.push(u.text);
+      setTimeout(() => (u.onstart?.(new Event("start") as SpeechSynthesisEvent), setTimeout(() => u.onend?.(new Event("end") as SpeechSynthesisEvent), 60)), 10);
+    };
+    navigator.mediaDevices.getUserMedia = async () => {
+      const c = document.createElement("canvas");
+      c.width = 320;
+      c.height = 240;
+      const draw = () => c.getContext("2d")!.fillRect(0, 0, Math.random() * 320, 240);
+      draw();
+      setInterval(draw, 50);
+      return c.captureStream(20);
+    };
+  }, lines);
+}
+
+test("Agent: on a call you talk, it answers out loud, and goodbye hangs up", async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, "needs the local mock provider");
+  await fakeCall(page, ["what is the moon", "goodbye"]);
+  await connectMock(page);
+  await page.goto("/app?open=hub");
+  await page.getByRole("button", { name: "Call", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Call" })).toBeVisible();
+  // Saying goodbye ends the call, and what was said is in the thread.
+  await expect(page.getByRole("region", { name: "Call" })).toHaveCount(0, { timeout: 20_000 });
+  const thread = page.getByRole("log", { name: "Thread" });
+  await expect(thread.getByText("what is the moon", { exact: true })).toBeVisible();
+  await expect(thread.getByRole("article", { name: "From MoonlightC" }).last()).toContainText("Echo from");
+  await expect(thread.getByText("goodbye", { exact: true })).toHaveCount(0);
+  expect((await page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken)).join(" ")).toContain("Echo from");
+});
+
+test("Agent: a video call sends what the camera sees, and mute, camera and interrupt work", async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, "needs the local mock provider");
+  await fakeCall(page, ["", "", "what is this, slow"]);
+  await connectMock(page);
+  await page.goto("/app?open=hub");
+  const asked = page.waitForRequest((r) => r.url().endsWith("/api/chat") && (r.postData() ?? "").includes("what is this, slow"));
+  await page.getByRole("button", { name: "Video call" }).click();
+  const call = page.getByRole("region", { name: "Call" });
+  await expect(call.getByLabel("Your camera")).toBeVisible();
+  const sent = (await asked).postData()!;
+  expect(sent).toContain("data:image/jpeg;base64,");
+  expect(sent).toContain("live voice call");
+  if (process.env.CALL_SHOT) await page.screenshot({ path: process.env.CALL_SHOT });
+  await call.getByRole("button", { name: "Interrupt" }).click();
+  await expect(call.getByRole("status")).toHaveText("Listening");
+  await call.getByRole("button", { name: "Mute" }).click();
+  await expect(call.getByRole("status")).toHaveText("You're muted");
+  await call.getByRole("button", { name: "Camera off" }).click();
+  await expect(call.getByLabel("Your camera")).toHaveCount(0);
+  if (process.env.CALL_SHOT) await page.screenshot({ path: process.env.CALL_SHOT.replace(".png", "-voice.png") });
+  await call.getByRole("button", { name: "End call" }).click();
+  await expect(call).toHaveCount(0);
+  await expect(page.getByRole("log", { name: "Thread" })).toContainText("what is this, slow");
+});
+
 // On phones the tabs also sit at the bottom, so switching doesn't need the menu.
-test("a phone switches Chat, Agent and Inbox from the bottom", async ({ page }, info) => {
+test("a phone switches Chat, Cloud and Agent from the bottom", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "phones only");
   await page.goto("/app");
   const tabs = page.getByRole("navigation", { name: "Tabs" });
   const tab = (name: string) => tabs.getByRole("button", { name, exact: true });
-  await expect(tabs.getByRole("button")).toHaveText(["Chat", "Agent", "Inbox"]);
+  await expect(tabs.getByRole("button")).toHaveText(["Chat", "Cloud", "Agent"]);
   await expect(tab("Chat")).toHaveAttribute("aria-current", "page");
-  await tab("Inbox").click({ timeout: 8000 });
-  await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
-  await expect(tab("Inbox")).toHaveAttribute("aria-current", "page");
   await tab("Agent").click({ timeout: 8000 });
-  await expect(page.getByRole("heading", { name: "What should the agent do?" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Agent" })).toBeVisible();
+  await expect(tab("Agent")).toHaveAttribute("aria-current", "page");
+  await tab("Cloud").click({ timeout: 8000 });
+  await expect(page.getByRole("heading", { name: "What should I work on?" })).toBeVisible();
   await tab("Chat").click({ timeout: 8000 });
   await expect(page.getByRole("heading", { name: "What can I help with?" })).toBeVisible();
   for (const open of ["code", "compare"]) {
     await test.step(open, async () => {
       await page.goto(`/app?open=${open}`);
       await expect(tab("Chat")).toHaveAttribute("aria-current", "page");
-      await tab("Inbox").click({ timeout: 8000 });
-      await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+      await tab("Agent").click({ timeout: 8000 });
+      await expect(page.getByRole("heading", { level: 1, name: "Agent" })).toBeVisible();
     });
   }
 });

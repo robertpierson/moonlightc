@@ -10,12 +10,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { MoonLoader } from "@/components/chat/moon-loader";
 import { parseDue } from "@/lib/parse-due";
 import { useCodeProjects } from "@/lib/code-store";
-import { useStore } from "@/lib/store";
+import { findModel, getState, useStore } from "@/lib/store";
 import { desktop } from "@/lib/desktop";
 import { askModel, type Turn } from "@/lib/ask";
 import { stopWork, useWorkingOn, workOnList, workerModel } from "@/lib/hub-worker";
 import { inboxPrompt, postInbox, readInbox, takeTasks, useInbox } from "@/lib/inbox";
 import Markdown from "@/components/chat/markdown";
+import { Call } from "./call";
 
 function greeting(h: number) {
   if (h >= 5 && h < 12) return "Good morning";
@@ -66,8 +67,8 @@ function FromMoonC({ at, children, label }: { at?: number; children: React.React
 }
 
 /**
- * Inbox: one ongoing thread with MoonlightC. It writes first (your brief, what it finished, what it wants to start) and
- * asks before it works on anything. Talk to it like a person; "remind me to…" lands in Tasks.
+ * Agent: one ongoing thread with MoonlightC. It writes first (your brief, what it finished, what it wants to start) and
+ * asks before it works on anything. Type to it, call it, or show it something on a video call; "remind me to…" lands in Tasks.
  */
 export function Hub({
   onChat,
@@ -85,13 +86,15 @@ export function Hub({
   const tasks = useHubTasks();
   const thread = useInbox();
   const hasModel = useStore((s) => s.connections.some((c) => c.models.length > 0));
-  // Re-read when connections change: the Inbox needs a chat model (never Claude Code or your home PC).
+  // Re-read when connections change: the agent needs a chat model (never Claude Code or your home PC).
   const canWork = useStore((s) => s.connections) && !!workerModel();
   const workingOn = useWorkingOn();
   const [tab, setTab] = useState<"thread" | "tasks">("thread");
   const [now] = useState(() => new Date());
   const [draft, setDraft] = useState("");
   const [reply, setReply] = useState<{ text: string; stop: AbortController }>();
+  const busy = useRef(false);
+  const [call, setCall] = useState<"voice" | "video">();
   const [open, setOpen] = useState<Set<string>>(new Set());
   const notNow = useSyncExternalStore(
     () => () => {},
@@ -119,34 +122,60 @@ export function Hub({
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
-  }, [items.length, reply?.text, workingOn, tab]);
+  }, [items.length, reply?.text, workingOn, tab, call]);
 
-  const send = async (shown: string, full = shown) => {
+  /** One turn with the agent, kept in the thread. Resolves with what it said (or why it couldn't). */
+  const send = async (
+    shown: string,
+    { full = shown, images, onText, stop = new AbortController() }: { full?: string; images?: string[]; onText?: (delta: string) => void; stop?: AbortController } = {},
+  ): Promise<string> => {
     const said = shown.trim();
-    if (!said || reply) return;
+    if (!said || busy.current) return "";
     setDraft("");
     postInbox({ from: "you", text: said });
-    const m = workerModel();
+    // On a video call, the model you picked for pictures answers if you picked one.
+    const eyes = images && findModel(getState().autoPicks?.vision);
+    const m = eyes ? { ...eyes.model, conn: eyes.conn } : workerModel();
+    const say = (text: string, added?: string[]) => (postInbox({ from: "moonc", text, added: added?.length ? added : undefined }), text);
     if (!m) {
       const added = addTask(said);
-      return postInbox({ from: "moonc", text: `I put "${added}" in your tasks. Connect a model and I can answer you here and work on it.`, added: added ? [added] : undefined });
+      return say(`I put "${added}" in your tasks. Connect a model and I can answer you here and work on it.`, added ? [added] : undefined);
     }
-    const stop = new AbortController();
+    busy.current = true;
     setReply({ text: "", stop });
     const history: Turn[] = readInbox()
       .slice(-12, -1)
       .map((x) => ({ role: x.from === "you" ? "user" : "assistant", text: x.text }));
     while (history[0]?.role === "assistant") history.shift();
-    const turns: Turn[] = [...history, { role: "user", text: `${inboxPrompt(readHubTasks(), new Date())}\n\nThey said: ${full}` }];
+    const turns: Turn[] = [...history, { role: "user", images, text: `${inboxPrompt(readHubTasks(), new Date(), onText && { seeing: !!images })}\n\nThey said: ${full}` }];
+    let written = "";
     try {
-      const out = await askModel(m, turns, "inbox", stop.signal, (d) => setReply((r) => (r ? { ...r, text: r.text + d } : r)));
+      const out = await askModel(
+        m,
+        turns,
+        "inbox",
+        stop.signal,
+        (d) => {
+          written += d;
+          onText?.(d);
+          setReply((r) => (r ? { ...r, text: r.text + d } : r));
+        },
+        true,
+      );
       const { text, tasks: asked } = takeTasks(out);
       const added = asked.map((a) => addTask(a)).filter((a): a is string => !!a);
-      postInbox({ from: "moonc", text: text || (added.length ? "Done." : "(no answer)"), added: added.length ? added : undefined });
+      return say(text || (added.length ? "Done." : "I don't have an answer for that."), added);
     } catch (e) {
-      postInbox({ from: "moonc", text: `I couldn't answer: ${e instanceof Error ? e.message : String(e)}` });
+      // Cut off on purpose: keep what it had said so far.
+      if (stop.signal.aborted) {
+        const { text } = takeTasks(written);
+        return text ? say(text) : "";
+      }
+      return say(`I couldn't answer: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      busy.current = false;
+      setReply(undefined);
     }
-    setReply(undefined);
   };
 
   const brief = [
@@ -163,7 +192,10 @@ export function Hub({
     <button
       role="tab"
       aria-selected={tab === id}
-      onClick={() => setTab(id)}
+      onClick={() => {
+        setCall(undefined);
+        setTab(id);
+      }}
       className="border-b-2 border-transparent px-1 pb-2 text-sm text-muted-foreground hover:text-foreground aria-selected:border-foreground aria-selected:font-medium aria-selected:text-foreground"
     >
       {label}
@@ -174,15 +206,27 @@ export function Hub({
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="shrink-0 border-b">
         <div className="mx-auto flex w-full max-w-3xl items-end gap-5 px-4 pt-4 sm:px-8">
-          <h1 className="sr-only md:not-sr-only md:pb-2 md:text-base md:font-semibold">Inbox</h1>
-          <div role="tablist" aria-label="In Inbox" className="flex gap-4">
+          <h1 className="sr-only md:not-sr-only md:pb-2 md:text-base md:font-semibold">Agent</h1>
+          <div role="tablist" aria-label="In Agent" className="flex gap-4">
             {tabBtn("thread", "Thread")}
             {tabBtn("tasks", pending.length ? `Tasks ${pending.length}` : "Tasks")}
           </div>
+          {!call && (
+            <div className="ml-auto flex gap-2 pb-2">
+              <Button size="sm" variant="outline" onClick={() => (canWork ? setCall("voice") : onConnect())}>
+                Call
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => (canWork ? setCall("video") : onConnect())}>
+                Video call
+              </Button>
+            </div>
+          )}
         </div>
       </header>
 
-      {tab === "tasks" ? (
+      {call ? (
+        <Call camera={call === "video"} onAsk={(said, images, onText, stop) => send(said, { images, onText, stop })} onEnd={() => setCall(undefined)} onConnect={onConnect} />
+      ) : tab === "tasks" ? (
         <Tasks tasks={tasks} now={now} workingOn={workingOn} onAgent={onAgent} onOpenChat={onOpenChat} onGo={onGo} onChat={() => onChat()} />
       ) : (
         <>
@@ -194,7 +238,7 @@ export function Hub({
                 {(pending.length > 0 || desktop()) && (
                   <div className="flex flex-wrap gap-2">
                     {pending.length > 0 && (
-                      <Button size="sm" variant="outline" onClick={() => (canWork ? void send("Plan my day", planPrompt(readHubTasks(), new Date())) : onChat(planPrompt(tasks, new Date()), hasModel))}>
+                      <Button size="sm" variant="outline" onClick={() => (canWork ? void send("Plan my day", { full: planPrompt(readHubTasks(), new Date()) }) : onChat(planPrompt(tasks, new Date()), hasModel))}>
                         Plan my day
                       </Button>
                     )}
@@ -358,7 +402,7 @@ export function Hub({
   );
 }
 
-/** Your list: add with times ("tomorrow 5pm"), tick off, hand one to the agent, or bring in a session to keep going. */
+/** Your list: add with times ("tomorrow 5pm"), tick off, send one to Cloud, or bring in a session to keep going. */
 function Tasks({
   tasks,
   now,
@@ -489,8 +533,8 @@ function Tasks({
                 {t.due && <span className={`shrink-0 text-sm ${!t.done && isPast(t.due, now.getTime()) ? "text-destructive" : "text-muted-foreground"}`}>{dueLabel(t.due, now)}</span>}
                 <span className="flex opacity-70 group-focus-within:opacity-100 group-hover:opacity-100">
                   {!t.done && (
-                    <button aria-label={`Ask the agent to do: ${t.text}`} onClick={() => onAgent(t.text)} className={quiet}>
-                      Agent
+                    <button aria-label={`Send to Cloud: ${t.text}`} onClick={() => onAgent(t.text)} className={quiet}>
+                      Send to Cloud
                     </button>
                   )}
                   <button aria-label={`Delete ${t.text}`} onClick={() => write(tasks.filter((x) => x.id !== t.id))} className={quiet}>

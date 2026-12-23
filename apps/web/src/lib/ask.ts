@@ -1,10 +1,12 @@
+import { getProvider } from "@moonc/core";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { matchModel } from "./commands";
 import { routeLocal } from "./local-transport";
 import { freePool, isFree } from "./free-models";
 import { findModel, getState } from "./store";
 
-export type Turn = { role: "user" | "assistant"; text: string };
+/** `images`: pictures shown with this turn, as data URLs. */
+export type Turn = { role: "user" | "assistant"; text: string; images?: string[] };
 export type Picked = NonNullable<ReturnType<typeof pickModel>>;
 
 export const allModels = () => getState().connections.flatMap((conn) => conn.models.map((m) => ({ ...m, conn })));
@@ -30,11 +32,13 @@ export const plainError = (msg: string) => {
 
 /**
  * One answer from a model outside a chat screen (the terminal command, Hub's background work), through the same path
- * a chat uses. Calls onText as it's written; resolves with the whole text, or rejects with the model's error.
+ * a chat uses. With `web` it can read pages (and search, with a search key). Calls onText as it's written; resolves with the whole text, or rejects with the model's error.
  */
-export async function askModel(m: Picked, turns: Turn[], chatId: string, signal: AbortSignal, onText: (t: string) => void = () => {}) {
-  const messages: UIMessage[] = turns.slice(-100).map((t, i) => ({ id: `${chatId}-${i}`, role: t.role === "assistant" ? "assistant" : "user", parts: [{ type: "text", text: String(t.text).slice(0, 200_000) }] }));
-  const body = { connection: { apiKey: m.conn.apiKey, providerId: m.conn.providerId, baseURL: m.conn.baseURL }, modelId: m.id };
+export async function askModel(m: Picked, turns: Turn[], chatId: string, signal: AbortSignal, onText: (t: string) => void = () => {}, web = false) {
+  const messages: UIMessage[] = turns.slice(-100).map((t, i) => ({ id: `${chatId}-${i}`, role: t.role === "assistant" ? "assistant" : "user", parts: [...(t.images ?? []).map((url) => ({ type: "file" as const, mediaType: "image/jpeg", url })), { type: "text", text: String(t.text).slice(0, 200_000) }] }));
+  // Reading pages and searching run on the server. On this device's own models there are no tools.
+  const tools = web && !getProvider(m.conn.providerId).local ? { search: getState().searchKey, serverOnly: true } : undefined;
+  const body = { tools, connection: { apiKey: m.conn.apiKey, providerId: m.conn.providerId, baseURL: m.conn.baseURL }, modelId: m.id };
   let text = "";
   try {
     const stream = await routeLocal(new DefaultChatTransport({ api: "/api/chat" }), () => body).sendMessages({ trigger: "submit-message", chatId, messageId: undefined, messages, abortSignal: signal, body });

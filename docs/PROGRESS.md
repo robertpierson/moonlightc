@@ -14,6 +14,8 @@ STATUS: BUILDING
 - [x] H Friends inside Community, Automations from Today, Studio opens on the gallery
 
 - [x] J Owner 2026-12-22: Today renamed Inbox and rebuilt like Claude Duet (one thread, brief, Allow once before work, replies add tasks), Tasks view, All chats list removed, plain text tabs without icons. hub e2e 16/16, unit 370/370, full e2e 476 passed (voice flake). Sparkle/wand icons removed app-wide. Remote host scales video to the viewer screen. Desktop 0.6.85 published as latest (all platforms) and installed on the owner PC.
+- [~] K Owner 2026-12-23: tabs renamed Chat, Cloud, Agent. Agent has Call and Video call (lib/listen.ts, hub/call.tsx) and can read web pages. Do NOT run next build on the owner PC: it ran out of memory on Dec 22 and crashed other apps. Build and test on GitHub (e2e runs in 4 shards).
+
 ## Phases (SPEC §14)
 - [x] 0 Setup: prerequisites, GitHub repo, Supabase project, Vercel project, monorepo scaffold, CI — gate: `pnpm build` green, empty app live at moonlightc.vercel.app
 - [ ] 1 Accounts and metrics: sign-in methods, identity linking, onboarding, profiles, PostHog, /admin, privacy, terms

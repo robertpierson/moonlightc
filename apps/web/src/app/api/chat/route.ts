@@ -21,7 +21,8 @@ interface Body {
   temperature?: number;
   /** How hard the model thinks (low…max), when the model has that setting. */
   thinking?: string;
-  tools?: { search?: SearchKey };
+  /** serverOnly: leave out tools that need a chat screen to run them (Python). */
+  tools?: { search?: SearchKey; serverOnly?: boolean };
   research?: boolean;
   images?: boolean;
   mcp?: unknown;
@@ -115,7 +116,8 @@ export async function POST(req: Request) {
     // Connectors (MCP): their tools join the built-in ones; "ask" tools pause for the user's approval in the chat.
     const servers = readServers(body.mcp);
     const mcp = servers.length ? await mcpTools(servers) : undefined;
-    const builtIn = body.tools ? buildTools(readSearchKey(body.tools.search)) : {};
+    const builtIn: ToolSet = body.tools ? buildTools(readSearchKey(body.tools.search)) : {};
+    if (body.tools?.serverOnly === true) delete builtIn.run_python;
     // Runs in the browser with the person's image key (Studio's endpoint); the picture shows in the chat.
     const imageTool: ToolSet =
       body.images === true

@@ -14,7 +14,7 @@ import { supabase, useUser } from "@/lib/supabase/client";
 
 const VIEWS = [
   { id: "chat", label: "Chat", icon: MessageSquare },
-  { id: "cowork", label: "Agent", icon: Files },
+  { id: "cowork", label: "Cloud", icon: Files },
   { id: "code", label: "Code", icon: Code2 },
   { id: "projects", label: "Projects", icon: FolderOpen },
   { id: "studio", label: "Studio", icon: Palette },

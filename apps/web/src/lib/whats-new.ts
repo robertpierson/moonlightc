@@ -2,6 +2,19 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.6.86",
+    date: "December 23, 2026",
+    title: "Call your agent",
+    items: [
+      "Press Call in the Agent tab and just talk. It answers out loud, then listens again.",
+      "Press Video call to show it something. It sees frames from your camera while you speak.",
+      "Mute, turn the camera off, or press Interrupt to cut in. Say goodbye to hang up.",
+      "Everything said on a call stays in the thread.",
+      "Tabs are now Chat, Cloud and Agent. Cloud is where bigger jobs run. Agent is the one you talk to.",
+      "Your agent can read web pages. Add a web search key and it can search too.",
+    ],
+  },
+  {
     version: "0.6.85",
     date: "December 22, 2026",
     title: "Inbox",

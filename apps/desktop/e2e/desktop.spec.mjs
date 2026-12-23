@@ -217,7 +217,7 @@ test("computer use through chat: the model takes a screenshot after the PC appro
     });
     await page.reload();
     // Screen control lives in Agent.
-    await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Agent" }).click();
+    await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Cloud" }).click();
     await page.getByRole("button", { name: "New task" }).click();
     await page.getByRole("button", { name: "Use this PC" }).click();
     await page.getByLabel("Message", { exact: true }).fill("please use the computer");
@@ -232,8 +232,8 @@ test("computer use through chat: the model takes a screenshot after the PC appro
 
 test("files: the AI reads shared folders and asks before writing", async () => {
   test.setTimeout(120_000);
-  // Folders are shared from the Agent's "Can use" strip.
-  await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Agent" }).click();
+  // Folders are shared from Cloud's "Can use" strip.
+  await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Cloud" }).click();
   await page.getByRole("button", { name: "Share a folder" }).click();
   await expect(page.getByRole("button", { name: "1 folder" })).toBeVisible();
   const { spawn } = await import("node:child_process");
@@ -249,7 +249,7 @@ test("files: the AI reads shared folders and asks before writing", async () => {
       localStorage.setItem("moonc:v1", JSON.stringify(s));
     });
     await page.reload();
-    await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Agent" }).click();
+    await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Cloud" }).click();
     await page.getByRole("button", { name: "New task" }).click();
     await page.getByLabel("Message", { exact: true }).fill("list my files");
     await page.getByRole("button", { name: "Send message" }).click();
