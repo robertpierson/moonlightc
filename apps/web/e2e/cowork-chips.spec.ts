@@ -4,7 +4,7 @@ import { openMenu } from "./helpers";
 test("Cowork's 'what it can use' notes show in full, not cut off", async ({ page }, info) => {
   await page.goto("/app");
   await openMenu(page);
-  await page.getByRole("group", { name: "Mode" }).locator("visible=true").getByRole("button", { name: "Agent" }).click();
+  await page.getByRole("group", { name: "Mode" }).locator("visible=true").getByRole("button", { name: "Cloud" }).click();
   const region = page.getByRole("region", { name: "What the agent can use" });
   // Phones can't run the extension, so they don't offer browser tabs at all.
   await expect(region).toContainText("Can use");

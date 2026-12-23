@@ -83,7 +83,7 @@ import { noteSource } from "@/lib/first-message";
 import { CommandPalette } from "./command-palette";
 import { AllChats, NEW_FOLDER_EVENT, Sidebar } from "./sidebar";
 
-const VIEW_TITLES: Record<View, string> = { chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All sessions", cowork: "Agent", code: "Code", hub: "Inbox", subscriptions: "Subscriptions", library: "Folders", studio: "Studio", compare: "Ask several models", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
+const VIEW_TITLES: Record<View, string> = { chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All sessions", cowork: "Cloud", code: "Code", hub: "Agent", subscriptions: "Subscriptions", library: "Folders", studio: "Studio", compare: "Ask several models", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
 
 function distroDefaultMode() {
   const s = getState();

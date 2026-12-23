@@ -291,3 +291,9 @@ The owner wants exactly three tabs: Chat, Agent and Today. The Everything list (
 What: the third tab is now Inbox, one thread with MoonlightC. It writes first (daily brief, finished work, "Asking first" card with Allow once / Not now), you talk to it there, "TASK:" lines in its replies land in Tasks. Tasks is the second view. The All chats list (Everything tab) and its tidy agent are removed. Tabs are plain text with no icons.
 Why: owner said the tabs looked kiddie, icons looked like AI slop, the list should not exist, and asked to copy how Claude Duet works (thread first, asks before acting).
 Alternatives: keep Today plus a restyle (rejected by owner), a cards dashboard (Duet is thread-first).
+
+## 2026-12-23 Tabs are Chat, Cloud, Agent, and the Agent takes calls
+What: the old Agent tab (cowork) is labelled Cloud, the old Inbox tab is labelled Agent. Agent gets Call and Video call: speech to text, the person's chat model, then the device's voice, a sentence at a time. A video call sends up to 4 camera frames per turn. The transcript stays in the thread. lib/listen.ts is shared with Chat's Talk button.
+Why: owner asked for these names and for a Muse/GPT-like way to talk to it. Works with any model and costs nothing extra.
+Alternatives: OpenAI Realtime or Gemini Live (faster, hears tone, true video) need a paid or separate key and a relay for the key; do it if the owner wants it.
+Limits: cutting in is a button, not by voice, because laptop speakers would trigger it. The desktop app needs a Groq (free) or OpenAI key to hear.

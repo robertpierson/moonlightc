@@ -89,7 +89,7 @@ test("Settings > Usage adds up tokens per model; Cowork shows what it can use", 
 
   await nav(page, "Chat");
   await openMenu(page);
-  await page.getByRole("group", { name: "Mode" }).locator("visible=true").getByRole("button", { name: "Agent" }).click();
+  await page.getByRole("group", { name: "Mode" }).locator("visible=true").getByRole("button", { name: "Cloud" }).click();
   await expect(page.getByRole("region", { name: "What the agent can use" })).toContainText("need the desktop app");
   // Live site (accounts on): a signed-out phone is pointed at sign-in to reach its home PC.
   if (process.env.BASE_URL) await expect(page.getByRole("region", { name: "What the agent can use" })).toContainText("to work on your home PC");

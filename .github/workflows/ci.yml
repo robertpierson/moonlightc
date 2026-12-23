@@ -19,13 +19,37 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+
+  # The browser tests, split over machines so they finish in a few minutes.
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm --filter @moonc/web exec playwright install --with-deps chromium
-      - run: pnpm --filter @moonc/web e2e
+      - run: pnpm --filter @moonc/web exec playwright test --shard=${{ matrix.shard }}/4
+        env:
+          CALL_SHOT: shots/call.png
+      # What the call screens look like, to check by eye.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.shard }}
+          path: apps/web/shots
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           # The list reporter writes no HTML report; the screenshots and traces of failed tests are in test-results.
           path: |
             apps/web/playwright-report

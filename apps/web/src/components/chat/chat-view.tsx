@@ -1376,7 +1376,7 @@ export function ChatView({
                 {mode.private
                   ? "Private chat"
                   : cowork
-                    ? "What should the agent do?"
+                    ? "What should I work on?"
                     : userName
                       ? `What can I help with, ${userName}?`
                       : "What can I help with?"}
@@ -1771,7 +1771,7 @@ export function ChatView({
               placeholder={
                 canSend
                   ? cowork
-                    ? "Give the agent a goal…"
+                    ? "Give it a goal…"
                     : "Message MoonlightC…"
                   : needsSearch
                     ? "Add a web search key to use Deep Research"
