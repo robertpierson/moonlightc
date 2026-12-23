@@ -9,12 +9,12 @@ STATUS: BUILDING
 - [x] D Model library: search at the top, then this PC, then "Picked for you" with what each is good at
 - [x] E Agent: slim "Can use" strip, multi-step suggestions (tidy Downloads with OK first, receipts to CSV, research to a file, read my screen)
 - [x] F Website: /news What's new articles (owner's style), staff panel stays at /admin (linked from Account for admins)
-- [~] G Desktop: menu bar hidden (Alt shows it), uninstall opens /goodbye feedback page (not on updates/silent). Needs a desktop release to ship
+- [x] G Desktop: menu bar hidden (Alt shows it), uninstall opens /goodbye feedback page (not on updates/silent). Shipped in a desktop release
 - [x] I Owner follow-up: Everything tab (All, Ctrl+4) with bulk actions and an agent that proposes renames/folders/trash for approval; new-model notices with Try it; desktop self-updater (published releases only, SHA-256 checked, Restart to update + Check for updates in General); Community redesign (GitHub-style tabs, kinds sidebar, Most added row, richer cards)
 - [x] H Friends inside Community, Automations from Today, Studio opens on the gallery
 
 - [x] J Owner 2026-12-22: Today renamed Inbox and rebuilt like Claude Duet (one thread, brief, Allow once before work, replies add tasks), Tasks view, All chats list removed, plain text tabs without icons. hub e2e 16/16, unit 370/370, full e2e 476 passed (voice flake). Sparkle/wand icons removed app-wide. Remote host scales video to the viewer screen. Desktop 0.6.85 published as latest (all platforms) and installed on the owner PC.
-- [~] K Owner 2026-12-23: tabs renamed Chat, Cloud, Agent. Agent has Call and Video call (lib/listen.ts, hub/call.tsx) and can read web pages. Do NOT run next build on the owner PC: it ran out of memory on Dec 22 and crashed other apps. Build and test on GitHub (e2e runs in 4 shards).
+- [~] K Owner 2026-12-23: tabs renamed Chat, Cloud, Agent. Agent has Call and Video call (lib/listen.ts, hub/call.tsx) and can read web pages. Do NOT run next build on the owner PC: it ran out of memory on Dec 22 and crashed other apps. Build and test on GitHub (e2e runs in 4 shards). Remote lag, Dec 22 session: the "0 Mbps" readout is right (still screen, log shows 0 to 6), so bandwidth was not the limit; delay came from network jitter (buffer 55 to 340 ms). Compare again after a session on 0.6.85 or later.
 
 ## Phases (SPEC §14)
 - [x] 0 Setup: prerequisites, GitHub repo, Supabase project, Vercel project, monorepo scaffold, CI — gate: `pnpm build` green, empty app live at moonlightc.vercel.app
