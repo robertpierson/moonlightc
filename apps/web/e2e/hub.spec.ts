@@ -201,7 +201,7 @@ async function fakeCall(page: Page, lines: string[]) {
 
 test("Agent: on a call you talk, it answers out loud, and goodbye hangs up", async ({ page }) => {
   test.skip(!!process.env.BASE_URL, "needs the local mock provider");
-  await fakeCall(page, ["what is the moon", "goodbye"]);
+  await fakeCall(page, ["what is the moon", "badkey please", "goodbye"]);
   await connectMock(page);
   await page.goto("/app?open=hub");
   await page.getByRole("button", { name: "Call", exact: true }).click();
@@ -210,9 +210,12 @@ test("Agent: on a call you talk, it answers out loud, and goodbye hangs up", asy
   await expect(page.getByRole("region", { name: "Call" })).toHaveCount(0, { timeout: 20_000 });
   const thread = page.getByRole("log", { name: "Thread" });
   await expect(thread.getByText("what is the moon", { exact: true })).toBeVisible();
-  await expect(thread.getByRole("article", { name: "From MoonlightC" }).last()).toContainText("Echo from");
+  await expect(thread.getByRole("article", { name: "From MoonlightC" }).filter({ hasText: "Echo from" })).toBeVisible();
   await expect(thread.getByText("goodbye", { exact: true })).toHaveCount(0);
-  expect((await page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken)).join(" ")).toContain("Echo from");
+  const spoken = (await page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken)).join(" ");
+  expect(spoken).toContain("Echo from");
+  // When the model can't answer, the call says why instead of going quiet.
+  expect(spoken).toContain("rejected your key");
 });
 
 test("Agent: a video call sends what the camera sees, and mute, camera and interrupt work", async ({ page }) => {

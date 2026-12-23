@@ -179,6 +179,12 @@ export function Hub({
     }
   };
 
+  const startCall = (kind: "voice" | "video") => {
+    if (!canWork) return onConnect();
+    reply?.stop.abort(); // one answer at a time: the call takes over from a reply still being typed
+    setCall(kind);
+  };
+
   const brief = [
     `${greeting(now.getHours())}.`,
     pending.length ? `You have ${pending.length} thing${pending.length === 1 ? "" : "s"} on your list.` : "Your list is clear.",
@@ -214,10 +220,10 @@ export function Hub({
           </div>
           {!call && (
             <div className="ml-auto flex gap-2 pb-2">
-              <Button size="sm" variant="outline" onClick={() => (canWork ? setCall("voice") : onConnect())}>
+              <Button size="sm" variant="outline" onClick={() => startCall("voice")}>
                 Call
               </Button>
-              <Button size="sm" variant="outline" onClick={() => (canWork ? setCall("video") : onConnect())}>
+              <Button size="sm" variant="outline" onClick={() => startCall("video")}>
                 Video call
               </Button>
             </div>

@@ -143,23 +143,24 @@ export function Call({
         setPhase("thinking");
         const stop = new AbortController();
         const voice = speaker(() => setPhase("speaking"));
-        let wrote = false;
+        let wrote = "";
         cut.current = () => (stop.abort(), voice.cancel());
         const full = await live.current.onAsk(
           said,
           frames.length ? frames : undefined,
           (d) => {
             if (stop.signal.aborted) return;
-            wrote = true;
+            wrote += d;
             setAnswer((a) => a + d);
             voice.add(d);
           },
           stop,
         );
         if (!stop.signal.aborted) {
-          if (!wrote) {
+          // Nothing was streamed, or it broke off partway: say what came back (the reason) instead of going quiet.
+          if (!wrote || full.startsWith("I couldn't answer")) {
             setAnswer(full);
-            voice.add(full);
+            voice.add(wrote ? `\n${full}` : full);
           }
           voice.end();
         }
