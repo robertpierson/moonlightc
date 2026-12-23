@@ -32,7 +32,14 @@ export async function nav(page: Page, name: string) {
     if (isPhone(page)) {
       await openMenu(page);
       await page.getByRole("button", { name: "Search everything" }).click();
-    } else await page.keyboard.press("Control+k");
+    } else {
+      // The shortcut only works once the app has loaded, so press again until the palette shows.
+      const box = page.getByPlaceholder("Type a command, chat or model…");
+      await expect(async () => {
+        if (!(await box.isVisible())) await page.keyboard.press("Control+k");
+        await expect(box).toBeVisible({ timeout: 1500 });
+      }).toPass({ timeout: 15_000 });
+    }
     await page.getByPlaceholder("Type a command, chat or model…").fill(PALETTE[name]);
     await page.getByRole("option", { name: PALETTE[name], exact: true }).first().click();
     return;

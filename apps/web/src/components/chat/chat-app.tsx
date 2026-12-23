@@ -216,7 +216,7 @@ function Inner() {
   const [libraryProject, setLibraryProject] = useState<string>();
   const [remoteDevice, setRemoteDevice] = useState<string>();
   const [section, setSection] = useState<SettingsSection>("general");
-  const [termOpened, setTermOpened] = useState(false);
+  const [termOpened, setTermOpened] = useState(() => view === "terminal");
   const [launch, setLaunch] = useState<LaunchRequest>();
   const [pendingFiles, setPendingFiles] = useState<FileUIPart[]>();
   // "/app?q=..." (from the website's "Ask anything" box) puts that question in the message box. It's never sent by

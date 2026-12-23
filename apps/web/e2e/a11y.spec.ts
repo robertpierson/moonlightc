@@ -27,6 +27,7 @@ for (const scheme of ["light", "dark"] as const) {
     }
 
     test("app screens", async ({ page }) => {
+      test.setTimeout(90_000); // a dozen screens, each audited; slow CI runners need the room
       await page.goto("/app");
       await page.getByLabel("Message", { exact: true }).waitFor();
       expect(await audit(page), "chat").toEqual([]);
