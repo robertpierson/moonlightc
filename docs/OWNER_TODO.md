@@ -2,6 +2,9 @@
 
 Do them in order. When done, tell Claude "done, continue".
 
+## Desktop 0.6.86 (calls in the PC app): say "publish 0.6.86"
+The builds are a private draft on GitHub. Publishing shows it to everyone and updates your PC app by itself. The website already has calls.
+
 ## Try this: call your agent (Dec 23, 2026, 3 minutes)
 1. Open https://moonlightc.vercel.app/app in Chrome. The tabs now say Chat, Cloud and Agent. Click Agent.
 2. Press Call and allow the microphone. Say "what should I do today". It answers out loud, then listens again.
