@@ -2,6 +2,13 @@
 
 Do them in order. When done, tell Claude "done, continue".
 
+## Try this: call your agent (Dec 23, 2026, 3 minutes)
+1. Open https://moonlightc.vercel.app/app in Chrome. The tabs now say Chat, Cloud and Agent. Click Agent.
+2. Press Call and allow the microphone. Say "what should I do today". It answers out loud, then listens again.
+3. Press Interrupt while it talks to cut in. Say "goodbye" to hang up. The words are in the thread.
+4. Press Video call, allow the camera, hold something up and ask what it is. This needs a model that can see pictures.
+5. In the PC app, calls need a Groq key to hear you. It's free: https://console.groq.com/keys, Create API Key, copy it, then paste it in MoonlightC under Models and keys, Groq.
+
 ## Try this: the big cleanup (Dec 18, 2026, 5 minutes, on the website now)
 1. Open https://moonlightc.vercel.app/app. Press the arrow next to New session: make a folder.
 2. Ask any model something. A moon shows while it thinks.

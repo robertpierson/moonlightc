@@ -171,7 +171,8 @@ export function Hub({
         const { text } = takeTasks(written);
         return text ? say(text) : "";
       }
-      return say(`I couldn't answer: ${e instanceof Error ? e.message : String(e)}`);
+      const blind = images ? " If this model can't see pictures, pick one that can under Settings, Auto model, Pictures, or turn the camera off." : "";
+      return say(`I couldn't answer: ${e instanceof Error ? e.message : String(e)}${blind}`);
     } finally {
       busy.current = false;
       setReply(undefined);
