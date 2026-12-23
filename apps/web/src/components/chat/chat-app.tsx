@@ -299,8 +299,14 @@ function Inner() {
   };
   const modes = useModes();
   // The browser tab and history say which section is open, not always "Chat".
+  // Next.js can write the page's own title after this on a slow load, so put ours back if anything changes it.
   useEffect(() => {
-    document.title = `${VIEW_TITLES[view]} · MoonlightC`;
+    const want = `${VIEW_TITLES[view]} · MoonlightC`;
+    const set = () => document.title !== want && (document.title = want);
+    set();
+    const watch = new MutationObserver(set);
+    watch.observe(document.head, { subtree: true, childList: true, characterData: true });
+    return () => watch.disconnect();
   }, [view]);
 
   // A new chat is saved after its first message; read the saved copy from then on so mode and model changes stick.
