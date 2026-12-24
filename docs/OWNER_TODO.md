@@ -2,8 +2,16 @@
 
 Do them in order. When done, tell Claude "done, continue".
 
+## Chat in the Chrome extension (Dec 24, 2026, 2 minutes)
+1. In Chrome, type chrome://extensions in the address bar and press Enter. On the old MoonlightC card press Remove.
+2. Press Load unpacked (top left). Pick the folder C:\Users\rober\Downloads\MoonlightC extension 0.6.87
+3. Press the puzzle icon next to the address bar, then the pin next to MoonlightC.
+4. Open any page and press the MoonlightC icon. The chat opens on the right. If it says Connect a model, press it and add one once.
+5. Turn on "Use the tab I'm on" at the top. Ask "sum up this page".
+6. Turn it off and the blue banner goes away. The AI can't see your tabs anymore.
+
 ## Desktop 0.6.86 (calls in the PC app): say "publish 0.6.86"
-The builds are a private draft on GitHub. Publishing shows it to everyone and updates your PC app by itself. The website already has calls.
+The builds are done (Windows, Mac, Linux) and wait as a private draft on GitHub. Publishing shows it to everyone and updates your PC app by itself. The website already has calls.
 
 ## Try this: call your agent (Dec 23, 2026, 3 minutes)
 1. Open https://moonlightc.vercel.app/app in Chrome. The tabs now say Chat, Cloud and Agent. Click Agent.
@@ -138,7 +146,6 @@ An update signed the desktop app out (fixed now, it won't happen again). Your ho
 1. Settings > **Models & API keys** > **Scan this PC for API keys** (desktop app): keys already on your PC show up masked; tick and **Check and add selected**.
 2. Settings > **Usage**: add your AI plans (e.g. Claude Pro, $20) to see what you pay, tokens this month, and what they'd cost at list prices.
 3. Change your name in Settings > **Profile**: a **Save changes / Reset** bar appears at the bottom.
-4. Chrome extension: download it again from the Download page, unzip, and in chrome://extensions **Load unpacked** the **moonlightc-chrome-extension** folder.
 
 ## 2. Let MoonlightC connect to Google (Gmail, Calendar, Drive, YouTube) — about 10 minutes
 This makes the **Connect Google** button appear. Google is free for this.

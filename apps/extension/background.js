@@ -73,10 +73,11 @@ export async function stop(tabId, reason = "stopped") {
   if (ids.length) await log("stop", { tabs: ids, reason });
 }
 
-/** The person said stop (switch off, the page's Stop button, the shortcut): no tab is picked up again until they turn it back on. */
-async function stopByPerson(tabId, reason) {
+/** The person said stop (switch off, a page's Stop button, the shortcut): every tab stops, and none is picked up again
+ * until they turn the switch back on. So when the switch is off, nothing is shared. */
+async function stopByPerson(reason) {
   await chrome.storage.local.set({ follow: false });
-  await stop(tabId, reason);
+  await stop(undefined, reason);
 }
 
 /** The website the person is looking at, if it's one the AI may use (not Chrome's own pages, not MoonlightC itself). */
@@ -87,7 +88,7 @@ async function frontTab() {
 
 /** "Use the tab I'm on", from the side panel's own bar. */
 async function setFollow(on) {
-  if (!on) return stopByPerson(undefined, "turned off");
+  if (!on) return stopByPerson("turned off");
   await chrome.storage.local.set({ follow: true });
   const tab = await frontTab();
   if (tab) await share(tab.id);
@@ -164,7 +165,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       ? // The bridge runs in MoonlightC's own tab, or in the side panel's frame (no tab, or a frame inside one in tests).
         fromApp(msg.method, msg.params, !sender.tab || sender.frameId > 0)
       : msg?.from === "page" && msg.method === "stop" && sender.tab?.id !== undefined
-        ? stopByPerson(sender.tab.id, "stopped on the page")
+        ? stopByPerson("stopped on the page")
         : msg?.from === "confirm" && from("confirm.html")
           ? Promise.resolve(pending.get(msg.id)?.(msg.allow === true))
           : msg?.from === "panel" && msg.method === "follow" && from("sidepanel.html")
@@ -174,7 +175,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   return true;
 });
 
-chrome.commands.onCommand.addListener((c) => c === "stop-all" && stopByPerson(undefined, "keyboard shortcut"));
+chrome.commands.onCommand.addListener((c) => c === "stop-all" && stopByPerson("keyboard shortcut"));
 chrome.tabs.onRemoved.addListener((id) => state.shared.delete(id) && save());
 // Keep the banner on a shared tab after it loads a new page.
 chrome.tabs.onUpdated.addListener(async (id, info) => {

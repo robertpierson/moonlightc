@@ -111,6 +111,8 @@ test("the side panel is a chat that uses the tab you're on, only while its switc
   await connect(app);
   await app.close();
 
+  // The test above leaves its tab shared.
+  await worker.evaluate(() => (globalThis as unknown as { mooncStop: () => Promise<void> }).mooncStop());
   const shop = await context.newPage();
   await shop.goto(SHOP);
   // Chrome only opens the real side panel on a real click on the toolbar, so its page is opened as a tab here.
@@ -156,9 +158,18 @@ test("the side panel is a chat that uses the tab you're on, only while its switc
   await slow(shop.locator("#msg")).toHaveText("Hi there!");
   if (process.env.CALL_SHOT) await panel.screenshot({ path: "shots/panel.png" });
 
-  // Off means off: the banner goes, and the next message doesn't pick the tab up again.
+  // Off means off for every tab: the banners go, and the next message doesn't pick a tab up again.
+  const other = await context.newPage();
+  await other.goto(`${SHOP}other`);
+  await worker.evaluate(async (url) => {
+    const g = globalThis as unknown as { chrome: { tabs: { query: (q: object) => Promise<{ id: number }[]> } }; mooncShare: (id: number) => Promise<void> };
+    await g.mooncShare((await g.chrome.tabs.query({ url }))[0].id);
+  }, `${SHOP}other`);
+  await slow(other.locator("#moonc-shared-banner")).toHaveCount(1);
   await follow.click();
   await slow(shop.locator("#moonc-shared-banner")).toHaveCount(0);
+  await slow(other.locator("#moonc-shared-banner")).toHaveCount(0);
+  await other.close();
   await ask("read my tab");
   await slow(last).toContainText("No tab is shared");
 });
