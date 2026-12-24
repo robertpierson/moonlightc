@@ -173,7 +173,7 @@ export default async function DownloadPage() {
             <li>Unzip the file (right-click it, then Extract all).</li>
             <li>In Chrome or Edge, go to chrome://extensions and turn on Developer mode (top right).</li>
             <li>Click Load unpacked and pick the moonlightc-chrome-extension folder you unzipped (the one with manifest.json in it).</li>
-            <li>On any tab, click the MoonlightC icon and choose Share this tab.</li>
+            <li>Click the MoonlightC icon. A chat opens beside the page. Turn on Use the tab I&apos;m on and ask.</li>
           </ol>
         </section>
         <div className="-mx-4 sm:-mx-6">

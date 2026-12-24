@@ -494,10 +494,10 @@ function AutoSurvey() {
 function BrowserExtension() {
   const [version] = useState(() => document.documentElement.dataset.mooncExtension);
   return (
-    <Page title="Chrome extension" description="Let the AI read and use browser tabs you choose: it can read a page, click, type and open links for you. Nothing is shared until you click the extension's icon on a tab and choose Share this tab.">
+    <Page title="Chrome extension" description="Chat beside any page. The AI can read the page, click, type and open links for you, but only while Use the tab I'm on is on.">
       {version ? (
         <p role="status" className="rounded-lg bg-primary/10 p-3 text-sm">
-          The extension is installed (version {version}). On any tab, click the MoonlightC icon in the toolbar and choose <strong>Share this tab</strong>, then ask the AI about it here.
+          The extension is installed (version {version}). Click the MoonlightC icon in the toolbar to open the chat beside a page, then turn on <strong>Use the tab I&apos;m on</strong>.
         </p>
       ) : (
         <ol className="grid list-decimal gap-2 pl-5 text-sm">
@@ -522,10 +522,10 @@ function BrowserExtension() {
       <div className="grid gap-1 text-sm text-muted-foreground">
         <p>How it keeps you safe:</p>
         <ul className="list-disc pl-5">
-          <li>Only tabs you share are visible to the AI, and a banner on each shared tab has a Stop button.</li>
+          <li>The AI sees only the tab you send a message from, and a banner on it has a Stop button.</li>
           <li>Buying, sending, deleting or submitting waits for your own click on the page.</li>
           <li>Sharing ends after 15 idle minutes. Alt+Shift+M stops every tab at once.</li>
-          <li>Every action is listed in the extension&apos;s popup.</li>
+          <li>Every action is listed under Activity in the side panel.</li>
         </ul>
       </div>
     </Page>

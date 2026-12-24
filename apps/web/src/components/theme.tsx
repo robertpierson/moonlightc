@@ -73,9 +73,11 @@ function TitleBarColor() {
   useEffect(() => {
     const root = document.documentElement;
     const sync = () => {
+      const { backgroundColor: bg, color: fg } = getComputedStyle(document.body);
+      // In the Chrome extension's side panel, the bar above the chat uses these too. Colors only, nothing private.
+      if (window.parent !== window) window.parent.postMessage({ source: "moonc-look", bg, fg, accent: getComputedStyle(root).getPropertyValue("--primary").trim() }, "*");
       const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
       if (!meta) return;
-      const bg = getComputedStyle(document.body).backgroundColor;
       if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent" && meta.content !== bg) meta.content = bg;
     };
     sync();

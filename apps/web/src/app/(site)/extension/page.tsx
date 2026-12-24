@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Cta, PageHero, SectionTitle, SITE_VIEWPORT, SitePage } from "@/components/site/chrome";
 import { BrowserTab } from "@/components/site/demos";
 
-export const metadata: Metadata = { title: "Chrome extension · MoonlightC", description: "Let the AI in MoonlightC read and use the browser tabs you share with it." };
+export const metadata: Metadata = { title: "Chrome extension · MoonlightC", description: "Chat with MoonlightC beside any page. It can read and use the tab you're on when you let it." };
 export const viewport = SITE_VIEWPORT;
 
 const ZIP = "/downloads/moonlightc-chrome-extension.zip";
@@ -13,7 +13,7 @@ const ZIP = "/downloads/moonlightc-chrome-extension.zip";
 export default function Extension() {
   return (
     <SitePage>
-      <PageHero title="Let the AI use your browser." body="Share a tab and the AI in MoonlightC can read it, click, type and open links there. Tabs you don't share stay private.">
+      <PageHero title="Let the AI use your browser." body="Click the icon and a chat opens beside the page. Turn on one switch and it can read that tab, click, type and open links there.">
         <a href={ZIP} download className="btn-primary px-7 py-3">
           Download the extension
         </a>
@@ -35,7 +35,7 @@ export default function Extension() {
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           {(
             [
-              [Eye, "Only tabs you share.", "Nothing is visible to the AI until you click Share this tab."],
+              [Eye, "Only tabs you share.", "It sees nothing until you turn on Use the tab I'm on."],
               [Flag, "Always marked.", "A banner on every shared tab, with a Stop button."],
               [Keyboard, "One key to stop.", "Alt+Shift+M stops sharing every tab at once."],
               [Timer, "Ends on its own.", "Sharing stops after 15 minutes without use."],
@@ -51,11 +51,11 @@ export default function Extension() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pt-32 sm:px-6">
-        <SectionTitle title="The real thing." body="Screenshots of the extension itself: a shared tab, the menu, and the window that asks before anything risky." />
+        <SectionTitle title="The real thing." body="Screenshots of the extension itself: a shared tab, the chat, and the window that asks before anything risky." />
         <div className="mt-12 grid gap-5 md:grid-cols-3">
           {[
             ["/extension/1-shared-tab.webp", "A shared tab, with the banner and its Stop button."],
-            ["/extension/2-popup.webp", "The menu: share a tab, stop sharing, and see what the AI did."],
+            ["/extension/2-popup.webp", "The chat beside your page, with your models, keys and chats."],
             ["/extension/3-confirm.webp", "Risky steps wait here until you click Allow."],
           ].map(([src, caption]) => (
             <figure key={src} className="">
@@ -75,7 +75,7 @@ export default function Extension() {
             ["Download and unzip it.", "Right-click the file, then Extract all."],
             ["Open chrome://extensions.", "Turn on Developer mode, top right."],
             ["Click Load unpacked.", "Pick the moonlightc-chrome-extension folder (the one with manifest.json in it)."],
-            ["Share a tab.", "On any tab, click the MoonlightC icon, then Share this tab. Ask the agent in MoonlightC to use it."],
+            ["Click the MoonlightC icon.", "A chat opens beside the page, with the models you already connected. Turn on Use the tab I'm on and ask."],
           ].map(([t, b], i) => (
             <li key={t} className="grid grid-cols-[3rem_1fr] gap-4 bg-white p-7 sm:p-8">
               <span className="text-3xl font-medium tracking-tight text-[#aeb6c4]">{i + 1}</span>
@@ -91,7 +91,7 @@ export default function Extension() {
       <FeatureList
         id="ask"
         title="What you can ask it."
-        body="Share a tab, then ask MoonlightC's agent. A few ideas to start with:"
+        body="Open the chat on any page. A few ideas to start with:"
         columns={4}
         items={[
           { icon: Article, title: "Explain this page", body: "Summarize an article, a long email or a terms page, and ask questions about it." },
@@ -107,7 +107,7 @@ export default function Extension() {
 
       <TopicQuestions topic="The Chrome extension" />
 
-      <Cta title="Give the AI a hand." body="Free, open source, and it never sees a tab you didn't share.">
+      <Cta title="Give the AI a hand." body="Free, open source, and it sees a tab only when you let it.">
         <a href={ZIP} download className="btn-silver px-7 py-3">
           Download the extension
         </a>

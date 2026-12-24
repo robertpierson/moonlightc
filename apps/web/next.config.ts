@@ -4,6 +4,10 @@ import type { NextConfig } from "next";
 // The desktop app runs this same app as a local server, so its build is self-contained ("standalone").
 const desktop = process.env.DESKTOP_BUILD === "1";
 
+// The Chrome extension's ID, which comes from "key" in apps/extension/manifest.json. A copy from the Chrome Web Store
+// would get its own ID: add it here then.
+const EXTENSION = "chrome-extension://oclelbdlmkekkbmhebfaomffnlennabi";
+
 const nextConfig: NextConfig = {
   ...(desktop ? { output: "standalone", distDir: ".next-desktop", outputFileTracingRoot: path.join(__dirname, "../..") } : {}),
   // Which release this is (the commit on Vercel, empty elsewhere), so an open tab can tell a newer one went live.
@@ -25,6 +29,8 @@ const nextConfig: NextConfig = {
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       ],
     },
+    // The one page our own Chrome extension may frame, for its side panel. (Browsers follow this over X-Frame-Options.)
+    { source: "/panel", headers: [{ key: "Content-Security-Policy", value: `frame-ancestors 'self' ${EXTENSION}` }] },
   ],
   turbopack: {
     rules: {

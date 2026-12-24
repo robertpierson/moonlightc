@@ -23,7 +23,7 @@ export default function Privacy() {
       </ul>
       <h2>The Chrome extension</h2>
       <ul>
-        <li>The extension does nothing on a tab until you share it. It then reads that tab&apos;s text and clicks or types there when the AI in MoonlightC asks, and passes what it read to the MoonlightC web app open in the same browser, which sends it to the AI company you chose.</li>
+        <li>The extension does nothing on a tab until you turn on &quot;Use the tab I&apos;m on&quot; in its side panel. While that is on, the tab in front of you when you send a message is shared. The extension reads that tab&apos;s text and clicks or types there when the AI in MoonlightC asks, and passes what it read to MoonlightC in the same browser, which sends it to the AI company you chose. Turning it off stops sharing every tab.</li>
         <li>Which tabs are shared is kept until you close the browser. A log of what the AI did stays in the extension on your device. Neither is sent to us.</li>
       </ul>
       <h2>The providers you choose</h2>

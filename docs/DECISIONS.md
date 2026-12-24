@@ -297,3 +297,9 @@ What: the old Agent tab (cowork) is labelled Cloud, the old Inbox tab is labelle
 Why: owner asked for these names and for a Muse/GPT-like way to talk to it. Works with any model and costs nothing extra.
 Alternatives: OpenAI Realtime or Gemini Live (faster, hears tone, true video) need a paid or separate key and a relay for the key; do it if the owner wants it.
 Limits: cutting in is a button, not by voice, because laptop speakers would trigger it. The desktop app needs a Groq (free) or OpenAI key to hear.
+
+## 2026-12-24 The Chrome extension is a side panel chat
+What: clicking the icon opens Chrome's side panel with the real web chat (`/panel`, ChatApp with `panel`) in a frame, under the extension's own bar with one switch, "Use the tab I'm on". The popup is gone. The manifest has a fixed public key, so the extension ID is stable and only that ID may frame `/panel`.
+Why: owner wants to chat in it like the Claude extension. Framing the web app shares its models, keys and chats (Chrome gives an extension with host access the site's normal storage), so nothing is built or set up twice.
+Alternatives: a second chat written inside the extension (duplicate code, keys copied into the extension); sharing the tab automatically without a switch (breaks the promise that nothing is seen until you allow it).
+Limits: page scripts in the frame can't read the sign-in cookie, so sync, home PC models and account features stay in the full tab. No voice in the panel, because Chrome can't show the microphone prompt there. Anything that isn't chat opens in a full tab.
