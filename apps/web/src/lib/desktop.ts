@@ -121,13 +121,19 @@ export interface MooncBridge {
     install(): Promise<boolean>;
     onStatus(cb: (s: DesktopUpdate) => void): () => void;
   };
+  /** Opens the folder Chrome loads the extension from; this app keeps it up to date. Missing in older PC apps. */
+  extension?: { open(): Promise<string> };
   claude: {
-    status(): Promise<{ installed: boolean; version?: string }>;
+    /** browser: this app can hand Claude Code the Chrome extension's tools (missing in older PC apps). */
+    status(): Promise<{ installed: boolean; version?: string; browser?: boolean }>;
     /** Opens Claude's sign-in page in the browser; true once signed in. Missing in older PC apps. */
     signIn?(): Promise<boolean>;
     /** Your Claude plan's limits, used percent (0-100) per window. null when it can't tell. Missing in older PC apps. */
     limits?(): Promise<ClaudeLimits | null>;
-    run(id: string, prompt: string, sessionId?: string, model?: string, effort?: string, permission?: string, project?: { id: string; name: string; template: string }): Promise<boolean>;
+    run(id: string, prompt: string, sessionId?: string, model?: string, effort?: string, permission?: string, project?: { id: string; name: string; template: string }, browser?: boolean): Promise<boolean>;
+    /** Claude Code wants to use the shared browser tab: answer with toolResult. Missing in older PC apps. */
+    onTool?(cb: (id: string, callId: string, name: string, args: Record<string, unknown>) => void): () => void;
+    toolResult?(callId: string, result: unknown): Promise<void>;
     stop(id: string): Promise<boolean>;
     onEvent(cb: (id: string, line: string) => void): () => void;
   };

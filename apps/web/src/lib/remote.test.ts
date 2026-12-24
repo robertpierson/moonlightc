@@ -32,6 +32,8 @@ function fakeBridge() {
   const onData = new Map<string, (d: string) => void>();
   const killed: string[] = [];
   const written: { dir: string; name: string; data: string }[] = [];
+  const claude: { event?: (id: string, line: string) => void; tool?: (id: string, callId: string, name: string, args: object) => void; got?: unknown; stopped: string[]; run?: string } = { stopped: [] };
+  const runOf = () => claude.run ?? "";
   const b = {
     device: { info: async () => ({ id: "pc1", name: "Desk PC", os: "windows", version: "0.3.0" }) },
     remote: {
@@ -61,13 +63,23 @@ function fakeBridge() {
       write: (id: string, d: string) => onData.get(id)?.(`echo:${d}`),
       kill: (id: string) => void killed.push(id),
     },
+    claude: {
+      run: async (id: string, _prompt: string, _s: unknown, _m: unknown, _e: unknown, _p: unknown, _pr: unknown, browser: boolean) => {
+claude.run = id;
+        if (browser) setTimeout(() => claude.tool!(id, "call1", "browser_read", {}));
+      },
+      stop: async (id: string) => void claude.stopped.push(id),
+      onEvent: (cb: typeof claude.event) => ((claude.event = cb), () => {}),
+      onTool: (cb: typeof claude.tool) => ((claude.tool = cb), () => {}),
+      toolResult: async (_callId: string, result: unknown) => void claude.event!(runOf(), JSON.stringify({ type: "result", subtype: "success", result: (claude.got = result) })),
+    },
   } as unknown as MooncBridge;
-  return { b, killed, written };
+  return { b, killed, written, claude };
 }
 
 function connectPair() {
   const { pc, phone } = wire();
-  const { b, killed, written } = fakeBridge();
+  const { b, killed, written, claude } = fakeBridge();
   const send = (event: string, payload: unknown) => pc.send({ type: "broadcast", event, payload });
   const host = createHostHandler(b, send);
   pc.on("broadcast", { event: "req" }, async ({ payload }) => {
@@ -80,7 +92,7 @@ function connectPair() {
     }
     send("res", res);
   });
-  return { client: new RemoteClient(phone), host, killed, written };
+  return { client: new RemoteClient(phone), host, killed, written, claude };
 }
 
 // Remote control is on at this PC (with it off, the PC only answers PC storage: see pc-storage.test.ts).
@@ -96,6 +108,26 @@ vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (iPhone) Safari" });
 
 describe("remote control protocol", () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it("lets Claude Code use the tab shared on the device that asked, and stops when that device says so", async () => {
+    const { client, host, claude } = connectPair();
+    await client.call("connect", { tiers: ["chat"] });
+    const done = new Promise<void>((resolve) => client.listenChat("r1", (c) => c.done && resolve()));
+    client.listenTool("r1", async (t) => {
+      expect(t.name).toBe("browser_read");
+      // Another device can't answer for this one.
+      await host.handle({ id: "x", from: "other", fromName: "Other", method: "connect", params: { tiers: ["chat"] } });
+      await expect(host.handle({ id: "y", from: "other", fromName: "Other", method: "claude.tool", params: { callId: t.callId, result: "forged" } })).rejects.toThrow(/isn't yours/);
+      await client.call("claude.tool", { callId: t.callId, result: { title: "Moon Shop" } });
+    });
+    await client.call("claude", { prompt: "read it", model: "claude-opus-5-6", browser: true, reqId: "r1" });
+    await done;
+    expect(claude.got).toEqual({ title: "Moon Shop" });
+
+    await client.call("claude", { prompt: "long job", model: "claude-opus-5-6", reqId: "r2" });
+    await client.call("claude.stop", { reqId: "r2" });
+    expect(claude.stopped).toEqual([claude.run]);
+  });
 
   it("connects, streams the screen, and refuses what wasn't allowed", async () => {
     const { client } = connectPair();

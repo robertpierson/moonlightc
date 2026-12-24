@@ -50,6 +50,7 @@ export function create(sender, { command, cwd, cols, rows }) {
   return { id, title: command ? command.split(" ")[0] : "Terminal" };
 }
 
+export const count = () => sessions.size;
 export const write = (id, data) => sessions.get(id)?.write(String(data));
 export const resize = (id, cols, rows) => sessions.get(id)?.resize(Math.max(20, cols | 0), Math.max(5, rows | 0));
 export function kill(id) {

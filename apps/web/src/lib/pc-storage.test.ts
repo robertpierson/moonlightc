@@ -42,6 +42,7 @@ function pc() {
     if (!sessions.get(id)?.includes("storage")) throw new Error("Not connected to this PC's storage.");
   };
   const b = {
+    claude: {},
     remote: {
       connect: async (c: { id: string }, tiers: string[]) => (asked.push(tiers), sessions.set(c.id, tiers), { allowed: tiers.length > 0, tiers }),
       allowed: async (id: string, t: string) => !!sessions.get(id)?.includes(t),

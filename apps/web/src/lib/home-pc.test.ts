@@ -4,6 +4,9 @@ const calls: [string, Record<string, unknown>][] = [];
 vi.mock("./supabase/client", () => ({ supabase: () => ({ removeChannel() {} }) }));
 vi.mock("./store", () => ({ update: () => {}, getState: () => ({ connections: [] }) }));
 let pingFails = "";
+let toolCb: ((t: { callId: string; name: string; args?: Record<string, unknown> }) => void) | undefined;
+const extension = vi.fn(async (method: string, _args?: object): Promise<unknown> => ({ did: method }));
+vi.mock("./browser-ext", async (real) => ({ ...(await real<typeof import("./browser-ext")>()), callExtension: extension }));
 let chatCb: ((d: { delta?: string; done?: boolean }) => void) | undefined;
 vi.mock("./remote", () => ({
   // Small files go in one piece.
@@ -14,6 +17,10 @@ vi.mock("./remote", () => ({
   whereAmI: async () => undefined,
   subscribed: async () => {},
   RemoteClient: class {
+    listenTool(_id: string, cb: typeof toolCb) {
+      toolCb = cb;
+      return () => (toolCb = undefined);
+    }
     listenChat(_id: string, cb: typeof chatCb) {
       chatCb = cb;
       return () => (chatCb = undefined);
@@ -22,6 +29,13 @@ vi.mock("./remote", () => ({
       calls.push([method, params]);
       if (method === "connect") return { allowed: true, tiers: params.tiers };
       if (method === "ping" && pingFails) throw new Error(pingFails);
+      if (method === "claude.status") return { installed: true, browser: true };
+      if (method === "claude" && params.browser)
+        return void setTimeout(async () => {
+          await toolCb?.({ callId: "t1", name: "browser_click", args: { text: "Say hi" } });
+          await toolCb?.({ callId: "t2", name: "run_anything" });
+          chatCb?.({ delta: "Clicked it.", done: true });
+        });
       if (method === "claude") setTimeout(() => (chatCb?.({ delta: "Fixing it." }), chatCb?.({ delta: "*Edited* `app.ts`", done: true })));
       if (method === "chat") setTimeout(() => (chatCb?.({ delta: "Hi " }), chatCb?.({ delta: "there", done: true })));
       if (method === "files.read") return { name: "a.txt", data: btoa(String.fromCharCode(...new TextEncoder().encode("héllo"))) };
@@ -88,5 +102,38 @@ describe("home PC tools", () => {
     await checkHomeLink();
     expect(homePcClient()).toBeUndefined();
     pingFails = "";
+  });
+});
+
+describe("Claude Code from the PC, in this browser's tab", () => {
+  const ask = async (model: string, browser?: { shared: boolean; tab?: { title: string; url: string } }) => {
+    calls.length = 0;
+    extension.mockClear();
+    await connectHomePc({ id: "pc1", name: "Desk" } as never);
+    const reader = homeChatStream(model, [{ id: "1", role: "user", parts: [{ type: "text", text: "click it" }] }], undefined, crypto.randomUUID(), undefined, browser).getReader();
+    while (!(await reader.read()).done);
+  };
+  const page = { shared: true, tab: { title: "Moon Shop", url: "https://shop.example/" } };
+
+  it("runs its browser steps in the extension and sends back what happened", async () => {
+    await ask("claude-code:claude-opus-5-6", page);
+    const sent = calls.find(([m]) => m === "claude")![1];
+    expect(sent.browser).toBe(true);
+    expect(sent.prompt).toMatch(/Moon Shop[\s\S]*click it/);
+    expect(extension).toHaveBeenCalledExactlyOnceWith("click", { text: "Say hi" });
+    expect(calls.filter(([m]) => m === "claude.tool").map(([, p]) => p)).toEqual([
+      { callId: "t1", result: { did: "click" } },
+      { callId: "t2", result: { error: "No tab is shared." } },
+    ]);
+  });
+  it("gets no browser tools when no tab is shared", async () => {
+    await ask("claude-code:claude-opus-5-6");
+    expect(calls.find(([m]) => m === "claude")![1].browser).toBeUndefined();
+    expect(extension).not.toHaveBeenCalled();
+  });
+  it("gives a local model the page's text instead", async () => {
+    extension.mockResolvedValueOnce({ title: "Moon Shop", url: "https://shop.example/", text: "Welcome" });
+    await ask("llama3", page);
+    expect(JSON.stringify(calls.find(([m]) => m === "chat")![1])).toMatch(/Welcome.*click it/);
   });
 });

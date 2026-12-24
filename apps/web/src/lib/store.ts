@@ -1,5 +1,6 @@
 "use client";
 
+import { sameOrNewer } from "./claude-code-models";
 import type { MyCommand } from "./commands";
 import type { Connection, ModelInfo } from "@moonc/core";
 import type { AutoPicks } from "./auto-model";
@@ -421,7 +422,7 @@ export const deleteForever = (id?: string) => update((s) => ({ ...s, trash: id ?
 export function findModel(ref?: ModelRef) {
   if (!ref) return undefined;
   const conn = getState().connections.find((c) => c.id === ref.connectionId);
-  const model = conn?.models.find((m) => m.id === ref.modelId);
+  const model = conn && sameOrNewer(conn.models, ref.modelId);
   return conn && model ? { conn, model } : undefined;
 }
 

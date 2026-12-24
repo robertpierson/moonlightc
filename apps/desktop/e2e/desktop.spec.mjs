@@ -428,7 +428,7 @@ test("your Claude Code is a model in Chat (if installed)", async () => {
   // With several companies connected, pick Claude Code first; with one, its models show straight away.
   const company = page.getByRole("option", { name: /Claude Code \(your plan\)/ });
   if (await company.isVisible().catch(() => false)) await company.click();
-  await page.getByRole("option", { name: /Sonnet 5\.5/ }).click();
+  await page.getByRole("option", { name: /Sonnet \d/ }).click();
   await page.getByLabel("Message", { exact: true }).fill("What is 4242 plus 1? Reply with the number only.");
   await page.getByRole("button", { name: "Send message" }).click();
   // Either Claude Code answers, or (signed out / no credits) it says what to do.
@@ -575,7 +575,7 @@ test("signed out of Claude Code: Sign in in the chat fixes it and sends the mess
     await p2.waitForURL(/127\.0\.0\.1:\d+\/app/);
     await p2.getByRole("combobox", { name: "Choose model" }).click();
     const company = p2.getByRole("option", { name: /Claude Code \(your plan\)/ });
-    const sonnet = p2.getByRole("option", { name: /Sonnet 5\.5/ });
+    const sonnet = p2.getByRole("option", { name: /Sonnet \d/ });
     await expect(company.or(sonnet).first()).toBeVisible({ timeout: 20_000 });
     if (!(await sonnet.isVisible())) await company.click();
     await sonnet.click();
@@ -608,7 +608,7 @@ test("moonlightc in a terminal answers with the app's own models", async () => {
   try {
     const p2 = await a2.firstWindow();
     await p2.waitForURL(/127\.0\.0\.1:\d+\/app/);
-    await expect.poll(() => cli("--models").out, { timeout: 30_000 }).toMatch(/Sonnet 5\.5/);
+    await expect.poll(() => cli("--models").out, { timeout: 30_000 }).toMatch(/Sonnet \d/);
     const r = cli("-m", "sonnet", "hello from the terminal");
     expect(r.out).toContain("You said: hello from the terminal");
     expect(r.code).toBe(0);

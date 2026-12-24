@@ -355,6 +355,7 @@ function General({ onSection }: { onSection: (s: SettingsSection) => void }) {
           </div>
         </Row>
         <AppUpdates />
+        <ExtensionFolder />
         {keepRunning !== undefined && (
           <Row label="Always on" hint="Keeps the window open: the X won't close it, and if something else ends MoonlightC it comes back within a few seconds. To really close it, turn this off first.">
             <Switch
@@ -431,6 +432,19 @@ function AutoModel({ onAddKey }: { onAddKey: () => void }) {
         </div>
       )}
     </Page>
+  );
+}
+
+/** Desktop only: the Chrome extension's folder, which this app keeps up to date (Chrome can't for one loaded this way). */
+function ExtensionFolder() {
+  const ext = desktop()?.extension;
+  if (!ext) return null;
+  return (
+    <Row label="Chrome extension" hint="In Chrome, open chrome://extensions, turn on Developer mode, press Load unpacked and pick this folder. After that it updates by itself.">
+      <Button size="sm" variant="outline" onClick={() => void ext.open()}>
+        Open its folder
+      </Button>
+    </Row>
   );
 }
 

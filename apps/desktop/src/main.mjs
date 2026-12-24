@@ -18,6 +18,8 @@ import * as projects from "./projects.mjs";
 import * as terminals from "./terminals.mjs";
 import { installCommand, startCliHost } from "./cli-host.mjs";
 import * as updater from "./updater.mjs";
+import { startBrowserMcp } from "./browser-mcp.mjs";
+import { extensionFolder, syncExtension } from "./extension.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const devURL = process.env.MOONC_DEV_URL; // e.g. http://localhost:3000 while developing
@@ -242,7 +244,7 @@ function lockDown(w) {
 }
 
 // --hidden: start in the tray (used when starting with Windows, and after quiet updates).
-const startHidden = process.argv.includes("--hidden");
+const startHidden = process.argv.includes("--hidden") || updater.cameBackQuietly();
 const webPreferences = { preload: path.join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false };
 
 function createWindow() {
@@ -602,7 +604,7 @@ let claudeStatus;
 handle("claude:status", () =>
   testRun && process.env.MOONC_E2E_CLAUDE !== "1" ? { installed: false } : claudeStatus && Date.now() - claudeStatus.at < 600_000 ? claudeStatus.value : new Promise((done) =>
     execFile(CLAUDE, ["--version"], { shell: process.platform === "win32", timeout: 20_000, windowsHide: true }, (err, out) => {
-      const value = err ? { installed: false } : { installed: true, version: String(out).trim() };
+      const value = err ? { installed: false } : { installed: true, version: String(out).trim(), browser: true };
       claudeStatus = { at: Date.now(), value };
       done(value);
     }),
@@ -637,6 +639,7 @@ let claudeSignIn;
 // The token stays in this process; only the percentages and reset times go to the window.
 // App updates: the window shows "Restart to update" once a checked installer is downloaded.
 handle("update:status", () => updater.status());
+handle("extension:open", () => (syncExtension(true), shell.openPath(extensionFolder())));
 handle("update:check", () => updater.check());
 handle("update:install", () => updater.install(() => (health.skipKeeper(), (quitting = true), app.quit())));
 updater.onChange((s) => win?.webContents.send("update:status", s));
@@ -670,7 +673,21 @@ handle("claude:signIn", () =>
     child.on("close", (code) => end(code === 0));
   })),
 );
-handle("claude:run", (e, id, prompt, sessionId, model, effort, permission, project) => {
+// A reply that may use the browser tab shared through the Chrome extension: its tool calls go to the window, which
+// passes them to the device where the tab is.
+const browserCalls = new Map(); // callId -> done
+handle("claude:toolResult", (_e, callId, result) => browserCalls.get(callId)?.(result));
+const askBrowser = (sender, runId) => (name, args) =>
+  new Promise((done) => {
+    const callId = crypto.randomUUID();
+    const finish = (r) => (clearTimeout(timer), browserCalls.delete(callId), done(r));
+    const timer = setTimeout(() => finish({ error: "The browser didn't answer in time." }), 180_000);
+    browserCalls.set(callId, finish);
+    sender.send("claude:tool", runId, callId, name, args);
+  });
+handle("claude:run", async (e, id, prompt, sessionId, model, effort, permission, project, browser) => {
+  // Web pages can hold hostile text, so a reply that reads them never runs without Claude Code's own safety checks.
+  if (browser === true && permission === "bypass") permission = "auto";
   const args = ["--print", "--output-format", "stream-json", "--verbose", "--permission-mode", CLAUDE_PERMISSION[permission] ?? "auto", ...(typeof model === "string" && /^(sonnet|opus|haiku|claude-[a-z0-9-]{3,60})$/.test(model) ? ["--model", model] : []), ...(typeof effort === "string" && /^(low|medium|high|xhigh|max)$/.test(effort) ? ["--effort", effort] : []), ...(typeof sessionId === "string" && /^[\w-]{1,80}$/.test(sessionId) ? ["--resume", sessionId] : [])];
   // The message goes in on stdin, never on the command line.
   const env = claudeEnv();
@@ -684,6 +701,13 @@ handle("claude:run", (e, id, prompt, sessionId, model, effort, permission, proje
     note += ` ${PROJECT_NOTE[project.template] ?? PROJECT_NOTE.static}`;
   }
   args.push("--append-system-prompt", process.platform === "win32" ? `"${note}"` : note);
+  let bridge, bridgeFile;
+  if (browser === true) {
+    bridge = await startBrowserMcp(askBrowser(e.sender, id));
+    bridgeFile = path.join(app.getPath("userData"), `browser-${crypto.randomUUID()}.json`);
+    fs.writeFileSync(bridgeFile, JSON.stringify(bridge.config), { mode: 0o600 });
+    args.push("--mcp-config", process.platform === "win32" ? `"${bridgeFile}"` : bridgeFile, "--strict-mcp-config", "--allowedTools", "mcp__moonlightc");
+  }
   const child = spawn(CLAUDE, args, { cwd, env, shell: process.platform === "win32", windowsHide: true });
   claudeRuns.set(id, child);
   let rest = "";
@@ -697,12 +721,17 @@ handle("claude:run", (e, id, prompt, sessionId, model, effort, permission, proje
     if (rest.trim()) e.sender.send("claude:event", id, rest);
     e.sender.send("claude:event", id, JSON.stringify({ type: "exit", code }));
     claudeRuns.delete(id);
+    bridge?.close();
+    if (bridgeFile) fs.rmSync(bridgeFile, { force: true });
   });
   child.stdin.end(String(prompt ?? "").slice(0, 100_000));
   return true;
 });
 handle("claude:stop", (_e, id) => {
-  claudeRuns.get(id)?.kill();
+  const child = claudeRuns.get(id);
+  // On Windows it runs inside a shell, and stopping only the shell would leave Claude Code working.
+  if (child && process.platform === "win32") execFile("taskkill", ["/pid", String(child.pid), "/t", "/f"], { windowsHide: true }, () => {});
+  else child?.kill();
   return true;
 });
 // Quick connect: hand back the clipboard only when it looks like an API key (one token, no spaces).
@@ -864,6 +893,14 @@ app.whenReady().then(async () => {
   if (app.isPackaged && !testRun) {
     setTimeout(() => void updater.check(), 60_000);
     setInterval(() => void updater.check(), 6 * 3_600_000);
+    // A downloaded update installs by itself once you've been away for 10 minutes and nothing here is in use.
+    setInterval(() => {
+      const inUse = claudeRuns.size || terminals.count() || remote.state().some((s) => s.tiers.some((t) => t !== "chat"));
+      if (updater.status().status !== "ready" || inUse || powerMonitor.getSystemIdleTime() < 600) return;
+      health.log(`installing ${updater.status().version} while nobody is using the PC`);
+      updater.install(() => (health.skipKeeper(), (quitting = true), app.quit()), true);
+    }, 60_000);
+    syncExtension();
   }
   // So "why did it stop?" and "why did the PC sleep?" have answers next time.
   if (app.isPackaged && !testRun) {

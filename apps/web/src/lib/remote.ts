@@ -72,6 +72,7 @@ export class RemoteClient {
   private pending = new Map<string, { resolve: (v: unknown) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
   private onTerm = new Map<string, (data: string) => void>();
   private onChat = new Map<string, (delta: { delta?: string; done?: boolean; error?: string; session?: string }) => void>();
+  private onTool = new Map<string, (t: { callId: string; name: string; args?: Record<string, unknown> }) => void>();
   readonly me: { id: string; name: string };
   /** role: a separate connection from this device (remote control vs. the AI link), so ending one keeps the other. */
   constructor(
@@ -109,6 +110,10 @@ export class RemoteClient {
       const c = payload as { to: string; reqId: string; delta?: string; done?: boolean; error?: string };
       if (c.to === this.me.id) this.onChat.get(c.reqId)?.(c);
     });
+    ch.on("broadcast", { event: "tool" }, ({ payload }) => {
+      const t = payload as { to: string; reqId: string; callId: string; name: string; args?: Record<string, unknown> };
+      if (t.to === this.me.id) this.onTool.get(t.reqId)?.(t);
+    });
   }
   call<T = unknown>(method: string, params?: Record<string, unknown>, timeoutMs = 20_000): Promise<T> {
     const id = crypto.randomUUID();
@@ -125,6 +130,11 @@ export class RemoteClient {
   listenTerminal(termId: string, cb: (data: string) => void) {
     this.onTerm.set(termId, cb);
     return () => this.onTerm.delete(termId);
+  }
+  /** Claude Code on the PC wants to use the tab shared in this browser. */
+  listenTool(reqId: string, cb: (t: { callId: string; name: string; args?: Record<string, unknown> }) => void) {
+    this.onTool.set(reqId, cb);
+    return () => this.onTool.delete(reqId);
   }
   listenChat(reqId: string, cb: (c: { delta?: string; done?: boolean; error?: string; session?: string }) => void) {
     this.onChat.set(reqId, cb);

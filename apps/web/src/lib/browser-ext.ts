@@ -4,6 +4,12 @@
 
 export const hasExtension = () => typeof document !== "undefined" && !!document.documentElement.dataset.mooncExtension;
 
+/** This page is the chat in the Chrome extension's side panel. */
+export const inPanel = () => typeof location !== "undefined" && location.pathname === "/panel";
+
+/** What the AI may use in the browser right now, asked just before each answer. */
+export type BrowserNow = { shared: boolean; follow?: boolean; tab?: { title?: string; url?: string } };
+
 export function callExtension<T = unknown>(method: string, params?: object, timeoutMs = 180_000): Promise<T> {
   return new Promise((resolve, reject) => {
     if (!hasExtension()) return reject(new Error("The MoonlightC Chrome extension isn't installed in this browser."));
@@ -28,4 +34,4 @@ export function callExtension<T = unknown>(method: string, params?: object, time
 }
 
 /** Tool name -> extension method. */
-export const BROWSER_TOOLS: Record<string, string> = { browser_tabs: "tabs", browser_read: "read", browser_click: "click", browser_type: "type", browser_open: "navigate" };
+export const BROWSER_TOOLS: Record<string, string> = { browser_tabs: "tabs", browser_read: "read", browser_click: "click", browser_type: "type", browser_scroll: "scroll", browser_open: "navigate" };

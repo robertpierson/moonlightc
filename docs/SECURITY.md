@@ -61,6 +61,9 @@ Report vulnerabilities privately through GitHub's "Report a vulnerability" butto
 - "Use the tab I'm on" is a switch in the extension's own bar, off by default. The web page inside the panel can't turn it on. Turning it on shares the tab in front. While on, the tab in front when a message is sent is shared too and becomes the one used for that answer (never a Chrome page or MoonlightC itself). Stop on the banner, the shortcut, or the switch turns it off and stops every tab.
 - Only shared tabs are usable; a banner (closed shadow root) shows on each, with Stop. Sharing ends after 15 idle minutes; Alt+Shift+M stops all.
 - Risky clicks and submits (buy, pay, send, delete, submit…) are confirmed in an extension popup window that web pages can't draw over or click; Deny is focused by default; no answer in 2 minutes means no.
+- Claude Code on the home PC can use the shared tab through a one-reply MCP server on 127.0.0.1 (random secret, requests with an Origin refused). The PC only takes an answer from the device it asked. Those replies never run with Bypass permission.
+- `/api/panel-session` gives the sign-in cookies to MoonlightC's own page in the panel's frame. Requests that aren't same-origin (`Sec-Fetch-Site`) get 403. The cookies were already readable by the same page in a normal tab.
+- `browser_open` with `newTab` works only while the switch is on or a tab is shared.
 - Actions are logged in `chrome.storage.local` and shown under Activity in the side panel.
 
 ## Claude plugins

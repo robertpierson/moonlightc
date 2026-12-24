@@ -3,13 +3,13 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAo7+cs6WHazH2bhq1y2CpcHTPL65098036EyC2E6FMxnqp5CGvK+ObOOvxJf/Gwml4TVtgtLri0ZANpAO3J1e5awwmkdL4zSzYuWpbzmugIUkvYGObPDLZ3hvzivWZQz4WaIWY3eUBgVyqx8itnzh9xmEQu+zkE85zUfyJPVWJus8fKkqCqxUzvGAp4D6PNtdRdsN8Nu1PhmozRRmEOXx9oCGvLdvYIj0rfwUbnnokPEppGUDlqj7qKfBkFYGT9rEWTPEq0ZNCcEV7JLowV4/FHQLIxGe+ahUpip1Ew9HPy1l+4PlWtui0Y/ygGmvLxZfWlAKOvWTI4XWP2Udvzf4qwIDAQAB",
   "name": "MoonlightC",
   "description": "Chat with MoonlightC beside any page. It can read and use the tab you are on, only when you turn that on.",
-  "version": "0.6.87",
+  "version": "0.6.88",
   "minimum_chrome_version": "120",
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
   "action": { "default_title": "Chat with MoonlightC", "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" } },
   "background": { "service_worker": "background.js", "type": "module" },
   "side_panel": { "default_path": "sidepanel.html" },
-  "permissions": ["tabs", "scripting", "storage", "sidePanel"],
+  "permissions": ["tabs", "scripting", "storage", "sidePanel", "tabGroups"],
   "host_permissions": ["<all_urls>"],
   "content_scripts": [
     {

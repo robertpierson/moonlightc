@@ -136,9 +136,7 @@ const openTab = (path: string) => void window.open(path, "_blank", "noopener");
 
 function Inner({ panel }: { panel: boolean }) {
   const chats = useStore((s) => s.chats);
-  const allConnections = useStore((s) => s.connections);
-  // Models on your home PC answer through a signed-in link that the side panel doesn't have.
-  const connections = panel ? allConnections.filter((c) => c.id !== "home-pc") : allConnections;
+  const connections = useStore((s) => s.connections);
   const lastModel = useStore((s) => s.lastModel);
   const [draft, setDraft] = useState<Chat>(newChat);
   const [activeId, setActiveId] = useState<string>();
@@ -157,10 +155,15 @@ function Inner({ panel }: { panel: boolean }) {
   }, []);
   // Other devices: your home PC's models (Claude Code, local ones) show up too, without a remote session.
   useEffect(() => {
-    if (desktop()) syncClaudeCode().catch(() => {});
-    else if (accountsEnabled && !panel) {
+    if (desktop()) {
+      const sync = () => void syncClaudeCode().catch(() => {});
+      sync();
+      const t = setInterval(sync, 3 * 3_600_000); // new Claude models show up by themselves
+      return () => clearInterval(t);
+    }
+    if (accountsEnabled) {
       // Home PC models show only while it's actually connected.
-      if (getState().connections.some((c) => c.id === "home-pc")) update((s) => ({ ...s, connections: s.connections.filter((c) => c.id !== "home-pc") }));
+      if (!panel && getState().connections.some((c) => c.id === "home-pc")) update((s) => ({ ...s, connections: s.connections.filter((c) => c.id !== "home-pc") }));
       linkHomePcModels().catch(() => {});
       const t = setInterval(() => !document.hidden && checkHomeLink().catch(() => {}), 60_000);
       return () => clearInterval(t);
@@ -322,13 +325,18 @@ function Inner({ panel }: { panel: boolean }) {
   const saved = chats.some((c) => c.id === chat.id);
   const autoReady = useStore((s) => !!findModel(s.autoPicks?.everyday));
   const freeReady = useStore((s) => freePool(s.connections, s.freePicks).length > 0);
-  const valid = (r?: ModelRef) => (isFree(r) ? freeReady : isAuto(r) ? autoReady : !!r && connections.some((c) => c.id === r.connectionId && c.models.some((m) => m.id === r.modelId)));
+  // The model to really use (a Claude version that was replaced becomes the newest of its family), or undefined.
+  const usable = (r?: ModelRef) => {
+    if (isFree(r)) return freeReady ? r : undefined;
+    if (isAuto(r)) return autoReady ? r : undefined;
+    const found = findModel(r);
+    return r && found ? { ...r, modelId: found.model.id } : undefined;
+  };
   const chatConns = connections.filter((c) => c.models.length > 0);
   const fallback = chatConns[0] && { connectionId: chatConns[0].id, modelId: chatConns[0].models[0].id };
   const mode = modes.find((m) => m.id === (saved ? chat.modeId : draftMode)) ?? modes[0];
-  const model = [chat.model, saved ? undefined : draftModel, mode.model, lastModel, fallback].find(valid);
+  const model = [chat.model, saved ? undefined : draftModel, mode.model, lastModel, fallback].map(usable).find(Boolean);
   const pickModel = (r: ModelRef) => {
-    if (panel && r.connectionId === "home-pc") return void toast("Models on your PC work in the full MoonlightC tab. Pick a cloud model here.");
     update((s) => ({ ...s, lastModel: r }));
     if (saved) patchChat(chat.id, { model: r });
     else setDraftModel(r);
