@@ -55,7 +55,7 @@ export default function Extension() {
         <div className="mt-12 grid gap-5 md:grid-cols-3">
           {[
             ["/extension/1-shared-tab.webp", "A shared tab, with the banner and its Stop button."],
-            ["/extension/2-popup.webp", "The chat beside your page, with your models, keys and chats."],
+            ["/extension/2-panel.webp", "The chat beside your page, with your models, keys and chats."],
             ["/extension/3-confirm.webp", "Risky steps wait here until you click Allow."],
           ].map(([src, caption]) => (
             <figure key={src} className="">

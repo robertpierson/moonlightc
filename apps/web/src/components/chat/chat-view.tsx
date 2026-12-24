@@ -1830,7 +1830,9 @@ export function ChatView({
                     ? "Add a web search key to use Deep Research"
                     : cowork
                       ? "Type a goal, then connect a free model above"
-                      : "Type a question, then start free above"
+                      : panel
+                        ? "Type a question, then connect a model above"
+                        : "Type a question, then start free above"
               }
               value={input}
               role="combobox"
