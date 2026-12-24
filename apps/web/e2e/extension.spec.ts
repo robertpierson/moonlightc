@@ -125,7 +125,15 @@ test("the side panel is a chat that uses the tab you're on, only while its switc
     // The shop is the tab in front, as it is when the panel sits beside it.
     await shop.bringToFront();
     await chat.getByLabel("Message", { exact: true }).fill(text);
-    await chat.getByRole("button", { name: "Send message" }).click();
+    // Here the panel is a tab behind the shop, and Playwright's mouse clicks can get lost in a tab that isn't in front
+    // (any page, even a bare form). The real panel is always on screen. So send the form itself.
+    const button = chat.getByRole("button", { name: "Send message" });
+    await expect(button).toBeEnabled();
+    await button.evaluate((b: HTMLButtonElement) => b.form!.requestSubmit(b));
+  };
+  const flip = async () => {
+    await panel.bringToFront();
+    await follow.click();
   };
 
   // The model connected in the full app is ready here too, and only the chat is shown.
@@ -148,7 +156,7 @@ test("the side panel is a chat that uses the tab you're on, only while its switc
   await ask("read my tab");
   await slow(last).toContainText("No tab is shared");
 
-  await follow.click();
+  await flip();
   await expect(follow).toBeChecked();
   await ask("read my tab");
   await slow(last).toContainText("Moon Shop");
@@ -169,7 +177,7 @@ test("the side panel is a chat that uses the tab you're on, only while its switc
     await g.mooncShare((await g.chrome.tabs.query({ url }))[0].id);
   }, `${SHOP}other`);
   await slow(other.locator("#moonc-shared-banner")).toHaveCount(1);
-  await follow.click();
+  await flip();
   await slow(shop.locator("#moonc-shared-banner")).toHaveCount(0);
   await slow(other.locator("#moonc-shared-banner")).toHaveCount(0);
   await other.close();
