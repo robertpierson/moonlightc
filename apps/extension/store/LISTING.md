@@ -5,19 +5,20 @@ Upload: the zip from `pnpm --filter @moonc/extension zip` (apps/web/public/downl
 **Name:** MoonlightC
 
 **Summary (132 characters max):**
-Let the AI in MoonlightC read and use the browser tabs you share with it. Nothing is shared until you choose a tab.
+Chat with MoonlightC beside any page. It can read and use the tab you are on, only when you turn that on.
 
 **Category:** Productivity. **Language:** English.
 
 **Description:**
 MoonlightC puts every AI in one app, with your own keys. This extension lets the AI in MoonlightC work in your browser:
 
-- Share a tab with one click. The AI can read it, click, type and open links there.
-- Nothing else is visible to it. Tabs you don't share stay private.
+- Click the icon and a chat opens beside the page, with the models and chats you already have in MoonlightC.
+- Turn on "Use the tab I'm on" and the AI can read that tab, click, type and open links there.
+- It is off until you turn it on. Then it sees that tab, and the tab in front of you each time you send a message. Other tabs stay private.
 - Buying, sending, posting, deleting and submitting forms always wait for you to click Allow, in a window the web page can't draw over.
 - A banner on every shared tab shows it's shared, with a Stop button. Alt+Shift+M stops sharing everything.
 - Sharing ends by itself after 15 minutes without use.
-- The popup shows a log of everything the AI did.
+- Activity in the panel lists everything the AI did.
 
 Works with the MoonlightC web app at moonlightc.vercel.app. Free and open source: github.com/robertpierson/moonlightc
 
@@ -25,12 +26,17 @@ Works with the MoonlightC web app at moonlightc.vercel.app. Free and open source
 
 **Privacy policy URL:** https://moonlightc.vercel.app/privacy
 
+## Before uploading
+
+Remove "key" from the manifest in the zip (the store refuses it) and, once the store gives the extension its own ID, add that ID to EXTENSION in apps/web/next.config.ts. Without it the side panel stays blank.
+
 ## Privacy practices tab
 
-**Single purpose:** Let the AI in the MoonlightC web app read and act in browser tabs the user explicitly shares.
+**Single purpose:** A MoonlightC chat in the side panel that can read and act in the browser tab the user lets it use.
 
 **Permission justifications:**
 - tabs: find the tab the user shared and show its title and address to MoonlightC.
+- sidePanel: show the MoonlightC chat beside the page.
 - scripting: read the shared tab's text and perform the click or typing the user's AI asked for, only in tabs the user shared.
 - storage: remember which tabs are shared (until the browser closes) and keep the activity log on this device.
 - Host permission (all sites): the user can share a tab on any website, so the extension must be able to run on whichever site they pick. It does nothing on a tab until the user shares it.

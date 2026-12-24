@@ -46,6 +46,20 @@ async function send(app: Page, text: string) {
   await app.getByRole("button", { name: "Send message" }).click();
 }
 
+/** Connects the mock model from the form that's open. The browser profile keeps it, so once is enough for the file. */
+let connected = false;
+async function connect(app: Page) {
+  if (connected) return;
+  await app.getByRole("button", { name: "Connect a model" }).click();
+  await app.getByLabel("Provider", { exact: true }).click();
+  await app.getByRole("option", { name: /Custom/ }).click();
+  await app.getByLabel("Base URL").fill("http://127.0.0.1:4010/v1");
+  await app.getByRole("button", { name: "Check key and connect" }).click();
+  await slow(app.getByText("2 models unlocked")).toBeVisible();
+  await app.keyboard.press("Escape");
+  connected = true;
+}
+
 test("the AI reads a shared tab, clicks, and risky clicks wait for the person", async ({ baseURL }) => {
   const shop = await context.newPage();
   await shop.goto(SHOP);
@@ -55,17 +69,11 @@ test("the AI reads a shared tab, clicks, and risky clicks wait for the person", 
 
   // Browser tabs are a Cowork thing. Nothing is shared yet: the AI is told to ask for a tab.
   await app.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Cloud" }).click();
-  await app.getByRole("button", { name: "Connect a model" }).click();
-  await app.getByLabel("Provider", { exact: true }).click();
-  await app.getByRole("option", { name: /Custom/ }).click();
-  await app.getByLabel("Base URL").fill("http://127.0.0.1:4010/v1");
-  await app.getByRole("button", { name: "Check key and connect" }).click();
-  await slow(app.getByText("2 models unlocked")).toBeVisible();
-  await app.keyboard.press("Escape");
+  await connect(app);
   await send(app, "read my tab");
   await slow(app.locator('[data-role="assistant"]').last()).toContainText("No tab is shared");
 
-  // Share the shop tab (what the popup's "Share this tab" does).
+  // Share the shop tab (what "Use the tab I'm on" in the side panel does).
   await worker.evaluate(async (url) => {
     const g = globalThis as unknown as { chrome: { tabs: { query: (q: object) => Promise<{ id: number }[]> } }; mooncShare: (id: number) => Promise<void> };
     const [tab] = await g.chrome.tabs.query({ url: `${url}*` });
@@ -94,4 +102,92 @@ test("the AI reads a shared tab, clicks, and risky clicks wait for the person", 
   await answer(prompt, "Allow");
   await slow(shop.locator("#msg")).toHaveText("Bought!");
   await slow(app.locator('[data-role="assistant"]').last()).toContainText("Buy now");
+});
+
+test("the side panel is a chat that uses the tab you're on, only while its switch is on", async ({ baseURL }) => {
+  const app = await context.newPage();
+  await app.goto(`${baseURL}/app`);
+  if (!connected) await app.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Cloud" }).click();
+  await connect(app);
+  await app.close();
+
+  // The test above leaves its tab shared.
+  await worker.evaluate(() => (globalThis as unknown as { mooncStop: () => Promise<void> }).mooncStop());
+  const shop = await context.newPage();
+  await shop.goto(SHOP);
+  // Chrome only opens the real side panel on a real click on the toolbar, so its page is opened as a tab here.
+  const panel = await context.newPage();
+  await panel.setViewportSize({ width: 400, height: 860 });
+  await panel.goto(`chrome-extension://${new URL(worker.url()).host}/sidepanel.html?app=${encodeURIComponent(baseURL!)}`);
+  const chat = panel.frameLocator("#app");
+  const last = chat.locator('[data-role="assistant"]').last();
+  const ask = async (text: string) => {
+    // The shop is the tab in front, as it is when the panel sits beside it.
+    await shop.bringToFront();
+    await chat.getByLabel("Message", { exact: true }).fill(text);
+    // Here the panel is a tab behind the shop, and Playwright's mouse clicks can get lost in a tab that isn't in front
+    // (any page, even a bare form). The real panel is always on screen. So send the form itself.
+    const button = chat.getByRole("button", { name: "Send message" });
+    await expect(button).toBeEnabled();
+    await button.evaluate((b: HTMLButtonElement) => b.form!.requestSubmit(b));
+  };
+  const flip = async () => {
+    await panel.bringToFront();
+    await follow.click();
+  };
+
+  // The model connected in the full app is ready here too, and only the chat is shown.
+  await slow(chat.getByRole("button", { name: "Sum up this page" })).toBeVisible();
+  await expect(chat.getByRole("button", { name: "Connect a model" })).toHaveCount(0);
+  await expect(chat.getByRole("group", { name: "Mode" })).toHaveCount(0);
+
+  // Off until the person turns it on, and the web page inside can't turn it on.
+  const follow = panel.getByRole("switch", { name: "Use the tab I'm on" });
+  await expect(follow).not.toBeChecked();
+  const refused = await panel.frames()[1].evaluate(
+    () =>
+      new Promise((done) => {
+        addEventListener("message", (e) => e.data?.source === "moonc-ext" && e.data.id === "x" && done(e.data.error));
+        postMessage({ source: "moonc-app", id: "x", method: "follow", params: { on: true } }, location.origin);
+      }),
+  );
+  expect(refused).toMatch(/No tab is shared|Unknown request/);
+  await expect(follow).not.toBeChecked();
+  await ask("read my tab");
+  await slow(last).toContainText("No tab is shared");
+
+  await flip();
+  await expect(follow).toBeChecked();
+  await ask("read my tab");
+  await slow(last).toContainText("Moon Shop");
+  await slow(shop.locator("#moonc-shared-banner")).toHaveCount(1);
+  await slow(panel.locator("#status")).toHaveText("Using Moon Shop");
+  await ask("click say hi");
+  await slow(shop.locator("#msg")).toHaveText("Hi there!");
+  // The page changes before the answer is finished, and a message can't go out until it is.
+  await slow(last).toContainText("Tool says");
+  await slow(chat.getByRole("button", { name: "Stop generating" })).toHaveCount(0);
+  if (process.env.CALL_SHOT) await panel.screenshot({ path: "shots/panel.png" });
+
+  // Off means off for every tab: the banners go, and the next message doesn't pick a tab up again.
+  const other = await context.newPage();
+  await other.goto(`${SHOP}other`);
+  await worker.evaluate(async (url) => {
+    const g = globalThis as unknown as { chrome: { tabs: { query: (q: object) => Promise<{ id: number }[]> } }; mooncShare: (id: number) => Promise<void> };
+    await g.mooncShare((await g.chrome.tabs.query({ url }))[0].id);
+  }, `${SHOP}other`);
+  await slow(other.locator("#moonc-shared-banner")).toHaveCount(1);
+  await flip();
+  await slow(shop.locator("#moonc-shared-banner")).toHaveCount(0);
+  await slow(other.locator("#moonc-shared-banner")).toHaveCount(0);
+  await other.close();
+  await ask("read my tab");
+  await slow(last).toContainText("No tab is shared");
+});
+
+test("only the side panel's page may be framed, and only by this extension", async ({ baseURL }) => {
+  const id = new URL(worker.url()).host;
+  const csp = async (path: string) => (await context.request.get(`${baseURL}${path}`)).headers()["content-security-policy"];
+  expect(await csp("/panel")).toBe(`frame-ancestors 'self' chrome-extension://${id}`);
+  expect(await csp("/app")).toBe("frame-ancestors 'self'");
 });

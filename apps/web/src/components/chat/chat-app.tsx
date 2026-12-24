@@ -31,8 +31,8 @@ const Studio = dynamic(() => import("@/components/studio/studio").then((m) => m.
 const Projects = dynamic(() => import("@/components/desktop/projects").then((m) => m.Projects), { loading: () => <PanelLoading /> });
 const Terminals = dynamic(() => import("@/components/desktop/terminals").then((m) => m.Terminals), { ssr: false, loading: () => <PanelLoading /> });
 
-import { Columns2, HardDrive, KeyRound, Menu, MessageSquare, X } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Columns2, HardDrive, KeyRound, Menu, MessageSquare, SquareArrowOutUpRight, SquarePen, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { checkNewModels } from "@/lib/model-watch";
 import { ThemeToggle } from "@/components/theme";
 import { OfflineBanner } from "@/components/offline-banner";
@@ -104,10 +104,11 @@ function linkedSection(): View | undefined {
   return linked;
 }
 
-export function ChatApp() {
+/** `panel`: the Chrome extension's side panel. Only the chat; everything else opens in a full tab. */
+export function ChatApp({ panel = false }: { panel?: boolean }) {
   // Local storage only exists in the browser; render after mount to avoid hydration mismatches.
   const mounted = useSyncExternalStore(noop, () => true, () => false);
-  return mounted ? <Inner /> : <Shell />;
+  return mounted ? <Inner panel={panel} /> : <Shell />;
 }
 
 /** Server-rendered frame with the same layout as the app, so the first paint isn't blank and nothing jumps. */
@@ -131,9 +132,13 @@ function Shell() {
   );
 }
 
-function Inner() {
+const openTab = (path: string) => void window.open(path, "_blank", "noopener");
+
+function Inner({ panel }: { panel: boolean }) {
   const chats = useStore((s) => s.chats);
-  const connections = useStore((s) => s.connections);
+  const allConnections = useStore((s) => s.connections);
+  // Models on your home PC answer through a signed-in link that the side panel doesn't have.
+  const connections = panel ? allConnections.filter((c) => c.id !== "home-pc") : allConnections;
   const lastModel = useStore((s) => s.lastModel);
   const [draft, setDraft] = useState<Chat>(newChat);
   const [activeId, setActiveId] = useState<string>();
@@ -141,7 +146,9 @@ function Inner() {
   // Code can use the whole window (the sidebar comes back in every other section).
   const [navHidden, setNavHidden] = useState(false);
   // ?keys=1 (from onboarding) opens the key form straight away.
-  const [keysOpen, setKeysOpen] = useState(() => new URLSearchParams(location.search).has("keys"));
+  const [keysOpen, setKeys] = useState(() => new URLSearchParams(location.search).has("keys"));
+  // Signing in to a provider leaves the page, which a side panel can't do, so there the form opens in a full tab.
+  const setKeysOpen = useCallback((open: boolean) => (panel && open ? openTab("/app?keys=1") : setKeys(open)), [panel]);
   // Desktop: Claude Code on this PC shows up as models (Chat, Cowork and Code).
   // `moonlightc` in a terminal on this PC answers with the same models.
   useEffect(() => {
@@ -151,14 +158,14 @@ function Inner() {
   // Other devices: your home PC's models (Claude Code, local ones) show up too, without a remote session.
   useEffect(() => {
     if (desktop()) syncClaudeCode().catch(() => {});
-    else if (accountsEnabled) {
+    else if (accountsEnabled && !panel) {
       // Home PC models show only while it's actually connected.
       if (getState().connections.some((c) => c.id === "home-pc")) update((s) => ({ ...s, connections: s.connections.filter((c) => c.id !== "home-pc") }));
       linkHomePcModels().catch(() => {});
       const t = setInterval(() => !document.hidden && checkHomeLink().catch(() => {}), 60_000);
       return () => clearInterval(t);
     }
-  }, []);
+  }, [panel]);
   // Desktop: offer AI keys already set up on this PC (shown masked; nothing is added until you pick them).
   useEffect(() => {
     const b = desktop();
@@ -180,7 +187,7 @@ function Inner() {
         },
       });
     });
-  }, []);
+  }, [setKeysOpen]);
   const [draftModel, setDraftModel] = useState<ModelRef>();
   const [draftMode, setDraftMode] = useState(() => distroDefaultMode() ?? "general");
   const look = useLook();
@@ -266,7 +273,7 @@ function Inner() {
   const [pip, setPip] = useState({ x: 16, y: 16 });
   const [draftProject, setDraftProject] = useState<string>();
   const projects = useStore((s) => s.projects) ?? [];
-  const [quick] = useState(() => new URLSearchParams(location.search).has("quick"));
+  const [quick] = useState(() => panel || new URLSearchParams(location.search).has("quick"));
   // Storage is full: say so once, plainly, so nobody loses chats without knowing.
   useEffect(() => {
     const on = (e: Event) => {
@@ -286,6 +293,7 @@ function Inner() {
     return true;
   };
   const go = (v: View) => {
+    if (panel && v !== "chat") return openTab(`/app?open=${v}`);
     if (v !== "settings" && blocked()) return;
     setView(v);
     setWorkspace((w) => workspaceOf(v, w));
@@ -320,6 +328,7 @@ function Inner() {
   const mode = modes.find((m) => m.id === (saved ? chat.modeId : draftMode)) ?? modes[0];
   const model = [chat.model, saved ? undefined : draftModel, mode.model, lastModel, fallback].find(valid);
   const pickModel = (r: ModelRef) => {
+    if (panel && r.connectionId === "home-pc") return void toast("Models on your PC work in the full MoonlightC tab. Pick a cloud model here.");
     update((s) => ({ ...s, lastModel: r }));
     if (saved) patchChat(chat.id, { model: r });
     else setDraftModel(r);
@@ -409,7 +418,7 @@ ${summary}
     const open = () => setKeysOpen(true);
     addEventListener("moonc:open-keys", open);
     return () => removeEventListener("moonc:open-keys", open);
-  }, []);
+  }, [setKeysOpen]);
   // New models: checked a few seconds after start and every 6 hours, with a button to switch to one.
   const pickRef = useRef(pickModel);
   useEffect(() => {
@@ -590,12 +599,13 @@ ${summary}
       key={chat.id}
       actions={{ newChat: () => start(), pickModel }}
       cowork={view === "cowork" || view === "remote" || view === "storage"}
+      panel={panel}
       chat={chat}
       model={model}
       mode={mode}
       modeSlot={(started) => (
         <>
-        {projects.length > 0 && (
+        {projects.length > 0 && !panel && (
           <Select
             value={(saved ? chat.projectId : (draftProject)) ?? "none"}
             onValueChange={(v) => {
@@ -617,14 +627,16 @@ ${summary}
             </SelectContent>
           </Select>
         )}
-        <ModeSelect
-          value={mode.id}
-          lockPrivate={saved || started}
-          onChange={(id) => (saved ? patchChat(chat.id, { modeId: id }) : setDraftMode(id))}
-        />
+        {!panel && (
+          <ModeSelect
+            value={mode.id}
+            lockPrivate={saved || started}
+            onChange={(id) => (saved ? patchChat(chat.id, { modeId: id }) : setDraftMode(id))}
+          />
+        )}
         {chatConns.length > 0 && (
           <>
-            <ModelPicker compact id="composer-model" value={model} onChange={(r) => (saved ? patchChat(chat.id, { model: r }) : setDraftModel(r))} />
+            <ModelPicker compact id="composer-model" value={model} onChange={(r) => (panel ? pickModel(r) : saved ? patchChat(chat.id, { model: r }) : setDraftModel(r))} />
             <ThinkingSelect model={model} />
           </>
         )}
@@ -649,10 +661,12 @@ ${summary}
 
   const sidebar = (
     <div className="flex h-full min-h-0 flex-col" data-workspace={workspace}>
-      <div className="grid gap-2 border-b p-2">
-        <WorkspaceSwitch workspace={workspace} onChange={switchWorkspace} hidden={look.hidden} />
-        <SectionNav workspace={workspace} view={view} onChange={go} hidden={look.hidden} />
-      </div>
+      {!panel && (
+        <div className="grid gap-2 border-b p-2">
+          <WorkspaceSwitch workspace={workspace} onChange={switchWorkspace} hidden={look.hidden} />
+          <SectionNav workspace={workspace} view={view} onChange={go} hidden={look.hidden} />
+        </div>
+      )}
       {(
         <Sidebar
           top={
@@ -685,7 +699,7 @@ ${summary}
             setNavOpen(false);
           }}
           codeFolders={
-            codeProjects.length || codeTrashCount ? (
+            !panel && (codeProjects.length || codeTrashCount) ? (
               <CodeSidebar
                 embedded
                 projectId={view === "code" ? codeProjectId : undefined}
@@ -699,7 +713,7 @@ ${summary}
               />
             ) : undefined
           }
-          onNewCode={() => setCreatingCode(true)}
+          onNewCode={panel ? undefined : () => setCreatingCode(true)}
           onNew={() => start()}
           onAllChats={() => go("chats")}
           onOpenProject={(id) => {
@@ -708,7 +722,7 @@ ${summary}
           }}
         />
       )}
-      <SettingsButton active={view === "settings"} onClick={() => openSettings(section)} onProfile={() => openSettings("profile")} />
+      {!panel && <SettingsButton active={view === "settings"} onClick={() => openSettings(section)} onProfile={() => openSettings("profile")} />}
       <NewProject
         open={creatingCode}
         onOpenChange={setCreatingCode}
@@ -975,15 +989,28 @@ ${summary}
           )}
           {(view === "chat" || view === "cowork") && (<>
           <header className="flex h-14 shrink-0 items-center gap-1 border-b px-2">
-            <Button variant="ghost" size="icon" className={quick ? "hidden" : "md:hidden"} aria-label="Open menu" onClick={() => setNavOpen(true)}>
+            <Button variant="ghost" size="icon" className={panel ? "" : quick ? "hidden" : "md:hidden"} aria-label="Open menu" onClick={() => setNavOpen(true)}>
               <Menu />
             </Button>
             <span className="min-w-0 truncate px-2 font-semibold">{saved && chat.title ? chat.title : "MoonlightC"}</span>
             <div className="ml-auto flex items-center">
-              <Button variant="ghost" size="icon" aria-label="Models and keys" onClick={() => setKeysOpen(true)}>
-                <KeyRound />
-              </Button>
-              <ThemeToggle />
+              {panel ? (
+                <>
+                  <Button variant="ghost" size="icon" aria-label="New chat" onClick={() => start()}>
+                    <SquarePen />
+                  </Button>
+                  <Button variant="ghost" size="icon" aria-label="Open MoonlightC in a tab" onClick={() => openTab("/app")}>
+                    <SquareArrowOutUpRight />
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button variant="ghost" size="icon" aria-label="Models and keys" onClick={() => setKeysOpen(true)}>
+                    <KeyRound />
+                  </Button>
+                  <ThemeToggle />
+                </>
+              )}
             </div>
           </header>
           {view === "cowork" && (

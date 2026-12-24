@@ -11,6 +11,9 @@ async function load() {
 const save = () => chrome.storage.session.set({ shared: Object.fromEntries(state.shared) });
 const ready = load();
 
+// Clicking the toolbar icon opens the chat beside the page.
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+
 async function log(action, detail = {}) {
   const { audit = [] } = await chrome.storage.local.get("audit");
   audit.unshift({ at: new Date().toISOString(), action, ...detail });
@@ -48,8 +51,10 @@ const run = async (tabId, cmd) => (await chrome.scripting.executeScript({ target
 
 export async function share(tabId) {
   await ready;
+  const already = state.shared.has(tabId);
   state.shared.set(tabId, Date.now());
   await save();
+  if (already) return;
   await chrome.action.setBadgeText({ tabId, text: "AI" });
   await chrome.action.setBadgeBackgroundColor({ tabId, color: "#1640c4" });
   await run(tabId, { type: "banner", on: true }).catch(() => {});
@@ -68,18 +73,48 @@ export async function stop(tabId, reason = "stopped") {
   if (ids.length) await log("stop", { tabs: ids, reason });
 }
 
+/** The person said stop (switch off, a page's Stop button, the shortcut): every tab stops, and none is picked up again
+ * until they turn the switch back on. So when the switch is off, nothing is shared. */
+async function stopByPerson(reason) {
+  await chrome.storage.local.set({ follow: false });
+  await stop(undefined, reason);
+}
+
+/** The website the person is looking at, if it's one the AI may use (not Chrome's own pages, not MoonlightC itself). */
+async function frontTab() {
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  return tab && /^https?:/.test(tab.url ?? "") && !isAppSite(tab.url) ? tab : undefined;
+}
+
+/** "Use the tab I'm on", from the side panel's own bar. */
+async function setFollow(on) {
+  if (!on) return stopByPerson("turned off");
+  await chrome.storage.local.set({ follow: true });
+  const tab = await frontTab();
+  if (tab) await share(tab.id);
+}
+
 async function sharedTab(tabId) {
   await ready;
   for (const [id, used] of state.shared) if (Date.now() - used > IDLE_MS) await stop(id, "idle for 15 minutes");
   const id = tabId ?? [...state.shared.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-  if (id === undefined || !state.shared.has(id)) throw new Error("No tab is shared. Ask the person to click the MoonlightC extension icon on a tab and choose Share this tab.");
+  if (id === undefined || !state.shared.has(id)) throw new Error("No tab is shared. Ask the person to open the page, click the MoonlightC icon in the toolbar and turn on \"Use the tab I'm on\".");
   state.shared.set(id, Date.now());
   await save();
   return id;
 }
 
-async function fromApp(method, p = {}) {
+async function fromApp(method, p = {}, inPanel = false) {
   if (method === "ping") return { ok: true };
+  // A message was just sent in the side panel. The tab in front becomes the one to work in, and stays it for the whole
+  // answer, so switching tabs meanwhile never sends a click to the wrong page.
+  if (method === "begin") {
+    if (!inPanel) throw new Error("Only the side panel can do that.");
+    const { follow } = await chrome.storage.local.get("follow");
+    const tab = follow ? await frontTab() : undefined;
+    if (tab) await share(tab.id);
+    return { shared: !!tab };
+  }
   if (method === "tabs") {
     await sharedTab().catch(() => {});
     const tabs = await Promise.all([...state.shared.keys()].map((id) => chrome.tabs.get(id).catch(() => null)));
@@ -114,9 +149,9 @@ async function fromApp(method, p = {}) {
 
 // Only MoonlightC's own pages may ask for anything: the same sites the bridge script runs on (see manifest.json).
 const APP_SITES = chrome.runtime.getManifest().content_scripts[0].matches.map((m) => m.replace(/\/\*$/, ""));
-const isApp = (sender) => {
+const isAppSite = (url) => {
   try {
-    const u = new URL(sender.origin ?? sender.url);
+    const u = new URL(url);
     return APP_SITES.includes(`${u.protocol}//${u.hostname}`);
   } catch {
     return false;
@@ -124,25 +159,23 @@ const isApp = (sender) => {
 };
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  const from = (page) => sender.id === chrome.runtime.id && sender.url?.startsWith(chrome.runtime.getURL(page));
   const job =
-    msg?.from === "app" && sender.tab?.id !== undefined && isApp(sender)
-      ? fromApp(msg.method, msg.params)
+    msg?.from === "app" && isAppSite(sender.origin ?? sender.url)
+      ? // The bridge runs in MoonlightC's own tab, or in the side panel's frame (no tab, or a frame inside one in tests).
+        fromApp(msg.method, msg.params, !sender.tab || sender.frameId > 0)
       : msg?.from === "page" && msg.method === "stop" && sender.tab?.id !== undefined
-        ? stop(sender.tab.id, "stopped on the page")
-        : msg?.from === "confirm" && sender.id === chrome.runtime.id && sender.url?.startsWith(chrome.runtime.getURL("confirm.html"))
+        ? stopByPerson("stopped on the page")
+        : msg?.from === "confirm" && from("confirm.html")
           ? Promise.resolve(pending.get(msg.id)?.(msg.allow === true))
-        : msg?.from === "popup" && !sender.tab && sender.id === chrome.runtime.id
-          ? msg.method === "share"
-            ? share(msg.tabId)
-            : msg.method === "stop"
-              ? stop(msg.tabId)
-              : Promise.reject(new Error("Unknown request."))
-          : Promise.reject(new Error("Not allowed."));
+          : msg?.from === "panel" && msg.method === "follow" && from("sidepanel.html")
+            ? setFollow(msg.on === true)
+            : Promise.reject(new Error("Not allowed."));
   job.then((result) => reply({ ok: true, result }), (err) => reply({ ok: false, error: String(err?.message ?? err) }));
   return true;
 });
 
-chrome.commands.onCommand.addListener((c) => c === "stop-all" && stop(undefined, "keyboard shortcut"));
+chrome.commands.onCommand.addListener((c) => c === "stop-all" && stopByPerson("keyboard shortcut"));
 chrome.tabs.onRemoved.addListener((id) => state.shared.delete(id) && save());
 // Keep the banner on a shared tab after it loads a new page.
 chrome.tabs.onUpdated.addListener(async (id, info) => {

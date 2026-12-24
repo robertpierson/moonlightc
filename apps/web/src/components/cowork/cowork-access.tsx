@@ -56,7 +56,7 @@ export function CoworkAccess({ onOpenSettings, onOpenScreen }: { onOpenSettings:
         <Monitor /> {b ? "Screen" : homeScreen ? "Home PC screen" : "Screen: set up"}
       </button>
       {!(phone && !ext && !b) && (
-        <button type="button" className={pill} title={ext ? "Share a tab from the extension icon in Chrome" : "Add the Chrome extension to let the agent use tabs you share"} onClick={() => !ext && onOpenSettings("browser")}>
+        <button type="button" className={pill} title={ext ? "Click the MoonlightC icon in Chrome's toolbar and turn on Use the tab I'm on" : "Add the Chrome extension to let the agent use tabs you share"} onClick={() => !ext && onOpenSettings("browser")}>
           {dot(ext)}
           <Globe /> {ext ? "Browser tabs" : "Browser: add extension"}
         </button>

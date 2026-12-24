@@ -2,6 +2,18 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.6.87",
+    date: "December 24, 2026",
+    title: "Chat beside any page",
+    items: [
+      "Click the MoonlightC icon in Chrome and a chat opens beside the page.",
+      "It has your models, keys and chats already. No setup twice.",
+      "Turn on Use the tab I'm on and it can read the page, click and type for you.",
+      "Buying, sending and deleting still wait for your click.",
+      "Remove the old extension, then download the new one from the Chrome extension page.",
+    ],
+  },
+  {
     version: "0.6.86",
     date: "December 23, 2026",
     title: "Call your agent",
