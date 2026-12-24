@@ -10,8 +10,8 @@ Do them in order. When done, tell Claude "done, continue".
 5. Turn on "Use the tab I'm on" at the top. Ask "sum up this page".
 6. Turn it off and the blue banner goes away. The AI can't see your tabs anymore.
 
-## Desktop 0.6.86 (calls in the PC app): say "publish 0.6.86"
-The builds are done (Windows, Mac, Linux) and wait as a private draft on GitHub. Publishing shows it to everyone and updates your PC app by itself. The website already has calls.
+## Desktop 0.6.86 is out (Dec 24, 2026)
+Published on GitHub and on the download page. Your PC app downloads it by itself (it checks every 6 hours), then needs one click to restart into it.
 
 ## Try this: call your agent (Dec 23, 2026, 3 minutes)
 1. Open https://moonlightc.vercel.app/app in Chrome. The tabs now say Chat, Cloud and Agent. Click Agent.
