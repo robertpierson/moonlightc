@@ -36,6 +36,7 @@ Remove "key" from the manifest in the zip (the store refuses it) and, once the s
 
 **Permission justifications:**
 - tabs: find the tab the user shared and show its title and address to MoonlightC.
+- tabGroups: put the tabs the AI uses in a blue "MoonlightC" group, so the user can see which ones they are.
 - sidePanel: show the MoonlightC chat beside the page.
 - scripting: read the shared tab's text and perform the click or typing the user's AI asked for, only in tabs the user shared.
 - storage: remember which tabs are shared (until the browser closes) and keep the activity log on this device.

@@ -36,3 +36,6 @@ fs.renameSync(path.join(out, "node_modules"), path.join(out, "deps"));
 fs.cpSync(path.join(web, ".next-desktop", "static"), path.join(out, "apps", "web", ".next-desktop", "static"), { recursive: true });
 fs.cpSync(path.join(web, "public"), path.join(out, "apps", "web", "public"), { recursive: true });
 console.log("Bundled web app into", out);
+
+// The Chrome extension's files, which the app keeps up to date on people's PCs (src/extension.mjs).
+execSync("node scripts/zip.mjs", { cwd: path.resolve(here, "../../extension"), stdio: "inherit" });

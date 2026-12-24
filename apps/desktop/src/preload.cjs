@@ -84,11 +84,18 @@ contextBridge.exposeInMainWorld("moonc", {
       return () => ipcRenderer.removeListener("update:status", f);
     },
   },
+  extension: { open: () => invoke("extension:open") },
   claude: {
     status: () => invoke("claude:status"),
     signIn: () => invoke("claude:signIn"),
     limits: () => invoke("claude:limits"),
-    run: (id, prompt, sessionId, model, effort, permission, project) => invoke("claude:run", id, prompt, sessionId, model, effort, permission, project),
+    run: (id, prompt, sessionId, model, effort, permission, project, browser) => invoke("claude:run", id, prompt, sessionId, model, effort, permission, project, browser),
+    toolResult: (callId, result) => invoke("claude:toolResult", callId, result),
+    onTool: (cb) => {
+      const f = (_e, id, callId, name, args) => cb(id, callId, name, args);
+      ipcRenderer.on("claude:tool", f);
+      return () => ipcRenderer.removeListener("claude:tool", f);
+    },
     stop: (id) => invoke("claude:stop", id),
     onEvent: (cb) => {
       const f = (_e, id, line) => cb(id, line);

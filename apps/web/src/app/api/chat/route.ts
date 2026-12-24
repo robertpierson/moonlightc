@@ -144,7 +144,8 @@ export async function POST(req: Request) {
           browser_read: tool({ description: "Read a shared tab: its text and the buttons, links and fields you can use (with refs).", inputSchema: jsonSchema({ type: "object", properties: tabId }) }),
           browser_click: tool({ description: "Click a button or link in a shared tab. Buying, sending, deleting or submitting asks the person first.", inputSchema: jsonSchema({ type: "object", properties: { ...tabId, ...target } }) }),
           browser_type: tool({ description: "Type into a field in a shared tab; submit=true also submits (asks the person first).", inputSchema: jsonSchema({ type: "object", properties: { ...tabId, ...target, value: { type: "string" }, submit: { type: "boolean" } }, required: ["value"] }) }),
-          browser_open: tool({ description: "Open a web address in a shared tab.", inputSchema: jsonSchema({ type: "object", properties: { ...tabId, url: { type: "string" } }, required: ["url"] }) }),
+          browser_scroll: tool({ description: "Scroll a shared tab one screen, to load or see more.", inputSchema: jsonSchema({ type: "object", properties: { ...tabId, direction: { type: "string", enum: ["down", "up"] } } }) }),
+          browser_open: tool({ description: "Open a web address in a shared tab. newTab=true opens it in a new tab and leaves the person's page alone.", inputSchema: jsonSchema({ type: "object", properties: { ...tabId, url: { type: "string" }, newTab: { type: "boolean" } }, required: ["url"] }) }),
         }
       : {};
     // Cowork on another device: the home PC's files and commands (run there; the person approves changes first).

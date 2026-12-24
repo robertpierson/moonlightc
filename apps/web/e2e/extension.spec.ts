@@ -191,3 +191,71 @@ test("only the side panel's page may be framed, and only by this extension", asy
   expect(await csp("/panel")).toBe(`frame-ancestors 'self' chrome-extension://${id}`);
   expect(await csp("/app")).toBe("frame-ancestors 'self'");
 });
+
+test("while it works: blue edge, a MoonlightC tab group, menus that open, and a tab of its own", async ({ baseURL }) => {
+  await context.route("https://tools.example/**", (r) =>
+    r.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><title>Tools</title><p id="out">none</p>
+<div role="button" tabindex="0" id="menu">Open menu</div>
+<select aria-label="Size"><option>Small</option><option>Large</option></select>
+<div contenteditable="true" aria-label="Note" style="min-height:20px"></div>
+<div style="height:4000px"></div>
+<script>menu.addEventListener("pointerdown",()=>out.textContent="menu open")</script>`,
+    }),
+  );
+  type G = {
+    chrome: {
+      tabs: { query: (q: object) => Promise<{ id: number; groupId: number }[]>; get: (id: number) => Promise<{ groupId: number }> };
+      tabGroups: { get: (id: number) => Promise<{ title: string; color: string }> };
+      storage: { local: { set: (o: object) => Promise<void> } };
+    };
+    mooncShare: (id: number) => Promise<void>;
+    mooncStop: () => Promise<void>;
+    mooncApp: (method: string, params?: object, inPanel?: boolean) => Promise<Record<string, unknown>>;
+  };
+  const app = (method: string, params?: object, inPanel?: boolean) => worker.evaluate(([m, p, i]) => (globalThis as unknown as G).mooncApp(m as string, p as object, i as boolean), [method, params, inPanel] as const);
+  const groupOf = (url: string) =>
+    worker.evaluate(async (u) => {
+      const g = globalThis as unknown as G;
+      const [tab] = await g.chrome.tabs.query({ url: u });
+      return tab.groupId === -1 ? null : g.chrome.tabGroups.get(tab.groupId).then((x) => `${x.title} ${x.color}`);
+    }, url);
+
+  await worker.evaluate(() => (globalThis as unknown as G).mooncStop());
+  const page = await context.newPage();
+  await page.goto("https://tools.example/");
+  await worker.evaluate(() => (globalThis as unknown as G).chrome.storage.local.set({ follow: true }));
+  await page.bringToFront();
+  expect(await app("begin", undefined, true)).toMatchObject({ shared: true, follow: true, tab: { title: "Tools" } });
+  const host = page.locator("#moonc-shared-banner");
+  await expect(host).toHaveAttribute("data-working", "true");
+  expect(await groupOf("https://tools.example/")).toBe("MoonlightC blue");
+
+  await app("click", { text: "Open menu" });
+  await expect(page.locator("#out")).toHaveText("menu open");
+  if (process.env.CALL_SHOT) await page.screenshot({ path: "shots/glow.png" });
+  await app("type", { text: "Size", value: "large" });
+  await expect(page.getByLabel("Size")).toHaveValue("Large");
+  expect(await app("type", { text: "Size", value: "Huge" })).toMatchObject({ error: expect.stringContaining("Small, Large") });
+  await app("type", { text: "Note", value: "hello there" });
+  await expect(page.getByLabel("Note")).toHaveText("hello there");
+  await app("scroll", { direction: "down" });
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(200);
+
+  // A tab of its own joins the group; the page you're on doesn't move.
+  expect(await app("navigate", { url: "https://tools.example/two", newTab: true })).toMatchObject({ opened: "https://tools.example/two" });
+  expect(page.url()).toBe("https://tools.example/");
+  expect(await groupOf("https://tools.example/two")).toBe("MoonlightC blue");
+
+  await app("end");
+  await expect(host).toHaveAttribute("data-working", "false");
+  await worker.evaluate(() => (globalThis as unknown as G).mooncStop());
+  await worker.evaluate(() => (globalThis as unknown as G).chrome.storage.local.set({ follow: false }));
+  await expect(host).toHaveCount(0);
+  expect(await groupOf("https://tools.example/")).toBeNull();
+  // Off means it can't open tabs either.
+  await expect(app("navigate", { url: "https://tools.example/three", newTab: true })).rejects.toThrow(/No tab is shared/);
+  // Baseline of the server's side: the sign-in is only handed to MoonlightC's own page.
+  expect((await context.request.get(`${baseURL}/api/panel-session`)).status()).toBe(403);
+});

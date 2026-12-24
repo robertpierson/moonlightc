@@ -203,6 +203,7 @@ function describeBrowser(action: string, input: Record<string, unknown> = {}) {
   const what = String(input.text ?? input.ref ?? "");
   if (action === "tabs") return "Checked your shared tabs";
   if (action === "read") return "Read a shared tab";
+  if (action === "scroll") return "Scrolled a shared tab";
   if (action === "click") return `Clicked ${what ? `"${what}"` : "in a shared tab"}`;
   if (action === "type") return `Typed into ${what ? `"${what}"` : "a field"}`;
   if (action === "open") return `Opened ${String(input.url ?? "a page")}`;

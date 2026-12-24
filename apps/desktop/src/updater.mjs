@@ -48,9 +48,18 @@ export async function check() {
   return state;
 }
 
+// Left behind by an update that installed itself, so the new version starts in the tray instead of popping up.
+const quietMark = () => path.join(app.getPath("userData"), "quiet-update");
+export function cameBackQuietly() {
+  if (!fs.existsSync(quietMark())) return false;
+  fs.rmSync(quietMark(), { force: true });
+  return true;
+}
+
 /** Runs the checked installer quietly; it closes this app, installs, and starts the new one. */
-export function install(quit) {
+export function install(quit, quietly = false) {
   if (state.status !== "ready" || !file || !fs.existsSync(file)) return false;
+  if (quietly) fs.writeFileSync(quietMark(), "");
   spawn(file, ["/S", "--force-run"], { detached: true, stdio: "ignore" }).unref();
   quit();
   return true;

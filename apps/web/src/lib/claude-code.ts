@@ -5,28 +5,26 @@ import { applyChange, folderChanges } from "./code";
 import { getProject, saveProject } from "./code-store";
 import { desktop } from "./desktop";
 import { findLocalUrl, showLocalPreview } from "./local-preview";
+import { fetchClaudeModels } from "./claude-code-models";
 import { getState, updateNow } from "./store";
 
 // Desktop app: the Claude Code CLI installed and signed in on this PC, offered as models in Chat, Cowork and Code.
 // It answers on its own (MoonlightC's tools, artifacts and connectors don't run for it). Never synced.
 
 export const CLAUDE_CODE = "claude-code";
-export const CLAUDE_CODE_MODELS = [
-  { id: "claude-opus-5-5", name: "Opus 5.5" },
-  { id: "claude-sonnet-5-5", name: "Sonnet 5.5" },
-  { id: "claude-haiku-5-5", name: "Haiku 5.5" },
-];
 
-/** Show Claude Code in the model menu when it's installed on this PC (and remove it when it isn't). */
+
+/** Show Claude Code in the model menu when it's installed on this PC, with Claude's newest models (and remove it when it isn't). */
 export async function syncClaudeCode() {
   const b = desktop();
   if (!b) return;
   const { installed } = await b.claude.status();
-  const has = getState().connections.some((c) => c.id === CLAUDE_CODE);
-  if (installed === has) return;
+  const models = installed ? await fetchClaudeModels() : [];
+  const ids = (list?: { id: string }[]) => list?.map((m) => m.id).join();
+  if (ids(getState().connections.find((c) => c.id === CLAUDE_CODE)?.models) === (installed ? ids(models) : undefined)) return;
   updateNow((s) => {
     const others = s.connections.filter((c) => c.id !== CLAUDE_CODE);
-    return installed ? { ...s, connections: [...others, { id: CLAUDE_CODE, providerId: CLAUDE_CODE, label: "Claude Code (your plan)", apiKey: "", models: CLAUDE_CODE_MODELS, addedAt: Date.now() }] } : { ...s, connections: others };
+    return installed ? { ...s, connections: [...others, { id: CLAUDE_CODE, providerId: CLAUDE_CODE, label: "Claude Code (your plan)", apiKey: "", models, addedAt: Date.now() }] } : { ...s, connections: others };
   });
 }
 
@@ -49,7 +47,7 @@ export const friendly = (msg = "", otherDevice = false) =>
   /authenticat|log ?in|expired/i.test(msg)
     ? `${SIGNED_OUT} ${otherDevice ? "On your PC, send Claude Code a message in MoonlightC and press Sign in." : "Press Sign in and approve it in your browser."}`
     : /usage credits/i.test(msg)
-      ? "That model needs extra usage credits on your Claude plan. Pick Sonnet 5.5 or Haiku 5.5."
+      ? "That model needs extra usage credits on your Claude plan. Pick Sonnet or Haiku."
       : msg || "Claude Code stopped.";
 
 const textOf = (m: UIMessage) => m.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("\n");
@@ -71,6 +69,8 @@ export const blockText = (content: Block[] = []) =>
     .map((c) => `${c.text ?? ""}\n${typeof c.content === "string" ? c.content : (c.content ?? []).map((x) => x.text ?? "").join("\n")}`)
     .join("\n");
 const VERB: Record<string, string> = { Bash: "Ran", Edit: "Edited", MultiEdit: "Edited", Write: "Wrote", Read: "Read", Glob: "Looked for", Grep: "Searched for", WebFetch: "Opened", WebSearch: "Searched the web for", NotebookEdit: "Edited", Task: "Started a helper for", TodoWrite: "Updated its to-do list" };
+// Its steps in the shared browser tab.
+const TAB_STEP: Record<string, string> = { browser_tabs: "Looked at the shared tabs", browser_read: "Read the page", browser_click: "Clicked", browser_type: "Typed in", browser_scroll: "Scrolled", browser_open: "Opened" };
 /** What Claude Code said and did, as text: its words, plus one short line per step (ran a command, edited a file...). */
 export function claudeText(content: Block[] = []) {
   return content
@@ -78,6 +78,8 @@ export function claudeText(content: Block[] = []) {
       if (c.type === "text" && c.text) return [c.text];
       if (c.type !== "tool_use" || !c.name) return [];
       const i = c.input ?? {};
+      const tab = c.name.startsWith("mcp__moonlightc__") ? TAB_STEP[c.name.slice(17)] : undefined;
+      if (tab) return [`*${tab}*${i.url || i.text ? ` \`${String(i.url ?? i.text).slice(0, 160).replace(/`/g, "'")}\`` : ""}`];
       // A command's own plain-English description beats the raw command; a file shows by its name, not its full path.
       if (c.name === "Bash" && typeof i.description === "string" && i.description.trim()) return [`*${i.description.trim().split("\n")[0].slice(0, 160)}*`];
       const file = i.file_path ?? i.notebook_path;

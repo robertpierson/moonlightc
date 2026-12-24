@@ -162,6 +162,20 @@ export function createHostHandler(
         throw new Error("Unknown request.");
     }
   };
+  // Claude Code replies being written, by device and request, so the device's Stop button really stops them.
+  const claudeRuns = new Map<string, string>();
+  // Claude Code replies that use a tab shared on another device: who asked, and which calls wait for that device.
+  const browserRuns = new Map<string, { from: string; reqId: string }>();
+  const browserCalls = new Map<string, string>(); // callId -> the device that must answer
+  const offTool = b.claude.onTool?.((runId, callId, name, args) => {
+    const run = browserRuns.get(runId);
+    if (!run) return void b.claude.toolResult?.(callId, { error: "That chat ended." });
+    browserCalls.set(callId, run.from);
+    send("tool", { to: run.from, reqId: run.reqId, callId, name, args });
+  });
+  const stopBrowserRuns = (gone: (from: string) => boolean) => {
+    for (const [runId, r] of browserRuns) if (gone(r.from)) void b.claude.stop(runId);
+  };
   const need = async (req: Req, tier: string) => {
     if (!(await b.remote.allowed(req.from, tier)))
       throw new Error(
@@ -354,6 +368,9 @@ export function createHostHandler(
         await need(req, "chat");
         const reqId = String(p.reqId ?? req.id).slice(0, 64);
         const runId = crypto.randomUUID();
+        const browser = p.browser === true && !!b.claude.onTool;
+        claudeRuns.set(`${req.from} ${reqId}`, runId);
+        if (browser) browserRuns.set(runId, { from: req.from, reqId });
         const off = b.claude.onEvent((id, raw) => {
           if (id !== runId) return;
           let e: { type?: string; subtype?: string; is_error?: boolean; session_id?: string; result?: string; message?: { content?: Parameters<typeof claudeText>[0] } };
@@ -366,18 +383,36 @@ export function createHostHandler(
           if (text || e.session_id) send("chat", { to: req.from, reqId, delta: text, session: e.session_id });
           if (e.type === "result" || e.type === "exit") {
             off();
+            claudeRuns.delete(`${req.from} ${reqId}`);
+            browserRuns.delete(runId);
             send("chat", { to: req.from, reqId, done: true, ...(e.type === "result" && (e.is_error || e.subtype !== "success") ? { error: e.result || "Claude Code stopped." } : {}) });
           }
         });
         // The permission is this PC's own setting (Settings > Code permission), never the other device's say.
-        await b.claude.run(runId, String(p.prompt ?? "").slice(0, 100_000), p.session ? String(p.session) : undefined, String(p.model ?? ""), p.effort ? String(p.effort) : undefined, getState().codePermission ?? "auto");
+        await b.claude.run(runId, String(p.prompt ?? "").slice(0, 100_000), p.session ? String(p.session) : undefined, String(p.model ?? ""), p.effort ? String(p.effort) : undefined, getState().codePermission ?? "auto", undefined, browser);
         return { started: true };
+      }
+      // What the shared tab answered.
+      case "claude.tool": {
+        await need(req, "chat");
+        const callId = String(p.callId ?? "");
+        if (browserCalls.get(callId) !== req.from) throw new Error("That step isn't yours.");
+        browserCalls.delete(callId);
+        await b.claude.toolResult?.(callId, p.result);
+        return { ok: true };
+      }
+      case "claude.stop": {
+        await need(req, "chat");
+        const runId = claudeRuns.get(`${req.from} ${String(p.reqId ?? "").slice(0, 64)}`);
+        if (runId) await b.claude.stop(runId);
+        return { ok: true };
       }
       case "rtc.stop":
         closeRtc(req.from);
         return { ok: true };
       case "disconnect":
         closeRtc(req.from);
+        stopBrowserRuns((from) => from === req.from);
         for (const [id, t] of terms) if (t.owner === req.from) closeTerm(id);
         return b.remote.end(req.from, "disconnected from the other device");
       case "shot": {
@@ -536,12 +571,15 @@ export function createHostHandler(
 
   /** When sessions end on the PC (panic key, timeout, revoke), close their terminals too. */
   const sessionsChanged = (alive: string[]) => {
+    stopBrowserRuns((from) => !alive.includes(from));
     for (const [id, t] of terms) if (!alive.includes(t.owner)) closeTerm(id);
     for (const id of [...rtc.keys()]) if (!alive.includes(id)) closeRtc(id);
     for (const id of [...captures.keys()]) if (!alive.includes(id)) closeShot(id);
     for (const id of new Set([...storagePcs.keys(), ...storageKeys.keys()])) if (!alive.includes(id)) closeStorage(id);
   };
   const closeAll = () => {
+    offTool?.();
+    stopBrowserRuns(() => true);
     for (const id of [...terms.keys()]) closeTerm(id);
     for (const id of [...rtc.keys()]) closeRtc(id);
     for (const id of [...captures.keys()]) closeShot(id);

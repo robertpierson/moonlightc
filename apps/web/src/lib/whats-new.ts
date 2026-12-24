@@ -2,6 +2,19 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.6.88",
+    date: "December 24, 2026",
+    title: "Claude on your PC, in your browser tab",
+    items: [
+      "Models on your PC work in the Chrome side panel. Claude Code can read the tab, click, type and scroll.",
+      "The tab glows blue while the AI works. A pointer shows what it clicks.",
+      "Tabs it uses sit in a blue MoonlightC group. It can open its own tab and leave your page alone.",
+      "Opus 5.6 and Sonnet 5.6 are here. New Claude models now show up by themselves.",
+      "The PC app installs updates while you're away. It keeps the Chrome extension up to date too.",
+      "Stop now really stops Claude Code on your PC.",
+    ],
+  },
+  {
     version: "0.6.87",
     date: "December 24, 2026",
     title: "Chat beside any page",

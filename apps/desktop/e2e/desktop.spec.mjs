@@ -428,7 +428,7 @@ test("your Claude Code is a model in Chat (if installed)", async () => {
   // With several companies connected, pick Claude Code first; with one, its models show straight away.
   const company = page.getByRole("option", { name: /Claude Code \(your plan\)/ });
   if (await company.isVisible().catch(() => false)) await company.click();
-  await page.getByRole("option", { name: /Sonnet 5\.5/ }).click();
+  await page.getByRole("option", { name: /Sonnet \d/ }).click();
   await page.getByLabel("Message", { exact: true }).fill("What is 4242 plus 1? Reply with the number only.");
   await page.getByRole("button", { name: "Send message" }).click();
   // Either Claude Code answers, or (signed out / no credits) it says what to do.
@@ -575,7 +575,7 @@ test("signed out of Claude Code: Sign in in the chat fixes it and sends the mess
     await p2.waitForURL(/127\.0\.0\.1:\d+\/app/);
     await p2.getByRole("combobox", { name: "Choose model" }).click();
     const company = p2.getByRole("option", { name: /Claude Code \(your plan\)/ });
-    const sonnet = p2.getByRole("option", { name: /Sonnet 5\.5/ });
+    const sonnet = p2.getByRole("option", { name: /Sonnet \d/ });
     await expect(company.or(sonnet).first()).toBeVisible({ timeout: 20_000 });
     if (!(await sonnet.isVisible())) await company.click();
     await sonnet.click();
@@ -585,6 +585,58 @@ test("signed out of Claude Code: Sign in in the chat fixes it and sends the mess
     await p2.getByRole("alert").getByRole("button", { name: "Sign in" }).click();
     await expect(p2.getByText("Hello from Claude")).toBeVisible({ timeout: 20_000 });
     await expect(p2.getByText("Claude Code needs you to sign in again.")).toHaveCount(0);
+  } finally {
+    await a2.evaluate(({ app }) => app.quit());
+  }
+});
+
+test("Claude Code gets the shared browser tab's tools for one reply, and never with Bypass", async () => {
+  test.setTimeout(90_000);
+  // A stand-in for the claude CLI that uses the MCP server it was given, the way the real one does.
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "moonc-fake-claude-"));
+  const js = path.join(bin, "fake.js");
+  fs.writeFileSync(
+    js,
+    `const fs=require("fs"),a=process.argv.slice(2);
+if(a[0]==="--version")console.log("9.9.9 (Claude Code)");
+else{process.stdin.resume();process.stdin.on("end",async()=>{
+  const at=a.indexOf("--mcp-config");
+  const mode=a[a.indexOf("--permission-mode")+1];
+  if(at<0)return console.log(JSON.stringify({type:"result",subtype:"success",result:"no tools "+mode}));
+  const {url,headers}=JSON.parse(fs.readFileSync(a[at+1],"utf8")).mcpServers.moonlightc;
+  const r=await fetch(url,{method:"POST",headers:{"content-type":"application/json",...headers},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"browser_read",arguments:{}}})}).then(r=>r.json());
+  console.log(JSON.stringify({type:"result",subtype:"success",result:mode+" "+a[at+1]+" "+r.result.content[0].text}));
+})}`,
+  );
+  if (process.platform === "win32") fs.writeFileSync(path.join(bin, "claude.cmd"), `@node "${js}" %*\r\n`);
+  else fs.writeFileSync(path.join(bin, "claude"), `#!/bin/sh\nexec node "${js}" "$@"\n`, { mode: 0o755 });
+  const ud = fs.mkdtempSync(path.join(os.tmpdir(), "moonc e2e mcp ")); // a space, like many Windows user names
+  const sep = process.platform === "win32" ? ";" : ":";
+  const a2 = await electron.launch({ args: ["."], env: { ...process.env, PATH: `${bin}${sep}${process.env.PATH}`, Path: `${bin}${sep}${process.env.PATH}`, MOONC_E2E_USER_DATA: ud, MOONC_E2E_CLAUDE: "1" }, cwd: new URL("..", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1") });
+  try {
+    const p2 = await a2.firstWindow();
+    await p2.waitForURL(/127\.0\.0\.1:\d+\/app/);
+    const run = (id, browser) =>
+      p2.evaluate(
+        ([id, browser]) =>
+          new Promise((done) => {
+            const m = window.moonc;
+            const offTool = m.claude.onTool((run, call, name) => run === id && m.claude.toolResult(call, { title: `Moon Shop via ${name}` }));
+            const off = m.claude.onEvent((run, line) => {
+              const e = JSON.parse(line);
+              if (run !== id || e.type !== "result") return;
+              off();
+              offTool();
+              done(e.result);
+            });
+            void m.claude.run(id, "read it", undefined, "sonnet", undefined, "bypass", undefined, browser);
+          }),
+        [id, browser],
+      );
+    expect(await run("b1", true)).toMatch(/^auto .*Moon Shop via browser_read/);
+    expect(await run("b2", false)).toBe("no tools bypassPermissions");
+    // The file with the secret goes when the reply ends.
+    await expect.poll(() => fs.readdirSync(ud).filter((n) => n.startsWith("browser-"))).toEqual([]);
   } finally {
     await a2.evaluate(({ app }) => app.quit());
   }
@@ -608,7 +660,7 @@ test("moonlightc in a terminal answers with the app's own models", async () => {
   try {
     const p2 = await a2.firstWindow();
     await p2.waitForURL(/127\.0\.0\.1:\d+\/app/);
-    await expect.poll(() => cli("--models").out, { timeout: 30_000 }).toMatch(/Sonnet 5\.5/);
+    await expect.poll(() => cli("--models").out, { timeout: 30_000 }).toMatch(/Sonnet \d/);
     const r = cli("-m", "sonnet", "hello from the terminal");
     expect(r.out).toContain("You said: hello from the terminal");
     expect(r.code).toBe(0);

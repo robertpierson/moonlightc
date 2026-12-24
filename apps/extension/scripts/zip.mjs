@@ -14,6 +14,14 @@ manifest.content_scripts[0].matches = manifest.content_scripts[0].matches.filter
 
 const entries = FILES.map((name) => ({ name, data: name === "manifest.json" ? Buffer.from(JSON.stringify(manifest, null, 2)) : fs.readFileSync(path.join(root, name)) }));
 
+// The same files as a folder, which the PC app ships so it can keep an installed copy up to date.
+const dist = path.join(root, "dist");
+fs.rmSync(dist, { recursive: true, force: true });
+for (const e of entries) {
+  fs.mkdirSync(path.dirname(path.join(dist, e.name)), { recursive: true });
+  fs.writeFileSync(path.join(dist, e.name), e.data);
+}
+
 // Minimal zip writer (deflate), enough for Chrome and every unzip tool.
 const parts = [];
 const central = [];

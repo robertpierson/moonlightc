@@ -2,7 +2,8 @@ import { pageAgent } from "./page.js";
 
 // Which tabs the person shared, and when each was last used. Sharing ends after 15 idle minutes.
 const IDLE_MS = 15 * 60 * 1000;
-const state = { shared: new Map() }; // tabId -> lastUsed
+const GROUP = "MoonlightC";
+const state = { shared: new Map(), working: false }; // shared: tabId -> lastUsed; working: an answer is being written
 
 async function load() {
   const { shared = {} } = await chrome.storage.session.get("shared");
@@ -13,6 +14,30 @@ const ready = load();
 
 // Clicking the toolbar icon opens the chat beside the page.
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+
+// An extension loaded from a folder isn't updated by Chrome. When the PC app puts a newer version in that folder, start
+// again from it, but never while the side panel is open or a tab is in use.
+async function useNewVersion() {
+  const onDisk = await fetch(chrome.runtime.getURL("manifest.json"), { cache: "no-store" }).then((r) => r.json()).catch(() => undefined);
+  if (!onDisk || onDisk.version === chrome.runtime.getManifest().version) return;
+  await ready;
+  const open = await chrome.runtime.getContexts({ contextTypes: ["SIDE_PANEL"] });
+  if (!open.length && !state.shared.size) chrome.runtime.reload();
+}
+useNewVersion();
+
+/** Shared tabs sit in a blue "MoonlightC" group in the tab strip. A tab you grouped yourself stays where it is. */
+async function group(tabId) {
+  const tab = await chrome.tabs.get(tabId);
+  if (tab.groupId !== -1) return;
+  const [ours] = await chrome.tabGroups.query({ title: GROUP, windowId: tab.windowId });
+  const groupId = await chrome.tabs.group({ tabIds: [tabId], ...(ours ? { groupId: ours.id } : {}) });
+  await chrome.tabGroups.update(groupId, { title: GROUP, color: "blue" });
+}
+async function ungroup(tabId) {
+  const { groupId } = await chrome.tabs.get(tabId);
+  if (groupId !== -1 && (await chrome.tabGroups.get(groupId)).title === GROUP) await chrome.tabs.ungroup(tabId);
+}
 
 async function log(action, detail = {}) {
   const { audit = [] } = await chrome.storage.local.get("audit");
@@ -58,16 +83,19 @@ export async function share(tabId) {
   await chrome.action.setBadgeText({ tabId, text: "AI" });
   await chrome.action.setBadgeBackgroundColor({ tabId, color: "#1640c4" });
   await run(tabId, { type: "banner", on: true }).catch(() => {});
+  await group(tabId).catch(() => {});
   await log("share", { tabId });
 }
 
 export async function stop(tabId, reason = "stopped") {
   await ready;
+  if (tabId === undefined) state.working = false;
   const ids = tabId === undefined ? [...state.shared.keys()] : [tabId];
   for (const id of ids) {
     state.shared.delete(id);
     await chrome.action.setBadgeText({ tabId: id, text: "" }).catch(() => {});
     await run(id, { type: "banner", on: false }).catch(() => {});
+    await ungroup(id).catch(() => {});
   }
   await save();
   if (ids.length) await log("stop", { tabs: ids, reason });
@@ -104,6 +132,25 @@ async function sharedTab(tabId) {
   return id;
 }
 
+/** Waits for a page that started loading (after a link or an address) to finish, 10 seconds at most. */
+async function settle(tabId) {
+  await new Promise((r) => setTimeout(r, 300));
+  for (let i = 0; i < 40; i++) {
+    const tab = await chrome.tabs.get(tabId);
+    if (tab.status === "complete") return { title: tab.title, url: tab.url };
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  const tab = await chrome.tabs.get(tabId);
+  return { title: tab.title, url: tab.url, stillLoading: true };
+}
+
+/** The blue edge on every shared tab, on while an answer is being written. */
+async function setWorking(on) {
+  await ready;
+  state.working = on;
+  for (const id of state.shared.keys()) run(id, { type: "banner", on: true, working: on }).catch(() => {});
+}
+
 async function fromApp(method, p = {}, inPanel = false) {
   if (method === "ping") return { ok: true };
   // A message was just sent in the side panel. The tab in front becomes the one to work in, and stays it for the whole
@@ -113,14 +160,32 @@ async function fromApp(method, p = {}, inPanel = false) {
     const { follow } = await chrome.storage.local.get("follow");
     const tab = follow ? await frontTab() : undefined;
     if (tab) await share(tab.id);
-    return { shared: !!tab };
+    if (follow) await setWorking(true);
+    return { shared: !!tab, follow: !!follow, tab: tab && { title: tab.title, url: tab.url } };
+  }
+  // The answer is finished.
+  if (method === "end") {
+    await setWorking(false);
+    return { ok: true };
   }
   if (method === "tabs") {
     await sharedTab().catch(() => {});
     const tabs = await Promise.all([...state.shared.keys()].map((id) => chrome.tabs.get(id).catch(() => null)));
     return tabs.filter(Boolean).map((t) => ({ tabId: t.id, title: t.title, url: t.url }));
   }
+  if (method === "navigate" && !/^https?:\/\//.test(String(p.url ?? ""))) throw new Error("Only http and https links can be opened.");
+  // A tab of its own, so the page you're on stays put. Only while it may use your tabs at all.
+  if (method === "navigate" && p.newTab === true) {
+    const { follow } = await chrome.storage.local.get("follow");
+    if (!follow) await sharedTab();
+    const tab = await chrome.tabs.create({ url: String(p.url) });
+    const page = await settle(tab.id);
+    await share(tab.id);
+    await log("open", { tabId: tab.id, url: String(p.url) });
+    return { opened: page.url, title: page.title, tabId: tab.id };
+  }
   const tabId = await sharedTab(p.tabId);
+  if (method === "scroll") return run(tabId, { type: "scroll", direction: p.direction });
   if (method === "read") {
     await log("read", { tabId });
     return run(tabId, { type: "read" });
@@ -128,7 +193,7 @@ async function fromApp(method, p = {}, inPanel = false) {
   if (method === "click") {
     const r = await act(tabId, { type: "click", ref: p.ref, text: p.text });
     await log("click", { tabId, target: p.ref ?? p.text, result: r?.denied ? "denied" : r?.error ? "not found" : "done" });
-    return r;
+    return r?.clicked ? { ...r, ...(await settle(tabId)) } : r;
   }
   if (method === "type") {
     const r = await act(tabId, { type: "type", ref: p.ref, text: p.text, value: String(p.value ?? ""), submit: !!p.submit });
@@ -136,13 +201,12 @@ async function fromApp(method, p = {}, inPanel = false) {
     return r;
   }
   if (method === "navigate") {
-    const url = String(p.url ?? "");
-    if (!/^https?:\/\//.test(url)) throw new Error("Only http and https links can be opened.");
+    const url = String(p.url);
     await chrome.tabs.update(tabId, { url });
     await log("navigate", { tabId, url });
-    await new Promise((r) => setTimeout(r, 1500));
-    await run(tabId, { type: "banner", on: true }).catch(() => {});
-    return { opened: url };
+    const page = await settle(tabId);
+    await run(tabId, { type: "banner", on: true, working: state.working }).catch(() => {});
+    return { opened: page.url, title: page.title };
   }
   throw new Error("Unknown request.");
 }
@@ -180,9 +244,11 @@ chrome.tabs.onRemoved.addListener((id) => state.shared.delete(id) && save());
 // Keep the banner on a shared tab after it loads a new page.
 chrome.tabs.onUpdated.addListener(async (id, info) => {
   await ready;
-  if (info.status === "complete" && state.shared.has(id)) run(id, { type: "banner", on: true }).catch(() => {});
+  if (info.status === "complete" && state.shared.has(id)) run(id, { type: "banner", on: true, working: state.working }).catch(() => {});
 });
 
 // For tests: the service worker exposes these.
 globalThis.mooncShare = share;
 globalThis.mooncStop = stop;
+globalThis.mooncApp = fromApp;
+globalThis.mooncUpdate = useNewVersion;
