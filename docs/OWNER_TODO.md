@@ -2,6 +2,16 @@
 
 Do them in order. When done, tell Claude "done, continue".
 
+## Try this: Claude on your PC in the side panel (Dec 24, 2026, 2 minutes)
+1. Open chrome://extensions and press the round arrow on MoonlightC. This is the last time: it updates itself after this.
+2. Open any website and click the MoonlightC icon. Turn on Use the tab I'm on.
+3. In the model menu pick Home PC, then Claude Code Opus 5.6.
+4. Ask: how many contributions do I have this year. The page glows blue while it reads.
+5. If Home PC isn't in the menu, open https://moonlightc.vercel.app/app in the same Chrome, sign in with your two-step code, then open the panel again.
+
+## Desktop 0.6.88: say "publish 0.6.88"
+Your own PC has it already. Publishing gives it to everyone else.
+
 ## Chat in the Chrome extension (Dec 24, 2026, 2 minutes)
 1. In Chrome, type chrome://extensions in the address bar and press Enter. On the old MoonlightC card press Remove.
 2. Press Load unpacked (top left). Pick the folder C:\Users\rober\Downloads\MoonlightC extension 0.6.87
