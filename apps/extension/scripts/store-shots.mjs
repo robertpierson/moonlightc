@@ -36,26 +36,51 @@ await worker.evaluate((t) => globalThis.mooncShare(t), tabId);
 await shop.waitForSelector("#moonc-shared-banner");
 await shop.screenshot({ path: path.join(OUT, "1-shared-tab.png") });
 
-// 2: the popup (as it looks on the shared shop tab) and 3: the "allow this step?" window, each on a soft background.
-async function framed(file, url, w, h) {
-  const p = await ctx.newPage();
-  await p.setViewportSize({ width: w, height: h });
-  // The popup asks Chrome for the active tab; point that at the shop tab, as if it were opened there.
-  await p.addInitScript((t) => {
-    if (globalThis.chrome?.tabs) chrome.tabs.query = async () => [{ id: t, url: "https://shop.example/" }];
-  }, tabId);
-  await p.goto(url);
-  await p.waitForTimeout(600);
-  const png = (await p.screenshot()).toString("base64");
-  await p.setViewportSize({ width: 1280, height: 800 });
-  await p.goto("about:blank");
-  await p.setContent(`<body style="margin:0;height:800px;display:grid;place-items:center;background:linear-gradient(180deg,#cdd6e6,#f4f6fa)">
-    <img src="data:image/png;base64,${png}" style="width:${w * 1.5}px;border-radius:16px;box-shadow:0 30px 80px -20px rgba(11,21,48,.45)"></body>`);
-  await p.screenshot({ path: path.join(OUT, file) });
-  await p.close();
-}
-await framed("2-popup.png", `chrome-extension://${id}/popup.html`, 300, 330);
-await framed("3-confirm.png", `chrome-extension://${id}/confirm.html?${new URLSearchParams({ id: "x", what: 'click "Add to cart"', site: "shop.example" })}`, 440, 190);
+// 2: the side panel beside the shop, with the live site's chat in it, and 3: the "allow this step?" window.
+// The chat needs a model and something to show, so this throwaway profile gets a made-up one. Nothing is sent anywhere.
+const APP = "https://moonlightc.vercel.app";
+const text = (id, role, t, extra = []) => ({ id, role, parts: [...extra, { type: "text", text: t }] });
+const site = await ctx.newPage();
+await site.goto(`${APP}/panel`);
+await site.evaluate((state) => localStorage.setItem("moonc:v1", JSON.stringify(state)), {
+  connections: [{ id: "c1", providerId: "custom", label: "My model", apiKey: "", baseURL: "http://127.0.0.1:1/v1", models: [{ id: "m1", name: "My model" }] }],
+  chats: [
+    {
+      id: "shot", title: "Desk lamp", titled: true, updatedAt: Date.now(), model: { connectionId: "c1", modelId: "m1" },
+      messages: [
+        text("1", "user", "Is this lamp any good for a small desk?"),
+        text("2", "assistant", "Looks like it. It has a weighted base, so it won't tip, and a 2 m cable that reaches most outlets.\n\nThe page doesn't list the base's width, so measure your space first. It's $48.00 and ships in 2 days."),
+      ],
+    },
+  ],
+});
+await site.close();
+const panel = await ctx.newPage();
+await panel.setViewportSize({ width: 400, height: 800 });
+await panel.goto(`chrome-extension://${id}/sidepanel.html`);
+const chat = panel.frameLocator("#app");
+await chat.getByRole("button", { name: "Open menu" }).click();
+await chat.getByRole("button", { name: "Desk lamp", exact: true }).first().click();
+await chat.getByText("weighted base").waitFor();
+await panel.evaluate(() => chrome.storage.local.set({ follow: true }));
+await shop.setViewportSize({ width: 879, height: 800 });
+await shop.bringToFront();
+await panel.locator("#status", { hasText: "Using Moon Shop" }).waitFor();
+await panel.waitForTimeout(800);
+const [left, right] = [await shop.screenshot(), await panel.screenshot()].map((b) => `data:image/png;base64,${b.toString("base64")}`);
+const side = await ctx.newPage();
+await side.setViewportSize({ width: 1280, height: 800 });
+await side.setContent(`<body style="margin:0;display:flex;gap:1px;background:#c9d1dd"><img src="${left}"><img src="${right}"></body>`);
+await side.screenshot({ path: path.join(OUT, "2-panel.png") });
+
+const ask = await ctx.newPage();
+await ask.setViewportSize({ width: 440, height: 190 });
+await ask.goto(`chrome-extension://${id}/confirm.html?${new URLSearchParams({ id: "x", what: 'click "Add to cart"', site: "shop.example" })}`);
+await ask.waitForTimeout(600);
+const png = (await ask.screenshot()).toString("base64");
+await side.setContent(`<body style="margin:0;height:800px;display:grid;place-items:center;background:linear-gradient(180deg,#cdd6e6,#f4f6fa)">
+  <img src="data:image/png;base64,${png}" style="width:660px;border-radius:16px;box-shadow:0 30px 80px -20px rgba(11,21,48,.45)"></body>`);
+await side.screenshot({ path: path.join(OUT, "3-confirm.png") });
 
 // Small promo tile, 440x280.
 const tile = await ctx.newPage();

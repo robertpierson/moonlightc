@@ -440,7 +440,7 @@ export const COURSE: Module[] = [
           q: "Which tabs can the AI see?",
           options: ["Every tab you have open", "Only tabs you used with the switch on", "Your whole history"],
           answer: 1,
-          why: "Nothing is visible to the AI until you turn on Use the tab I'm on. Then it sees the tab you send a message from.",
+          why: "Nothing is visible to the AI until you turn on Use the tab I'm on. Then it sees that tab, and any tab you send a message from.",
         },
         go: { label: "Get the extension", href: "/extension" },
       },

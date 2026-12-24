@@ -58,7 +58,7 @@ Report vulnerabilities privately through GitHub's "Report a vulnerability" butto
 ## Chrome extension (`apps/extension`)
 - The page bridge runs only on moonlightc.vercel.app (the published zip strips the localhost entries used by tests); the background script also checks the sender's origin against the same list.
 - The side panel frames `/panel`, the only page any extension may frame, and only this extension's ID (`frame-ancestors`). The bridge ignores every other frame.
-- "Use the tab I'm on" is a switch in the extension's own bar, off by default. The web page inside the panel can't turn it on. While on, the tab in front when a message is sent becomes the shared tab for that answer (never a Chrome page or MoonlightC itself). Stop on the banner, the shortcut, or the switch turns it off and stops the tab.
+- "Use the tab I'm on" is a switch in the extension's own bar, off by default. The web page inside the panel can't turn it on. Turning it on shares the tab in front. While on, the tab in front when a message is sent is shared too and becomes the one used for that answer (never a Chrome page or MoonlightC itself). Stop on the banner, the shortcut, or the switch turns it off and stops the tab.
 - Only shared tabs are usable; a banner (closed shadow root) shows on each, with Stop. Sharing ends after 15 idle minutes; Alt+Shift+M stops all.
 - Risky clicks and submits (buy, pay, send, delete, submit…) are confirmed in an extension popup window that web pages can't draw over or click; Deny is focused by default; no answer in 2 minutes means no.
 - Actions are logged in `chrome.storage.local` and shown under Activity in the side panel.

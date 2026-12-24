@@ -14,7 +14,7 @@ MoonlightC puts every AI in one app, with your own keys. This extension lets the
 
 - Click the icon and a chat opens beside the page, with the models and chats you already have in MoonlightC.
 - Turn on "Use the tab I'm on" and the AI can read that tab, click, type and open links there.
-- It is off until you turn it on. Then only the tab in front of you when you send a message is shared.
+- It is off until you turn it on. Then it sees that tab, and the tab in front of you each time you send a message. Other tabs stay private.
 - Buying, sending, posting, deleting and submitting forms always wait for you to click Allow, in a window the web page can't draw over.
 - A banner on every shared tab shows it's shared, with a Stop button. Alt+Shift+M stops sharing everything.
 - Sharing ends by itself after 15 minutes without use.

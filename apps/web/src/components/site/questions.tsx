@@ -65,7 +65,7 @@ export const QUESTIONS: { topic: string; items: [q: string, a: string][] }[] = [
     items: [
       [
         "What can the extension see?",
-        "Nothing until you turn on Use the tab I'm on. Then it sees the tab in front of you when you send a message. Shared tabs show a banner with a Stop button, Alt+Shift+M stops everything, sharing ends after 15 minutes without use, and buying, sending or deleting always waits for your OK.",
+        "Nothing until you turn on Use the tab I'm on. Then it sees that tab, and the tab in front of you each time you send a message. Shared tabs show a banner with a Stop button, Alt+Shift+M stops everything, sharing ends after 15 minutes without use, and buying, sending or deleting always waits for your OK.",
       ],
       ["Why isn't it in the Chrome Web Store?", "Not yet. For now you install it from a zip file. The Download page shows the four steps."],
     ],

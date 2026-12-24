@@ -522,7 +522,7 @@ function BrowserExtension() {
       <div className="grid gap-1 text-sm text-muted-foreground">
         <p>How it keeps you safe:</p>
         <ul className="list-disc pl-5">
-          <li>The AI sees only the tab you send a message from, and a banner on it has a Stop button.</li>
+          <li>The AI sees only the tab you&apos;re on when you turn it on or send a message. A banner on every shared tab has a Stop button.</li>
           <li>Buying, sending, deleting or submitting waits for your own click on the page.</li>
           <li>Sharing ends after 15 idle minutes. Alt+Shift+M stops every tab at once.</li>
           <li>Every action is listed under Activity in the side panel.</li>
