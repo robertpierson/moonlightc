@@ -156,6 +156,9 @@ test("the side panel is a chat that uses the tab you're on, only while its switc
   await slow(panel.locator("#status")).toHaveText("Using Moon Shop");
   await ask("click say hi");
   await slow(shop.locator("#msg")).toHaveText("Hi there!");
+  // The page changes before the answer is finished, and a message can't go out until it is.
+  await slow(last).toContainText("Tool says");
+  await slow(chat.getByRole("button", { name: "Stop generating" })).toHaveCount(0);
   if (process.env.CALL_SHOT) await panel.screenshot({ path: "shots/panel.png" });
 
   // Off means off for every tab: the banners go, and the next message doesn't pick a tab up again.
