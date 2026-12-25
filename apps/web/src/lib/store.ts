@@ -7,6 +7,7 @@ import type { AutoPicks } from "./auto-model";
 import type { ClaudePlugin } from "./claude-plugins";
 import type { UIMessage } from "ai";
 import { useSyncExternalStore } from "react";
+import { clearFullCopy, loadFullCopy, restoreFiles, saveFullCopy } from "./full-copy";
 import type { Distro, Look } from "./customize";
 import type { Automation } from "@/components/desktop/automation-runner";
 import type { InstalledMod } from "./mods";
@@ -227,10 +228,24 @@ const secretOf = (id: string) => `key:${id}`;
 function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
+  let full: number | undefined;
   try {
-    state = { ...empty, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    const { _full, ...rest } = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<State> & { _full?: number };
+    state = { ...empty, ...rest };
+    full = _full;
   } catch {
     state = empty;
+  }
+  // Storage was full last time: the pictures and PDFs it couldn't keep wait in the bigger copy.
+  if (full) {
+    hasFull = true;
+    void loadFullCopy().then((copy) => {
+      if (!copy || copy.stamp !== full) return;
+      try {
+        state = restoreFiles(state, JSON.parse(copy.json) as State);
+        listeners.forEach((l) => l());
+      } catch {}
+    });
   }
   const b = bridge();
   if (b) {
@@ -291,6 +306,8 @@ export function slimForStorage(s: State): State {
 /** Saving hit the storage limit. "slimmed": saved without big files. "full": not saved at all. */
 export type StorageProblem = "slimmed" | "full";
 let lastProblem: StorageProblem | undefined;
+/** A whole copy is kept in IndexedDB because the small copy in localStorage left files out. */
+let hasFull = false;
 function storageProblem(kind: StorageProblem) {
   if (lastProblem === kind || typeof window === "undefined") return;
   lastProblem = kind;
@@ -329,8 +346,20 @@ function persist(prev: State, slim = false) {
   }
   // While Settings has unsaved edits, storage keeps the last saved values for those settings.
   if (staged) saved = { ...saved, ...staged };
-  if (slim) saved = slimForStorage(saved);
-  localStorage.setItem(KEY, JSON.stringify(saved));
+  if (!slim) {
+    localStorage.setItem(KEY, JSON.stringify(saved));
+    if (hasFull) {
+      hasFull = false;
+      void clearFullCopy();
+    }
+    return;
+  }
+  // Too big: keep the whole copy in IndexedDB and a small one (same stamp) here.
+  const stamp = Date.now();
+  const whole = JSON.stringify(saved);
+  localStorage.setItem(KEY, JSON.stringify({ ...slimForStorage(saved), _full: stamp }));
+  hasFull = true;
+  return saveFullCopy(stamp, whole);
 }
 
 export function update(fn: (s: State) => State) {
@@ -343,8 +372,10 @@ export function update(fn: (s: State) => State) {
   } catch {
     // Storage full: save without big inline files so the conversations themselves survive a restart.
     try {
-      persist(prev, true);
-      storageProblem("slimmed");
+      // Files are only lost if the bigger copy couldn't be saved either.
+      void persist(prev, true)?.then((ok) => {
+        if (!ok) storageProblem("slimmed");
+      });
     } catch {
       // Still too big (or storage is blocked): keep working in memory, and say so instead of losing work silently.
       storageProblem("full");
