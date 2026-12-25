@@ -56,6 +56,7 @@ import { applyDistro, LookApplier, useLook } from "@/components/customize/look";
 import { decodeDistro, DISTROS, matchShortcut, type Distro } from "@/lib/customize";
 import { desktop } from "@/lib/desktop";
 import { syncOllamaConnection } from "@/lib/ollama";
+import { syncEngineConnection } from "@/lib/engine";
 import { consumeMcpAuth } from "@/lib/mcp-auth-client";
 import { consumeOAuthResult } from "@/lib/oauth-client";
 import { finishOpenRouterSignIn, isOpenRouterReturn } from "@/lib/openrouter-auth";
@@ -168,6 +169,7 @@ function Inner({ panel }: { panel: boolean }) {
           ?.ollama.status()
           .then((st) => (st.running ? syncOllamaConnection() : undefined))
           .catch(() => {});
+        void syncEngineConnection().catch(() => {});
       };
       local();
       const t2 = setInterval(local, 60_000);

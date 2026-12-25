@@ -14,6 +14,7 @@ import * as health from "./health.mjs";
 import { scanKeys } from "./keyscan.mjs";
 import { hardware } from "./hardware.mjs";
 import * as ollama from "./ollama.mjs";
+import * as engine from "./engine.mjs";
 import * as projects from "./projects.mjs";
 import * as terminals from "./terminals.mjs";
 import { installCommand, startCliHost } from "./cli-host.mjs";
@@ -432,6 +433,17 @@ handle("ollama:status", () => ollama.status());
 handle("ollama:install", (e) => ollama.install((pct, stage) => e.sender.send("ollama:install-progress", pct, stage)));
 handle("ollama:start", () => ollama.start());
 handle("ollama:stop", () => ollama.stop());
+// MoonlightC's own engine for models on this PC (llama.cpp), so local models don't need Ollama.
+handle("engine:status", () => engine.status());
+handle("engine:install", (e) => engine.install((pct, stage) => e.sender.send("engine:install-progress", pct, stage)));
+handle("engine:models", () => engine.models().then((l) => l.map(({ id, name, size, source }) => ({ id, name, size, source }))));
+handle("engine:ensure", (_e, id) => engine.ensure(String(id)));
+handle("engine:stop", () => engine.stop());
+handle("engine:fit", (_e, size) => engine.fit(Number(size) || 0));
+handle("engine:size", (_e, name) => engine.resolveSize(String(name)));
+handle("engine:download", (e, name) => engine.downloadModel(String(name), (p) => e.sender.send("engine:download-progress", p)));
+handle("engine:cancel", (_e, name) => engine.cancelDownload(String(name)));
+handle("engine:remove", (_e, id) => engine.removeModel(String(id)));
 handle("computer:start", (_e, task) => computer.start(win, task));
 handle("computer:stop", () => computer.stop("stopped in the app"));
 handle("computer:act", (_e, a) => computer.act(win, a ?? {}));
@@ -946,6 +958,7 @@ app.whenReady().then(async () => {
 });
 
 app.on("before-quit", () => {
+  void engine.stop();
   quitting = true;
   computer.stop("app closed");
   terminals.killAll();

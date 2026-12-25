@@ -12,6 +12,7 @@ import { listLocal, pull, remove, syncOllamaConnection, type LocalModel } from "
 import { update, useStore } from "@/lib/store";
 import { verdict } from "@/lib/verdict";
 import { count } from "@/lib/count";
+import { EngineModels } from "./engine-models";
 
 // Downloads live outside React so they keep going when you switch views.
 interface Job {
@@ -156,11 +157,12 @@ export function LocalModels({ onChat }: { onChat: () => void }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto grid max-w-5xl gap-8 px-4 py-6">
+        <EngineModels onChat={onChat} />
         <section aria-labelledby="ollama-h" className="flex flex-wrap items-center gap-4 rounded-xl border p-4">
           <div className="min-w-0 flex-1">
-            <h2 id="ollama-h" className="text-lg font-semibold">Local models</h2>
+            <h2 id="ollama-h" className="text-lg font-semibold">Ollama (optional)</h2>
             <p className="text-sm text-muted-foreground">
-              {!status ? "Checking Ollama…" : status.running ? `Ollama ${status.version ?? ""} is running. Local models work with no internet.` : status.installed ? "Ollama is installed but stopped." : "Local models run through Ollama, a free engine. MoonlightC installs and runs it for you."}
+              {!status ? "Checking Ollama…" : status.running ? `Ollama ${status.version ?? ""} is running. Local models work with no internet.` : status.installed ? "Ollama is installed but stopped." : "You don't need Ollama: MoonlightC's engine above runs models by itself. If you use Ollama anyway, MoonlightC can install and run it for you."}
             </p>
             {hw && (
               <p className="mt-1 text-xs text-muted-foreground">

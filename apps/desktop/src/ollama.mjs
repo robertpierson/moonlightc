@@ -43,7 +43,7 @@ export function parseRegValue(out, name) {
   const m = line?.match(/REG_(?:EXPAND_)?SZ\s+(.+)$/);
   return m ? m[1].trim().replace(/%([^%]+)%/g, (_, v) => process.env[v] ?? `%${v}%`) : undefined;
 }
-async function userEnv(name) {
+export async function userEnv(name) {
   if (process.platform !== "win32") return undefined;
   try {
     const { stdout } = await run("reg", ["query", "HKCU\\Environment", "/v", name], { windowsHide: true, timeout: 5000 });

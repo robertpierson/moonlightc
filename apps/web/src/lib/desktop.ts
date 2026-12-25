@@ -17,6 +17,28 @@ export interface OllamaStatus {
   version?: string;
 }
 
+export interface EngineStatus {
+  installed: boolean;
+  version?: string;
+  backend?: "cuda" | "vulkan" | "cpu" | "metal";
+  running: boolean;
+  model?: string;
+  port: number;
+}
+export interface EngineModel {
+  id: string;
+  name: string;
+  size: number;
+  source: "moonlightc" | "ollama";
+}
+/** How a model would run here: all on the graphics card, split with system memory, or on the processor. */
+export interface EngineFit {
+  where: "gpu" | "split" | "cpu";
+  fits: boolean;
+  vramGB: number;
+  ramGB: number;
+}
+
 export interface TerminalInfo {
   id: string;
   title: string;
@@ -59,6 +81,18 @@ export interface MooncBridge {
   arch: string;
   version: string;
   hardware(): Promise<Hardware>;
+  engine: {
+    status(): Promise<EngineStatus>;
+    install(onProgress: (pct: number, stage: string) => void): Promise<EngineStatus>;
+    models(): Promise<EngineModel[]>;
+    ensure(id: string): Promise<EngineStatus>;
+    stop(): Promise<void>;
+    fit(sizeBytes: number): Promise<EngineFit>;
+    size(name: string): Promise<{ name: string; size: number }>;
+    download(name: string, onProgress: (p: { name: string; got: number; total: number }) => void): Promise<{ name: string; id: string }>;
+    cancel(name: string): Promise<void>;
+    remove(id: string): Promise<void>;
+  };
   ollama: {
     status(): Promise<OllamaStatus>;
     install(onProgress: (pct: number, stage: string) => void): Promise<void>;

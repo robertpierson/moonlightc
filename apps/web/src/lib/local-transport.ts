@@ -4,6 +4,7 @@ import { claudeCodeStream } from "./claude-code";
 import { homeChatStream } from "./home-pc";
 import { ON_DEVICE_PROVIDER, onDeviceStream } from "./on-device";
 import { ensureOllama } from "./ollama";
+import { ensureEngineModel } from "./engine";
 
 /** Models that don't go through the server: your home PC's models, Claude Code on this PC, and the model running in this browser. */
 export function routeLocal(net: ChatTransport<UIMessage>, body: () => unknown, browser: () => BrowserNow | undefined = () => undefined): ChatTransport<UIMessage> {
@@ -16,6 +17,8 @@ export function routeLocal(net: ChatTransport<UIMessage>, body: () => unknown, b
       if (provider === "claude-code") return Promise.resolve(claudeCodeStream(b?.modelId ?? "", o.messages, o.chatId, o.abortSignal, b?.thinking, b?.projectId));
       // Models on this PC: start Ollama's engine quietly first, so the Ollama window is never needed.
       if (provider === "ollama") return ensureOllama().then(() => net.sendMessages(o));
+      // MoonlightC's own engine: load the model first (it runs hidden on this PC).
+      if (provider === "engine") return ensureEngineModel(b?.modelId ?? "").then(() => net.sendMessages(o));
       return net.sendMessages(o);
     },
     reconnectToStream: (o) => net.reconnectToStream(o),
