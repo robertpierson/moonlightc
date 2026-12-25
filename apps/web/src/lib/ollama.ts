@@ -1,3 +1,4 @@
+import { desktop } from "./desktop";
 import { getState, updateNow } from "./store";
 
 // Talks to Ollama's own API on this computer. Only used inside the desktop app.
@@ -54,4 +55,21 @@ export async function syncOllamaConnection() {
     const conn = { id: "ollama-local", providerId: "ollama", apiKey: "", label: "On this computer (Ollama)", models, addedAt: Date.now() };
     return { ...s, connections: [...s.connections, conn], lastModel: s.lastModel ?? { connectionId: conn.id, modelId: models[0].id } };
   });
+}
+
+/** Desktop: make sure Ollama's engine is running in the background (no Ollama window), starting it if needed. */
+export async function ensureOllama() {
+  const b = desktop();
+  if (!b) return;
+  const st = await b.ollama.status();
+  if (st.running) return;
+  if (!st.installed) throw new Error("Ollama isn't installed on this PC yet. Open Settings > Local models to install it.");
+  await b.ollama.start();
+}
+
+/** Download any Ollama or Hugging Face model by name, then show it in the model menu. */
+export async function downloadModel(name: string, onProgress: (pct: number, status: string) => void, signal: AbortSignal) {
+  await ensureOllama();
+  await pull(name, onProgress, signal);
+  await syncOllamaConnection();
 }

@@ -37,11 +37,30 @@ export async function status() {
   return { installed: !!v, running: false, version: v };
 }
 
+/** Windows: a variable saved for this account (HKCU\\Environment), even if this app started before it was set. */
+export function parseRegValue(out, name) {
+  const line = String(out ?? "").split(/\r?\n/).find((l) => l.trim().toUpperCase().startsWith(name.toUpperCase() + " "));
+  const m = line?.match(/REG_(?:EXPAND_)?SZ\s+(.+)$/);
+  return m ? m[1].trim().replace(/%([^%]+)%/g, (_, v) => process.env[v] ?? `%${v}%`) : undefined;
+}
+async function userEnv(name) {
+  if (process.platform !== "win32") return undefined;
+  try {
+    const { stdout } = await run("reg", ["query", "HKCU\\Environment", "/v", name], { windowsHide: true, timeout: 5000 });
+    return parseRegValue(stdout, name);
+  } catch {
+    return undefined;
+  }
+}
+
 export async function start() {
   if ((await status()).running) return;
   const bin = binary();
   if (!bin) throw new Error("Ollama isn't installed yet.");
-  child = spawn(bin, ["serve"], { detached: false, windowsHide: true, stdio: "ignore", env: { ...process.env, OLLAMA_HOST: "127.0.0.1:11434" } });
+  // Use the same models folder as Ollama itself: someone who moved it set OLLAMA_MODELS for their account, and an
+  // app that was already open when they did doesn't see the change in its own environment.
+  const models = process.env.OLLAMA_MODELS || (await userEnv("OLLAMA_MODELS"));
+  child = spawn(bin, ["serve"], { detached: false, windowsHide: true, stdio: "ignore", env: { ...process.env, ...(models ? { OLLAMA_MODELS: models } : {}), OLLAMA_HOST: "127.0.0.1:11434" } });
   for (let i = 0; i < 60; i++) {
     if ((await status()).running) return;
     await new Promise((r) => setTimeout(r, 250));

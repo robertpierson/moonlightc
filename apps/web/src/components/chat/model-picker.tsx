@@ -1,8 +1,9 @@
 "use client";
 
 import { ProviderMark } from "@/components/ui/provider-mark";
-import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Gift, Star } from "lucide-react";
-import { useState } from "react";
+import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Download, Gift, RefreshCw, Star } from "lucide-react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -10,9 +11,13 @@ import { featuredModels, getProvider } from "@moonc/core";
 import { DISTROS } from "@/lib/customize";
 import { AUTO, isAuto } from "@/lib/auto-model";
 import { FREE, freePool, inFree, isFree } from "@/lib/free-models";
-import { findModel, update, useStore, type ModelRef } from "@/lib/store";
+import { findModel, getState, update, useStore, type ModelRef } from "@/lib/store";
 import { keepKeyboardDown } from "@/lib/touch";
+import { desktop } from "@/lib/desktop";
+import { downloadModel, ensureOllama, syncOllamaConnection } from "@/lib/ollama";
+import { formatSize, parseOllamaName, sameModel } from "@/lib/ollama-name";
 
+const getStateConn = () => getState().connections.find((c) => c.providerId === "ollama");
 const refKey = (r: ModelRef) => `${r.connectionId}:${r.modelId}`;
 
 function price(p?: { input: number; output: number }) {
@@ -36,6 +41,8 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
   const [provider, setProvider] = useState<string>();
   const conns = connections.filter((c) => c.models.length);
   const top = (c: (typeof conns)[number]) => {
+    // Models on your own computers are all yours: show every one, not a short list.
+    if (getProvider(c.providerId).local || c.providerId === "home-pc") return c.models;
     const f = featuredModels(c.providerId, c.models);
     const base = f.length ? f : c.models.slice(0, 3);
     const cur = value?.connectionId === c.id ? c.models.find((m) => m.id === value.modelId) : undefined;
@@ -46,6 +53,57 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
   const freeCount = useStore((s) => (freePool(s.connections, s.freePicks).length ? s.connections.filter(inFree).length : 0));
   const freePicked = useStore((s) => (s.freePicks ? freePool(s.connections, s.freePicks).length : 0));
   const current = isFree(value) ? { name: "Free" } : isAuto(value) ? { name: "Auto" } : value && connections.find((c) => c.id === value.connectionId)?.models.find((m) => m.id === value.modelId);
+
+  // Desktop: any Ollama or Hugging Face model by name, installed or not.
+  const onPc = !!desktop();
+  const ollamaConn = allConnections.find((c) => c.providerId === "ollama");
+  const typed = onPc ? parseOllamaName(search) : undefined;
+  const installed = typed && ollamaConn?.models.find((m) => sameModel(m.id, typed.name));
+  const [size, setSize] = useState<{ name: string; found: boolean; size?: number }>();
+  useEffect(() => {
+    if (!typed || installed) return;
+    const t = setTimeout(() => {
+      fetch(`/api/ollama-size?name=${encodeURIComponent(typed.name)}`)
+        .then((r) => r.json())
+        .then((d: { name?: string; found?: boolean; size?: number }) => d.name && setSize({ name: d.name, found: d.found !== false, size: d.size }))
+        .catch(() => {});
+    }, 400);
+    return () => clearTimeout(t);
+  }, [typed?.name, installed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const typedSize = size && typed && size.name === typed.name ? size : undefined;
+
+  const refreshLocal = async () => {
+    try {
+      await ensureOllama();
+      await syncOllamaConnection();
+      toast.success("Model list updated from Ollama.", { id: "ollama-refresh" });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't reach Ollama on this PC.", { id: "ollama-refresh" });
+    }
+  };
+
+  const download = (name: string, bytes?: number) => {
+    setOpen(false);
+    const id = `pull:${name}`;
+    const stop = new AbortController();
+    const cancel = { label: "Cancel", onClick: () => stop.abort() };
+    toast.loading(`Downloading ${name}${bytes ? ` (${formatSize(bytes)})` : ""}…`, { id, duration: Infinity, action: cancel });
+    downloadModel(
+      name,
+      (pct, status) => toast.loading(`Downloading ${name}: ${pct ? `${pct}%` : status}`, { id, duration: Infinity, action: cancel }),
+      stop.signal,
+    )
+      .then(() => {
+        const conn = getStateConn();
+        const m = conn?.models.find((x) => sameModel(x.id, name));
+        if (conn && m) pick({ connectionId: conn.id, modelId: m.id });
+        toast.success(`${name} is ready. It runs on this PC, with no key and no credits.`, { id, duration: 8000 });
+      })
+      .catch((e) => {
+        if (stop.signal.aborted) return toast.message(`Stopped downloading ${name}. Download it again to pick up where it stopped.`, { id, duration: 6000 });
+        toast.error(e instanceof Error ? e.message : `Couldn't download ${name}.`, { id, duration: 10000 });
+      });
+  };
 
   const toggleFav = (r: ModelRef) =>
     update((s) => {
@@ -130,7 +188,7 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
                 </Button>
               </div>
             ) : (
-              <CommandEmpty>No model matches.</CommandEmpty>
+              !(typed && !installed) && <CommandEmpty>No model matches.</CommandEmpty>
             )}
             {!search && (!browsing || conns.length === 1) && autoReady && !plain && (
               <CommandGroup>
@@ -194,6 +252,11 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
                 )}
                 <CommandGroup heading={browsing.label}>
                   {(expanded.includes(browsing.id) ? browsing.models : top(browsing)).map((m) => row(browsing.id, browsing.label, m, false))}
+                  {onPc && browsing.providerId === "ollama" && (
+                    <CommandItem value="refresh models on this computer ollama" onSelect={refreshLocal} className="gap-2 text-xs text-muted-foreground">
+                      <RefreshCw className="size-3.5" /> Refresh the list from Ollama
+                    </CommandItem>
+                  )}
                   {!expanded.includes(browsing.id) && browsing.models.length > top(browsing).length && (
                     <CommandItem value={`${browsing.label} show all models`} onSelect={() => setExpanded((e) => [...e, browsing.id])} className="text-xs text-muted-foreground">
                       Show all {browsing.models.length} {browsing.label} models
@@ -201,6 +264,34 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
                   )}
                 </CommandGroup>
               </>
+            )}
+            {search && typed && !installed && (
+              <CommandGroup heading="Download to this computer" forceMount>
+                <CommandItem
+                  forceMount
+                  value={`download ${search}`}
+                  disabled={typedSize?.found === false}
+                  onSelect={() => download(typed.name, typedSize?.size)}
+                  className="gap-2"
+                >
+                  <Download className="size-4" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate">Download {typed.name}</div>
+                    <div className="truncate text-xs text-muted-foreground">
+                      {typedSize?.found === false
+                        ? "Not found on Ollama or Hugging Face. Check the name."
+                        : `${typedSize?.size ? formatSize(typedSize.size) : typedSize ? "Size unknown" : "Checking size…"} · runs on this PC, no key or credits`}
+                    </div>
+                  </div>
+                </CommandItem>
+              </CommandGroup>
+            )}
+            {search && onPc && (
+              <CommandGroup forceMount>
+                <CommandItem forceMount value={`refresh ${search}`} onSelect={refreshLocal} className="gap-2 text-xs text-muted-foreground">
+                  <RefreshCw className="size-3.5" /> Refresh models on this computer
+                </CommandItem>
+              </CommandGroup>
             )}
             {search &&
               conns.map((c) => (
