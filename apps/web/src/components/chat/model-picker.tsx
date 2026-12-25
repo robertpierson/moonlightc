@@ -155,6 +155,14 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
         setOpen(o);
         if (o) {
           setSearch("");
+          // Opening the menu re-reads the models on this PC, so a fresh download is already there.
+          if (desktop()) {
+            void syncEngineConnection().catch(() => {});
+            void desktop()
+              ?.ollama.status()
+              .then((st) => (st.running ? syncOllamaConnection() : undefined))
+              .catch(() => {});
+          }
           setProvider(conns.length === 1 ? conns[0].id : undefined);
         }
       }}

@@ -110,6 +110,7 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
             {s.icon} {s.label}
           </button>
         ))}
+        <AppVersion />
       </nav>
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {section === "profile" && <Profile onSection={onSection} />}
@@ -445,6 +446,16 @@ function ExtensionFolder() {
         Open its folder
       </Button>
     </Row>
+  );
+}
+
+/** Which MoonlightC this is, at the bottom of the Settings list (in the desktop app, its version). */
+function AppVersion() {
+  const v = desktop()?.version;
+  return (
+    <p className="mt-auto hidden px-2.5 pt-4 text-xs text-muted-foreground md:block" data-testid="app-version">
+      {v ? `MoonlightC ${v} for ${desktop()?.platform === "darwin" ? "Mac" : desktop()?.platform === "win32" ? "Windows" : "Linux"}` : "MoonlightC on the web"}
+    </p>
   );
 }
 
