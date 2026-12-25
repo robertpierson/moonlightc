@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { launchArgs, ollamaModels, pickAssets, pickBackend, planLaunch, readGgufMeta, resolve } from "./engine-core.mjs";
+import { launchArgs, ollamaModels, pickAssets, pickBackend, pickRelease, planLaunch, readGgufMeta, resolve } from "./engine-core.mjs";
 
 const assets = [
   "llama-b7300-bin-win-cpu-x64.zip",
@@ -131,4 +131,15 @@ test("an Ollama library name downloads its model file straight from Ollama's reg
 
 test("release archives in .tar.gz are picked too", () => {
   assert.deepEqual(names(pickAssets([{ name: "llama-b1-bin-ubuntu-x64.tar.gz" }], "linux", "x64", "cpu")), ["llama-b1-bin-ubuntu-x64.tar.gz"]);
+});
+
+test("skips the source-only Latest release and takes the newest numbered build", () => {
+  const releases = [
+    { tag_name: "v0.7.0", assets: [{ name: "nightly-tag.txt" }] },
+    { tag_name: "b11669", assets: [{ name: "llama-b11669-bin-win-cuda-12.4-x64.zip" }, { name: "cudart-llama-bin-win-cuda-12.4-x64.zip" }, { name: "llama-b11669-bin-win-cuda-13.4-x64.zip" }, { name: "llama-b11669-bin-macos-arm64.tar.gz" }] },
+  ];
+  const { rel, files } = pickRelease(releases, "win32", "x64", "cuda");
+  assert.equal(rel.tag_name, "b11669");
+  assert.deepEqual(names(files), ["llama-b11669-bin-win-cuda-12.4-x64.zip", "cudart-llama-bin-win-cuda-12.4-x64.zip"]);
+  assert.deepEqual(names(pickRelease(releases, "darwin", "arm64", "metal").files), ["llama-b11669-bin-macos-arm64.tar.gz"]);
 });

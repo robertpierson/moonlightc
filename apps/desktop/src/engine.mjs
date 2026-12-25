@@ -9,7 +9,7 @@ import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { assetSha, launchArgs, ollamaModels, pickAssets, pickBackend, planLaunch, readGgufMeta, resolve } from "./engine-core.mjs";
+import { assetSha, launchArgs, ollamaModels, pickBackend, pickRelease, planLaunch, readGgufMeta, resolve } from "./engine-core.mjs";
 import { hardware } from "./hardware.mjs";
 import { userEnv } from "./ollama.mjs";
 
@@ -88,13 +88,13 @@ async function findBin(dir) {
 
 /** Get the engine for this PC (about 30 to 600 MB depending on the graphics card). */
 export async function install(onProgress) {
-  const res = await fetch("https://api.github.com/repos/ggml-org/llama.cpp/releases/latest", { headers: { accept: "application/vnd.github+json" } });
+  // The ready-made builds are in the numbered releases (b11669 and so on); "Latest" is only a source tag.
+  const res = await fetch("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10", { headers: { accept: "application/vnd.github+json" } });
   if (!res.ok) throw new Error("Couldn't reach GitHub to get the engine. Check your internet connection and try again.");
-  const rel = await res.json();
   const hw = await hardware();
   const backend = pickBackend(process.platform, hw.gpus);
-  const files = pickAssets(rel.assets ?? [], process.platform, process.arch, backend);
-  if (!files.length) throw new Error("There's no engine build for this computer yet.");
+  const { rel, files } = pickRelease(await res.json(), process.platform, process.arch, backend);
+  if (!rel) throw new Error("There's no engine build for this computer yet.");
   const total = files.reduce((t, f) => t + (f.size ?? 0), 0);
   const dir = path.join(root(), String(rel.tag_name).replace(/[^\w.-]/g, ""));
   await fsp.mkdir(dir, { recursive: true });

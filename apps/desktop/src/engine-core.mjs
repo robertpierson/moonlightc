@@ -53,6 +53,15 @@ function pickZips(assets, platform, arch, backend) {
   const l = find(new RegExp(`^llama-.*-bin-ubuntu-${a64 ? "arm64" : "x64"}\\.zip$`, "i"))[0];
   return l ? [l] : [];
 }
+/** The newest finished release that has a build for this PC (skips drafts and ones still uploading). */
+export function pickRelease(releases, platform, arch, backend) {
+  for (const rel of Array.isArray(releases) ? releases : []) {
+    if (rel.draft) continue;
+    const files = pickAssets(rel.assets ?? [], platform, arch, backend);
+    if (files.length && files.every((f) => f.state !== "starter")) return { rel, files };
+  }
+  return { rel: undefined, files: [] };
+}
 const cudaVer = (name) => Number(name.match(/cuda-(\d+)\.(\d+)/i)?.slice(1).join(".") ?? 0);
 
 /** GitHub lists a sha256 digest for each release file ("sha256:…"). */
