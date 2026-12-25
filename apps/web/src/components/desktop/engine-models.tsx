@@ -1,6 +1,6 @@
 "use client";
 
-import { Cpu, Download, Loader2, Pause, RefreshCw, Trash2 } from "lucide-react";
+import { Cpu, Download, Loader2, Pause, RefreshCw, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,17 @@ import { engineDownload, syncEngineConnection } from "@/lib/engine";
 import { formatSize } from "@/lib/ollama-name";
 
 const ADULT = "moonc:abliterated-on";
+
+/** A name to download as is (no spaces, has a tag, an owner or a link), as opposed to words to search for. */
+const isModelName = (t: string) => !!t && !/\s/.test(t) && (/^(https?:\/\/|hf\.co\/|huggingface\.co\/)/i.test(t) || /:/.test(t) || /^[\w.-]+\/[\w.-]+$/.test(t));
+
+/** Hugging Face models with GGUF files, most downloaded first. Each shows its size and fit when it loads. */
+async function searchHf(text: string): Promise<CatalogModel[]> {
+  const r = await fetch(`https://huggingface.co/api/models?search=${encodeURIComponent(text)}&filter=gguf&sort=downloads&limit=15`);
+  if (!r.ok) throw new Error(String(r.status));
+  const list = (await r.json()) as { id: string; downloads?: number }[];
+  return list.map((m) => ({ name: `hf.co/${m.id}`, title: m.id, about: "", license: `${(m.downloads ?? 0).toLocaleString()} downloads` }));
+}
 const clean = (e: unknown) => (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
 const where = (f?: EngineFit) =>
   !f ? undefined : !f.fits ? "Too big for this PC" : f.where === "gpu" ? "Runs fully on your graphics card" : f.where === "split" ? "Runs on graphics card and memory" : "Runs on the processor (slower)";
@@ -33,10 +44,11 @@ function CatalogRow({ m, busy, onGet }: { m: CatalogModel; busy: boolean; onGet:
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
       <div className="min-w-0 flex-1">
-        <p className="font-medium">{m.title}</p>
-        <p className="text-sm text-muted-foreground">{m.about}</p>
+        <p className="font-medium break-all">{m.title}</p>
+        {m.about && <p className="text-sm text-muted-foreground">{m.about}</p>}
         <p className="mt-1 break-all text-xs text-muted-foreground">
-          {m.name} · {m.license}
+          {m.name !== m.title ? `${m.name} · ` : ""}
+          {m.license}
           {info?.size ? ` · ${formatSize(info.size)}` : ""}
           {info?.fit ? ` · ${where(info.fit)}` : ""}
           {info?.error ? ` · ${info.error}` : ""}
@@ -57,6 +69,8 @@ export function EngineModels({ onChat }: { onChat: () => void }) {
   const [setup, setSetup] = useState<{ pct: number; stage: string }>();
   const [job, setJob] = useState<{ name: string; text: string }>();
   const [q, setQ] = useState("");
+  const [found, setFound] = useState<CatalogModel[]>();
+  const [searching, setSearching] = useState(false);
   const [adult, setAdult] = useState(() => typeof localStorage !== "undefined" && localStorage.getItem(ADULT) === "1");
 
   const refresh = useCallback(async () => {
@@ -162,16 +176,40 @@ export function EngineModels({ onChat }: { onChat: () => void }) {
 
       <form
         className="flex flex-wrap gap-2"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          if (q.trim()) get(q.trim());
+          const text = q.trim();
+          if (!text) return;
+          // A full name (hf.co/owner/repo:Q4_K_M, a Hugging Face link, qwen3.5:9b) downloads straight away; words search.
+          if (isModelName(text)) {
+            setFound(undefined);
+            return get(text);
+          }
+          setSearching(true);
+          try {
+            setFound(await searchHf(text));
+          } catch {
+            toast.error("Couldn't reach Hugging Face. Check your internet connection.");
+          } finally {
+            setSearching(false);
+          }
         }}
       >
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Paste any model, like qwen3.5:9b or hf.co/user/model-GGUF" aria-label="Model to download" className="min-w-0 flex-1" />
-        <Button type="submit" disabled={!q.trim() || !!job}>
-          <Download /> Download
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search, like muse glimmer abliterated, or paste a name like hf.co/user/model-GGUF:Q4_K_M" aria-label="Find or paste a model" className="min-w-0 flex-1" />
+        <Button type="submit" disabled={!q.trim() || !!job || searching}>
+          {searching ? <Loader2 className="animate-spin" /> : isModelName(q.trim()) ? <Download /> : <Search />} {isModelName(q.trim()) ? "Download" : "Search"}
         </Button>
       </form>
+      {found && (
+        <div className="grid gap-2">
+          <h3 className="text-sm font-medium">{found.length ? `Results from Hugging Face (${found.length})` : "No models match. Try fewer words."}</h3>
+          <ul className="grid gap-2" aria-label="Search results">
+            {found.map((m) => (
+              <CatalogRow key={m.name} m={m} busy={!!job} onGet={(x, size) => get(x.name, x.title, size)} />
+            ))}
+          </ul>
+        </div>
+      )}
       {job && (
         <div className="flex items-center gap-2 text-sm" role="status">
           <Loader2 className="size-4 animate-spin" />

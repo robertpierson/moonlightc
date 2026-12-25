@@ -146,6 +146,9 @@ export function LocalModels({ onChat }: { onChat: () => void }) {
   const search = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!q.trim()) return;
+    // A pasted name (hf.co/owner/repo:Q4_K_M or a Hugging Face link) is that one model, not words to search for.
+    const pasted = q.trim().replace(/^https?:\/\/(www\.)?(huggingface\.co|hf\.co)\//i, "").replace(/^hf\.co\//i, "").split(":")[0];
+    if (/^[\w.-]+\/[\w.-]+$/.test(pasted)) return setHf([{ id: pasted, downloads: 0, likes: 0 }]);
     const res = await fetch(`https://huggingface.co/api/models?search=${encodeURIComponent(q.trim())}&filter=gguf&sort=downloads&limit=20`).catch(() => null);
     if (!res?.ok) return toast.error("Couldn't reach Hugging Face. Check your internet connection.");
     setHf(await res.json());
@@ -214,8 +217,8 @@ export function LocalModels({ onChat }: { onChat: () => void }) {
                   {hf.length === 0 && <li className="p-3 text-sm text-muted-foreground">No GGUF models match.</li>}
                   {hf.map((r) => (
                     <li key={r.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
-                      <span className="min-w-0 flex-1 truncate font-medium">{r.id}</span>
-                      <span className="text-xs text-muted-foreground">{r.downloads.toLocaleString()} downloads</span>
+                      <span className="min-w-0 flex-1 font-medium break-all">{r.id}</span>
+                      {r.downloads > 0 && <span className="text-xs text-muted-foreground">{r.downloads.toLocaleString()} downloads</span>}
                       <div className="w-full sm:w-72">
                         <DownloadButton name={`hf.co/${r.id}`} installed={isInstalled(`hf.co/${r.id}`)} onDone={refresh} />
                       </div>
@@ -232,7 +235,7 @@ export function LocalModels({ onChat }: { onChat: () => void }) {
                 <ul aria-label="Installed models" className="divide-y rounded-xl border">
                   {local.map((m) => (
                     <li key={m.name} className="flex items-center gap-2 p-3 text-sm">
-                      <span className="flex-1 truncate font-medium">{m.name}</span>
+                      <span className="min-w-0 flex-1 font-medium break-all">{m.name}</span>
                       <span className="text-muted-foreground">{(m.size / 1e9).toFixed(1)} GB</span>
                       <Button
                         size="sm"

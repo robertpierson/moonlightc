@@ -2,6 +2,17 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.6.92",
+    date: "December 25, 2026",
+    title: "Find models more easily",
+    items: [
+      "Search Hugging Face from MoonlightC's engine in Settings > Local models. Each result shows its size and whether it fits your PC.",
+      "Paste a full name like hf.co/owner/model-GGUF:Q4_K_M and it downloads that model, instead of searching for it.",
+      "Model names show in full everywhere in Local models, so you can tell similar ones apart.",
+      "Three more abliterated models in their section: Qwen 3 14B, Gemma 4 12B and Qwen 3.6 35B.",
+    ],
+  },
+  {
     version: "0.6.91",
     date: "December 25, 2026",
     title: "MoonlightC runs models by itself",
