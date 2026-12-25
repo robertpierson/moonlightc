@@ -14,7 +14,7 @@ import { supabase } from "./supabase/client";
 // The PC still checks every request against what it allowed this device to do.
 
 // claudeTabs: the PC app is new enough to let Claude Code use a tab shared in this browser.
-type State = { device?: Device; client?: RemoteClient; tiers: Tier[]; connecting: boolean; error?: string; conn?: ReturnType<typeof getState>["connections"][number]; claudeTabs?: boolean };
+type State = { device?: Device; client?: RemoteClient; tiers: Tier[]; connecting: boolean; error?: string; conn?: ReturnType<typeof getState>["connections"][number]; claudeTabs?: boolean; pcName?: string };
 let state: State = { tiers: [], connecting: false };
 let channel: RealtimeChannel | undefined;
 const subs = new Set<() => void>();
@@ -55,7 +55,8 @@ export async function connectHomePc(device: Device, tiers: Tier[] = ["view", "co
     channel = ch;
     set({ client, tiers: r.tiers ?? [], connecting: false });
     // Its local models show up in the model picker on this device (never synced: they only work through this link).
-    const models = (device.local_models ?? []).map((m) => ({ id: m, name: m }));
+    // Ask the PC itself: the list saved with the device can be a minute old, from before a new download.
+    const models = (await pcModels(client, device.local_models)).map((m) => ({ id: m, name: m }));
     // Claude Code on the home PC (your own login there) works from here too.
     let claudeTabs = false;
     if (r.tiers?.includes("chat")) {
@@ -64,7 +65,7 @@ export async function connectHomePc(device: Device, tiers: Tier[] = ["view", "co
       if (cc.installed) models.unshift(...newest.map((m) => ({ id: `claude-code:${m.id}`, name: `Claude Code · ${m.name}` })));
     }
     const conn = models.length && r.tiers?.includes("chat") ? { id: HOME_CONN, providerId: "home-pc", label: `Home PC (${device.name})`, apiKey: "", models, addedAt: Date.now() } : undefined;
-    set({ conn, claudeTabs });
+    set({ conn, claudeTabs, pcName: device.name });
     showModels();
   } catch (e) {
     if (ch) leaveChannel(ch);
@@ -88,6 +89,30 @@ export async function disconnectHomePc() {
 }
 
 export const HOME_CONN = "home-pc";
+
+/** The models installed on the PC right now (Ollama), or the saved list when the PC can't say. */
+async function pcModels(client: RemoteClient, saved: string[] | null | undefined): Promise<string[]> {
+  const r = await client.call<{ models?: string[] }>("models", {}, 15_000).catch(() => undefined);
+  return Array.isArray(r?.models) ? r.models.filter((m): m is string => typeof m === "string") : (saved ?? []);
+}
+
+/** A model downloaded on the PC while this device is linked shows up without reconnecting (and a deleted one goes). */
+async function refreshHomeModels(client: RemoteClient) {
+  if (!state.tiers.includes("chat") || !state.pcName) return;
+  const conn = state.conn ?? { id: HOME_CONN, providerId: "home-pc", label: `Home PC (${state.pcName})`, apiKey: "", models: [], addedAt: Date.now() };
+  const r = await client.call<{ models?: string[] }>("models", {}, 15_000).catch(() => undefined);
+  if (!Array.isArray(r?.models)) return;
+  const local = r.models.filter((m): m is string => typeof m === "string");
+  const keep = conn.models.filter((m) => m.id.startsWith("claude-code:"));
+  const next = [...keep, ...local.map((m) => ({ id: m, name: m }))];
+  if (next.map((m) => m.id).join("\n") === conn.models.map((m) => m.id).join("\n")) return;
+  if (!next.length) {
+    set({ conn: undefined });
+    if (getState().connections.some((c) => c.id === HOME_CONN)) update((s) => ({ ...s, connections: s.connections.filter((c) => c.id !== HOME_CONN) }));
+    return;
+  }
+  set({ conn: { ...conn, models: next, addedAt: Date.now() } });
+}
 
 /** What the PC's model is told about the browser it's asked from. Claude Code also gets the tools' own instructions. */
 function aboutTab(now: BrowserNow, tools: boolean) {
@@ -198,7 +223,10 @@ export async function checkHomeLink() {
     () => true,
     (e: Error) => /Unknown request/.test(e.message),
   );
-  if (ok) return showModels();
+  if (ok) {
+    await refreshHomeModels(c);
+    return showModels();
+  }
   await disconnectHomePc().catch(() => {});
   await linkHomePcModels();
 }
