@@ -2,14 +2,16 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
-    version: "0.6.89",
+    version: "0.6.90",
     date: "December 25, 2026",
-    title: "Your Ollama models, right away",
+    title: "Any model on your PC",
     items: [
-      "Models you download with Ollama itself now show up in the model menu within a minute. You no longer need to open Local models first.",
-      "Names with a folder and a tag, like huihui_ai/qwen3-abliterated:8b, show up too.",
-      "On your other devices, the home PC's model list comes straight from the PC, so a new download shows up without reconnecting.",
-      "Models on your PC run on your PC. They need no key and no credits.",
+      "Every model you have in Ollama shows in the model menu, all of them, not a short list. New downloads show up within a minute.",
+      "Type or paste any model name in the model search, like huihui_ai/qwen3-abliterated:8b or an hf.co link. If you have it, pick it. If not, you see its size and can download it right there.",
+      "Refresh the list from the model menu any time.",
+      "Chats with these models run inside MoonlightC. It starts Ollama quietly when needed, so you never open the Ollama window.",
+      "Models on your PC need no key and no credits.",
+      "Pictures and PDFs in chats are kept even when this device's storage is full.",
     ],
   },
   {
