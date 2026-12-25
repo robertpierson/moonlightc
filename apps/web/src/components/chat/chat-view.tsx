@@ -607,9 +607,9 @@ export function ChatView({
           : undefined,
         accounts: accountsRef.current,
         temperature: mode.temperature,
-        // Tools are always on for cloud models; local models answer from what they know.
+        // The Tools switch: on by default for cloud models, off for models on this PC (the agent always has them).
         tools:
-          !getProvider(providerId).local || mode.research
+          toolsOn(providerId, cowork) || mode.research
             ? { search: getState().searchKey }
             : undefined,
         research: mode.research || undefined,
@@ -618,7 +618,7 @@ export function ChatView({
           !getProvider(providerId).local && !!imageConnection()
             ? true
             : undefined,
-        modTools: (getState().mods ?? [])
+        modTools: (toolsOn(providerId, cowork) ? (getState().mods ?? []) : [])
           .filter((m) => m.enabled && m.code)
           .flatMap((m) =>
             m.manifest.tools.map((t) => ({
@@ -627,7 +627,7 @@ export function ChatView({
               inputSchema: t.inputSchema,
             })),
           ),
-        mcp: mcpPayload(activeServers(projectTools().connectorIds)),
+        mcp: toolsOn(providerId, cowork) ? mcpPayload(activeServers(projectTools().connectorIds)) : undefined,
       },
     };
   };
@@ -2014,7 +2014,7 @@ export function ChatView({
                 <Columns2 /> <span className="max-sm:sr-only">Compare</span>
               </Button>
             )}
-            <LocalNote providerId={findModel(model)?.conn.providerId} />
+            {!cowork && <ToolsSwitch providerId={findModel(model)?.conn.providerId} />}
             {loop && (
               <Button
                 type="button"
@@ -2143,21 +2143,41 @@ export function ChatView({
   );
 }
 
-/** Tools (web search, links, Python, connectors) are always on; say so only where they aren't. */
-function LocalNote({ providerId }: { providerId?: string }) {
-  if (
-    !providerId ||
-    providerId === "claude-code" ||
-    !getProvider(providerId).local
-  )
-    return null;
+const isLocal = (providerId?: string) => !!providerId && providerId !== "claude-code" && !!getProvider(providerId).local;
+
+/** Whether this message gets tools (web search, links, Python, connectors). The agent always does. */
+function toolsOn(providerId: string | undefined, agent?: boolean) {
+  if (agent) return true;
+  const t = getState().toolsSwitch;
+  return isLocal(providerId) ? !!t?.local : t?.cloud !== false;
+}
+
+/** The Tools switch: cloud models start on; models on this PC start off, and only some of them can use tools. */
+function ToolsSwitch({ providerId }: { providerId?: string }) {
+  const sw = useStore((s) => s.toolsSwitch);
+  if (!providerId || providerId === "claude-code") return null;
+  const local = isLocal(providerId);
+  const on = local ? !!sw?.local : sw?.cloud !== false;
   return (
-    <span
-      className="px-1 text-xs text-muted-foreground"
-      title="Models on your own computer answer from what they already know. Pick a cloud model to search the web or use connectors."
+    <Button
+      type="button"
+      variant={on ? "secondary" : "ghost"}
+      size="sm"
+      aria-pressed={on}
+      title={
+        on
+          ? "Tools on: the AI can search the web, read links, run Python and use your connectors."
+          : local
+            ? "Tools off: the model answers from what it knows. Turn on to let it search the web and use tools, if this model supports tools."
+            : "Tools off: the model answers from what it knows."
+      }
+      onClick={() => {
+        update((s) => ({ ...s, toolsSwitch: { ...s.toolsSwitch, [local ? "local" : "cloud"]: !on } }));
+        toast(!on ? (local ? "Tools on for models on this PC. Some local models can't use tools, and they'll say so." : "Tools on: web search, links, Python and connectors.") : "Tools off: answers come from what the model knows.", { id: "tools-switch" });
+      }}
     >
-      Offline model, no web or tools
-    </span>
+      <Wrench /> <span className="max-sm:sr-only">Tools {on ? "on" : "off"}</span>
+    </Button>
   );
 }
 
@@ -2165,11 +2185,13 @@ function LocalNote({ providerId }: { providerId?: string }) {
 function friendly(msg: string) {
   const net = networkProblem(msg);
   if (net) return net;
+  let text = msg;
   try {
-    return (JSON.parse(msg) as { error?: string }).error ?? msg;
-  } catch {
-    return msg;
-  }
+    text = (JSON.parse(msg) as { error?: string }).error ?? msg;
+  } catch {}
+  // A model on this PC that can't call tools: say what to do instead of the engine's wording.
+  if (/does not support tools|tool(s)? (are|is) not supported|tools param requires --jinja/i.test(text)) return "This model can't use tools. Turn Tools off below the message box, or pick a model that supports tools.";
+  return text;
 }
 
 /** How full the model's memory is for this chat. Near the limit it offers to carry a summary into a new chat. */

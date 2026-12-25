@@ -1,0 +1,222 @@
+"use client";
+
+import { Cpu, Download, Loader2, Pause, RefreshCw, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { desktop, type EngineFit, type EngineModel, type EngineStatus } from "@/lib/desktop";
+import { ABLITERATED_CATALOG, ENGINE_CATALOG, type CatalogModel } from "@/lib/engine-catalog";
+import { engineDownload, syncEngineConnection } from "@/lib/engine";
+import { formatSize } from "@/lib/ollama-name";
+
+const ADULT = "moonc:abliterated-on";
+const clean = (e: unknown) => (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
+const where = (f?: EngineFit) =>
+  !f ? undefined : !f.fits ? "Too big for this PC" : f.where === "gpu" ? "Runs fully on your graphics card" : f.where === "split" ? "Runs on graphics card and memory" : "Runs on the processor (slower)";
+
+/** One downloadable model: its size and whether it fits, read live. */
+function CatalogRow({ m, busy, onGet }: { m: CatalogModel; busy: boolean; onGet: (m: CatalogModel, size?: number) => void }) {
+  const b = desktop()!;
+  const [info, setInfo] = useState<{ size?: number; fit?: EngineFit; error?: string }>();
+  useEffect(() => {
+    let live = true;
+    b.engine
+      .size(m.name)
+      .then(async (r) => ({ size: r.size, fit: await b.engine.fit(r.size) }))
+      .catch((e) => ({ error: clean(e) }))
+      .then((v) => live && setInfo(v));
+    return () => void (live = false);
+  }, [b, m.name]);
+  return (
+    <li className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">{m.title}</p>
+        <p className="text-sm text-muted-foreground">{m.about}</p>
+        <p className="mt-1 break-all text-xs text-muted-foreground">
+          {m.name} · {m.license}
+          {info?.size ? ` · ${formatSize(info.size)}` : ""}
+          {info?.fit ? ` · ${where(info.fit)}` : ""}
+          {info?.error ? ` · ${info.error}` : ""}
+        </p>
+      </div>
+      <Button size="sm" variant="outline" disabled={busy || !!info?.error || info?.fit?.fits === false} onClick={() => onGet(m, info?.size)}>
+        <Download /> Download
+      </Button>
+    </li>
+  );
+}
+
+/** MoonlightC's own engine: run models on this PC without Ollama, and download good ones. */
+export function EngineModels({ onChat }: { onChat: () => void }) {
+  const b = desktop()!;
+  const [st, setSt] = useState<EngineStatus>();
+  const [list, setList] = useState<EngineModel[]>([]);
+  const [setup, setSetup] = useState<{ pct: number; stage: string }>();
+  const [job, setJob] = useState<{ name: string; text: string }>();
+  const [q, setQ] = useState("");
+  const [adult, setAdult] = useState(() => typeof localStorage !== "undefined" && localStorage.getItem(ADULT) === "1");
+
+  const refresh = useCallback(async () => {
+    const s = await b.engine.status();
+    setSt(s);
+    setList(s.installed ? await b.engine.models() : []);
+    await syncEngineConnection().catch(() => {});
+  }, [b]);
+  useEffect(() => {
+    queueMicrotask(refresh);
+  }, [refresh]);
+
+  const install = async () => {
+    setSetup({ pct: 0, stage: "Starting" });
+    try {
+      await b.engine.install((pct, stage) => setSetup({ pct, stage }));
+      toast.success("MoonlightC's engine is ready. Models on this PC now run inside MoonlightC.");
+    } catch (e) {
+      toast.error(clean(e));
+    } finally {
+      setSetup(undefined);
+      refresh();
+    }
+  };
+
+  const get = async (name: string, label = name, size?: number) => {
+    setJob({ name: label, text: size ? `Starting (${formatSize(size)})` : "Starting" });
+    try {
+      await engineDownload(name, (text, pct) => setJob({ name: label, text: pct !== undefined ? `${text}: ${pct}%` : text }));
+      toast.success(`${label} is ready in the model menu.`, { action: { label: "Chat", onClick: onChat } });
+    } catch (e) {
+      const msg = clean(e);
+      if (/abort/i.test(msg)) toast.message(`Paused ${label}. Download it again to pick up where it stopped.`);
+      else toast.error(msg);
+    } finally {
+      setJob(undefined);
+      refresh();
+    }
+  };
+
+  return (
+    <section aria-labelledby="engine-h" className="grid gap-4 rounded-xl border p-4">
+      <div className="flex flex-wrap items-center gap-4">
+        <Cpu className="size-5 text-muted-foreground" />
+        <div className="min-w-0 flex-1">
+          <h2 id="engine-h" className="text-lg font-semibold">Local models</h2>
+          <p className="text-sm text-muted-foreground">
+            {!st
+              ? "Checking…"
+              : st.installed
+                ? `MoonlightC's engine runs models on this PC, no Ollama needed. ${st.backend === "cuda" ? "Uses your NVIDIA graphics card." : st.backend === "vulkan" ? "Uses your graphics card." : st.backend === "metal" ? "Uses your Mac's graphics." : "Uses your processor."}${st.model ? " A model is loaded now." : ""}`
+                : "MoonlightC's engine runs models on this PC, no Ollama needed. It's free and open source (llama.cpp), and downloads once from its official GitHub page."}
+          </p>
+        </div>
+        {setup ? (
+          <div className="grid w-64 gap-1" role="status">
+            <div className="h-2 overflow-hidden rounded-full bg-muted">
+              <div className="h-full bg-primary" style={{ width: `${setup.pct}%` }} />
+            </div>
+            <span className="text-xs text-muted-foreground">{setup.stage}…</span>
+          </div>
+        ) : st && !st.installed ? (
+          <Button onClick={install}>
+            <Download /> Get the engine
+          </Button>
+        ) : st ? (
+          <Button variant="outline" size="sm" onClick={install}>
+            <RefreshCw /> Update engine
+          </Button>
+        ) : null}
+      </div>
+
+      {st?.installed && (
+        <div className="grid gap-2">
+          <h3 className="text-sm font-medium">On this PC ({list.length})</h3>
+          {list.length === 0 && <p className="text-sm text-muted-foreground">No models yet. Download one below.</p>}
+          <ul className="grid gap-2">
+            {list.map((m) => (
+              <li key={m.id} className="flex items-center gap-3 rounded-lg border px-3 py-2 text-sm">
+                <span className="min-w-0 flex-1 break-all">{m.name}</span>
+                <span className="text-xs text-muted-foreground">{formatSize(m.size)}</span>
+                {m.source === "ollama" ? (
+                  <Badge variant="secondary">From Ollama</Badge>
+                ) : (
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={`Delete ${m.name}`}
+                    onClick={async () => {
+                      if (!confirm(`Delete ${m.name} from this PC? You can download it again later.`)) return;
+                      await b.engine.remove(m.id).catch((e) => toast.error(clean(e)));
+                      refresh();
+                    }}
+                  >
+                    <Trash2 />
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <form
+        className="flex flex-wrap gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (q.trim()) get(q.trim());
+        }}
+      >
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Paste any model, like qwen3.5:9b or hf.co/user/model-GGUF" aria-label="Model to download" className="min-w-0 flex-1" />
+        <Button type="submit" disabled={!q.trim() || !!job}>
+          <Download /> Download
+        </Button>
+      </form>
+      {job && (
+        <div className="flex items-center gap-2 text-sm" role="status">
+          <Loader2 className="size-4 animate-spin" />
+          <span className="min-w-0 flex-1 break-all">
+            {job.name}: {job.text}
+          </span>
+          <Button size="sm" variant="ghost" onClick={() => void b.engine.cancel(job.name)}>
+            <Pause /> Pause
+          </Button>
+        </div>
+      )}
+
+      <div className="grid gap-2">
+        <h3 className="text-sm font-medium">Good models to start with</h3>
+        <ul className="grid gap-2">
+          {ENGINE_CATALOG.map((m) => (
+            <CatalogRow key={m.name} m={m} busy={!!job} onGet={(x, size) => get(x.name, x.title, size)} />
+          ))}
+        </ul>
+      </div>
+
+      <div className="grid gap-2 rounded-lg bg-muted/40 p-3">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-medium">Abliterated models</h3>
+            <p className="text-xs text-muted-foreground">These models have most of their safety limits removed, so they answer things others refuse. For adults only. You are responsible for how you use them.</p>
+          </div>
+          <Switch
+            checked={adult}
+            aria-label="Show abliterated models"
+            onCheckedChange={(v) => {
+              if (v && !confirm("Show abliterated models? They have fewer safety limits and are for adults (18+) only.")) return;
+              setAdult(v);
+              localStorage.setItem(ADULT, v ? "1" : "0");
+            }}
+          />
+        </div>
+        {adult && (
+          <ul className="grid gap-2">
+            {ABLITERATED_CATALOG.map((m) => (
+              <CatalogRow key={m.name} m={m} busy={!!job} onGet={(x, size) => get(x.name, x.title, size)} />
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}

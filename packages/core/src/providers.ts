@@ -57,6 +57,8 @@ export const PROVIDERS: ProviderDef[] = [
   { id: "azure", name: "Azure OpenAI", kind: "azure", keyUrl: "https://portal.azure.com/#view/Microsoft_Azure_ProjectOxford/CognitiveServicesHub/~/OpenAI" },
   { id: "bedrock", name: "AWS Bedrock", kind: "bedrock", keyUrl: "https://console.aws.amazon.com/bedrock/home#/api-keys" },
   { id: "ollama", name: "Ollama (on this computer)", kind: "compat", baseURL: "http://127.0.0.1:11434/v1", keyUrl: "", local: true },
+  // MoonlightC's own engine for models on this PC (llama.cpp, desktop app; see apps/desktop/src/engine.mjs).
+  { id: "engine", name: "On this PC (MoonlightC)", kind: "compat", baseURL: "http://127.0.0.1:39391/v1", keyUrl: "", local: true, hidden: true },
   { id: "custom", name: "Custom (OpenAI-compatible URL)", kind: "compat", keyUrl: "" },
   // Local models on your home PC, reached through its remote connection (see apps/web/src/lib/home-pc.ts).
   { id: "home-pc", name: "Your home PC", kind: "compat", keyUrl: "", hidden: true },

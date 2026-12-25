@@ -2,6 +2,21 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.6.91",
+    date: "December 25, 2026",
+    title: "MoonlightC runs models by itself",
+    items: [
+      "MoonlightC has its own engine for models on your PC. You don't need Ollama. Get it once in Settings > Local models.",
+      "It uses your graphics card and system memory together, so bigger models run faster.",
+      "Models you already have in Ollama run here too, with no second download.",
+      "Download any model by name, from Ollama's library or Hugging Face. You see its size and whether it fits your PC first. Pause and pick up later.",
+      "A short list of good models to start with. Abliterated models have their own section, off until you turn it on. They're for adults.",
+      "Long model names wrap in the model menu, so you can tell them apart. Opening the menu checks for new models.",
+      "The Tools switch is back under the message box. It starts on for cloud models like Opus and Sonnet, and off for models on your PC.",
+      "Settings shows which version of MoonlightC you have, at the bottom of its list.",
+    ],
+  },
+  {
     version: "0.6.90",
     date: "December 25, 2026",
     title: "Any model on your PC",

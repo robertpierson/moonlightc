@@ -72,6 +72,10 @@ test("desktop sections: local models, terminal, projects", async () => {
   await openLocalModels();
   await expect(page.getByRole("heading", { name: "Local models" })).toBeVisible();
   await expect(page.getByText(/This computer: .* GB memory/)).toBeVisible({ timeout: 15000 });
+  // MoonlightC's own engine is offered first; Ollama is optional.
+  await expect(page.getByRole("button", { name: /Get the engine|Update engine/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ollama (optional)" })).toBeVisible();
+  expect((await page.evaluate(() => window.moonc.engine.status())).port).toBe(39391);
   // Terminal and local projects live in Code.
   await openSection("terminal");
   await expect(page.getByTestId("terminal").first()).toBeVisible();

@@ -11,13 +11,13 @@ import { featuredModels, getProvider } from "@moonc/core";
 import { DISTROS } from "@/lib/customize";
 import { AUTO, isAuto } from "@/lib/auto-model";
 import { FREE, freePool, inFree, isFree } from "@/lib/free-models";
-import { findModel, getState, update, useStore, type ModelRef } from "@/lib/store";
+import { findModel, update, useStore, type ModelRef } from "@/lib/store";
 import { keepKeyboardDown } from "@/lib/touch";
 import { desktop } from "@/lib/desktop";
-import { downloadModel, ensureOllama, syncOllamaConnection } from "@/lib/ollama";
+import { syncOllamaConnection } from "@/lib/ollama";
+import { ENGINE_CONN, engineDownload, syncEngineConnection } from "@/lib/engine";
 import { formatSize, parseOllamaName, sameModel } from "@/lib/ollama-name";
 
-const getStateConn = () => getState().connections.find((c) => c.providerId === "ollama");
 const refKey = (r: ModelRef) => `${r.connectionId}:${r.modelId}`;
 
 function price(p?: { input: number; output: number }) {
@@ -56,52 +56,43 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
 
   // Desktop: any Ollama or Hugging Face model by name, installed or not.
   const onPc = !!desktop();
-  const ollamaConn = allConnections.find((c) => c.providerId === "ollama");
-  const typed = onPc ? parseOllamaName(search) : undefined;
-  const installed = typed && ollamaConn?.models.find((m) => sameModel(m.id, typed.name));
-  const [size, setSize] = useState<{ name: string; found: boolean; size?: number }>();
+  const localConns = allConnections.filter((c) => c.providerId === "ollama" || c.id === ENGINE_CONN);
+  const raw = search.trim().replace(/^https?:\/\/(www\.)?huggingface\.co\//i, "hf.co/");
+  const typed = onPc ? parseOllamaName(raw) : undefined;
+  const installed = typed && localConns.flatMap((c) => c.models).find((m) => sameModel(m.id, typed.name) || sameModel(m.name.replace(/ \(from Ollama\)$/, ""), typed.name));
+  const [size, setSize] = useState<{ q: string; name?: string; found: boolean; size?: number }>();
   useEffect(() => {
     if (!typed || installed) return;
+    const q = raw;
     const t = setTimeout(() => {
-      fetch(`/api/ollama-size?name=${encodeURIComponent(typed.name)}`)
-        .then((r) => r.json())
-        .then((d: { name?: string; found?: boolean; size?: number }) => d.name && setSize({ name: d.name, found: d.found !== false, size: d.size }))
-        .catch(() => {});
+      const b = desktop();
+      (b?.engine ? b.engine.size(q).then((r) => ({ q, name: r.name, found: true, size: r.size })) : Promise.reject())
+        .catch((e: unknown) => (e instanceof Error && /isn't|no GGUF|Check the name/.test(e.message) ? { q, found: false } : { q, found: true }))
+        .then(setSize);
     }, 400);
     return () => clearTimeout(t);
-  }, [typed?.name, installed]); // eslint-disable-line react-hooks/exhaustive-deps
-  const typedSize = size && typed && size.name === typed.name ? size : undefined;
+  }, [raw, !!typed, installed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const typedSize = size && size.q === raw ? size : undefined;
 
   const refreshLocal = async () => {
-    try {
-      await ensureOllama();
-      await syncOllamaConnection();
-      toast.success("Model list updated from Ollama.", { id: "ollama-refresh" });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't reach Ollama on this PC.", { id: "ollama-refresh" });
-    }
+    await Promise.all([syncEngineConnection().catch(() => {}), desktop()?.ollama.status().then((st) => (st.running ? syncOllamaConnection() : undefined)).catch(() => {})]);
+    toast.success("Models on this PC are up to date.", { id: "local-refresh" });
   };
 
-  const download = (name: string, bytes?: number) => {
+  const download = (input: string, label: string, bytes?: number) => {
     setOpen(false);
-    const id = `pull:${name}`;
-    const stop = new AbortController();
-    const cancel = { label: "Cancel", onClick: () => stop.abort() };
-    toast.loading(`Downloading ${name}${bytes ? ` (${formatSize(bytes)})` : ""}…`, { id, duration: Infinity, action: cancel });
-    downloadModel(
-      name,
-      (pct, status) => toast.loading(`Downloading ${name}: ${pct ? `${pct}%` : status}`, { id, duration: Infinity, action: cancel }),
-      stop.signal,
-    )
-      .then(() => {
-        const conn = getStateConn();
-        const m = conn?.models.find((x) => sameModel(x.id, name));
-        if (conn && m) pick({ connectionId: conn.id, modelId: m.id });
-        toast.success(`${name} is ready. It runs on this PC, with no key and no credits.`, { id, duration: 8000 });
+    const id = `pull:${label}`;
+    const b = desktop();
+    const cancel = { label: "Pause", onClick: () => void b?.engine.cancel(label) };
+    toast.loading(`Downloading ${label}${bytes ? ` (${formatSize(bytes)})` : ""}…`, { id, duration: Infinity, action: cancel });
+    engineDownload(input, (text, pct) => toast.loading(`${text} ${label}${pct !== undefined ? `: ${pct}%` : "…"}`, { id, duration: Infinity, action: cancel }))
+      .then((modelId) => {
+        pick({ connectionId: ENGINE_CONN, modelId });
+        toast.success(`${label} is ready. It runs on this PC in MoonlightC, with no key and no credits.`, { id, duration: 8000 });
       })
       .catch((e) => {
-        if (stop.signal.aborted) return toast.message(`Stopped downloading ${name}. Download it again to pick up where it stopped.`, { id, duration: 6000 });
-        toast.error(e instanceof Error ? e.message : `Couldn't download ${name}.`, { id, duration: 10000 });
+        if (e instanceof Error && /abort/i.test(e.message)) return toast.message(`Paused ${label}. Download it again to pick up where it stopped.`, { id, duration: 6000 });
+        toast.error(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : `Couldn't download ${label}.`, { id, duration: 10000 });
       });
   };
 
@@ -125,11 +116,16 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
       <CommandItem key={refKey(r) + (showConn ? ":f" : "")} value={`${connLabel} ${m.name} ${m.id} ${showConn ? "fav" : ""}`} onSelect={() => pick(r)} className="gap-2">
         <Check className={selected ? "opacity-100" : "opacity-0"} />
         <div className="min-w-0 flex-1">
-          <div className="truncate">{m.name}</div>
-          <div className="truncate text-xs text-muted-foreground">
-            {showConn ? `${connLabel} · ` : ""}
-            {notes[refKey(r)] ? <span className="text-destructive">{notes[refKey(r)]}</span> : (price(m.pricing) ?? m.id)}
+          {/* Long names (hf.co/user/repo:quant) wrap to two lines instead of hiding the part that tells them apart. */}
+          <div className={m.name.length > 34 ? "line-clamp-2 break-all" : "truncate"} title={m.name}>
+            {m.name}
           </div>
+          {(showConn || notes[refKey(r)] || price(m.pricing) || m.id !== m.name) && (
+            <div className="truncate text-xs text-muted-foreground">
+              {showConn ? `${connLabel} · ` : ""}
+              {notes[refKey(r)] ? <span className="text-destructive">{notes[refKey(r)]}</span> : (price(m.pricing) ?? (m.id !== m.name ? m.id : ""))}
+            </div>
+          )}
         </div>
         <button
           type="button"
@@ -159,6 +155,14 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
         setOpen(o);
         if (o) {
           setSearch("");
+          // Opening the menu re-reads the models on this PC, so a fresh download is already there.
+          if (desktop()) {
+            void syncEngineConnection().catch(() => {});
+            void desktop()
+              ?.ollama.status()
+              .then((st) => (st.running ? syncOllamaConnection() : undefined))
+              .catch(() => {});
+          }
           setProvider(conns.length === 1 ? conns[0].id : undefined);
         }
       }}
@@ -252,9 +256,9 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
                 )}
                 <CommandGroup heading={browsing.label}>
                   {(expanded.includes(browsing.id) ? browsing.models : top(browsing)).map((m) => row(browsing.id, browsing.label, m, false))}
-                  {onPc && browsing.providerId === "ollama" && (
+                  {onPc && (browsing.providerId === "ollama" || browsing.id === ENGINE_CONN) && (
                     <CommandItem value="refresh models on this computer ollama" onSelect={refreshLocal} className="gap-2 text-xs text-muted-foreground">
-                      <RefreshCw className="size-3.5" /> Refresh the list from Ollama
+                      <RefreshCw className="size-3.5" /> Refresh models on this computer
                     </CommandItem>
                   )}
                   {!expanded.includes(browsing.id) && browsing.models.length > top(browsing).length && (
@@ -271,16 +275,16 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
                   forceMount
                   value={`download ${search}`}
                   disabled={typedSize?.found === false}
-                  onSelect={() => download(typed.name, typedSize?.size)}
+                  onSelect={() => download(raw, typedSize?.name ?? typed.name, typedSize?.size)}
                   className="gap-2"
                 >
                   <Download className="size-4" />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate">Download {typed.name}</div>
+                    <div className="break-all">Download {typedSize?.name ?? typed.name}</div>
                     <div className="truncate text-xs text-muted-foreground">
                       {typedSize?.found === false
                         ? "Not found on Ollama or Hugging Face. Check the name."
-                        : `${typedSize?.size ? formatSize(typedSize.size) : typedSize ? "Size unknown" : "Checking size…"} · runs on this PC, no key or credits`}
+                        : `${typedSize?.size ? formatSize(typedSize.size) : typedSize ? "Size unknown" : "Checking size…"} · runs in MoonlightC on this PC, no key or credits`}
                     </div>
                   </div>
                 </CommandItem>

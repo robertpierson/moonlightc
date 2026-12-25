@@ -169,6 +169,8 @@ export interface State {
   searchKey?: { provider: "tavily" | "exa" | "brave"; key: string };
   mcpServers?: McpServer[];
   webTools?: boolean;
+  /** The Tools switch in the message box: cloud models start on (true unless turned off), models on this PC start off. */
+  toolsSwitch?: { cloud?: boolean; local?: boolean };
   look?: Look;
   /** How much of Appearance is shown (Simple, More, Full control). A view preference, saved straight away. */
   customizeLevel?: "simple" | "more" | "full";

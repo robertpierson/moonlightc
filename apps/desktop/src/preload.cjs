@@ -27,6 +27,34 @@ contextBridge.exposeInMainWorld("moonc", {
     start: () => invoke("ollama:start"),
     stop: () => invoke("ollama:stop"),
   },
+  engine: {
+    status: () => invoke("engine:status"),
+    install: async (onProgress) => {
+      const fn = (_e, pct, stage) => onProgress(pct, stage);
+      ipcRenderer.on("engine:install-progress", fn);
+      try {
+        return await invoke("engine:install");
+      } finally {
+        ipcRenderer.removeListener("engine:install-progress", fn);
+      }
+    },
+    models: () => invoke("engine:models"),
+    ensure: (id) => invoke("engine:ensure", id),
+    stop: () => invoke("engine:stop"),
+    fit: (size) => invoke("engine:fit", size),
+    size: (name) => invoke("engine:size", name),
+    download: async (name, onProgress) => {
+      const fn = (_e, p) => p?.name && onProgress(p);
+      ipcRenderer.on("engine:download-progress", fn);
+      try {
+        return await invoke("engine:download", name);
+      } finally {
+        ipcRenderer.removeListener("engine:download-progress", fn);
+      }
+    },
+    cancel: (name) => invoke("engine:cancel", name),
+    remove: (id) => invoke("engine:remove", id),
+  },
   terminals: {
     tools: () => invoke("terminals:tools"),
     create: (opts) => invoke("terminals:create", opts),
