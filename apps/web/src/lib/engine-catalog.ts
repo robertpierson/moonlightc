@@ -21,5 +21,8 @@ export const ABLITERATED_CATALOG: CatalogModel[] = [
     about: "Larger and slower. Needs about 18 GB across graphics card and memory.",
     license: "Apache 2.0",
   },
+  { name: "huihui_ai/qwen3-abliterated:14b", title: "Qwen 3 14B abliterated (huihui_ai)", about: "Middle size. Smarter than 9B and still fits a 12 GB card.", license: "Apache 2.0" },
+  { name: "huihui_ai/gemma-4-abliterated:12b", title: "Gemma 4 12B abliterated (huihui_ai)", about: "Good writer, sees pictures. Fits a 12 GB card.", license: "Gemma terms" },
+  { name: "huihui_ai/Qwen3.6-abliterated:35b", title: "Qwen 3.6 35B abliterated (huihui_ai)", about: "Large mixture-of-experts model. Uses graphics card and memory together.", license: "Apache 2.0" },
   { name: "huihui_ai/Qwen4-abliterated:35b-a3b-UD-Q3_K_XL", title: "Qwen4 35B-A3B abliterated (huihui_ai)", about: "Biggest here. Needs about 32 GB across graphics card and memory.", license: "Check the model card" },
 ];
