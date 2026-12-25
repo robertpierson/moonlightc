@@ -2,6 +2,17 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.6.89",
+    date: "December 25, 2026",
+    title: "Your Ollama models, right away",
+    items: [
+      "Models you download with Ollama itself now show up in the model menu within a minute. You no longer need to open Local models first.",
+      "Names with a folder and a tag, like huihui_ai/qwen3-abliterated:8b, show up too.",
+      "On your other devices, the home PC's model list comes straight from the PC, so a new download shows up without reconnecting.",
+      "Models on your PC run on your PC. They need no key and no credits.",
+    ],
+  },
+  {
     version: "0.6.88",
     date: "December 24, 2026",
     title: "Claude on your PC, in your browser tab",

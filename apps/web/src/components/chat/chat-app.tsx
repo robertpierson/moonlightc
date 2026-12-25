@@ -55,6 +55,7 @@ import type { SettingsSection } from "@/components/settings/settings";
 import { applyDistro, LookApplier, useLook } from "@/components/customize/look";
 import { decodeDistro, DISTROS, matchShortcut, type Distro } from "@/lib/customize";
 import { desktop } from "@/lib/desktop";
+import { syncOllamaConnection } from "@/lib/ollama";
 import { consumeMcpAuth } from "@/lib/mcp-auth-client";
 import { consumeOAuthResult } from "@/lib/oauth-client";
 import { finishOpenRouterSignIn, isOpenRouterReturn } from "@/lib/openrouter-auth";
@@ -159,7 +160,23 @@ function Inner({ panel }: { panel: boolean }) {
       const sync = () => void syncClaudeCode().catch(() => {});
       sync();
       const t = setInterval(sync, 3 * 3_600_000); // new Claude models show up by themselves
-      return () => clearInterval(t);
+      // A model downloaded with Ollama itself (outside MoonlightC) shows up in the model menu within a minute,
+      // and at once when you come back to the window.
+      const local = () => {
+        if (document.hidden) return;
+        void desktop()
+          ?.ollama.status()
+          .then((st) => (st.running ? syncOllamaConnection() : undefined))
+          .catch(() => {});
+      };
+      local();
+      const t2 = setInterval(local, 60_000);
+      addEventListener("focus", local);
+      return () => {
+        clearInterval(t);
+        clearInterval(t2);
+        removeEventListener("focus", local);
+      };
     }
     if (accountsEnabled) {
       // Home PC models show only while it's actually connected.
