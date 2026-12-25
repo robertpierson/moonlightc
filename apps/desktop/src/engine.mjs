@@ -49,12 +49,12 @@ async function download(url, file, onProgress, signal) {
   const out = fs.createWriteStream(file, { flags: resumed ? "a" : "w" });
   try {
     for await (const chunk of res.body) {
-      if (!out.write(chunk)) await new Promise((r) => out.once("drain", r));
+      if (!out.write(chunk)) await new Promise((r) => out.once("drain", () => r(undefined)));
       got += chunk.length;
       onProgress?.(got, total);
     }
   } finally {
-    await new Promise((r) => out.end(r));
+    await new Promise((r) => out.end(() => r(undefined)));
   }
   return got;
 }
@@ -159,6 +159,7 @@ async function meta(file) {
 export async function fit(sizeBytes, file) {
   const hw = await hardware();
   const vramGB = Math.max(0, ...hw.gpus.map((g) => g.vramGB || 0));
+  /** @type {{ layers?: number, experts?: number, context?: number }} */
   const m = file ? await meta(file).catch(() => ({})) : {};
   return { ...planLaunch({ sizeBytes, layers: m.layers, experts: m.experts, vramGB, ramGB: hw.ramGB, context: m.context }), vramGB, ramGB: hw.ramGB };
 }

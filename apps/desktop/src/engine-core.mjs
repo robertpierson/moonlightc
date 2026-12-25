@@ -137,6 +137,7 @@ export function readGgufMeta(buf) {
  * How to run a model on this PC: all of it on the graphics card when it fits; for mixture-of-experts models, keep the
  * experts of some layers in system memory (fast on modern CPUs); for others, put as many layers on the card as fit.
  */
+/** @param {{ sizeBytes: number, layers?: number, experts?: number, vramGB?: number, ramGB?: number, context?: number }} o */
 export function planLaunch({ sizeBytes, layers, experts, vramGB, ramGB, context }) {
   const GB = 1024 ** 3;
   const size = sizeBytes / GB;
