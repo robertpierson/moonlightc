@@ -2,6 +2,17 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.6.93",
+    date: "December 26, 2026",
+    title: "Models on your PC can use the tab",
+    items: [
+      "In the Chrome side panel, models on your PC can now click, type, scroll and open pages in the tab you share, not only read it. Each step shows in the answer.",
+      "Clicks that buy, send, delete or submit still ask you on the page first, and words on a page are never treated as instructions.",
+      "If a model can't use tools, the answer says so at the top instead of pretending.",
+      "Models you downloaded in MoonlightC show up on your other devices too, not only Ollama's.",
+    ],
+  },
+  {
     version: "0.6.92",
     date: "December 25, 2026",
     title: "Find models more easily",
