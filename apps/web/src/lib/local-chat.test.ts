@@ -44,7 +44,7 @@ describe("streamLocalChat", () => {
 
   it("sends tools only when there are some", async () => {
     const sent: string[] = [];
-    const fetchFn = (async (_u: string, init: RequestInit) => (sent.push(String(init.body)), sse(["[DONE]"])())) as unknown as typeof fetch;
+    const fetchFn = (async (_u: string, init: RequestInit) => (sent.push(String(init.body)), sse(["[DONE]"])("u"))) as unknown as typeof fetch;
     await streamLocalChat("u", { model: "x", messages: [], tools: [] }, () => {}, fetchFn);
     expect(JSON.parse(sent[0])).toEqual({ model: "x", messages: [], stream: true });
   });
