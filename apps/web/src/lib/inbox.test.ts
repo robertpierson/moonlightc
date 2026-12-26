@@ -11,3 +11,22 @@ describe("takeTasks", () => {
     expect(takeTasks("No tasks here.\nJust text.")).toEqual({ text: "No tasks here.\nJust text.", tasks: [] });
   });
 });
+
+describe("the agent's jobs", () => {
+  it("pulls JOB lines out of a reply, title and brief", async () => {
+    const { takeJobs } = await import("./inbox");
+    const r = takeJobs("On it, I'll find a few.\nJOB: Used cars under $15k :: Find 3 used cars under $15k near Houston, low miles\n**JOB:** Thank-you note");
+    expect(r.text).toBe("On it, I'll find a few.");
+    expect(r.jobs).toEqual([
+      { title: "Used cars under $15k", brief: "Find 3 used cars under $15k near Houston, low miles" },
+      { title: "Thank-you note", brief: "Thank-you note" },
+    ]);
+  });
+  it("tells the agent its jobs and how to start one, with no JOB line of its own", async () => {
+    const { agentPrompt } = await import("./inbox");
+    const p = agentPrompt([{ id: "1", text: "Car search", createdAt: 0, job: { brief: "b", state: "working" } }, { id: "2", text: "Call mom", createdAt: 0 }], new Date(2026, 11, 26, 9));
+    expect(p).toMatch(/"Car search" \(working on it\)/);
+    expect(p).toMatch(/Their list: Call mom/);
+    expect(p.split("\n").some((l) => /^\s*(JOB|TASK):/.test(l))).toBe(false);
+  });
+});

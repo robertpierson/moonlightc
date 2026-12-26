@@ -45,6 +45,7 @@ import { freePool, isFree } from "@/lib/free-models";
 import type { Artifact } from "@/lib/artifacts";
 import { PREVIEW_EVENT } from "@/lib/local-preview";
 import { OPEN_HUB_EVENT, useHubReminders } from "@/lib/hub-tasks";
+import { resumeJobs } from "@/lib/hub-worker";
 import { availableViews, paletteSections, PhoneTabs, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
 import { Resizer } from "@/components/ui/resizer";
 import { CodeSidebar } from "@/components/code/code-sidebar";
@@ -551,6 +552,8 @@ ${summary}
   }, []);
   // Hub reminders pop up while the app is open; their "Open Hub" button lands here.
   useHubReminders();
+  // The Agent's jobs keep going on any tab; ones cut off by a reload start again.
+  useEffect(() => resumeJobs(), []);
   useEffect(() => {
     const open = () => go("hub");
     window.addEventListener(OPEN_HUB_EVENT, open);
