@@ -1,5 +1,6 @@
 "use client";
 
+import { agentLevel } from "./agent-level";
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { askModel, pickModel } from "./ask";
@@ -27,7 +28,12 @@ export function workPrompt(t: HubTask) {
     t.due ? `It's due ${t.due.replace("T", " ")}.` : "",
     log ? `Since then:\n${log}` : "",
     memories(t),
-    `Do the work now and give the finished result, ready to use: the answer, the draft, the plan or the comparison, with the facts it rests on. Read web pages and search when you have the tools. Keep it as short as the job allows. You can't send, buy, sign or delete anything, so prepare those and say what's left for them. Only if you truly can't go on without their answer, end with one line that starts with QUESTION: and the question.`,
+    // Plan first: the job comes back as a plan to approve; their answer either approves it or changes it.
+    agentLevel() === "plan"
+      ? log
+        ? `The person's permission level is Plan first. If their latest answer approves your plan, do the work now and give the finished result. If it asks for changes, give the changed plan and end with one line that starts with QUESTION: Should I go ahead with this plan?`
+        : `The person's permission level is Plan first, so don't do the job yet. Give a short numbered plan of how you'd do it, and end with one line that starts with QUESTION: Should I go ahead with this plan?`
+      : `Do the work now and give the finished result, ready to use: the answer, the draft, the plan or the comparison, with the facts it rests on. Read web pages and search when you have the tools. Keep it as short as the job allows. You can't send, buy, sign or delete anything, so prepare those and say what's left for them. Only if you truly can't go on without their answer, end with one line that starts with QUESTION: and the question.`,
     linked(t),
   ]
     .filter(Boolean)

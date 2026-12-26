@@ -104,6 +104,87 @@ test("the AI reads a shared tab, clicks, and risky clicks wait for the person", 
   await slow(app.locator('[data-role="assistant"]').last()).toContainText("Buy now");
 });
 
+test("permission levels decide what the AI may do in a tab, and Bypass needs the extension's own yes", async ({ baseURL }) => {
+  const shop = await context.newPage();
+  await shop.goto(SHOP);
+  const app = await context.newPage();
+  await app.goto(`${baseURL}/app`);
+  await slow(app.locator("html")).toHaveAttribute("data-moonc-extension", /\d/);
+  await app.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Cloud" }).click();
+  await connect(app);
+  await worker.evaluate(async (url) => {
+    const g = globalThis as unknown as { chrome: { tabs: { query: (q: object) => Promise<{ id: number }[]> } }; mooncShare: (id: number) => Promise<void> };
+    const tabs = await g.chrome.tabs.query({ url: `${url}*` });
+    await g.mooncShare(tabs.at(-1)!.id);
+  }, SHOP);
+  const last = app.locator('[data-role="assistant"]').last();
+  const level = app.getByRole("combobox", { name: "Permission level" });
+  const pick = async (name: RegExp) => {
+    await level.click();
+    await app.getByRole("option", { name }).click();
+  };
+  // Asking before risky steps is where everyone starts.
+  await expect(level).toHaveText("Ask before risky steps");
+
+  // Auto: routine steps run, buying is blocked without a window, and the AI is told why.
+  await pick(/^Auto/);
+  await send(app, "click say hi");
+  await slow(shop.locator("#msg")).toHaveText("Hi there!");
+  const pages = context.pages().length;
+  await send(app, "buy it");
+  await slow(last).toContainText("Auto blocked this step because it would buy or pay");
+  expect(context.pages().length).toBe(pages);
+  await expect(shop.locator("#msg")).toHaveText("Hi there!");
+
+  // Safe steps only: refused instead of asked.
+  await pick(/^Safe steps only/);
+  await send(app, "buy it");
+  await slow(last).toContainText("doesn't allow a step that would buy or pay");
+
+  // Plan first: nothing is done, and the plan can be approved with a level.
+  await shop.reload();
+  await pick(/^Plan first/);
+  await send(app, "click say hi");
+  await slow(last).toContainText("Plan first is on");
+  await expect(shop.locator("#msg")).toHaveText("Welcome");
+  await expect(app.getByRole("group", { name: "Approve the plan" })).toBeVisible();
+
+  // Ask every step: even a harmless click waits for the extension's own window.
+  await pick(/^Ask every step/);
+  let ask = context.waitForEvent("page");
+  await send(app, "click say hi");
+  let prompt = await ask;
+  await slow(prompt.getByRole("heading")).toHaveText('The AI wants to click "Say hi"');
+  await answer(prompt, "Allow");
+  await slow(shop.locator("#msg")).toHaveText("Hi there!");
+
+  // Bypass written straight into storage doesn't count: it's off until the person turns it on, so buying still asks.
+  await app.evaluate(() => localStorage.setItem("moonc:agent-level", "bypass"));
+  ask = context.waitForEvent("page");
+  await send(app, "buy it");
+  prompt = await ask;
+  await answer(prompt, "Deny");
+  await slow(last).toContainText("said no");
+
+  // Turning Bypass on: MoonlightC's warning, then the extension's own window. After that, buying runs without asking.
+  await pick(/^Bypass/);
+  await app.getByRole("button", { name: "Turn on Bypass" }).click();
+  prompt = await context.waitForEvent("page");
+  await slow(prompt.getByRole("heading")).toHaveText("Let the AI use your tabs without asking?");
+  await answer(prompt, "Allow");
+  await expect(level).toHaveText("Bypass");
+  await send(app, "buy it");
+  await slow(shop.locator("#msg")).toHaveText("Bought!");
+  expect(context.pages().length).toBe(pages);
+
+  // Back to the default for the tests after this one; Bypass off clears the extension's yes too.
+  await pick(/^Turn Bypass off/);
+  await expect(level).toHaveText("Ask before risky steps");
+  expect(await worker.evaluate(async () => (await (globalThis as unknown as { chrome: { storage: { local: { get: (k: string) => Promise<{ bypass?: boolean }> } } } }).chrome.storage.local.get("bypass")).bypass)).toBeUndefined();
+  await shop.close();
+  await app.close();
+});
+
 test("the side panel is a chat that uses the tab you're on, only while its switch is on", async ({ baseURL }) => {
   const app = await context.newPage();
   await app.goto(`${baseURL}/app`);

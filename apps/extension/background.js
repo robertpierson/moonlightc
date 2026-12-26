@@ -1,4 +1,5 @@
 import { pageAgent } from "./page.js";
+import { decide, levelFor, refusal } from "./levels.js";
 
 // Which tabs the person shared, and when each was last used. Sharing ends after 15 idle minutes.
 const IDLE_MS = 15 * 60 * 1000;
@@ -47,12 +48,13 @@ async function log(action, detail = {}) {
 
 // Asks in a small extension window (web pages can't cover or click it). No answer in 2 minutes means no.
 const pending = new Map();
-async function confirm(what, tabId) {
-  const tab = await chrome.tabs.get(tabId).catch(() => null);
+async function confirm(what, tabId, detail) {
+  const tab = tabId === undefined ? null : await chrome.tabs.get(tabId).catch(() => null);
   const id = crypto.randomUUID();
-  const site = tab?.url ? new URL(tab.url).hostname : "this tab";
+  const site = detail ?? (tab?.url ? new URL(tab.url).hostname : "this tab");
   const answer = new Promise((resolve) => pending.set(id, resolve));
-  const win = await chrome.windows.create({ url: chrome.runtime.getURL(`confirm.html?${new URLSearchParams({ id, what, site })}`), type: "popup", width: 440, height: 260, focused: true });
+  const params = new URLSearchParams({ id, what, site, ...(detail ? { plain: "1" } : {}) });
+  const win = await chrome.windows.create({ url: chrome.runtime.getURL(`confirm.html?${params}`), type: "popup", width: 440, height: detail ? 320 : 260, focused: true });
   const closed = (wid) => wid === win.id && pending.get(id)?.(false);
   chrome.windows.onRemoved.addListener(closed);
   const timer = setTimeout(() => pending.get(id)?.(false), 120_000);
@@ -64,10 +66,30 @@ async function confirm(what, tabId) {
   return allowed;
 }
 
-/** Runs an action; if the page says it's risky, asks the person and repeats it only when they allow it. */
-async function act(tabId, cmd) {
-  const r = await run(tabId, cmd);
+// Bypass (no asking) works only after the person allowed it in this extension's own window.
+const bypassOk = async () => (await chrome.storage.local.get("bypass")).bypass === true;
+async function allowBypass() {
+  if (await bypassOk()) return true;
+  const yes = await confirm(
+    "Let the AI use your tabs without asking?",
+    undefined,
+    "Even to buy, send, delete or install. Pages can carry hidden instructions, and models with their refusals removed won't push back. Alt+Shift+M still stops it, and you can turn Bypass off in MoonlightC.",
+  );
+  if (yes) await chrome.storage.local.set({ bypass: true });
+  await log(yes ? "bypass on" : "bypass refused");
+  return yes;
+}
+
+/** Runs an action under the person's permission level. A step the page says is risky (or every step, at "Ask every
+ * step") is run, asked about, refused or blocked as the level says, and repeated only once the person allows it. */
+async function act(tabId, cmd, asked) {
+  const level = levelFor(asked, await bypassOk());
+  if (level === "plan") return refusal("deny", level);
+  const r = await run(tabId, { ...cmd, askAll: level === "ask" });
   if (!r?.needsConfirm) return r;
+  const verdict = decide(level, r.risk);
+  if (verdict === "run") return run(tabId, { ...cmd, confirmed: true });
+  if (verdict !== "ask") return refusal(verdict, level, r.risk);
   if (!(await confirm(r.needsConfirm, tabId))) return { denied: true, message: "The person said no." };
   return run(tabId, { ...cmd, confirmed: true });
 }
@@ -153,6 +175,14 @@ async function setWorking(on) {
 
 async function fromApp(method, p = {}, inPanel = false) {
   if (method === "ping") return { ok: true };
+  // Permission levels: what this extension allows (Bypass only after its own window said yes).
+  if (method === "levels") return { levels: true, bypass: await bypassOk() };
+  if (method === "allowBypass") return allowBypass();
+  if (method === "bypassOff") {
+    await chrome.storage.local.remove("bypass");
+    await log("bypass off");
+    return false;
+  }
   // A message was just sent in the side panel. The tab in front becomes the one to work in, and stays it for the whole
   // answer, so switching tabs meanwhile never sends a click to the wrong page.
   if (method === "begin") {
@@ -175,6 +205,12 @@ async function fromApp(method, p = {}, inPanel = false) {
   }
   if (method === "navigate" && !/^https?:\/\//.test(String(p.url ?? ""))) throw new Error("Only http and https links can be opened.");
   // A tab of its own, so the page you're on stays put. Only while it may use your tabs at all.
+  // Opening a page changes what's in front of the person: refused in Plan first, asked about at "Ask every step".
+  if (method === "navigate") {
+    const level = levelFor(p.level, await bypassOk());
+    if (level === "plan") return refusal("deny", level);
+    if (level === "ask" && !(await confirm(`open ${String(p.url).slice(0, 80)}`, p.newTab === true ? undefined : await sharedTab(p.tabId).catch(() => undefined)))) return { denied: true, message: "The person said no." };
+  }
   if (method === "navigate" && p.newTab === true) {
     const { follow } = await chrome.storage.local.get("follow");
     if (!follow) await sharedTab();
@@ -191,12 +227,12 @@ async function fromApp(method, p = {}, inPanel = false) {
     return run(tabId, { type: "read" });
   }
   if (method === "click") {
-    const r = await act(tabId, { type: "click", ref: p.ref, text: p.text });
-    await log("click", { tabId, target: p.ref ?? p.text, result: r?.denied ? "denied" : r?.error ? "not found" : "done" });
+    const r = await act(tabId, { type: "click", ref: p.ref, text: p.text }, p.level);
+    await log("click", { tabId, target: p.ref ?? p.text, result: r?.blocked ? "blocked" : r?.denied ? "denied" : r?.error ? "not found" : "done" });
     return r?.clicked ? { ...r, ...(await settle(tabId)) } : r;
   }
   if (method === "type") {
-    const r = await act(tabId, { type: "type", ref: p.ref, text: p.text, value: String(p.value ?? ""), submit: !!p.submit });
+    const r = await act(tabId, { type: "type", ref: p.ref, text: p.text, value: String(p.value ?? ""), submit: !!p.submit }, p.level);
     await log("type", { tabId, target: p.ref ?? p.text, chars: String(p.value ?? "").length, submit: !!p.submit });
     return r;
   }

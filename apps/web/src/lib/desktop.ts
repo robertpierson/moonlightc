@@ -69,7 +69,11 @@ export interface ComputerAction {
   amount?: number;
   ms?: number;
   destructive?: boolean;
+  /** What kind of risky step this is, if any (the model says; the app also checks the step itself). */
+  risk?: "money" | "delete" | "install" | "secret" | "send" | "app";
   reason?: string;
+  /** The person's permission level (lib/agent-level.ts); the app applies it, and Bypass needs its own yes. */
+  level?: string;
 }
 
 export type ComputerState = { active: false } | { active: true; task: string; startedAt: number; endsAt: number };
@@ -226,9 +230,14 @@ export interface MooncBridge {
   };
   computer: {
     /** Native "Let the AI control this PC?" dialog. Resolves true if allowed. */
-    start(task: string): Promise<boolean>;
+    start(task: string, level?: string): Promise<boolean>;
+    /** Bypass is allowed on this PC (its own window said yes). Missing before 0.6.96. */
+    bypass?(): Promise<boolean>;
+    /** Shows this PC's own "Turn on Bypass?" window. */
+    allowBypass?(): Promise<boolean>;
+    bypassOff?(): Promise<boolean>;
     stop(): Promise<void>;
-    act(a: ComputerAction): Promise<{ image: string; width: number; height: number } | { stopped: true; note: string }>;
+    act(a: ComputerAction): Promise<{ image: string; width: number; height: number } | { stopped: true; note: string } | { denied: true; blocked?: boolean; note: string }>;
     status(): Promise<ComputerState>;
     audit(): Promise<{ at: string; session: string | null; action: string; [k: string]: unknown }[]>;
     onState(cb: (s: ComputerState) => void): () => void;

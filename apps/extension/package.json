@@ -1,6 +1,6 @@
 {
   "name": "@moonc/extension",
-  "version": "0.6.88",
+  "version": "0.6.96",
   "private": true,
   "type": "module",
   "scripts": {

@@ -71,6 +71,8 @@ import { buildInstructions, relevantMemories } from "@/lib/context";
 import { callModTool, modToolName } from "@/lib/mods";
 import { fillCommand } from "@moonc/mods-sdk";
 import { desktop, type ComputerAction } from "@/lib/desktop";
+import { autoCount, commandRisk, decide as decideStep, effectiveLevel, levelNote, refusal, type Risk, screenChanges, screenRisk, setAgentLevel, tabChanges, useAgentLevel } from "@/lib/agent-level";
+import { AgentLevelPicker } from "@/components/agent/agent-level-picker";
 import { SIGNED_OUT } from "@/lib/claude-code";
 import { refreshMcpTokens } from "@/lib/mcp-auth-client";
 import { googleToken, oauthToken } from "@/lib/oauth-client";
@@ -345,8 +347,27 @@ export function ChatView({
   // Cowork on another device: a change or command on the home PC waits for the person's OK here.
   const [ask, setAsk] = useState<{
     what: string;
+    where?: string;
     decide: (ok: boolean) => void;
   }>();
+  const level = useAgentLevel();
+  // Where the AI can act (a tab, this PC, the home PC), the permission level is always in view.
+  const canAct = computerOn || ((!!cowork || !!panel) && hasExtension()) || (!!cowork && (!!homePcClient() || (!desktop() && homeScreenOn())));
+  /** The person's permission level, for a step the web app runs itself (home PC). null means go ahead. */
+  const gateStep = async (changes: boolean, risk: Risk | undefined, what: string, where?: string) => {
+    const lv = effectiveLevel();
+    const verdict = decideStep(lv, changes, risk);
+    if (lv === "auto" && changes) autoCount.note(verdict === "block");
+    if (verdict === "run") return null;
+    if (verdict === "deny" || verdict === "block") return refusal(verdict, lv, risk);
+    const ok = await new Promise<boolean>((decide) => setAsk({ what, where, decide }));
+    setAsk(undefined);
+    return ok ? null : { denied: true, message: "The person said no." };
+  };
+  /** Counts what the tab and PC gates blocked in Auto, so Auto pauses and asks after repeated blocks. */
+  const noteGate = (changes: boolean, out: unknown) => {
+    if (effectiveLevel() === "auto" && changes) autoCount.note(!!(out as { blocked?: boolean } | undefined)?.blocked);
+  };
   const googleTokenRef = useRef<string | undefined>(undefined);
   const accountsRef = useRef<{
     spotify?: string;
@@ -588,6 +609,10 @@ export function ChatView({
           skillsText,
           cowork ? COWORK_INSTRUCTIONS : "",
           panel ? PANEL_INSTRUCTIONS : "",
+          // The permission level, whenever the AI can act in a tab, on this PC or on the home PC.
+          computerOn || ((cowork || panel) && hasExtension()) || (cowork && (!!homePcClient() || (!desktop() && homeScreenOn())))
+            ? levelNote(effectiveLevel())
+            : "",
           panel && !browserNow.current?.follow ? PANEL_NO_TAB : "",
           panel && browserNow.current?.follow && !browserNow.current.shared
             ? PANEL_NO_SITE
@@ -756,22 +781,21 @@ export function ChatView({
             action: string;
             destructive?: boolean;
             reason?: string;
+            keys?: string;
+            text?: string;
+            risk?: string;
           };
-          if (ci.destructive) {
-            const ok = await new Promise<boolean>((decide) =>
-              setAsk({
-                what: ci.reason || `${ci.action} on your home PC`,
-                decide,
-              }),
-            );
-            setAsk(undefined);
-            if (!ok)
-              return void addToolOutput({
-                tool: "computer",
-                toolCallId: toolCall.toolCallId,
-                output: { note: "The person said no." },
-              } as never);
-          }
+          const refused = await gateStep(
+            screenChanges(ci.action),
+            screenRisk(ci),
+            ci.reason || `${ci.action.replace("_", " ")}${ci.action === "type" ? ` "${String(ci.text ?? "").slice(0, 60)}"` : ci.action === "key" ? ` ${ci.keys ?? ""}` : ""}`,
+          );
+          if (refused)
+            return void addToolOutput({
+              tool: "computer",
+              toolCallId: toolCall.toolCallId,
+              output: { note: refused.message },
+            } as never);
           addToolOutput({
             tool: "computer",
             toolCallId: toolCall.toolCallId,
@@ -791,9 +815,12 @@ export function ChatView({
         try {
           if (!bridge)
             throw new Error("Computer use works in the desktop app.");
-          const output = await bridge.computer.act(
-            toolCall.input as ComputerAction,
-          );
+          const step = toolCall.input as ComputerAction;
+          // The desktop app applies the level itself (and Bypass only after its own window said yes).
+          const output = effectiveLevel() === "plan" && screenChanges(step.action)
+            ? { note: refusal("deny", "plan").message }
+            : await bridge.computer.act({ ...step, level: effectiveLevel() });
+          noteGate(screenChanges(step.action), output);
           addToolOutput({
             tool: "computer",
             toolCallId: toolCall.toolCallId,
@@ -812,19 +839,17 @@ export function ChatView({
         const input = toolCall.input as Record<string, unknown>;
         try {
           if (homeToolNeedsOk(toolCall.toolName)) {
-            const what =
-              toolCall.toolName === "pc_run_command"
-                ? `run "${String(input.command ?? "")}"`
-                : `write ${String(input.path ?? "a file")}`;
-            const ok = await new Promise<boolean>((decide) =>
-              setAsk({ what, decide }),
-            );
-            setAsk(undefined);
-            if (!ok) {
+            const command = toolCall.toolName === "pc_run_command";
+            const what = command
+              ? `run "${String(input.command ?? "")}"`
+              : `write ${String(input.path ?? "a file")}`;
+            // A command always runs a program (asks before risky steps); writing a file is a routine change.
+            const refused = await gateStep(true, command ? commandRisk(String(input.command ?? "")) : undefined, what);
+            if (refused) {
               addToolOutput({
                 tool: toolCall.toolName,
                 toolCallId: toolCall.toolCallId,
-                output: { denied: true, message: "The person said no." },
+                output: refused,
               } as never);
               return;
             }
@@ -845,10 +870,15 @@ export function ChatView({
       }
       if (BROWSER_TOOLS[toolCall.toolName]) {
         try {
-          const output = await callExtension(
-            BROWSER_TOOLS[toolCall.toolName],
-            toolCall.input as object,
-          );
+          const changes = tabChanges(toolCall.toolName);
+          // The extension applies the level itself (and Bypass only after its own window said yes).
+          const output = effectiveLevel() === "plan" && changes
+            ? refusal("deny", "plan")
+            : await callExtension(BROWSER_TOOLS[toolCall.toolName], {
+                ...(toolCall.input as object),
+                level: effectiveLevel(),
+              });
+          noteGate(changes, output);
           addToolOutput({
             tool: toolCall.toolName,
             toolCallId: toolCall.toolCallId,
@@ -1151,6 +1181,8 @@ export function ChatView({
   };
 
   const submit = async (e?: React.FormEvent, said?: string) => {
+    // A new message from the person: Auto's count of blocked steps starts again.
+    autoCount.reset();
     e?.preventDefault();
     let text = (said ?? input).trim();
     const typed = parse(text);
@@ -1210,7 +1242,7 @@ export function ChatView({
     if (
       computerOn &&
       !(await desktop()!.computer.status()).active &&
-      !(await desktop()!.computer.start(text))
+      !(await desktop()!.computer.start(text, effectiveLevel()))
     ) {
       toast("Computer use wasn't allowed, so the AI won't control this PC.");
       setComputerOn(false);
@@ -1763,6 +1795,18 @@ export function ChatView({
         className="mx-auto w-full max-w-[var(--chat-width,52rem)] px-4 pb-4"
       >
         {onDeviceModel && <OnDeviceStatus onOpenKeys={onOpenKeys} />}
+        {canAct && level === "plan" && !streaming && messages.at(-1)?.role === "assistant" && (
+          // Plan first: the plan is the last reply. Nothing is done until the person approves it and picks a level.
+          <div role="group" aria-label="Approve the plan" className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 text-sm">
+            <span className="flex-1">Go ahead with this plan?</span>
+            <Button type="button" size="sm" variant="outline" onClick={() => (setAgentLevel("auto"), void submit(undefined, "Go ahead with the plan."))}>
+              Yes, in Auto
+            </Button>
+            <Button type="button" size="sm" onClick={() => (setAgentLevel("risky"), void submit(undefined, "Go ahead with the plan."))}>
+              Yes, ask before risky steps
+            </Button>
+          </div>
+        )}
         {ask && (
           <div
             role="alertdialog"
@@ -1771,7 +1815,7 @@ export function ChatView({
           >
             <span className="flex-1">
               The AI wants to <strong className="break-all">{ask.what}</strong>{" "}
-              on your home PC.
+              {ask.where ?? "on your home PC"}.
             </span>
             <Button
               type="button"
@@ -2046,6 +2090,7 @@ export function ChatView({
                 <MousePointerClick /> Use this PC
               </Button>
             )}
+            {canAct && <AgentLevelPicker />}
             {modeSlot(messages.length > 0)}
             <ContextMeter messages={messages} model={model} chatId={chat.id} />
           </div>
