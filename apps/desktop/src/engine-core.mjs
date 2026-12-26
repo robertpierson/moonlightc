@@ -159,8 +159,10 @@ export function planLaunch({ sizeBytes, layers, experts, vramGB, ramGB, context 
   return { gpuLayers, cpuMoe: 0, ctx, where: gpuLayers ? "split" : "cpu", fits: fitsRam };
 }
 
-export function launchArgs(file, port, plan) {
+export function launchArgs(file, port, plan, mmproj) {
   const args = ["-m", file, "--host", "127.0.0.1", "--port", String(port), "-c", String(plan.ctx), "--jinja"];
+  // The vision part, when the model has one: it lets the model see pictures (screenshots included).
+  if (mmproj) args.push("--mmproj", mmproj);
   if (plan.gpuLayers) args.push("-ngl", String(plan.gpuLayers));
   if (plan.cpuMoe) args.push("--n-cpu-moe", String(plan.cpuMoe));
   return args;
@@ -180,12 +182,13 @@ export async function ollamaModels(root) {
           const layer = (m.layers ?? []).find((l) => l.mediaType === "application/vnd.ollama.image.model");
           if (!layer?.digest) continue;
           const blob = path.join(root, "blobs", layer.digest.replace(":", "-"));
+          const proj = (m.layers ?? []).find((l) => l.mediaType === "application/vnd.ollama.image.projector");
           const rel = path.relative(manifests, p).split(path.sep);
           const host = rel[0];
           const tag = rel.pop();
           const repo = rel.slice(1).filter((x, i) => !(i === 0 && x === "library" && host === "registry.ollama.ai")).join("/");
           const name = `${host === "registry.ollama.ai" ? "" : `${host}/`}${repo}:${tag}`;
-          out.push({ id: `ollama/${name}`, name, file: blob, size: layer.size ?? 0 });
+          out.push({ id: `ollama/${name}`, name, file: blob, size: layer.size ?? 0, ...(proj?.digest ? { mmproj: path.join(root, "blobs", proj.digest.replace(":", "-")) } : {}) });
         } catch {}
       }
     }
@@ -203,7 +206,10 @@ export async function resolve(input, fetchFn = fetch) {
     if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error("That isn't a Hugging Face model name.");
     const r = await fetchFn(`https://huggingface.co/api/models/${repo}/tree/main?recursive=true`);
     if (!r.ok) throw new Error(r.status === 404 ? "That model isn't on Hugging Face. Check the name." : "Couldn't reach Hugging Face. Try again.");
-    const files = ((await r.json()) ?? []).filter((f) => f.type === "file" && /\.gguf$/i.test(f.path) && !/mmproj/i.test(f.path));
+    const all = ((await r.json()) ?? []).filter((f) => f.type === "file" && /\.gguf$/i.test(f.path));
+    const files = all.filter((f) => !/mmproj/i.test(f.path));
+    const projs = all.filter((f) => /mmproj/i.test(f.path));
+    const proj = projs.find((f) => /f16/i.test(f.path) && !/bf16/i.test(f.path)) ?? projs.find((f) => /bf16/i.test(f.path)) ?? projs.sort((a, b) => (a.lfs?.size ?? a.size) - (b.lfs?.size ?? b.size))[0];
     if (!files.length) throw new Error("That model has no GGUF files to run on this PC.");
     const want = (quant || "Q4_K_M").toLowerCase();
     const first = files.find((f) => f.path.toLowerCase().includes(want)) ?? files.find((f) => /q4_k_m/i.test(f.path)) ?? files.sort((a, b) => a.size - b.size)[0];
@@ -212,7 +218,13 @@ export async function resolve(input, fetchFn = fetch) {
     const parts = split ? files.filter((f) => f.path.startsWith(split[1]) && f.path.endsWith(`-of-${split[2]}.gguf`)).sort((a, b) => a.path.localeCompare(b.path)) : [first];
     return {
       name: `hf.co/${repo}:${(first.path.match(/(i?q\d[\w]*|f16|bf16)/i)?.[1] ?? "file").toUpperCase()}`,
-      files: parts.map((f) => ({ url: `https://huggingface.co/${repo}/resolve/main/${f.path.split("/").map(encodeURIComponent).join("/")}`, name: path.basename(f.path), size: f.lfs?.size ?? f.size, sha: f.lfs?.oid })),
+      files: [...parts, ...(proj ? [proj] : [])].map((f) => ({
+        url: `https://huggingface.co/${repo}/resolve/main/${f.path.split("/").map(encodeURIComponent).join("/")}`,
+        // The vision part is saved next to the model, named after it, so the engine finds it.
+        name: f === proj ? `mmproj-${path.basename(parts[0].path)}` : path.basename(f.path),
+        size: f.lfs?.size ?? f.size,
+        sha: f.lfs?.oid,
+      })),
     };
   }
   const m = s.match(/^([\w.-]+)(?:\/([\w.-]+))?(?::([\w.-]+))?$/);
@@ -225,6 +237,8 @@ export async function resolve(input, fetchFn = fetch) {
   const layer = (man.layers ?? []).find((l) => l.mediaType === "application/vnd.ollama.image.model");
   if (!layer) throw new Error("That model has no file MoonlightC can run.");
   const base = `${repoPath.replace(/^library\//, "").replace(/\//g, "_")}-${tag}`;
-  return { name: `${repoPath.replace(/^library\//, "")}:${tag}`, files: [{ url: `https://registry.ollama.ai/v2/${repoPath}/blobs/${layer.digest}`, name: `${base}.gguf`, size: layer.size, sha: layer.digest.replace(/^sha256:/, "") }] };
+  const proj = (man.layers ?? []).find((l) => l.mediaType === "application/vnd.ollama.image.projector");
+  const blob = (l, name) => ({ url: `https://registry.ollama.ai/v2/${repoPath}/blobs/${l.digest}`, name, size: l.size, sha: l.digest.replace(/^sha256:/, "") });
+  return { name: `${repoPath.replace(/^library\//, "")}:${tag}`, files: [blob(layer, `${base}.gguf`), ...(proj ? [blob(proj, `mmproj-${base}.gguf`)] : [])] };
 }
 

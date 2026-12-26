@@ -138,7 +138,8 @@ export async function models() {
   for (const e of await fsp.readdir(modelsDir(), { withFileTypes: true })) {
     if (!e.isFile() || !/\.gguf$/i.test(e.name) || /-0000[2-9]-of-|-000[1-9]\d-of-/i.test(e.name) || /^mmproj/i.test(e.name)) continue;
     const file = path.join(modelsDir(), e.name);
-    own.push({ id: e.name, name: e.name.replace(/\.gguf$/i, ""), file, size: fs.statSync(file).size, source: "moonlightc" });
+    const proj = path.join(modelsDir(), `mmproj-${e.name}`);
+    own.push({ id: e.name, name: e.name.replace(/\.gguf$/i, ""), file, size: fs.statSync(file).size, source: "moonlightc", ...(fs.existsSync(proj) ? { mmproj: proj } : {}) });
   }
   const fromOllama = (await ollamaModels(await ollamaRoot())).filter((m) => fs.existsSync(m.file)).map((m) => ({ ...m, source: "ollama" }));
   return [...own, ...fromOllama];
@@ -183,7 +184,7 @@ export async function ensure(id) {
     if (!m) throw new Error("That model isn't on this PC any more. Download it again from the model menu.");
     await stop();
     const plan = await fit(m.size, m.file);
-    child = spawn(c.bin, launchArgs(m.file, PORT, plan), { windowsHide: true, stdio: ["ignore", "ignore", "pipe"], cwd: path.dirname(c.bin) });
+    child = spawn(c.bin, launchArgs(m.file, PORT, plan, m.mmproj && fs.existsSync(m.mmproj) ? m.mmproj : undefined), { windowsHide: true, stdio: ["ignore", "ignore", "pipe"], cwd: path.dirname(c.bin) });
     let tail = "";
     child.stderr.on("data", (d) => (tail = (tail + d).slice(-4000)));
     const me = child;
@@ -266,7 +267,7 @@ export async function removeModel(id) {
   if (loaded?.id === id) await stop();
   const split = id.match(/^(.*)-\d{5}-of-(\d{5})\.gguf$/i);
   for (const e of await fsp.readdir(modelsDir())) {
-    if (e === id || e === id + ".part" || (split && e.startsWith(split[1]) && e.includes(`-of-${split[2]}.gguf`))) await fsp.rm(path.join(modelsDir(), e), { force: true });
+    if (e === id || e === id + ".part" || e === `mmproj-${id}` || e === `mmproj-${id}.part` || (split && e.startsWith(split[1]) && e.includes(`-of-${split[2]}.gguf`))) await fsp.rm(path.join(modelsDir(), e), { force: true });
   }
 }
 

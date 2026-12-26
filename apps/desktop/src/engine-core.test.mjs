@@ -62,6 +62,9 @@ test("a 20 GB mixture-of-experts model on a 12 GB card keeps some experts in sys
   assert.equal(p.fits, true);
   assert.deepEqual(launchArgs("m.gguf", 39391, p).slice(0, 4), ["-m", "m.gguf", "--host", "127.0.0.1"]);
   assert.ok(launchArgs("m.gguf", 39391, p).includes("--n-cpu-moe"));
+  assert.ok(!launchArgs("m.gguf", 39391, p).includes("--mmproj"));
+  const seen = launchArgs("m.gguf", 39391, p, "mmproj-m.gguf");
+  assert.equal(seen[seen.indexOf("--mmproj") + 1], "mmproj-m.gguf");
 });
 
 test("a small model goes all on the card; a dense big one splits layers", () => {
@@ -89,7 +92,7 @@ test("finds the GGUF files of models Ollama downloaded", async () => {
 
 const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });
 
-test("finds the Q4_K_M file of a Hugging Face model, skipping the vision add-on", async () => {
+test("finds the Q4_K_M file of a Hugging Face model, with its vision part saved next to it", async () => {
   const seen = [];
   const r = await resolve("hf.co/Abiray/Muse-Glimmer-1.5-30B-Uncensored-abliterated-i1-GGUF", async (url) => {
     seen.push(url);
@@ -102,9 +105,11 @@ test("finds the Q4_K_M file of a Hugging Face model, skipping the vision add-on"
   });
   assert.equal(seen[0], "https://huggingface.co/api/models/Abiray/Muse-Glimmer-1.5-30B-Uncensored-abliterated-i1-GGUF/tree/main?recursive=true");
   assert.equal(r.name, "hf.co/Abiray/Muse-Glimmer-1.5-30B-Uncensored-abliterated-i1-GGUF:Q4_K_M");
-  assert.equal(r.files.length, 1);
+  assert.equal(r.files.length, 2);
   assert.equal(r.files[0].size, 18_000_000_000);
   assert.match(r.files[0].url, /resolve\/main\/Muse-Glimmer-1\.5-30B-Uncensored-Q4_K_M\.gguf$/);
+  assert.match(r.files[1].url, /resolve\/main\/mmproj-Muse-Glimmer-1\.5-30B-Uncensored-BF16\.gguf$/);
+  assert.equal(r.files[1].name, "mmproj-Muse-Glimmer-1.5-30B-Uncensored-Q4_K_M.gguf");
 });
 
 test("a model in parts downloads every part; a chosen quant is honored", async () => {
@@ -123,6 +128,9 @@ test("an Ollama library name downloads its model file straight from Ollama's reg
   assert.equal(r.name, "huihui_ai/Qwen4-abliterated:35b-a3b-UD-Q3_K_XL");
   assert.equal(r.files[0].url, `https://registry.ollama.ai/v2/huihui_ai/Qwen4-abliterated/blobs/sha256:${"b".repeat(64)}`);
   assert.equal(r.files[0].name, "huihui_ai_Qwen4-abliterated-35b-a3b-UD-Q3_K_XL.gguf");
+  assert.equal(r.files.length, 1);
+  const seeing = await resolve("gemma4:12b", async () => reply({ layers: [{ mediaType: "application/vnd.ollama.image.model", digest: "sha256:m", size: 8 }, { mediaType: "application/vnd.ollama.image.projector", digest: "sha256:p", size: 1 }] }));
+  assert.deepEqual(seeing.files.map((f) => f.name), ["gemma4-12b.gguf", "mmproj-gemma4-12b.gguf"]);
   const lib = await resolve("qwen3.5:9b", async (url) => (seen.push(url), reply({ layers: [{ mediaType: "application/vnd.ollama.image.model", digest: "sha256:c", size: 6 }] })));
   assert.equal(seen[1], "https://registry.ollama.ai/v2/library/qwen3.5/manifests/9b");
   assert.equal(lib.name, "qwen3.5:9b");
