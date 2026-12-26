@@ -37,11 +37,14 @@ test("the app has Chat, Cloud and Agent tabs, with Code inside Chat", async ({ p
 
 /** The Tasks list beside the conversation (behind its own tab on phones). */
 async function tasksPane(page: Page) {
+  // Wait for the tab to render first: on a phone the list sits behind its own tab.
+  await page.getByRole("heading", { level: 1, name: "Agent" }).waitFor({ state: "attached" });
   const tab = page.getByRole("tab", { name: /^Tasks/ });
   if (await tab.isVisible()) await tab.click();
   return page.getByRole("complementary", { name: "Tasks" });
 }
 async function talkPane(page: Page) {
+  await page.getByRole("heading", { level: 1, name: "Agent" }).waitFor({ state: "attached" });
   const tab = page.getByRole("tab", { name: "Conversation" });
   if (await tab.isVisible()) await tab.click();
   return page.getByRole("log", { name: "Messages" });
