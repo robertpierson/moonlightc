@@ -255,6 +255,8 @@ function Inner({ panel }: { panel: boolean }) {
   // itself; the person reads it and presses Send.
   // Sharing to the installed app from another app (Android's Share menu) arrives as title, text and url.
   const [sendPending, setSendPending] = useState(false);
+  // Started from the Agent's "Do it on this PC": the session opens with Use this PC on.
+  const [pendingPc, setPendingPc] = useState(false);
   const [pendingText, setPendingText] = useState<string | undefined>(() => {
     const p = new URLSearchParams(location.search);
     const shared = [...new Set(["title", "text", "url"].map((k) => p.get(k)?.trim()).filter(Boolean))].join("\n");
@@ -368,6 +370,7 @@ function Inner({ panel }: { panel: boolean }) {
     if (blocked()) return;
     setPendingText(undefined);
     setSendPending(false);
+    setPendingPc(false);
     setDraft(ws === "cowork" ? { ...c, workspace: "cowork" } : c);
     setActiveId(undefined);
     setDraftModel(undefined);
@@ -692,6 +695,7 @@ ${summary}
       initialFiles={pendingFiles}
       initialText={pendingText}
       sendInitial={sendPending}
+      useComputer={pendingPc}
       bigInput={look.bigInput}
       projectId={saved ? chat.projectId : (draftProject)}
     />
@@ -973,10 +977,11 @@ ${summary}
                 if (text) setPendingText(text);
                 if (send) setSendPending(true);
               }}
-              onAgent={(text, send) => {
+              onAgent={(text, send, pc) => {
                 start(newChat(), "cowork");
                 if (text) setPendingText(text);
                 if (send) setSendPending(true);
+                if (pc) setPendingPc(true);
               }}
               onGo={(v, text) => {
                 if (v === "compare" && text) void import("@/components/compare/compare").then((m) => (m.setComparePrompt(text), go("compare")));

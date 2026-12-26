@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { MoonLoader } from "@/components/chat/moon-loader";
 import { parseDue } from "@/lib/parse-due";
 import { findModel, getState, useStore } from "@/lib/store";
+import { desktop } from "@/lib/desktop";
 import { askModel, type Turn } from "@/lib/ask";
 import { startJob, stopWork, useJobText, useRunning, workerModel, workOn } from "@/lib/hub-worker";
 import { agentPrompt, postInbox, readInbox, takeJobs, takeRemember, takeRepeats, takeTasks, useInbox, type InboxMessage } from "@/lib/inbox";
@@ -81,7 +82,7 @@ export function Hub({
 }: {
   onMemory?: () => void;
   onChat: (text?: string, send?: boolean) => void;
-  onAgent: (text?: string, send?: boolean) => void;
+  onAgent: (text?: string, send?: boolean, pc?: boolean) => void;
   onGo?: (view: "compare" | "code" | "automations", text?: string) => void;
   onOpenChat?: (id: string) => void;
   onConnect: () => void;
@@ -473,7 +474,7 @@ function TaskList({ tasks, now, onOpen }: { tasks: HubTask[]; now: Date; onOpen:
 }
 
 /** One task's page: what it is, where it stands, the work so far, and a box to answer or add to it. */
-function TaskPage({ task: t, now, onBack, onChat, onAgent }: { task: HubTask; now: Date; onBack: () => void; onChat: (text?: string) => void; onAgent: (text?: string) => void }) {
+function TaskPage({ task: t, now, onBack, onChat, onAgent }: { task: HubTask; now: Date; onBack: () => void; onChat: (text?: string) => void; onAgent: (text?: string, send?: boolean, pc?: boolean) => void }) {
   const live = useJobText(t.id);
   const s = taskState(t);
   const [answer, setAnswer] = useState("");
@@ -563,6 +564,11 @@ function TaskPage({ task: t, now, onBack, onChat, onAgent }: { task: HubTask; no
           {t.result && (
             <Button size="sm" variant="ghost" onClick={() => onChat(`About "${t.text}". Here's what you came back with:\n\n${t.result}\n\n`)}>
               Continue in Chat
+            </Button>
+          )}
+          {!running && s !== "done" && desktop() && (
+            <Button size="sm" variant="ghost" title="It sees your screen and clicks, types and scrolls. Your PC asks you first, and Ctrl+Alt+Shift+M stops it." onClick={() => onAgent(t.job?.brief ?? t.text, true, true)}>
+              Do it on this PC
             </Button>
           )}
           {!running && s !== "done" && (
