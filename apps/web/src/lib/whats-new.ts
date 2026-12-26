@@ -2,6 +2,16 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.6.94",
+    date: "December 26, 2026",
+    title: "Models on your PC can use your screen",
+    items: [
+      "In Agent, turn on Use this PC and give the AI a job: it sees the screen and clicks, types, scrolls and opens apps by itself. Models on your PC work too, not only Claude, GPT and Gemini.",
+      "It asks before anything that might buy, send, delete or install, and it never types passwords. A banner shows while it works, and Ctrl+Alt+Shift+M stops it any time.",
+      "Downloads now bring a model's vision part when it has one, so it can see. A model that can't see pictures says so instead of trying.",
+    ],
+  },
+  {
     version: "0.6.93",
     date: "December 26, 2026",
     title: "Models on your PC can use the tab",
