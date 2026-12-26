@@ -147,10 +147,10 @@ describe("Claude Code from the PC, in this browser's tab", () => {
 
 describe("a model on the PC, in this browser's tab", () => {
   const page = { shared: true, tab: { title: "Test page", url: "https://example.test/" } };
-  const run = async (model = "qwen3:8b") => {
+  const run = async (model = "qwen3:8b", version = "0.6.95") => {
     calls.length = 0;
     extension.mockClear();
-    await connectHomePc({ id: "pc1", name: "Desk" } as never);
+    await connectHomePc({ id: "pc1", name: "Desk", app_version: version } as never);
     const reader = homeChatStream(model, [{ id: "1", role: "user", parts: [{ type: "text", text: "type moon in the search box" }] }], undefined, crypto.randomUUID(), undefined, page).getReader();
     let text = "";
     let error = "";
@@ -202,6 +202,38 @@ describe("a model on the PC, in this browser's tab", () => {
     const { text, chats } = await run();
     expect(chats).toHaveLength(13);
     expect(text).toMatch(/Stopped after 12 steps/);
+  });
+
+  it("an older PC app gets no tools, and the answer says to update it instead of pretending", async () => {
+    chatScript.push((p) => [{ delta: p.tools ? "wrong" : "The page has a search box.", done: true }]);
+    const { text, chats } = await run("qwen3:8b", "0.6.92");
+    expect(chats[0].tools).toBeUndefined();
+    expect((chats[0].messages as { content: string }[])[0].content).toMatch(/cannot click, type or scroll/);
+    expect(text).toMatch(/^\*Update MoonlightC on your PC to let this model click and type in the tab\./);
+    expect(text).toMatch(/The page has a search box\.$/);
+  });
+
+  it("asks once for the call when the model only says it will act, then says nothing was done", async () => {
+    chatScript.push(
+      () => [{ delta: "I'll read the page first.", done: true }],
+      (p) => [{ delta: (p.messages as { content: string }[]).at(-1)!.content.startsWith("Don't describe it") ? "Reading it now." : "wrong", done: true }],
+    );
+    const { text, chats } = await run();
+    expect(chats).toHaveLength(2);
+    expect(text).toMatch(/Nothing was done in the tab/);
+    expect(extension).toHaveBeenCalledTimes(1); // only the first read of the page
+  });
+
+  it("a nudge that works goes on with the step", async () => {
+    chatScript.push(
+      () => [{ delta: "Let me click it.", done: true }],
+      () => [{ done: true, toolCalls: [{ id: "c9", name: "browser_click", args: { text: "Go" } }] }],
+      () => [{ delta: "Clicked Go.", done: true }],
+    );
+    const { text } = await run();
+    expect(extension).toHaveBeenCalledWith("click", { text: "Go" });
+    expect(text).toMatch(/Clicked Go\.$/);
+    expect(text).not.toMatch(/Nothing was done/);
   });
 
   it("sends no tools when no tab is shared", async () => {
