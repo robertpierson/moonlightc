@@ -1,5 +1,6 @@
 "use client";
 
+import { AgentLevelPicker } from "@/components/agent/agent-level-picker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isPast, readHubTasks, taskState, useHubTasks, writeHubTasks as write, type HubTask } from "@/lib/hub-tasks";
 import { Button } from "@/components/ui/button";
@@ -238,7 +239,9 @@ export function Hub({
             {paneBtn("tasks", taskCount ? `Tasks ${taskCount}` : "Tasks")}
           </div>
           {!call && (
-            <div className="ml-auto flex gap-2 pb-2">
+            <div className="ml-auto flex flex-wrap justify-end gap-2 pb-2">
+              {/* The same permission level as everywhere the AI acts; jobs follow it too (Plan first: a plan to approve). */}
+              <AgentLevelPicker />
               <Button size="sm" variant="outline" onClick={() => startCall("voice")}>
                 Call
               </Button>

@@ -2,6 +2,18 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.6.96",
+    date: "December 26, 2026",
+    title: "Permission levels for the agent",
+    items: [
+      "Pick how much the AI may do on its own when it works in your tabs or on this PC: Ask every step, Ask before risky steps, Plan first, Auto, Safe steps only or Bypass.",
+      "The level shows beside the message box and in Agent, and you can change it in the middle of a job. It applies from the next step.",
+      "Plan first looks around and writes a plan. You approve it and pick how it goes ahead. Agent jobs come back as a plan to approve too.",
+      "Auto works without asking but blocks buying, deleting, installing and passwords. After 3 blocks in a row, or 20 in all, it pauses and asks you again.",
+      "Bypass is off until you turn it on. You see a warning first, and this PC and Chrome each ask for their own yes. Ctrl+Alt+Shift+M on this PC and Alt+Shift+M in Chrome still stop everything.",
+    ],
+  },
+  {
     version: "0.6.95",
     date: "December 26, 2026",
     title: "A new Agent tab",

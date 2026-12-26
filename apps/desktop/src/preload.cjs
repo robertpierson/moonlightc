@@ -191,7 +191,11 @@ contextBridge.exposeInMainWorld("moonc", {
     },
   },
   computer: {
-    start: (task) => invoke("computer:start", task),
+    start: (task, level) => invoke("computer:start", task, level),
+    /** Bypass works on this PC only after the person allowed it in the app's own window. */
+    bypass: () => invoke("computer:bypass"),
+    allowBypass: () => invoke("computer:allowBypass"),
+    bypassOff: () => invoke("computer:bypassOff"),
     stop: () => invoke("computer:stop"),
     act: (a) => invoke("computer:act", a),
     status: () => invoke("computer:status"),

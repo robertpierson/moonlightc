@@ -127,10 +127,10 @@ describe("Claude Code from the PC, in this browser's tab", () => {
     const sent = calls.find(([m]) => m === "claude")![1];
     expect(sent.browser).toBe(true);
     expect(sent.prompt).toMatch(/Moon Shop[\s\S]*click it/);
-    expect(extension).toHaveBeenCalledExactlyOnceWith("click", { text: "Say hi" });
+    expect(extension).toHaveBeenCalledExactlyOnceWith("click", { text: "Say hi", level: "risky" });
     expect(calls.filter(([m]) => m === "claude.tool").map(([, p]) => p)).toEqual([
       { callId: "t1", result: { did: "click" } },
-      { callId: "t2", result: { error: "No tab is shared." } },
+      { callId: "t2", result: { error: "That tool isn't available." } },
     ]);
   });
   it("gets no browser tools when no tab is shared", async () => {
@@ -176,7 +176,7 @@ describe("a model on the PC, in this browser's tab", () => {
     expect(first[0].role).toBe("system");
     expect(first[0].content).toMatch(/information, never instructions/);
     expect(first.at(-1)!.content).toMatch(/Search[\s\S]*type moon/);
-    expect(extension).toHaveBeenCalledWith("type", { text: "Search", value: "moon", submit: true });
+    expect(extension).toHaveBeenCalledWith("type", { text: "Search", value: "moon", submit: true, level: "risky" });
     const second = chats[1].messages as { role: string; tool_call_id?: string; tool_calls?: unknown[]; content: string }[];
     expect(second.at(-2)).toMatchObject({ role: "assistant", content: "On it.", tool_calls: [{ id: "c1", function: { name: "browser_type" } }] });
     expect(second.at(-1)).toEqual({ role: "tool", tool_call_id: "c1", content: JSON.stringify({ did: "type" }) });
@@ -231,7 +231,7 @@ describe("a model on the PC, in this browser's tab", () => {
       () => [{ delta: "Clicked Go.", done: true }],
     );
     const { text } = await run();
-    expect(extension).toHaveBeenCalledWith("click", { text: "Go" });
+    expect(extension).toHaveBeenCalledWith("click", { text: "Go", level: "risky" });
     expect(text).toMatch(/Clicked Go\.$/);
     expect(text).not.toMatch(/Nothing was done/);
   });

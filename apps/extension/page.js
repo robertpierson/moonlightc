@@ -3,7 +3,14 @@
 // Risky actions come back as needsConfirm; background.js asks the person and only then repeats them.
 // Kept as one function so background.js can pass it to chrome.scripting.executeScript.
 export function pageAgent(cmd) {
-  const RISKY = /\b(buy|purchase|pay|order|checkout|place order|subscribe|send|post|publish|delete|remove|transfer|confirm|submit|sign up|install)\b/i;
+  // What kind of risky step a label is (the same words as the web app's lib/agent-level.ts).
+  const KINDS = [
+    ["money", /\b(buy|purchase|pay|order|checkout|check out|place order|subscribe|transfer|donate|add card|upgrade)\b/i],
+    ["delete", /\b(delete|remove|erase|discard|empty trash|close account|deactivate|uninstall)\b/i],
+    ["install", /\b(install|add to chrome|add extension)\b/i],
+    ["send", /\b(send|post|publish|submit|reply|comment|share|sign up|register|confirm|tweet)\b/i],
+  ];
+  const kindOf = (label) => KINDS.find(([, re]) => re.test(label))?.[0];
   const CONTROLS = "a[href], button, input, textarea, select, summary, [role=button], [role=link], [role=tab], [role=menuitem], [role=option], [role=checkbox], [role=radio], [role=switch], [role=combobox], [contenteditable=true]";
   const IDLE = "MoonlightC can see and use this tab";
   const visible = (el) => {
@@ -148,16 +155,19 @@ export function pageAgent(cmd) {
     const label = nameOf(el) || el.tagName.toLowerCase();
     if (cmd.type === "click") {
       const form = el.closest("form");
-      const risky = RISKY.test(label) || (el.type === "submit" && !!form);
+      const risk = kindOf(label) ?? (el.type === "submit" && !!form ? "send" : undefined);
       await pointAt(el, `Clicking "${label.slice(0, 40)}"`);
-      // Risky steps are confirmed in the extension's own window, which this page can't draw over or click.
-      if (risky && !cmd.confirmed) return { needsConfirm: `click "${label}"` };
+      // Risky steps (every step, at "Ask every step") are decided in background.js and confirmed in the extension's
+      // own window, which this page can't draw over or click.
+      if ((risk || cmd.askAll) && !cmd.confirmed) return { needsConfirm: `click "${label}"`, risk };
       press(el);
       return { clicked: label };
     }
     if (cmd.type === "type") {
       await pointAt(el, `Typing in "${label.slice(0, 40)}"`);
-      if (cmd.submit && !cmd.confirmed) return { needsConfirm: `type into "${label}" and submit it` };
+      const risk = el.type === "password" ? "secret" : cmd.submit ? "send" : undefined;
+      if ((risk || cmd.askAll) && !cmd.confirmed)
+        return { needsConfirm: el.type === "password" ? `type a password into "${label}"` : cmd.submit ? `type into "${label}" and submit it` : `type into "${label}"`, risk };
       el.focus();
       const error = fill(el, cmd.value);
       if (error) return { error };

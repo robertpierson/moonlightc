@@ -7,7 +7,7 @@ import { app, BrowserWindow, desktopCapturer, dialog, screen } from "electron";
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
-import { looksDestructive } from "./safety.mjs";
+import { decide, levelFor, RISK_WORDS, riskOf } from "./safety.mjs";
 
 const TIMEOUT_MS = 15 * 60_000;
 const SHOT_WIDTH = 1280;
@@ -59,14 +59,50 @@ export function stop(reason = "stopped") {
   emit();
 }
 
+// Bypass (no asking at all) works on this PC only after the person allowed it in this app's own window. The web page
+// can ask for the window, never answer it.
+const bypassFile = () => path.join(app.getPath("userData"), "agent-bypass.json");
+export function bypassOk() {
+  try {
+    return JSON.parse(fs.readFileSync(bypassFile(), "utf8")).on === true;
+  } catch {
+    return false;
+  }
+}
+export async function allowBypass(parent) {
+  if (bypassOk()) return true;
+  const { response } = await ask(parent, {
+    type: "warning",
+    buttons: ["Turn on Bypass", "Cancel"],
+    defaultId: 1,
+    cancelId: 1,
+    title: "Turn on Bypass?",
+    message: "Let the AI use this PC without asking, even to buy, send, delete or install?",
+    detail: "Web pages and files can carry hidden instructions, and models with their refusals removed won't push back. With Bypass on, nothing stops a step like that before it runs.\n\nThe blue frame still shows while it works, and Ctrl+Alt+Shift+M still stops everything. You can turn Bypass off at any time.",
+  });
+  if (response !== 0) {
+    audit("bypass.refused");
+    return false;
+  }
+  fs.writeFileSync(bypassFile(), JSON.stringify({ on: true, at: new Date().toISOString() }));
+  audit("bypass.on");
+  return true;
+}
+export function bypassOff() {
+  fs.rmSync(bypassFile(), { force: true });
+  audit("bypass.off");
+  return false;
+}
+
 // Automated tests of unpackaged builds can't click native dialogs; installed apps always ask a person.
 const autoApprove = () => !app.isPackaged && process.env.MOONC_E2E_AUTO_APPROVE === "1";
 const ask = (parent, opts) => (autoApprove() ? Promise.resolve({ response: 0 }) : dialog.showMessageBox(parent, opts));
 
 /** Ask the person at this PC. Nothing runs unless they click Allow. */
-export async function start(parent, task) {
+export async function start(parent, task, level) {
   if (session) return true;
-  const { response } = await ask(parent, {
+  // In Bypass the person already said yes to everything; the frame and the stop key still show.
+  const { response } = levelFor(level, bypassOk()) === "bypass" ? { response: 0 } : await ask(parent, {
     type: "warning",
     buttons: ["Allow", "Don't allow"],
     defaultId: 1,
@@ -203,27 +239,44 @@ export async function captureJpeg(maxWidth = 1024, quality = 55) {
   return { image: src.thumbnail.toJPEG(quality).toString("base64"), width: w, height: h, scale: width / w };
 }
 
-/** Run one action and return a fresh screenshot. */
+/** Run one action and return a fresh screenshot, if the person's permission level allows it. */
 export async function act(parent, a) {
   if (!session) throw new Error("No computer-use session is running. It may have been stopped or timed out.");
-  if (looksDestructive(a)) {
+  const level = levelFor(a.level, bypassOk());
+  const verdict = decide(level, a);
+  const risk = riskOf(a);
+  const what = risk ? RISK_WORDS[risk] : "change something";
+  if (verdict === "deny" || verdict === "block") {
+    audit("step.refused", { step: a.action, level, risk });
+    return {
+      denied: true,
+      blocked: verdict === "block",
+      note:
+        level === "plan"
+          ? "Plan first is on: don't act yet. Look, then write a short numbered plan for the person to approve."
+          : verdict === "block"
+            ? `Auto blocked this step because it would ${what}. Find another way, or stop and say what's left for the person.`
+            : `This permission level doesn't allow a step that would ${what}. Say what's left for the person to do.`,
+    };
+  }
+  if (verdict === "ask") {
     const { response } = await ask(parent, {
-      type: "warning",
+      type: risk ? "warning" : "question",
       buttons: ["Allow this step", "Stop"],
       defaultId: 1,
       cancelId: 1,
-      title: "Risky step",
-      message: "The AI wants to do something that might delete, buy, send or install.",
-      detail: `${a.reason ? `Why: ${String(a.reason).slice(0, 300)}\n` : ""}Step: ${JSON.stringify({ ...a, reason: undefined }).slice(0, 400)}`,
+      title: risk ? "Risky step" : "Allow this step?",
+      message: risk ? `The AI wants to ${what}.` : `The AI wants to ${a.action.replace("_", " ")}${a.action === "type" ? ` "${String(a.text ?? "").slice(0, 60)}"` : a.action === "key" ? ` ${a.keys}` : ""}.`,
+      detail: `${a.reason ? `Why: ${String(a.reason).slice(0, 300)}\n` : ""}Step: ${JSON.stringify({ ...a, reason: undefined, level: undefined }).slice(0, 400)}`,
     });
-    audit("step.confirm", { step: a.action, allowed: response === 0 });
+    audit("step.confirm", { step: a.action, allowed: response === 0, level });
     if (response !== 0) {
-      stop("user refused a risky step");
+      stop("user refused a step");
       return { stopped: true, note: "The person stopped the session instead of allowing that step." };
     }
   }
   await runAction(a, scale);
-  audit("step", { step: a.action, x: a.x, y: a.y, keys: a.keys, chars: a.text ? String(a.text).length : undefined });
+  audit("step", { step: a.action, x: a.x, y: a.y, keys: a.keys, chars: a.text ? String(a.text).length : undefined, level });
   await new Promise((r) => setTimeout(r, a.action === "screenshot" ? 0 : 400));
   return screenshot();
 }
