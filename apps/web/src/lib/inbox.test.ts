@@ -40,3 +40,15 @@ describe("repeating jobs from a reply", () => {
     });
   });
 });
+
+describe("memory from a reply", () => {
+  it("pulls REMEMBER lines out", async () => {
+    const { takeRemember, agentPrompt } = await import("./inbox");
+    expect(takeRemember("Noted.\nREMEMBER: prefers aisle seats")).toEqual({ text: "Noted.", facts: ["prefers aisle seats"] });
+    const p = agentPrompt([], new Date(2026, 11, 26), undefined, { memories: ["lives in Houston"], channel: "Move", memoryOn: true });
+    expect(p).toMatch(/"Move" channel/);
+    expect(p).toMatch(/What you know about them .*lives in Houston/);
+    expect(p).toMatch(/REMEMBER:/);
+    expect(agentPrompt([], new Date(2026, 11, 26))).not.toMatch(/REMEMBER:/);
+  });
+});

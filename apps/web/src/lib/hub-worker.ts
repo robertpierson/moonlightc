@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { askModel, pickModel } from "./ask";
 import { getState } from "./store";
 import { chatText } from "./summarize";
+import { relevantMemories } from "./context";
 import { postInbox } from "./inbox";
 import { noToolSupport } from "./local-chat";
 import { OPEN_HUB_EVENT, readHubTasks, writeHubTasks, type HubTask } from "./hub-tasks";
@@ -25,11 +26,20 @@ export function workPrompt(t: HubTask) {
     job?.brief ? `What they asked: ${job.brief}` : "",
     t.due ? `It's due ${t.due.replace("T", " ")}.` : "",
     log ? `Since then:\n${log}` : "",
+    memories(t),
     `Do the work now and give the finished result, ready to use: the answer, the draft, the plan or the comparison, with the facts it rests on. Read web pages and search when you have the tools. Keep it as short as the job allows. You can't send, buy, sign or delete anything, so prepare those and say what's left for them. Only if you truly can't go on without their answer, end with one line that starts with QUESTION: and the question.`,
     linked(t),
   ]
     .filter(Boolean)
     .join("\n\n");
+}
+
+/** What the person's memory says that bears on this job (when memory is on). */
+function memories(t: HubTask) {
+  const m = getState().memory;
+  if (!m?.enabled || !m.items.length) return "";
+  const picked = relevantMemories(m.items, `${t.text} ${t.job?.brief ?? ""}`).map((x) => x.text);
+  return picked.length ? `What you know about them: ${picked.join("; ")}.` : "";
 }
 
 /** A session or folder brought in from Today: what the AI needs to pick it up (the latest part, to stay small). */
@@ -129,10 +139,10 @@ async function run(t: HubTask) {
     patch(t.id, () => ({ result: result || undefined, resultAt: Date.now(), by: m.name }));
     if (question) {
       patchJob(t.id, { state: "needs_you", question, log: [...(readHubTasks().find((x) => x.id === t.id)?.job?.log ?? []), { from: "moonc", text: question, at: Date.now() }] });
-      postInbox({ from: "moonc", text: question, taskId: t.id, kind: "question" });
+      postInbox({ from: "moonc", text: question, taskId: t.id, kind: "question", channel: t.job?.channel });
     } else {
       patchJob(t.id, { state: "done" });
-      postInbox({ from: "moonc", text: result ? `Done: ${t.text}. ${gist(result)}` : `Done: ${t.text}.`, taskId: t.id, kind: "done" });
+      postInbox({ from: "moonc", text: result ? `Done: ${t.text}. ${gist(result)}` : `Done: ${t.text}.`, taskId: t.id, kind: "done", channel: t.job?.channel });
     }
     notify(`Done: ${t.text}`);
   } catch (e) {
@@ -144,7 +154,7 @@ async function run(t: HubTask) {
     } else {
       patchJob(t.id, { state: "failed" });
       patch(t.id, () => ({ failed: e instanceof Error ? e.message : String(e) }));
-      postInbox({ from: "moonc", text: `I couldn't finish ${t.text}: ${e instanceof Error ? e.message : String(e)}`, taskId: t.id, kind: "failed" });
+      postInbox({ from: "moonc", text: `I couldn't finish ${t.text}: ${e instanceof Error ? e.message : String(e)}`, taskId: t.id, kind: "failed", channel: t.job?.channel });
     }
   } finally {
     running.delete(t.id);
@@ -172,9 +182,9 @@ export function pump() {
 }
 
 /** A new job from the conversation: it starts now, or as soon as one finishes. Returns its id. */
-export function startJob(title: string, brief: string) {
+export function startJob(title: string, brief: string, channel?: string) {
   const id = crypto.randomUUID();
-  writeHubTasks([...readHubTasks(), { id, text: title.slice(0, 120), createdAt: Date.now(), job: { brief: brief.slice(0, 4000), state: "waiting" } }]);
+  writeHubTasks([...readHubTasks(), { id, text: title.slice(0, 120), createdAt: Date.now(), job: { brief: brief.slice(0, 4000), state: "waiting", ...(channel ? { channel } : {}) } }]);
   pump();
   return id;
 }

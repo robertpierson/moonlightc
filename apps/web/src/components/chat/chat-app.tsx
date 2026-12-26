@@ -967,6 +967,7 @@ ${summary}
           {view === "friends" && <Friends onSignIn={() => openSettings("account")} />}
           {view === "hub" && (
             <Hub
+              onMemory={() => openSettings("memory")}
               onChat={(text, send) => {
                 start(newChat(), "chat");
                 if (text) setPendingText(text);

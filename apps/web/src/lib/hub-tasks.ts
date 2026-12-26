@@ -32,6 +32,8 @@ export interface HubTask {
     /** What it needs from the person before it can go on. */
     question?: string;
     startedAt?: number;
+    /** The channel it was asked for in, where its messages go. */
+    channel?: string;
   };
 }
 

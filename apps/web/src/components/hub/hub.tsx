@@ -10,7 +10,10 @@ import { parseDue } from "@/lib/parse-due";
 import { findModel, getState, useStore } from "@/lib/store";
 import { askModel, type Turn } from "@/lib/ask";
 import { startJob, stopWork, useJobText, useRunning, workerModel, workOn } from "@/lib/hub-worker";
-import { agentPrompt, postInbox, readInbox, takeJobs, takeRepeats, takeTasks, useInbox, type InboxMessage } from "@/lib/inbox";
+import { agentPrompt, postInbox, readInbox, takeJobs, takeRemember, takeRepeats, takeTasks, useInbox, type InboxMessage } from "@/lib/inbox";
+import { addChannel, removeChannel, useChannels } from "@/lib/agent-channels";
+import { relevantMemories } from "@/lib/context";
+import { addMemory } from "@/lib/store";
 import { addRepeat, describeRepeat, removeRepeat, useBrief, useRepeats, writeBrief } from "@/lib/agent-schedule";
 import Markdown from "@/components/chat/markdown";
 import { Call } from "./call";
@@ -47,6 +50,7 @@ const addTask = (raw: string) => {
   return text;
 };
 
+const CHANNEL_KEY = "moonc:agent-channel";
 const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 const STATE_WORDS = { needs_you: "Ready for you", working: "Working", waiting: "Starting soon", todo: "To do", done: "Done" } as const;
@@ -73,7 +77,9 @@ export function Hub({
   onChat,
   onAgent,
   onConnect,
+  onMemory,
 }: {
+  onMemory?: () => void;
   onChat: (text?: string, send?: boolean) => void;
   onAgent: (text?: string, send?: boolean) => void;
   onGo?: (view: "compare" | "code" | "automations", text?: string) => void;
@@ -81,7 +87,19 @@ export function Hub({
   onConnect: () => void;
 }) {
   const tasks = useHubTasks();
-  const thread = useInbox();
+  const all = useInbox();
+  const channels = useChannels();
+  const [channel, setChannelState] = useState<string | undefined>(() => (typeof localStorage === "undefined" ? undefined : localStorage.getItem(CHANNEL_KEY) || undefined));
+  const here = channels.find((c) => c.id === channel);
+  const setChannel = (id?: string) => {
+    setChannelState(id);
+    if (id) localStorage.setItem(CHANNEL_KEY, id);
+    else localStorage.removeItem(CHANNEL_KEY);
+  };
+  // A channel that was removed falls back to the main conversation.
+  const inChannel = here ? here.id : undefined;
+  const thread = useMemo(() => all.filter((m) => (m.channel ?? undefined) === inChannel), [all, inChannel]);
+  const unread = useMemo(() => new Set(all.slice(-30).filter((m) => m.from === "moonc" && m.channel && m.channel !== inChannel && (m.kind === "done" || m.kind === "question")).map((m) => m.channel)), [all, inChannel]);
   const hasModel = useStore((s) => s.connections.some((c) => c.models.length > 0));
   // Re-read when connections change: the agent needs a chat model (never Claude Code or your home PC).
   const canWork = useStore((s) => s.connections) && !!workerModel();
@@ -118,11 +136,11 @@ export function Hub({
     const said = shown.trim();
     if (!said || busy.current) return "";
     setDraft("");
-    postInbox({ from: "you", text: said });
+    postInbox({ from: "you", text: said, channel: inChannel });
     // On a video call, the model you picked for pictures answers if you picked one.
     const eyes = images && findModel(getState().autoPicks?.vision);
     const m = eyes ? { ...eyes.model, conn: eyes.conn } : workerModel();
-    const say = (text: string, extra: Partial<InboxMessage> = {}) => (postInbox({ from: "moonc", text, ...extra }), text);
+    const say = (text: string, extra: Partial<InboxMessage> = {}) => (postInbox({ from: "moonc", text, channel: inChannel, ...extra }), text);
     if (!m) {
       const added = addTask(said);
       return say(`I put "${added}" in your tasks. Connect a model and I can answer you here and do the work.`, { added: added ? [added] : undefined });
@@ -130,10 +148,13 @@ export function Hub({
     busy.current = true;
     setReply({ text: "", stop });
     const history: Turn[] = readInbox()
+      .filter((x) => (x.channel ?? undefined) === inChannel)
       .slice(-14, -1)
       .map((x) => ({ role: x.from === "you" ? "user" : "assistant", text: x.text }));
     while (history[0]?.role === "assistant") history.shift();
-    const turns: Turn[] = [...history, { role: "user", images, text: `${agentPrompt(readHubTasks(), new Date(), onText && { seeing: !!images })}\n\nThey said:\n${full}` }];
+    const mem = getState().memory;
+    const memories = mem?.enabled ? relevantMemories(mem.items, full).map((x) => x.text) : [];
+    const turns: Turn[] = [...history, { role: "user", images, text: `${agentPrompt(readHubTasks(), new Date(), onText && { seeing: !!images }, { memories, channel: here?.name, memoryOn: !!mem?.enabled })}\n\nThey said:\n${full}` }];
     let written = "";
     try {
       const out = await askModel(
@@ -150,17 +171,20 @@ export function Hub({
       );
       const { text: noJobs, jobs } = takeJobs(out);
       const { text: noRepeats, repeats } = takeRepeats(noJobs);
-      const { text, tasks: asked } = takeTasks(noRepeats);
+      const { text: noFacts, facts } = takeRemember(noRepeats);
+      const { text, tasks: asked } = takeTasks(noFacts);
+      const remembered = getState().memory?.enabled ? facts.slice(0, 5) : [];
+      remembered.forEach((f) => addMemory(f));
       const added = asked.map((a) => addTask(a)).filter((a): a is string => !!a);
       const scheduled = onText ? [] : repeats.slice(0, 3).flatMap((r) => addRepeat(r.title, r.brief, r.when) ?? []);
       if (scheduled.length) added.push(...scheduled.map((r) => `${r.title} (${describeRepeat(r).toLowerCase()})`));
-      const started = onText ? [] : jobs.slice(0, 3).map((j) => ({ ...j, id: startJob(j.title, j.brief) }));
+      const started = onText ? [] : jobs.slice(0, 3).map((j) => ({ ...j, id: startJob(j.title, j.brief, inChannel) }));
       const words = text || (started.length ? `On it: ${started.map((j) => j.title).join(", ")}.` : added.length ? "Done." : "I don't have an answer for that.");
-      return say(words, { added: added.length ? added : undefined, ...(started.length === 1 ? { taskId: started[0].id, kind: "started" as const } : {}) });
+      return say(words || (remembered.length ? "Got it." : ""), { added: added.length ? added : undefined, remembered: remembered.length ? remembered : undefined, ...(started.length === 1 ? { taskId: started[0].id, kind: "started" as const } : {}) });
     } catch (e) {
       // Cut off on purpose: keep what it had said so far.
       if (stop.signal.aborted) {
-        const { text } = takeTasks(takeRepeats(takeJobs(written).text).text);
+        const { text } = takeTasks(takeRemember(takeRepeats(takeJobs(written).text).text).text);
         return text ? say(text) : "";
       }
       const blind = images ? " If this model can't see pictures, pick one that can under Settings, Auto model, Pictures, or turn the camera off." : "";
@@ -231,8 +255,10 @@ export function Hub({
             <Call camera={call === "video"} onAsk={(said, images, onText, stop) => send(said, { images, onText, stop })} onEnd={() => setCall(undefined)} onConnect={onConnect} />
           ) : (
             <>
+              <Channels channels={channels} current={inChannel} unread={unread} onPick={setChannel} onMemory={onMemory} />
               <div className="min-h-0 flex-1 overflow-y-auto">
                 <div role="log" aria-label="Messages" className="mx-auto grid w-full max-w-2xl gap-6 px-4 py-8 sm:px-8">
+                  {!inChannel && (
                   <FromMoonC label="Your brief">
                     <p className="text-muted-foreground">{now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p>
                     <p>{brief}</p>
@@ -244,8 +270,29 @@ export function Hub({
                       </div>
                     )}
                   </FromMoonC>
+                  )}
 
-                  {thread.length === 0 && canWork && (
+                  {inChannel && thread.length === 0 && (
+                    <FromMoonC label="New channel">
+                      <p>This is the {here?.name} channel. What you say here stays here, and jobs you start here report back here.</p>
+                      <div>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            if (confirm(`Remove the ${here?.name} channel and its messages? Its tasks stay in Tasks.`)) {
+                              removeChannel(inChannel);
+                              setChannel(undefined);
+                            }
+                          }}
+                        >
+                          Remove this channel
+                        </Button>
+                      </div>
+                    </FromMoonC>
+                  )}
+
+                  {thread.length === 0 && !inChannel && canWork && (
                     <FromMoonC label="What I can do">
                       <p>Text me like you would a person. Give me a job and I do it in the background while we keep talking. I tell you here when it&apos;s done, and the result waits in Tasks.</p>
                       <div className="flex flex-wrap gap-2">
@@ -267,6 +314,19 @@ export function Hub({
                       <FromMoonC key={m.id} at={m.at} label={m.kind === "question" ? "Needs your answer" : m.kind === "brief" ? "Morning brief" : m.kind === "reminder" ? "Reminder" : undefined}>
                         <Markdown text={m.text} streaming={false} />
                         {m.added && <p className="text-sm text-muted-foreground">Added to Tasks: {m.added.join(", ")}</p>}
+                        {m.remembered && (
+                          <p className="text-sm text-muted-foreground">
+                            Remembered: {m.remembered.join("; ")}
+                            {onMemory && (
+                              <>
+                                {" "}
+                                <button onClick={onMemory} className="underline underline-offset-4 hover:text-foreground">
+                                  See memory
+                                </button>
+                              </>
+                            )}
+                          </p>
+                        )}
                         {m.taskId && tasks.some((t) => t.id === m.taskId) && (
                           <div>
                             <Button size="sm" variant="outline" onClick={() => show(m.taskId!)}>
@@ -278,7 +338,7 @@ export function Hub({
                     ),
                   )}
 
-                  {reply && <FromMoonC label="Replying">{reply.text ? <Markdown text={takeTasks(takeRepeats(takeJobs(reply.text).text).text).text} streaming /> : <MoonLoader />}</FromMoonC>}
+                  {reply && <FromMoonC label="Replying">{reply.text ? <Markdown text={takeTasks(takeRemember(takeRepeats(takeJobs(reply.text).text).text).text).text} streaming /> : <MoonLoader />}</FromMoonC>}
                   <div ref={end} />
                 </div>
               </div>
@@ -555,5 +615,51 @@ function OnItsOwn() {
       )}
       <p className="text-xs text-muted-foreground">Ask for something that repeats, like a news summary every weekday at 8am. These run while MoonlightC is open, at the time or as soon as you open it after.</p>
     </div>
+  );
+}
+
+/** The main conversation and one per subject. A dot marks a channel with news. */
+function Channels({ channels, current, unread, onPick, onMemory }: { channels: { id: string; name: string }[]; current?: string; unread: Set<string | undefined>; onPick: (id?: string) => void; onMemory?: () => void }) {
+  const [naming, setNaming] = useState(false);
+  const [name, setName] = useState("");
+  const pill = "shrink-0 rounded-full border px-3 py-1 text-sm text-muted-foreground hover:text-foreground aria-pressed:border-foreground aria-pressed:text-foreground";
+  return (
+    <nav aria-label="Channels" className="flex shrink-0 items-center gap-2 overflow-x-auto border-b px-4 py-2 sm:px-8">
+      <button aria-pressed={!current} onClick={() => onPick(undefined)} className={pill}>
+        Main
+      </button>
+      {channels.map((c) => (
+        <button key={c.id} aria-pressed={current === c.id} onClick={() => onPick(c.id)} className={pill}>
+          {c.name}
+          {unread.has(c.id) && <span aria-label="new" className="ml-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" />}
+        </button>
+      ))}
+      {naming ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const c = addChannel(name);
+            setNaming(false);
+            setName("");
+            if (c) onPick(c.id);
+          }}
+          className="flex shrink-0 gap-1"
+        >
+          <Input autoFocus aria-label="Channel name" placeholder="Name, like Move" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => !name && setNaming(false)} className="h-8 w-40" />
+          <Button type="submit" size="sm" disabled={!name.trim()}>
+            Add
+          </Button>
+        </form>
+      ) : (
+        <button onClick={() => setNaming(true)} className={pill}>
+          New channel
+        </button>
+      )}
+      {onMemory && (
+        <button onClick={onMemory} className="ml-auto shrink-0 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+          Memory
+        </button>
+      )}
+    </nav>
   );
 }

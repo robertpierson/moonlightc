@@ -190,6 +190,29 @@ test("Agent: a repeating job is set up from the conversation and can be stopped"
   await expect(again.getByRole("list", { name: "Repeating jobs" })).toHaveCount(0);
 });
 
+// Channels keep separate subjects apart; each has its own conversation.
+test("Agent: a channel keeps its own conversation", async ({ page }) => {
+  await page.goto("/app?open=hub");
+  await talkPane(page);
+  const channels = page.getByRole("navigation", { name: "Channels" });
+  await channels.getByRole("button", { name: "New channel" }).click();
+  await page.getByLabel("Channel name").fill("Move");
+  await page.getByLabel("Channel name").press("Enter");
+  await expect(channels.getByRole("button", { name: "Move" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("New channel", { exact: true })).toContainText("This is the Move channel");
+  await page.getByLabel("Message MoonlightC").fill("Book movers for Jan 10");
+  await page.getByLabel("Message MoonlightC").press("Enter");
+  const log = page.getByRole("log", { name: "Messages" });
+  await expect(log).toContainText("Book movers for Jan 10");
+  await channels.getByRole("button", { name: "Main" }).click();
+  await expect(log).not.toContainText("Book movers for Jan 10");
+  await expect(page.getByLabel("Your brief")).toBeVisible();
+  // Kept after a reload, and the last channel opens again.
+  await page.reload();
+  await page.getByRole("navigation", { name: "Channels" }).getByRole("button", { name: "Move" }).click();
+  await expect(page.getByRole("log", { name: "Messages" })).toContainText("Book movers for Jan 10");
+});
+
 /** Stands in for the microphone, the voice and the camera: "hears" each line in turn, then silence. */
 async function fakeCall(page: Page, lines: string[]) {
   await page.addInitScript((lines) => {
