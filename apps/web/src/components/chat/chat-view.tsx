@@ -272,6 +272,7 @@ export function ChatView({
   initialFiles,
   initialText,
   sendInitial,
+  useComputer,
   bigInput,
   projectId,
   cowork,
@@ -292,6 +293,8 @@ export function ChatView({
   initialText?: string;
   /** Send initialText right away (started from Today's box) instead of leaving it to finish. */
   sendInitial?: boolean;
+  /** Open with Use this PC on (a job handed over from the Agent). The PC still asks before the session starts. */
+  useComputer?: boolean;
   bigInput?: boolean;
   projectId?: string;
   /** Cowork: the AI may use shared folders, this PC's screen and shared browser tabs (each with permission). */
@@ -337,7 +340,7 @@ export function ChatView({
         ?.focus({ preventScroll: true }),
     );
   }, []);
-  const [computerOn, setComputerOn] = useState(false);
+  const [computerOn, setComputerOn] = useState(() => !!useComputer && !!cowork && !!desktop());
   const sharingOn = useSharingOn();
   // Cowork on another device: a change or command on the home PC waits for the person's OK here.
   const [ask, setAsk] = useState<{

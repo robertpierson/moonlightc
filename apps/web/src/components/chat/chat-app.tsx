@@ -45,6 +45,9 @@ import { freePool, isFree } from "@/lib/free-models";
 import type { Artifact } from "@/lib/artifacts";
 import { PREVIEW_EVENT } from "@/lib/local-preview";
 import { OPEN_HUB_EVENT, useHubReminders } from "@/lib/hub-tasks";
+import { resumeJobs } from "@/lib/hub-worker";
+import { postInbox } from "@/lib/inbox";
+import { tick as agentTick } from "@/lib/agent-schedule";
 import { availableViews, paletteSections, PhoneTabs, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
 import { Resizer } from "@/components/ui/resizer";
 import { CodeSidebar } from "@/components/code/code-sidebar";
@@ -252,6 +255,8 @@ function Inner({ panel }: { panel: boolean }) {
   // itself; the person reads it and presses Send.
   // Sharing to the installed app from another app (Android's Share menu) arrives as title, text and url.
   const [sendPending, setSendPending] = useState(false);
+  // Started from the Agent's "Do it on this PC": the session opens with Use this PC on.
+  const [pendingPc, setPendingPc] = useState(false);
   const [pendingText, setPendingText] = useState<string | undefined>(() => {
     const p = new URLSearchParams(location.search);
     const shared = [...new Set(["title", "text", "url"].map((k) => p.get(k)?.trim()).filter(Boolean))].join("\n");
@@ -365,6 +370,7 @@ function Inner({ panel }: { panel: boolean }) {
     if (blocked()) return;
     setPendingText(undefined);
     setSendPending(false);
+    setPendingPc(false);
     setDraft(ws === "cowork" ? { ...c, workspace: "cowork" } : c);
     setActiveId(undefined);
     setDraftModel(undefined);
@@ -550,7 +556,15 @@ ${summary}
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on open; openSettings only sets state
   }, []);
   // Hub reminders pop up while the app is open; their "Open Hub" button lands here.
-  useHubReminders();
+  useHubReminders((t) => postInbox({ from: "moonc", text: `Reminder: ${t.text}`, taskId: t.id, kind: "reminder" }));
+  // The Agent's jobs keep going on any tab; ones cut off by a reload start again. Repeating jobs and the morning
+  // brief run on time while the app is open.
+  useEffect(() => {
+    resumeJobs();
+    agentTick();
+    const t = setInterval(() => agentTick(), 30_000);
+    return () => clearInterval(t);
+  }, []);
   useEffect(() => {
     const open = () => go("hub");
     window.addEventListener(OPEN_HUB_EVENT, open);
@@ -681,6 +695,7 @@ ${summary}
       initialFiles={pendingFiles}
       initialText={pendingText}
       sendInitial={sendPending}
+      useComputer={pendingPc}
       bigInput={look.bigInput}
       projectId={saved ? chat.projectId : (draftProject)}
     />
@@ -956,15 +971,17 @@ ${summary}
           {view === "friends" && <Friends onSignIn={() => openSettings("account")} />}
           {view === "hub" && (
             <Hub
+              onMemory={() => openSettings("memory")}
               onChat={(text, send) => {
                 start(newChat(), "chat");
                 if (text) setPendingText(text);
                 if (send) setSendPending(true);
               }}
-              onAgent={(text, send) => {
+              onAgent={(text, send, pc) => {
                 start(newChat(), "cowork");
                 if (text) setPendingText(text);
                 if (send) setSendPending(true);
+                if (pc) setPendingPc(true);
               }}
               onGo={(v, text) => {
                 if (v === "compare" && text) void import("@/components/compare/compare").then((m) => (m.setComparePrompt(text), go("compare")));

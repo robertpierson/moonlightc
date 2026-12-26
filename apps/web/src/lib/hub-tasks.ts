@@ -22,6 +22,29 @@ export interface HubTask {
   failed?: string;
   /** A session or folder you brought in from Today, so the AI can keep working on it. */
   link?: { kind: "chat" | "folder" | "code"; id: string; title: string };
+  /** A job the agent took on from the conversation (a task without this is a plain to-do or reminder). */
+  job?: {
+    /** Everything the job needs to know, from what the person said. */
+    brief: string;
+    state: "waiting" | "working" | "needs_you" | "done" | "failed";
+    /** The job's own back-and-forth: the person's replies on its page, and what the agent asked. */
+    log?: { from: "you" | "moonc"; text: string; at: number }[];
+    /** What it needs from the person before it can go on. */
+    question?: string;
+    startedAt?: number;
+    /** The channel it was asked for in, where its messages go. */
+    channel?: string;
+  };
+}
+
+/** Where a task stands, for the Tasks list. */
+export function taskState(t: HubTask): "needs_you" | "working" | "waiting" | "todo" | "done" {
+  if (t.done) return "done";
+  const s = t.job?.state;
+  if (s === "working" || s === "waiting") return s;
+  if (s === "needs_you" || s === "failed" || t.failed) return "needs_you";
+  if (s === "done" || t.result) return "needs_you"; // finished work for them to look at, until they mark it done
+  return "todo";
 }
 
 const KEY = "moonc:hub";
@@ -89,7 +112,7 @@ export const OPEN_HUB_EVENT = "moonc:open-hub";
  * While the app is open, shows each Hub reminder once when its time comes: an in-app notice with a way to the Hub,
  * and a system notice too if the person turned those on. Nothing runs when the app is closed.
  */
-export function useHubReminders() {
+export function useHubReminders(onReminder?: (t: HubTask) => void) {
   useEffect(() => {
     const check = () => {
       const tasks = readHubTasks();
@@ -98,6 +121,7 @@ export function useHubReminders() {
       const ids = new Set(due.map((t) => t.id));
       writeHubTasks(tasks.map((t) => (ids.has(t.id) ? { ...t, reminded: true } : t)));
       for (const t of due) {
+        onReminder?.(t);
         toast(`Reminder: ${t.text}`, { duration: 20_000, action: { label: "Open Agent", onClick: () => dispatchEvent(new Event(OPEN_HUB_EVENT)) } });
         void systemNotice(t);
       }
@@ -105,5 +129,6 @@ export function useHubReminders() {
     check();
     const timer = setInterval(check, 30_000);
     return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- set once, when the app opens
   }, []);
 }

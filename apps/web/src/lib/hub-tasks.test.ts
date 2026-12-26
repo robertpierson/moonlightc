@@ -19,3 +19,15 @@ describe("hub reminders", () => {
     expect(isPast("2026-12-18T09:00", at("2026-12-18T09:00"))).toBe(true);
   });
 });
+
+describe("where a task stands", async () => {
+  const { taskState } = await import("./hub-tasks");
+  it("sorts jobs and to-dos into the Tasks sections", () => {
+    expect(taskState({ id: "a", text: "x", createdAt: 0 })).toBe("todo");
+    expect(taskState({ id: "a", text: "x", createdAt: 0, done: true, job: { brief: "", state: "working" } })).toBe("done");
+    expect(taskState({ id: "a", text: "x", createdAt: 0, job: { brief: "", state: "working" } })).toBe("working");
+    expect(taskState({ id: "a", text: "x", createdAt: 0, job: { brief: "", state: "done" }, result: "r" })).toBe("needs_you");
+    expect(taskState({ id: "a", text: "x", createdAt: 0, result: "old first pass" })).toBe("needs_you");
+    expect(taskState({ id: "a", text: "x", createdAt: 0, job: { brief: "", state: "needs_you", question: "Which city?" } })).toBe("needs_you");
+  });
+});

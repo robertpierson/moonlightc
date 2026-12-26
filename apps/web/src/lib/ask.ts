@@ -4,6 +4,7 @@ import { matchModel } from "./commands";
 import { routeLocal } from "./local-transport";
 import { freePool, isFree } from "./free-models";
 import { findModel, getState } from "./store";
+import { desktop } from "./desktop";
 
 /** `images`: pictures shown with this turn, as data URLs. */
 export type Turn = { role: "user" | "assistant"; text: string; images?: string[] };
@@ -36,8 +37,10 @@ export const plainError = (msg: string) => {
  */
 export async function askModel(m: Picked, turns: Turn[], chatId: string, signal: AbortSignal, onText: (t: string) => void = () => {}, web = false) {
   const messages: UIMessage[] = turns.slice(-100).map((t, i) => ({ id: `${chatId}-${i}`, role: t.role === "assistant" ? "assistant" : "user", parts: [...(t.images ?? []).map((url) => ({ type: "file" as const, mediaType: "image/jpeg", url })), { type: "text", text: String(t.text).slice(0, 200_000) }] }));
-  // Reading pages and searching run on the server. On this device's own models there are no tools.
-  const tools = web && !getProvider(m.conn.providerId).local ? { search: getState().searchKey, serverOnly: true } : undefined;
+  // Reading pages and searching run on the server. Models on this PC get them in the desktop app, whose server runs
+  // here too; elsewhere a model on this device can't be reached by the server, so it gets none.
+  const local = getProvider(m.conn.providerId).local;
+  const tools = web && (!local || !!desktop()) ? { search: getState().searchKey, serverOnly: true } : undefined;
   const body = { tools, connection: { apiKey: m.conn.apiKey, providerId: m.conn.providerId, baseURL: m.conn.baseURL }, modelId: m.id };
   let text = "";
   try {

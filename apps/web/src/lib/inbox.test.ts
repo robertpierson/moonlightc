@@ -11,3 +11,44 @@ describe("takeTasks", () => {
     expect(takeTasks("No tasks here.\nJust text.")).toEqual({ text: "No tasks here.\nJust text.", tasks: [] });
   });
 });
+
+describe("the agent's jobs", () => {
+  it("pulls JOB lines out of a reply, title and brief", async () => {
+    const { takeJobs } = await import("./inbox");
+    const r = takeJobs("On it, I'll find a few.\nJOB: Used cars under $15k :: Find 3 used cars under $15k near Houston, low miles\n**JOB:** Thank-you note");
+    expect(r.text).toBe("On it, I'll find a few.");
+    expect(r.jobs).toEqual([
+      { title: "Used cars under $15k", brief: "Find 3 used cars under $15k near Houston, low miles" },
+      { title: "Thank-you note", brief: "Thank-you note" },
+    ]);
+  });
+  it("tells the agent its jobs and how to start one, with no JOB line of its own", async () => {
+    const { agentPrompt } = await import("./inbox");
+    const p = agentPrompt([{ id: "1", text: "Car search", createdAt: 0, job: { brief: "b", state: "working" } }, { id: "2", text: "Call mom", createdAt: 0 }], new Date(2026, 11, 26, 9));
+    expect(p).toMatch(/"Car search" \(working on it\)/);
+    expect(p).toMatch(/Their list: Call mom/);
+    expect(p.split("\n").some((l) => /^\s*(JOB|TASK):/.test(l))).toBe(false);
+  });
+});
+
+describe("repeating jobs from a reply", () => {
+  it("pulls REPEAT lines out", async () => {
+    const { takeRepeats } = await import("./inbox");
+    expect(takeRepeats("Sure.\nREPEAT: every weekday at 8am :: AI news :: Summarize the day's AI news in 5 bullets")).toEqual({
+      text: "Sure.",
+      repeats: [{ when: "every weekday at 8am", title: "AI news", brief: "Summarize the day's AI news in 5 bullets" }],
+    });
+  });
+});
+
+describe("memory from a reply", () => {
+  it("pulls REMEMBER lines out", async () => {
+    const { takeRemember, agentPrompt } = await import("./inbox");
+    expect(takeRemember("Noted.\nREMEMBER: prefers aisle seats")).toEqual({ text: "Noted.", facts: ["prefers aisle seats"] });
+    const p = agentPrompt([], new Date(2026, 11, 26), undefined, { memories: ["lives in Houston"], channel: "Move", memoryOn: true });
+    expect(p).toMatch(/"Move" channel/);
+    expect(p).toMatch(/What you know about them .*lives in Houston/);
+    expect(p).toMatch(/REMEMBER:/);
+    expect(agentPrompt([], new Date(2026, 11, 26))).not.toMatch(/REMEMBER:/);
+  });
+});
