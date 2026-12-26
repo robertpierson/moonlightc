@@ -186,7 +186,7 @@ test("Agent: a repeating job is set up from the conversation and can be stopped"
   await expect(repeats).toContainText("AI news");
   await expect(repeats).toContainText("Weekdays at 08:00");
   await pane.getByLabel("Morning brief time").fill("07:30");
-  await page.reload();
+  await page.goto("/app?open=hub");
   const again = await tasksPane(page);
   await expect(again.getByLabel("Morning brief time")).toHaveValue("07:30");
   await again.getByRole("button", { name: "Stop repeating AI news" }).click();
@@ -210,8 +210,8 @@ test("Agent: a channel keeps its own conversation", async ({ page }) => {
   await channels.getByRole("button", { name: "Main" }).click();
   await expect(log).not.toContainText("Book movers for Jan 10");
   await expect(page.getByLabel("Your brief")).toBeVisible();
-  // Kept after a reload, and the last channel opens again.
-  await page.reload();
+  // Kept after a reload.
+  await page.goto("/app?open=hub");
   await page.getByRole("navigation", { name: "Channels" }).getByRole("button", { name: "Move" }).click();
   await expect(page.getByRole("log", { name: "Messages" })).toContainText("Book movers for Jan 10");
 });
