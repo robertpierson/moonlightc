@@ -110,7 +110,7 @@ export const OPEN_HUB_EVENT = "moonc:open-hub";
  * While the app is open, shows each Hub reminder once when its time comes: an in-app notice with a way to the Hub,
  * and a system notice too if the person turned those on. Nothing runs when the app is closed.
  */
-export function useHubReminders() {
+export function useHubReminders(onReminder?: (t: HubTask) => void) {
   useEffect(() => {
     const check = () => {
       const tasks = readHubTasks();
@@ -119,6 +119,7 @@ export function useHubReminders() {
       const ids = new Set(due.map((t) => t.id));
       writeHubTasks(tasks.map((t) => (ids.has(t.id) ? { ...t, reminded: true } : t)));
       for (const t of due) {
+        onReminder?.(t);
         toast(`Reminder: ${t.text}`, { duration: 20_000, action: { label: "Open Agent", onClick: () => dispatchEvent(new Event(OPEN_HUB_EVENT)) } });
         void systemNotice(t);
       }
@@ -126,5 +127,6 @@ export function useHubReminders() {
     check();
     const timer = setInterval(check, 30_000);
     return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- set once, when the app opens
   }, []);
 }

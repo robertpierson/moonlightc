@@ -46,6 +46,8 @@ import type { Artifact } from "@/lib/artifacts";
 import { PREVIEW_EVENT } from "@/lib/local-preview";
 import { OPEN_HUB_EVENT, useHubReminders } from "@/lib/hub-tasks";
 import { resumeJobs } from "@/lib/hub-worker";
+import { postInbox } from "@/lib/inbox";
+import { tick as agentTick } from "@/lib/agent-schedule";
 import { availableViews, paletteSections, PhoneTabs, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
 import { Resizer } from "@/components/ui/resizer";
 import { CodeSidebar } from "@/components/code/code-sidebar";
@@ -551,9 +553,15 @@ ${summary}
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on open; openSettings only sets state
   }, []);
   // Hub reminders pop up while the app is open; their "Open Hub" button lands here.
-  useHubReminders();
-  // The Agent's jobs keep going on any tab; ones cut off by a reload start again.
-  useEffect(() => resumeJobs(), []);
+  useHubReminders((t) => postInbox({ from: "moonc", text: `Reminder: ${t.text}`, taskId: t.id, kind: "reminder" }));
+  // The Agent's jobs keep going on any tab; ones cut off by a reload start again. Repeating jobs and the morning
+  // brief run on time while the app is open.
+  useEffect(() => {
+    resumeJobs();
+    agentTick();
+    const t = setInterval(() => agentTick(), 30_000);
+    return () => clearInterval(t);
+  }, []);
   useEffect(() => {
     const open = () => go("hub");
     window.addEventListener(OPEN_HUB_EVENT, open);

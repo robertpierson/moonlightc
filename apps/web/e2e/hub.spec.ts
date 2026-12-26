@@ -169,6 +169,27 @@ test("Agent: a job runs in the background and its result waits in Tasks", async 
   await expect(await talkPane(page)).toContainText("Done: Plan the trip.");
 });
 
+// Jobs that repeat run on their own while the app is open; the morning brief can be moved or turned off.
+test("Agent: a repeating job is set up from the conversation and can be stopped", async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, "needs the local mock provider");
+  await connectMock(page);
+  await page.goto("/app?open=hub");
+  await talkPane(page);
+  await page.getByLabel("Message MoonlightC").fill("REPEAT: every weekday at 8am :: AI news :: summarize the day's AI news");
+  await page.getByLabel("Message MoonlightC").press("Enter");
+  await expect(page.getByText("Added to Tasks: AI news (weekdays at 08:00)")).toBeVisible({ timeout: 20_000 });
+  const pane = await tasksPane(page);
+  const repeats = pane.getByRole("list", { name: "Repeating jobs" });
+  await expect(repeats).toContainText("AI news");
+  await expect(repeats).toContainText("Weekdays at 08:00");
+  await pane.getByLabel("Morning brief time").fill("07:30");
+  await page.reload();
+  const again = await tasksPane(page);
+  await expect(again.getByLabel("Morning brief time")).toHaveValue("07:30");
+  await again.getByRole("button", { name: "Stop repeating AI news" }).click();
+  await expect(again.getByRole("list", { name: "Repeating jobs" })).toHaveCount(0);
+});
+
 /** Stands in for the microphone, the voice and the camera: "hears" each line in turn, then silence. */
 async function fakeCall(page: Page, lines: string[]) {
   await page.addInitScript((lines) => {

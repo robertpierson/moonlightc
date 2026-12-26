@@ -10,7 +10,8 @@ import { parseDue } from "@/lib/parse-due";
 import { findModel, getState, useStore } from "@/lib/store";
 import { askModel, type Turn } from "@/lib/ask";
 import { startJob, stopWork, useJobText, useRunning, workerModel, workOn } from "@/lib/hub-worker";
-import { agentPrompt, postInbox, readInbox, takeJobs, takeTasks, useInbox, type InboxMessage } from "@/lib/inbox";
+import { agentPrompt, postInbox, readInbox, takeJobs, takeRepeats, takeTasks, useInbox, type InboxMessage } from "@/lib/inbox";
+import { addRepeat, describeRepeat, removeRepeat, useBrief, useRepeats, writeBrief } from "@/lib/agent-schedule";
 import Markdown from "@/components/chat/markdown";
 import { Call } from "./call";
 
@@ -148,15 +149,18 @@ export function Hub({
         true,
       );
       const { text: noJobs, jobs } = takeJobs(out);
-      const { text, tasks: asked } = takeTasks(noJobs);
+      const { text: noRepeats, repeats } = takeRepeats(noJobs);
+      const { text, tasks: asked } = takeTasks(noRepeats);
       const added = asked.map((a) => addTask(a)).filter((a): a is string => !!a);
+      const scheduled = onText ? [] : repeats.slice(0, 3).flatMap((r) => addRepeat(r.title, r.brief, r.when) ?? []);
+      if (scheduled.length) added.push(...scheduled.map((r) => `${r.title} (${describeRepeat(r).toLowerCase()})`));
       const started = onText ? [] : jobs.slice(0, 3).map((j) => ({ ...j, id: startJob(j.title, j.brief) }));
       const words = text || (started.length ? `On it: ${started.map((j) => j.title).join(", ")}.` : added.length ? "Done." : "I don't have an answer for that.");
       return say(words, { added: added.length ? added : undefined, ...(started.length === 1 ? { taskId: started[0].id, kind: "started" as const } : {}) });
     } catch (e) {
       // Cut off on purpose: keep what it had said so far.
       if (stop.signal.aborted) {
-        const { text } = takeTasks(takeJobs(written).text);
+        const { text } = takeTasks(takeRepeats(takeJobs(written).text).text);
         return text ? say(text) : "";
       }
       const blind = images ? " If this model can't see pictures, pick one that can under Settings, Auto model, Pictures, or turn the camera off." : "";
@@ -260,13 +264,13 @@ export function Hub({
                         {m.text}
                       </p>
                     ) : (
-                      <FromMoonC key={m.id} at={m.at} label={m.kind === "question" ? "Needs your answer" : undefined}>
+                      <FromMoonC key={m.id} at={m.at} label={m.kind === "question" ? "Needs your answer" : m.kind === "brief" ? "Morning brief" : m.kind === "reminder" ? "Reminder" : undefined}>
                         <Markdown text={m.text} streaming={false} />
                         {m.added && <p className="text-sm text-muted-foreground">Added to Tasks: {m.added.join(", ")}</p>}
                         {m.taskId && tasks.some((t) => t.id === m.taskId) && (
                           <div>
                             <Button size="sm" variant="outline" onClick={() => show(m.taskId!)}>
-                              {m.kind === "question" ? "Answer" : m.kind === "started" ? "Follow it" : "Open the result"}
+                              {m.kind === "question" ? "Answer" : m.kind === "started" ? "Follow it" : m.kind === "reminder" ? "Open" : "Open the result"}
                             </Button>
                           </div>
                         )}
@@ -274,7 +278,7 @@ export function Hub({
                     ),
                   )}
 
-                  {reply && <FromMoonC label="Replying">{reply.text ? <Markdown text={takeTasks(takeJobs(reply.text).text).text} streaming /> : <MoonLoader />}</FromMoonC>}
+                  {reply && <FromMoonC label="Replying">{reply.text ? <Markdown text={takeTasks(takeRepeats(takeJobs(reply.text).text).text).text} streaming /> : <MoonLoader />}</FromMoonC>}
                   <div ref={end} />
                 </div>
               </div>
@@ -402,6 +406,7 @@ function TaskList({ tasks, now, onOpen }: { tasks: HubTask[]; now: Date; onOpen:
           </div>
         )}
         {tasks.length === 0 && <p className="px-4 text-sm text-muted-foreground">Nothing yet. Ask for something in the conversation, or add a to-do here.</p>}
+        <OnItsOwn />
       </div>
     </div>
   );
@@ -519,6 +524,36 @@ function TaskPage({ task: t, now, onBack, onChat, onAgent }: { task: HubTask; no
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** What the agent does by itself: jobs that repeat, and the morning brief. All of it runs while MoonlightC is open. */
+function OnItsOwn() {
+  const repeats = useRepeats();
+  const brief = useBrief();
+  return (
+    <div className="grid gap-2 border-t px-4 pt-4">
+      <h2 className="text-xs font-medium text-muted-foreground">On its own</h2>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={brief.on} onChange={(e) => writeBrief({ on: e.target.checked })} className="size-4" />
+        Morning brief at
+        <input type="time" aria-label="Morning brief time" value={brief.time} onChange={(e) => e.target.value && writeBrief({ time: e.target.value, last: undefined })} className="rounded border bg-transparent px-1 text-sm" />
+      </label>
+      {repeats.length > 0 && (
+        <ul aria-label="Repeating jobs" className="grid gap-1">
+          {repeats.map((r) => (
+            <li key={r.id} className="flex items-center gap-2 text-sm">
+              <span className="min-w-0 flex-1 truncate">{r.title}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">{describeRepeat(r)}</span>
+              <button aria-label={`Stop repeating ${r.title}`} onClick={() => removeRepeat(r.id)} className="rounded px-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">
+                Stop
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-muted-foreground">Ask for something that repeats, like a news summary every weekday at 8am. These run while MoonlightC is open, at the time or as soon as you open it after.</p>
     </div>
   );
 }

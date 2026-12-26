@@ -13,7 +13,7 @@ export interface InboxMessage {
   added?: string[];
   /** A job this message is about (started, finished, needs an answer), so it can open the job's page. */
   taskId?: string;
-  kind?: "started" | "done" | "question" | "failed";
+  kind?: "started" | "done" | "question" | "failed" | "reminder" | "brief";
 }
 
 const KEY = "moonc:inbox";
@@ -83,6 +83,7 @@ export function agentPrompt(tasks: HubTask[], now: Date, call?: { seeing: boolea
     `Text back the way a capable assistant texts: one to three short sentences in plain words, no headings or lists unless they ask.`,
     `When they ask for something that takes real work (finding, comparing, researching, drafting, planning, writing something long), don't do it in your reply. Start a background job instead: end your reply with one line that starts with JOB: then a short title, then " :: ", then everything the job needs from what they said. In your reply, say in one sentence that you're on it. They can follow it in Tasks, and you tell them when it's done.`,
     `When they ask you to remember or remind them of something, end with one line that starts with TASK: then the thing and its time, like call mom tomorrow 5pm.`,
+    `When they ask for a job that repeats (every morning, weekdays at 9am, every 3 hours), end with one line that starts with REPEAT: then when, then " :: ", then a short title, then " :: ", then what to do each time.`,
     `Answer quick questions yourself. You can't send, buy, sign or delete anything.`,
     call ? `You are on a live voice call. Everything you write is read aloud, so answer in one to three short spoken sentences, with no lists, links, markdown or emoji.${call.seeing ? " The pictures are frames from their camera, taken while they spoke, oldest first. Treat them as what you can see right now." : ""}` : "",
   ]
@@ -105,4 +106,21 @@ export function takeJobs(reply: string): { text: string; jobs: { title: string; 
     .join("\n")
     .trim();
   return { text, jobs };
+}
+
+/** Splits a reply into the text to show and the repeating jobs it asked for ("REPEAT: when :: title :: brief"). */
+export function takeRepeats(reply: string): { text: string; repeats: { when: string; title: string; brief: string }[] } {
+  const repeats: { when: string; title: string; brief: string }[] = [];
+  const text = reply
+    .split("\n")
+    .filter((line) => {
+      const m = /^\s*[-*]?\s*\**REPEAT:\**\s*(.+)$/i.exec(line);
+      if (!m) return true;
+      const [when, title, ...rest] = m[1].split("::").map((x) => x.trim());
+      if (when && title) repeats.push({ when, title, brief: rest.join(" :: ") || title });
+      return false;
+    })
+    .join("\n")
+    .trim();
+  return { text, repeats };
 }

@@ -30,3 +30,13 @@ describe("the agent's jobs", () => {
     expect(p.split("\n").some((l) => /^\s*(JOB|TASK):/.test(l))).toBe(false);
   });
 });
+
+describe("repeating jobs from a reply", () => {
+  it("pulls REPEAT lines out", async () => {
+    const { takeRepeats } = await import("./inbox");
+    expect(takeRepeats("Sure.\nREPEAT: every weekday at 8am :: AI news :: Summarize the day's AI news in 5 bullets")).toEqual({
+      text: "Sure.",
+      repeats: [{ when: "every weekday at 8am", title: "AI news", brief: "Summarize the day's AI news in 5 bullets" }],
+    });
+  });
+});
