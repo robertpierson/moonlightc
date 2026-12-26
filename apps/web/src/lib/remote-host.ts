@@ -4,6 +4,8 @@ import { reportError } from "./analytics";
 import type { MooncBridge } from "./desktop";
 import { claudeText } from "./claude-code";
 import { relayInUse } from "./relay-stats";
+import { cleanMessages, cleanTools, streamLocalChat } from "./local-chat";
+import { ensureOllama } from "./ollama";
 import { getState } from "./store";
 import { supabase } from "./supabase/client";
 import { fromBase64, toBase64, type Answer, type Ask, type StorageMethod } from "./pc-storage";
@@ -12,14 +14,24 @@ import { gathered, hifiAudio, ICE, iceServers, noRelayReason, routeKinds, type R
 
 const OLLAMA = "http://127.0.0.1:11434";
 
+/** Models downloaded in MoonlightC itself go to other devices as "engine:<file>"; Ollama's keep their own names. */
+export const ENGINE_PREFIX = "engine:";
+const ENGINE_URL = "http://127.0.0.1:39391/v1";
+
 export async function localModels(): Promise<string[]> {
-  try {
-    const r = await fetch(`${OLLAMA}/api/tags`);
-    const d = (await r.json()) as { models?: { name: string }[] };
-    return (d.models ?? []).map((m) => m.name).slice(0, 50);
-  } catch {
-    return [];
-  }
+  const ollama = await fetch(`${OLLAMA}/api/tags`)
+    .then((r) => r.json() as Promise<{ models?: { name: string }[] }>)
+    .then((d) => (d.models ?? []).map((m) => m.name))
+    .catch(() => [] as string[]);
+  const eng = typeof window === "undefined" ? undefined : (window as { moonc?: MooncBridge }).moonc?.engine;
+  const own = eng
+    ? await eng
+        .status()
+        .then((st) => (st.installed ? eng.models() : []))
+        .then((list) => list.filter((m) => m.source === "moonlightc").map((m) => ENGINE_PREFIX + m.id))
+        .catch(() => [] as string[])
+    : [];
+  return [...ollama, ...own].slice(0, 60);
 }
 
 /** The PC side of remote control: turns requests into desktop-app calls. Every call is permission-checked there too. */
@@ -512,49 +524,40 @@ export function createHostHandler(
       case "chat": {
         await need(req, "chat");
         const reqId = String(p.reqId ?? req.id).slice(0, 64);
-        // Stream the local model's answer back as it's written.
+        const model = String(p.model ?? "").slice(0, 300);
+        const messages = cleanMessages(p.messages);
+        const tools = cleanTools(p.tools);
+        // Stream the local model's answer back as it's written. Tool calls (the browser tab on the asking device)
+        // come back with the last piece; that device runs them and asks again with the results.
         (async () => {
+          let pending = "";
+          let last = Date.now();
           try {
-            const r = await fetch(`${OLLAMA}/api/chat`, {
-              method: "POST",
-              body: JSON.stringify({
-                model: String(p.model ?? ""),
-                messages: p.messages,
-                stream: true,
-              }),
-            });
-            if (!r.ok || !r.body)
-              throw new Error(
-                `The local model didn't answer (${r.status}). Is Ollama running?`,
-              );
-            const reader = r.body.getReader();
-            const dec = new TextDecoder();
-            let rest = "";
-            let pending = "";
-            let last = Date.now();
-            for (;;) {
-              const { value, done } = await reader.read();
-              if (done) break;
-              rest += dec.decode(value, { stream: true });
-              const lines = rest.split("\n");
-              rest = lines.pop() ?? "";
-              for (const l of lines)
-                if (l.trim())
-                  pending +=
-                    (JSON.parse(l) as { message?: { content?: string } })
-                      .message?.content ?? "";
-              if (pending && Date.now() - last > 120) {
-                send("chat", { to: req.from, reqId, delta: pending });
-                pending = "";
-                last = Date.now();
-              }
-            }
-            send("chat", { to: req.from, reqId, delta: pending, done: true });
+            const engineId = model.startsWith(ENGINE_PREFIX) ? model.slice(ENGINE_PREFIX.length) : undefined;
+            if (engineId) {
+              if (!b.engine) throw new Error("Update MoonlightC on this PC to use its own models from other devices.");
+              await b.engine.ensure(engineId);
+            } else await ensureOllama().catch(() => {});
+            const { toolCalls } = await streamLocalChat(
+              `${engineId ? ENGINE_URL : `${OLLAMA}/v1`}/chat/completions`,
+              { model: engineId ?? model, messages, tools },
+              (d) => {
+                pending += d;
+                if (Date.now() - last > 120) {
+                  send("chat", { to: req.from, reqId, delta: pending });
+                  pending = "";
+                  last = Date.now();
+                }
+              },
+            );
+            send("chat", { to: req.from, reqId, delta: pending, done: true, ...(toolCalls.length ? { toolCalls } : {}) });
           } catch (e) {
+            const msg = e instanceof Error ? e.message : String(e);
             send("chat", {
               to: req.from,
               reqId,
-              error: e instanceof Error ? e.message : String(e),
+              ...(pending ? { delta: pending } : {}),
+              error: /fetch failed|Failed to fetch|ECONNREFUSED/i.test(msg) ? "The model on the PC didn't answer. Open MoonlightC on the PC and try again." : msg,
               done: true,
             });
           }

@@ -7,6 +7,8 @@ import { supabase } from "./supabase/client";
 // Requests carry the asking device's id; the PC answers with a matching "res". Terminal output and chat text stream
 // as separate events addressed to that device.
 
+/** One piece of a chat reply from the PC. A local model's tool calls come with the last piece. */
+export type ChatPiece = { delta?: string; done?: boolean; error?: string; session?: string; toolCalls?: { id: string; name: string; args: Record<string, unknown> }[] };
 export type Tier = "view" | "control" | "files" | "terminal" | "chat" | "storage";
 export const TIER_LABELS: Record<Tier, string> = { view: "See the screen and hear its sound", control: "Use the mouse and keyboard", files: "Files in the home folder", terminal: "Terminal", chat: "Chat with its AI models", storage: "Keep files in its MoonlightC Storage folder" };
 
@@ -71,7 +73,7 @@ export function subscribed(ch: RealtimeChannel) {
 export class RemoteClient {
   private pending = new Map<string, { resolve: (v: unknown) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
   private onTerm = new Map<string, (data: string) => void>();
-  private onChat = new Map<string, (delta: { delta?: string; done?: boolean; error?: string; session?: string }) => void>();
+  private onChat = new Map<string, (delta: ChatPiece) => void>();
   private onTool = new Map<string, (t: { callId: string; name: string; args?: Record<string, unknown> }) => void>();
   readonly me: { id: string; name: string };
   /** role: a separate connection from this device (remote control vs. the AI link), so ending one keeps the other. */
@@ -136,7 +138,7 @@ export class RemoteClient {
     this.onTool.set(reqId, cb);
     return () => this.onTool.delete(reqId);
   }
-  listenChat(reqId: string, cb: (c: { delta?: string; done?: boolean; error?: string; session?: string }) => void) {
+  listenChat(reqId: string, cb: (c: ChatPiece) => void) {
     this.onChat.set(reqId, cb);
     return () => this.onChat.delete(reqId);
   }

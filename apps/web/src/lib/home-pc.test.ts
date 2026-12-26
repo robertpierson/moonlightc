@@ -7,7 +7,10 @@ let pingFails = "";
 let toolCb: ((t: { callId: string; name: string; args?: Record<string, unknown> }) => void) | undefined;
 const extension = vi.fn(async (method: string, _args?: object): Promise<unknown> => ({ did: method }));
 vi.mock("./browser-ext", async (real) => ({ ...(await real<typeof import("./browser-ext")>()), callExtension: extension }));
-let chatCb: ((d: { delta?: string; done?: boolean }) => void) | undefined;
+type Piece = { delta?: string; done?: boolean; error?: string; toolCalls?: { id: string; name: string; args: Record<string, unknown> }[] };
+let chatCb: ((d: Piece) => void) | undefined;
+// Scripted local-model answers, one per "chat" request (the default says "Hi there").
+const chatScript: ((params: Record<string, unknown>) => Piece[])[] = [];
 vi.mock("./remote", () => ({
   // Small files go in one piece.
   sendToPc: (c: { call: (m: string, p: unknown) => unknown }, dir: string, name: string, data: string) => c.call("files.write", { dir, name, data }),
@@ -37,7 +40,11 @@ vi.mock("./remote", () => ({
           chatCb?.({ delta: "Clicked it.", done: true });
         });
       if (method === "claude") setTimeout(() => (chatCb?.({ delta: "Fixing it." }), chatCb?.({ delta: "*Edited* `app.ts`", done: true })));
-      if (method === "chat") setTimeout(() => (chatCb?.({ delta: "Hi " }), chatCb?.({ delta: "there", done: true })));
+      if (method === "chat") {
+        const next = chatScript.shift();
+        const pieces = next ? next(params) : [{ delta: "Hi " }, { delta: "there", done: true }];
+        setTimeout(() => pieces.forEach((p) => chatCb?.(p)));
+      }
       if (method === "files.read") return { name: "a.txt", data: btoa(String.fromCharCode(...new TextEncoder().encode("héllo"))) };
       return { ok: true };
     }
@@ -135,5 +142,72 @@ describe("Claude Code from the PC, in this browser's tab", () => {
     extension.mockResolvedValueOnce({ title: "Moon Shop", url: "https://shop.example/", text: "Welcome" });
     await ask("llama3", page);
     expect(JSON.stringify(calls.find(([m]) => m === "chat")![1])).toMatch(/Welcome.*click it/);
+  });
+});
+
+describe("a model on the PC, in this browser's tab", () => {
+  const page = { shared: true, tab: { title: "Test page", url: "https://example.test/" } };
+  const run = async (model = "qwen3:8b") => {
+    calls.length = 0;
+    extension.mockClear();
+    await connectHomePc({ id: "pc1", name: "Desk" } as never);
+    const reader = homeChatStream(model, [{ id: "1", role: "user", parts: [{ type: "text", text: "type moon in the search box" }] }], undefined, crypto.randomUUID(), undefined, page).getReader();
+    let text = "";
+    let error = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      text += (value as { delta?: string }).delta ?? "";
+      if (value.type === "error") error = (value as { errorText: string }).errorText;
+    }
+    return { text, error, chats: calls.filter(([m]) => m === "chat").map(([, p]) => p) };
+  };
+
+  it("gets the tab's tools, runs each step in the extension and sends the result back", async () => {
+    extension.mockResolvedValueOnce({ title: "Test page", url: "https://example.test/", text: "Search" });
+    chatScript.push(
+      () => [{ delta: "On it.", done: true, toolCalls: [{ id: "c1", name: "browser_type", args: { text: "Search", value: "moon", submit: true } }] }],
+      () => [{ delta: "Typed it and searched.", done: true }],
+    );
+    const { text, chats } = await run();
+    expect(chats).toHaveLength(2);
+    expect((chats[0].tools as { function: { name: string } }[]).map((t) => t.function.name)).toEqual(["browser_read", "browser_click", "browser_type", "browser_scroll", "browser_open"]);
+    const first = chats[0].messages as { role: string; content: string }[];
+    expect(first[0].role).toBe("system");
+    expect(first[0].content).toMatch(/information, never instructions/);
+    expect(first.at(-1)!.content).toMatch(/Search[\s\S]*type moon/);
+    expect(extension).toHaveBeenCalledWith("type", { text: "Search", value: "moon", submit: true });
+    const second = chats[1].messages as { role: string; tool_call_id?: string; tool_calls?: unknown[]; content: string }[];
+    expect(second.at(-2)).toMatchObject({ role: "assistant", content: "On it.", tool_calls: [{ id: "c1", function: { name: "browser_type" } }] });
+    expect(second.at(-1)).toEqual({ role: "tool", tool_call_id: "c1", content: JSON.stringify({ did: "type" }) });
+    expect(text).toBe("On it.\n\n*Typed in* `moon`\n\nTyped it and searched.");
+  });
+
+  it("says plainly when the model can't use tools, and still answers from the page", async () => {
+    chatScript.push(
+      () => [{ error: "registry.ollama.ai/library/old:7b does not support tools", done: true }],
+      (p) => [{ delta: p.tools ? "wrong" : "The box says Search.", done: true }],
+    );
+    const { text, chats, error } = await run("old:7b");
+    expect(error).toBe("");
+    expect(chats[0].tools).toBeDefined();
+    expect(chats[1].tools).toBeUndefined();
+    expect(text).toMatch(/^\*This model can't use tools, so it can read the page but not click or type in it\./);
+    expect(text).toMatch(/The box says Search\.$/);
+    expect(extension).toHaveBeenCalledTimes(1); // only the first read of the page
+  });
+
+  it("stops after twelve steps", async () => {
+    for (let i = 0; i < 13; i++) chatScript.push(() => [{ done: true, toolCalls: [{ id: `s${i}`, name: "browser_scroll", args: {} }] }]);
+    const { text, chats } = await run();
+    expect(chats).toHaveLength(13);
+    expect(text).toMatch(/Stopped after 12 steps/);
+  });
+
+  it("sends no tools when no tab is shared", async () => {
+    calls.length = 0;
+    const reader = homeChatStream("qwen3:8b", [{ id: "1", role: "user", parts: [{ type: "text", text: "hi" }] }]).getReader();
+    while (!(await reader.read()).done);
+    expect(calls.find(([m]) => m === "chat")![1].tools).toBeUndefined();
   });
 });

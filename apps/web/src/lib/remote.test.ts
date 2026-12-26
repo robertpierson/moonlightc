@@ -178,9 +178,10 @@ describe("remote control protocol", () => {
   });
 
   it("streams a local model's answer", async () => {
-    const lines = ['{"message":{"content":"Hel"}}', '{"message":{"content":"lo"}}', '{"done":true}'].join("\n") + "\n";
+    const lines = ['data: {"choices":[{"delta":{"content":"Hel"}}]}', 'data: {"choices":[{"delta":{"content":"lo"}}]}', "data: [DONE]"].join("\n\n") + "\n\n";
     const real = globalThis.fetch;
-    globalThis.fetch = (async () => new Response(lines)) as typeof fetch;
+    const urls: string[] = [];
+    globalThis.fetch = (async (u: string) => (urls.push(u), new Response(lines))) as typeof fetch;
     const { client } = connectPair();
     await client.call("connect", { tiers: ["chat"] });
     let text = "";
@@ -188,6 +189,7 @@ describe("remote control protocol", () => {
     await client.call("chat", { model: "llama", messages: [{ role: "user", content: "hi" }], reqId: "r1" });
     await done;
     expect(text).toBe("Hello");
+    expect(urls).toEqual(["http://127.0.0.1:11434/v1/chat/completions"]);
     globalThis.fetch = real;
   });
 });
