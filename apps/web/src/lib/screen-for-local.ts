@@ -60,3 +60,23 @@ export function screenshotsAsImages(messages: ModelMessage[]): ModelMessage[] {
   });
   return out;
 }
+
+/**
+ * Can this model on the PC see pictures? Ollama lists "vision" among a model's capabilities; MoonlightC's engine
+ * reports it once a vision part is loaded. undefined means it couldn't tell (then the model is given the chance).
+ */
+export async function localSeesPictures(providerId: string, modelId: string, fetchFn: typeof fetch = fetch): Promise<boolean | undefined> {
+  try {
+    if (providerId === "ollama") {
+      const r = await fetchFn("http://127.0.0.1:11434/api/show", { method: "POST", body: JSON.stringify({ model: modelId }) });
+      const caps = ((await r.json()) as { capabilities?: unknown }).capabilities;
+      return Array.isArray(caps) ? caps.includes("vision") : undefined;
+    }
+    if (providerId === "engine") {
+      const r = await fetchFn("http://127.0.0.1:39391/props");
+      const p = (await r.json()) as { modalities?: { vision?: unknown } };
+      return typeof p.modalities?.vision === "boolean" ? p.modalities.vision : undefined;
+    }
+  } catch {}
+  return undefined;
+}

@@ -30,3 +30,15 @@ describe("screenshots for models on this PC", () => {
     expect(screenshotsAsImages(msgs)).toEqual(msgs);
   });
 });
+
+describe("whether a model on this PC can see", () => {
+  const answer = (body: unknown) => (async () => new Response(JSON.stringify(body))) as unknown as typeof fetch;
+  it("reads Ollama's capabilities and the engine's vision flag", async () => {
+    const { localSeesPictures } = await import("./screen-for-local");
+    expect(await localSeesPictures("ollama", "gemma4:12b", answer({ capabilities: ["completion", "vision", "tools"] }))).toBe(true);
+    expect(await localSeesPictures("ollama", "qwen3:14b", answer({ capabilities: ["completion", "tools"] }))).toBe(false);
+    expect(await localSeesPictures("engine", "m.gguf", answer({ modalities: { vision: false } }))).toBe(false);
+    expect(await localSeesPictures("engine", "m.gguf", answer({}))).toBeUndefined();
+    expect(await localSeesPictures("ollama", "x", (async () => { throw new Error("down"); }) as unknown as typeof fetch)).toBeUndefined();
+  });
+});
