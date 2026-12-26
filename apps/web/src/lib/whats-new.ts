@@ -2,6 +2,18 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.6.95",
+    date: "December 26, 2026",
+    title: "A new Agent tab",
+    items: [
+      "Agent is now one conversation you text like a person. Give it a job and it works in the background while you keep talking, then tells you when it's done.",
+      "Tasks sit beside it: what's ready for you, what it's working on, your to-dos and what's done. Each opens its own page, where you can answer it or ask for a change.",
+      "A morning brief at a time you pick, reminders in the conversation, and jobs that repeat, like a news summary every weekday at 8am.",
+      "Channels keep separate subjects apart. With memory on, it uses what it knows about you and remembers what you tell it.",
+      "Do it on this PC hands a task to Use this PC. Jobs, reminders and the brief run while MoonlightC is open.",
+    ],
+  },
+  {
     version: "0.6.94",
     date: "December 26, 2026",
     title: "Models on your PC can use your screen",
