@@ -229,6 +229,8 @@ export function releaseAll() {
 export const screenPixels = () => robot.getScreenSize();
 /** Where the pointer is now, in the same pixels. */
 export const pointer = () => robot.getMousePos();
+/** The color at one spot of the screen, as "rrggbb". */
+export const pixelAt = (x, y) => robot.getPixelColor(x, y);
 
 /** A screenshot as JPEG data (smaller, for streaming to another device). Returns the scale for runAction. */
 export async function captureJpeg(maxWidth = 1024, quality = 55) {

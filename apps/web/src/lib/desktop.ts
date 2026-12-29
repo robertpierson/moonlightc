@@ -135,10 +135,9 @@ export interface MooncBridge {
     get(): Promise<{ openAtLogin: boolean; keepRunning: boolean; stayAwake?: boolean }>;
     setStayAwake(on: boolean): Promise<boolean>;
     setKeepRunning(on: boolean): Promise<boolean>;
-    /** The desktop shows through this window (Windows app 0.6.98 and newer). Changing it needs a restart. */
+    /** The desktop shows through this window (Windows app 0.6.99 and newer). Changing it swaps in a new window, so this page closes. False when you chose to keep what's running. */
     clearWindow?: boolean;
-    setClearWindow?(on: boolean): Promise<void>;
-    restart?(): Promise<void>;
+    setClearWindow?(on: boolean): Promise<boolean>;
     setOpenAtLogin(on: boolean): Promise<void>;
     keepAwake(on: boolean): Promise<void>;
     setupWake(): Promise<{ ok: boolean; error?: string }>;

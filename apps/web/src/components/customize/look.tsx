@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import { cssTheme, DEFAULT_LOOK, EDITABLE, type Distro, type Look } from "@/lib/customize";
 import { getState, hasUnsavedChanges, update, useStore } from "@/lib/store";
 
+/** Clear window: just enough shade for light text to read on a bright wallpaper. */
+export const CLEAR_SHADE = 0.15;
 export const useLook = () => useStore((s) => s.look) ?? DEFAULT_LOOK;
 export const setLook = (patch: Partial<Look>) => update((s) => ({ ...s, look: { ...(s.look ?? DEFAULT_LOOK), ...patch }, distroId: undefined }));
 
@@ -73,8 +75,9 @@ function Backdrop() {
     const root = document.documentElement;
     if (on) root.dataset.backdrop = "";
     else delete root.dataset.backdrop;
-    if (on || clear) root.style.setProperty("--wallpaper-tint", `color-mix(in oklch, var(--background) ${Math.round(look.wallpaperTint * 100)}%, transparent)`);
-  }, [on, clear, look.wallpaperTint]);
+    if (clear) root.style.setProperty("--clear-shade", `${Math.round((look.clearShade ?? CLEAR_SHADE) * 100)}%`);
+    if (on) root.style.setProperty("--wallpaper-tint", `color-mix(in oklch, var(--background) ${Math.round(look.wallpaperTint * 100)}%, transparent)`);
+  }, [on, clear, look.wallpaperTint, look.clearShade]);
   useEffect(() => (canvas.current ? runEffect(canvas.current, b.effect, b.amount) : undefined), [b.effect, b.amount]);
   // A video background rests while the window is hidden, and stays still when the system asks for reduced motion.
   useEffect(() => {

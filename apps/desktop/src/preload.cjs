@@ -80,10 +80,9 @@ contextBridge.exposeInMainWorld("moonc", {
     setOpenAtLogin: (on) => invoke("settings:openAtLogin", on),
     keepAwake: (on) => invoke("settings:keepAwake", on),
     setStayAwake: (on) => invoke("settings:stayAwake", on),
-    // Is this window see-through right now? Changing it takes effect after a restart.
+    // Is this window see-through? Changing it swaps in a new window on the spot.
     clearWindow: process.argv.includes("--moonc-clear"),
     setClearWindow: process.platform === "win32" ? (on) => invoke("settings:clearWindow", on) : undefined,
-    restart: () => invoke("settings:restart"),
     setKeepRunning: (on) => invoke("settings:keepRunning", on),
     setupWake: () => invoke("setup:wake"),
     setupAutoSignIn: () => invoke("setup:autoSignIn"),

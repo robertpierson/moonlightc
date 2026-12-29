@@ -67,6 +67,8 @@ export const LookSchema = z.object({
   radius: z.number().min(0).max(1.5).optional(),
   wallpaper: wallpaper.optional(),
   wallpaperTint: z.number().min(0).max(0.95).default(0.6),
+  /** How much the Clear window dims what's behind it (PC app). */
+  clearShade: z.number().min(0).max(0.8).optional(),
   // Background picture/video look and effects (Customize > Background).
   backdrop: z
     .object({

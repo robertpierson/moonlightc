@@ -8,7 +8,7 @@ Your reenvision-test site used up the allowance: about 28,600 of its requests fa
 
 ## Try this: Clear window and the new Agent (Dec 29, 2026, 1 minute)
 1. Open MoonlightC on your PC. Your wallpaper shows through it.
-2. Settings, Appearance, Clear window: drag "How clear". The switch turns it off (needs a restart of the app).
+2. Settings, Appearance, Clear window: drag "How clear". Turning it on also switches to dark mode, because light text reads best on it. The switch turns it on and off right away.
 3. Click Agent. Channels and tasks are on the left. Click a task and it opens beside the chat.
 
 ## Try this: Claude on your PC in the side panel (Dec 24, 2026, 2 minutes)
@@ -18,7 +18,7 @@ Your reenvision-test site used up the allowance: about 28,600 of its requests fa
 4. Ask: how many contributions do I have this year. The page glows blue while it reads.
 5. If Home PC isn't in the menu, open https://moonlightc.vercel.app/app in the same Chrome, sign in with your two-step code, then open the panel again.
 
-## Desktop 0.6.98: say "publish 0.6.98"
+## Desktop 0.6.99: say "publish 0.6.99"
 It goes on your own PC first. Publishing gives it to everyone else.
 
 ## Chat in the Chrome extension (Dec 24, 2026, 2 minutes)

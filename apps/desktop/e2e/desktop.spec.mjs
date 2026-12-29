@@ -719,13 +719,28 @@ test("the preview can go full screen in the app (CI only: shows a window)", asyn
 test("Clear window lets the desktop show through", async () => {
   test.skip(process.platform !== "win32" || !process.env.CI, "needs a Windows screen nobody is using");
   const own = fs.mkdtempSync(path.join(os.tmpdir(), "moonc-clear-"));
-  fs.writeFileSync(path.join(own, "clear-window.json"), "{}");
   const clear = await launch({ MOONC_E2E_USER_DATA: own });
+  // Pressing the switch swaps the window on the spot, no restart, and lands back on the same page.
+  const flip = async (from) => {
+    const opened = clear.waitForEvent("window");
+    await from.getByRole("switch", { name: /Let your desktop show through/ }).click();
+    const next = await opened;
+    await expect(next.getByRole("heading", { name: "Clear window" })).toBeVisible();
+    await expect.poll(() => from.isClosed()).toBe(true);
+    return next;
+  };
   try {
-    const p = await clear.firstWindow();
-    await p.waitForURL(/127\.0\.0\.1:\d+\/app/);
-    await expect(p.getByLabel("Message", { exact: true })).toBeVisible();
+    const first = await clear.firstWindow();
+    await first.waitForURL(/127\.0\.0\.1:\d+\/app/);
+    await expect(first.getByLabel("Message", { exact: true })).toBeVisible();
+    await first.goto(new URL("/app?open=settings&section=appearance", first.url()).href);
+    await expect(first.locator("html[data-clear]")).toHaveCount(0);
+    await clear.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("/app")).show());
+    const p = await flip(first);
     await expect(p.locator("html[data-clear]")).toHaveCount(1);
+    expect(await clear.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.webContents.getURL().includes("/app") && w.isVisible()))).toBe(true);
+    // Silver paints its own backdrop, which once covered the desktop completely.
+    await p.evaluate(() => document.documentElement.setAttribute("data-theme", "silver"));
     // One bright color behind the window, then another: the same spot on the screen has to change with it.
     const at = async (color, name) => {
       const spot = await clear.evaluate(
@@ -752,6 +767,8 @@ test("Clear window lets the desktop show through", async () => {
     const blue = await at("#0000ff", "blue");
     expect(red[0] - blue[0]).toBeGreaterThan(40);
     expect(blue[2] - red[2]).toBeGreaterThan(40);
+    const last = await flip(p);
+    await expect(last.locator("html[data-clear]")).toHaveCount(0);
   } finally {
     await clear.evaluate(({ app }) => app.exit(0)).catch(() => {});
   }
