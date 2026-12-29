@@ -249,21 +249,21 @@ const startHidden = process.argv.includes("--hidden") || updater.cameBackQuietly
 const webPreferences = { preload: path.join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false };
 
 // Clear window (Settings > Appearance): your desktop shows through MoonlightC. Windows only lets a window be see-through
-// from the moment it's made, so a change waits for the next start. The page tints itself so text stays readable.
+// from the moment it's made, so a change opens a new window in the same place and closes the old one. The page tints itself so text stays readable.
 const clearFile = () => path.join(app.getPath("userData"), "clear-window.json");
 const clearOn = () => process.platform === "win32" && fs.existsSync(clearFile());
 /** @type {Electron.BrowserWindowConstructorOptions} */
 const CLEAR_WINDOW = { transparent: true, frame: false, titleBarStyle: "hidden", titleBarOverlay: { color: "#00000000", symbolColor: "#8b93a7", height: 36 }, backgroundColor: "#00000000" };
 
-function createWindow() {
+function createWindow(page = "/app", show = !testRun && !startHidden) {
   const clear = clearOn();
   win = new BrowserWindow({
-    width: 1280, height: 840, minWidth: 360, minHeight: 500, backgroundColor: "#0e1220", title: "MoonlightC", icon: windowIcon(), autoHideMenuBar: true, show: !testRun && !startHidden,
+    width: 1280, height: 840, minWidth: 360, minHeight: 500, backgroundColor: "#0e1220", title: "MoonlightC", icon: windowIcon(), autoHideMenuBar: true, show,
     ...(clear && CLEAR_WINDOW),
     webPreferences: { ...webPreferences, backgroundThrottling: false, additionalArguments: clear ? ["--moonc-clear"] : [] },
   });
   lockDown(win);
-  win.loadURL(appURL + "/app");
+  const loaded = win.loadURL(appURL + page).catch(() => {});
   health.watchWindow(win);
   win.on("session-end", () => health.skipKeeper());
   // Settings has unsaved changes: ask instead of silently refusing to quit. Never with a blocking box (that froze the
@@ -293,7 +293,25 @@ function createWindow() {
     }
   });
   // Always on also means the window is open after a restart, without taking focus from whatever you're doing.
-  if (!testRun && startHidden && health.keepRunning()) win.showInactive();
+  if (!testRun && !show && startHidden && page === "/app" && health.keepRunning()) win.showInactive();
+  return loaded;
+}
+
+/** Clear on or off, right away: the new window loads out of sight, takes the old one's place, then the old one goes. */
+async function setClear(on) {
+  if (on === clearOn()) return;
+  if (on) fs.writeFileSync(clearFile(), "{}");
+  else fs.rmSync(clearFile(), { force: true });
+  const old = win;
+  const loaded = createWindow("/app?open=settings&section=appearance", false);
+  const next = win;
+  next.setBounds(old.getNormalBounds());
+  await Promise.race([loaded, new Promise((r) => setTimeout(r, 10_000))]);
+  if (old.isVisible()) {
+    if (old.isMaximized()) next.maximize();
+    next.show();
+  }
+  old.destroy();
 }
 
 function toggleQuickAsk() {
@@ -829,11 +847,7 @@ handle("settings:keepRunning", (_e, on) => {
   trayMenu();
   return now;
 });
-handle("settings:clearWindow", (_e, on) => (on ? fs.writeFileSync(clearFile(), "{}") : fs.rmSync(clearFile(), { force: true })));
-handle("settings:restart", () => {
-  app.relaunch({ args: process.argv.slice(1).filter((a) => a !== "--hidden") }); // come back where you can see it
-  app.quit();
-});
+handle("settings:clearWindow", (_e, on) => setClear(!!on));
 const MINI_VIEWS = ["chat", "cowork", "code", "projects", "studio", "settings"];
 handle("mini:open", (_e, view) => {
   mini?.hide();

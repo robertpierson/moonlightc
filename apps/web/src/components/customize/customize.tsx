@@ -37,7 +37,7 @@ import {
   type Look,
   type ViewId,
 } from "@/lib/customize";
-import { getState, update, useStore } from "@/lib/store";
+import { getState, hasUnsavedChanges, nudgeUnsaved, update, useStore } from "@/lib/store";
 import { deletedToast, withoutItem } from "@/lib/undo";
 
 const SECTION_LABEL: Record<ViewId, string> = { chat: "Chat", code: "Code", subscriptions: "Subscriptions", library: "Projects", studio: "Studio", compare: "Compare", connections: "Connections", models: "Local models", terminal: "Terminal", projects: "Local projects", automations: "Automations", community: "Community", friends: "Friends", mods: "Mods", customize: "Customize" };
@@ -525,7 +525,6 @@ const FONT_FAMILY: Record<string, string | undefined> = {
 function ClearSetting({ look }: { look: Look }) {
   const settings = desktop()!.settings;
   const [on, setOn] = useState(!!settings.clearWindow);
-  const waiting = on !== !!settings.clearWindow;
   return (
     <section aria-labelledby="clear-h" className="grid gap-3">
       <h2 id="clear-h" className="text-lg font-semibold">
@@ -536,20 +535,15 @@ function ClearSetting({ look }: { look: Look }) {
           Let your desktop show through MoonlightC, live wallpapers too
           <Switch
             checked={on}
-            onCheckedChange={async (v) => {
-              await settings.setClearWindow!(v);
+            disabled={on !== !!settings.clearWindow}
+            onCheckedChange={(v) => {
+              // A new window takes over from this one, so edits you haven't saved would be lost.
+              if (hasUnsavedChanges()) return nudgeUnsaved();
               setOn(v);
+              settings.setClearWindow!(v).catch(() => setOn(!v));
             }}
           />
         </label>
-        {waiting && (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-muted-foreground">This changes the next time MoonlightC starts.</span>
-            <Button size="sm" onClick={() => settings.restart!()}>
-              Restart now
-            </Button>
-          </div>
-        )}
         {settings.clearWindow && on && (
           <label className="grid gap-1">
             How clear

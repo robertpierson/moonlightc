@@ -2,13 +2,13 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
-    version: "0.6.98",
+    version: "0.6.99",
     date: "December 29, 2026",
     title: "A calmer Agent and a clear window",
     items: [
       "Agent is one clean conversation now. Your channels and tasks sit in the sidebar, and a task opens beside the chat.",
       "While Agent works, a small moon at the top says what it is doing. Press it to follow along.",
-      "Clear window lets your desktop show through the PC app, live wallpapers too. Turn it on in Settings, Appearance.",
+      "Clear window lets your desktop show through the PC app, live wallpapers too. Turn it on in Settings, Appearance. No restart.",
       "The AI asks before it writes a file on your PC. Safe steps only refuses it.",
       "An AI that calls a risky step harmless no longer gets past the check.",
     ],

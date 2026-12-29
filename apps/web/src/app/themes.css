@@ -122,7 +122,8 @@ html[data-backdrop] main {
 }
 /* Clear window (PC app): the real desktop shows through. The tint keeps text readable over any wallpaper; the
    "How clear" slider moves it. Cards, menus and your own messages stay solid. */
-html[data-clear] {
+/* :root, so it also beats a theme that paints its own backdrop (Silver). */
+:root[data-clear] {
   --clear-tint: var(--wallpaper-tint, color-mix(in srgb, var(--background) 62%, transparent));
   background: transparent;
   clip-path: inset(0 round 10px);

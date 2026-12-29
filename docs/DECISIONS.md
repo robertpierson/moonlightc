@@ -320,6 +320,6 @@ What: the owner doesn't want MoonlightC on Netlify for now. The Netlify site is 
 Why: owner's call. The public site is down until 2027-01-25.
 
 ## 2026-12-29 Clear window is a transparent window, not Windows acrylic
-What: `transparent: true, frame: false` plus the title bar overlay, and the page paints a tint (`--clear-tint`). The choice lives in `clear-window.json` in the app's data folder, because Windows only lets a window be see-through from the moment it is made, so it takes a restart.
+What: `transparent: true, frame: false` plus the title bar overlay, and the page paints a tint (`--clear-tint`). The choice lives in `clear-window.json` in the app's data folder, because Windows only lets a window be see-through from the moment it is made. Since 0.6.99 the switch opens a new window in the same place and closes the old one, so no restart (owner's ask). Making every window transparent all the time was the other way, but that puts the known resize and flicker risks on people who never use Clear.
 Why: tested on Windows 26100. `backgroundMaterial: "acrylic"` drew flat grey. The transparent window showed what was behind it focused, unfocused and maximized. A copied wallpaper picture would miss live wallpapers.
 Watch: Windows rounds no corners on these windows, so the page clips itself (`data-filled` turns that off when the window fills the screen).

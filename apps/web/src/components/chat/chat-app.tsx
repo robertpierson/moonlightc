@@ -103,9 +103,12 @@ const noop = () => () => {};
 // Remembered after the address is tidied, so if the app remounts on load (sign-in, sync) it still opens that section.
 // ponytail: a much later remount also lands here; clear it on first navigation if that ever bothers anyone.
 let linked: View | undefined;
+let linkedSettings: SettingsSection = "general";
 function linkedSection(): View | undefined {
-  const open = new URLSearchParams(location.search).get("open");
+  const query = new URLSearchParams(location.search);
+  const open = query.get("open");
   if (!open) return linked;
+  if (query.get("section") === "appearance") linkedSettings = "appearance";
   linked = open !== "remote" && (open === "settings" || paletteSections().some((s) => s.id === open)) ? (open as View) : undefined;
   return linked;
 }
@@ -248,7 +251,7 @@ function Inner({ panel }: { panel: boolean }) {
   const codeTrashCount = useStore((s) => s.codeTrash?.length ?? 0);
   const [libraryProject, setLibraryProject] = useState<string>();
   const [remoteDevice, setRemoteDevice] = useState<string>();
-  const [section, setSection] = useState<SettingsSection>("general");
+  const [section, setSection] = useState<SettingsSection>(() => (linkedSection(), linkedSettings));
   const [termOpened, setTermOpened] = useState(() => view === "terminal");
   const [launch, setLaunch] = useState<LaunchRequest>();
   const [pendingFiles, setPendingFiles] = useState<FileUIPart[]>();
