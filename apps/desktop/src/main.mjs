@@ -297,9 +297,17 @@ function createWindow(page = "/app", show = !testRun && !startHidden) {
   return loaded;
 }
 
+/** Claude Code, a terminal, the AI using this PC, or a device controlling it. */
+const inUse = () => claudeRuns.size > 0 || terminals.count() > 0 || computer.status().active || remote.state().some((s) => s.tiers.some((t) => t !== "chat"));
+
 /** Clear on or off, right away: the new window loads out of sight, takes the old one's place, then the old one goes. */
 async function setClear(on) {
-  if (on === clearOn()) return;
+  if (on === clearOn()) return true;
+  // The page that shows this work is about to close, so it must not carry on where nobody can see or stop it.
+  if (inUse()) {
+    const { response } = await dialog.showMessageBox(win, { type: "question", buttons: ["Stop it and switch", "Cancel"], defaultId: 1, cancelId: 1, title: "Something is still running", message: "Changing Clear window stops your terminals, Claude Code and remote control. Switch now?" });
+    if (response !== 0) return false;
+  }
   if (on) fs.writeFileSync(clearFile(), "{}");
   else fs.rmSync(clearFile(), { force: true });
   const old = win;
@@ -311,7 +319,12 @@ async function setClear(on) {
     if (old.isMaximized()) next.maximize();
     next.show();
   }
+  for (const child of claudeRuns.values()) stopClaude(child);
+  computer.stop("window changed");
+  terminals.killAll();
+  remote.end(undefined, "window changed");
   old.destroy();
+  return true;
 }
 
 function toggleQuickAsk() {
@@ -403,6 +416,8 @@ const readGrants = () => {
 };
 
 // ---------- Bridge handlers (see preload.cjs). Every handler checks the sender is one of our windows. ----------
+/** Answers the page that asked, unless its window has closed since. */
+const tell = (e, ...a) => !e.sender.isDestroyed() && e.sender.send(...a);
 const handle = (channel, fn) =>
   ipcMain.handle(channel, (e, ...args) => {
     if (!e.senderFrame?.url.startsWith(appURL)) throw new Error("Not allowed.");
@@ -460,18 +475,18 @@ handle("files:audit", () => {
   }
 });
 handle("ollama:status", () => ollama.status());
-handle("ollama:install", (e) => ollama.install((pct, stage) => e.sender.send("ollama:install-progress", pct, stage)));
+handle("ollama:install", (e) => ollama.install((pct, stage) => tell(e, "ollama:install-progress", pct, stage)));
 handle("ollama:start", () => ollama.start());
 handle("ollama:stop", () => ollama.stop());
 // MoonlightC's own engine for models on this PC (llama.cpp), so local models don't need Ollama.
 handle("engine:status", () => engine.status());
-handle("engine:install", (e) => engine.install((pct, stage) => e.sender.send("engine:install-progress", pct, stage)));
+handle("engine:install", (e) => engine.install((pct, stage) => tell(e, "engine:install-progress", pct, stage)));
 handle("engine:models", () => engine.models().then((l) => l.map(({ id, name, size, source }) => ({ id, name, size, source }))));
 handle("engine:ensure", (_e, id) => engine.ensure(String(id)));
 handle("engine:stop", () => engine.stop());
 handle("engine:fit", (_e, size) => engine.fit(Number(size) || 0));
 handle("engine:size", (_e, name) => engine.resolveSize(String(name)));
-handle("engine:download", (e, name) => engine.downloadModel(String(name), (p) => e.sender.send("engine:download-progress", p)));
+handle("engine:download", (e, name) => engine.downloadModel(String(name), (p) => tell(e, "engine:download-progress", p)));
 handle("engine:cancel", (_e, name) => engine.cancelDownload(String(name)));
 handle("engine:remove", (_e, id) => engine.removeModel(String(id)));
 handle("computer:start", (_e, task, level) => computer.start(win, task, level));
@@ -728,6 +743,7 @@ const askBrowser = (sender, runId) => (name, args) =>
     const finish = (r) => (clearTimeout(timer), browserCalls.delete(callId), done(r));
     const timer = setTimeout(() => finish({ error: "The browser didn't answer in time." }), 180_000);
     browserCalls.set(callId, finish);
+    if (sender.isDestroyed()) return finish({ error: "The MoonlightC window was closed." });
     sender.send("claude:tool", runId, callId, name, args);
   });
 handle("claude:run", async (e, id, prompt, sessionId, model, effort, permission, project, browser) => {
@@ -759,12 +775,12 @@ handle("claude:run", async (e, id, prompt, sessionId, model, effort, permission,
   child.stdout.on("data", (d) => {
     const lines = (rest + d).split(/\r?\n/);
     rest = lines.pop() ?? "";
-    for (const l of lines) if (l.trim()) e.sender.send("claude:event", id, l);
+    for (const l of lines) if (l.trim()) tell(e, "claude:event", id, l);
   });
-  child.stderr.on("data", (d) => e.sender.send("claude:event", id, JSON.stringify({ type: "stderr", text: String(d).slice(0, 2000) })));
+  child.stderr.on("data", (d) => tell(e, "claude:event", id, JSON.stringify({ type: "stderr", text: String(d).slice(0, 2000) })));
   child.on("close", (code) => {
-    if (rest.trim()) e.sender.send("claude:event", id, rest);
-    e.sender.send("claude:event", id, JSON.stringify({ type: "exit", code }));
+    if (rest.trim()) tell(e, "claude:event", id, rest);
+    tell(e, "claude:event", id, JSON.stringify({ type: "exit", code }));
     claudeRuns.delete(id);
     bridge?.close();
     if (bridgeFile) fs.rmSync(bridgeFile, { force: true });
@@ -774,11 +790,14 @@ handle("claude:run", async (e, id, prompt, sessionId, model, effort, permission,
 });
 handle("claude:stop", (_e, id) => {
   const child = claudeRuns.get(id);
-  // On Windows it runs inside a shell, and stopping only the shell would leave Claude Code working.
-  if (child && process.platform === "win32") execFile("taskkill", ["/pid", String(child.pid), "/t", "/f"], { windowsHide: true }, () => {});
-  else child?.kill();
+  if (child) stopClaude(child);
   return true;
 });
+function stopClaude(child) {
+  // On Windows it runs inside a shell, and stopping only the shell would leave Claude Code working.
+  if (process.platform === "win32") execFile("taskkill", ["/pid", String(child.pid), "/t", "/f"], { windowsHide: true }, () => {});
+  else child.kill();
+}
 // Quick connect: hand back the clipboard only when it looks like an API key (one token, no spaces).
 // The built-in terminal's paste (Ctrl+V / right-click).
 handle("clipboard:text", async () => String((await clipboard.readText()) ?? "").slice(0, 1_000_000));
@@ -941,8 +960,7 @@ app.whenReady().then(async () => {
     setInterval(() => void updater.check(), 6 * 3_600_000);
     // A downloaded update installs by itself once you've been away for 10 minutes and nothing here is in use.
     setInterval(() => {
-      const inUse = claudeRuns.size || terminals.count() || remote.state().some((s) => s.tiers.some((t) => t !== "chat"));
-      if (updater.status().status !== "ready" || inUse || powerMonitor.getSystemIdleTime() < 600) return;
+      if (updater.status().status !== "ready" || inUse() || powerMonitor.getSystemIdleTime() < 600) return;
       health.log(`installing ${updater.status().version} while nobody is using the PC`);
       updater.install(() => (health.skipKeeper(), (quitting = true), app.quit()), true);
     }, 60_000);

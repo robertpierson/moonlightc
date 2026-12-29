@@ -540,7 +540,7 @@ function ClearSetting({ look }: { look: Look }) {
               // A new window takes over from this one, so edits you haven't saved would be lost.
               if (hasUnsavedChanges()) return nudgeUnsaved();
               setOn(v);
-              settings.setClearWindow!(v).catch(() => setOn(!v));
+              settings.setClearWindow!(v).then((done) => done || setOn(!v), () => setOn(!v));
             }}
           />
         </label>
