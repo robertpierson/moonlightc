@@ -46,7 +46,7 @@ describe("code projects", () => {
     expect(puts).toHaveLength(Object.keys(TEMPLATES.react.files).length + 2);
     expect(puts.map((c) => c.url.split("/contents/")[1])).toEqual(expect.arrayContaining(["index.html", "vercel.json"]));
     const page = Buffer.from(JSON.parse(puts.find((c) => c.url.endsWith("/contents/index.html"))!.body!).content, "base64").toString();
-    expect(page).toContain("https://moonlightc.vercel.app/preview-runtime.js");
+    expect(page).toContain("https://moonlightc.netlify.app/preview-runtime.js");
     expect(page).not.toContain("mooncPreviewError");
   });
 });

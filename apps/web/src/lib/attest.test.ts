@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { attest, claimsOf, verify } from "./attest";
+import { placeOf } from "./place";
 
 describe("signed location notes", () => {
   it("verify only untampered, unexpired notes", () => {
@@ -9,6 +10,13 @@ describe("signed location notes", () => {
     expect(verify(w)).toBe(true);
     expect(verify({ ...w, ip: "198.51.100.1" })).toBe(false);
     expect(verify({ ...w, exp: Date.now() - 1 })).toBe(false);
+  });
+
+  it("on Netlify, believes only Netlify's own headers", () => {
+    const geo = Buffer.from(JSON.stringify({ city: "Zürich", country: { code: "CH" } })).toString("base64");
+    const faked = { "x-forwarded-for": "203.0.113.7", "x-vercel-ip-country": "US", "x-vercel-ip-city": "Austin" };
+    expect(placeOf(new Headers({ ...faked, "x-nf-client-connection-ip": "198.51.100.9", "x-nf-geo": geo }), true)).toEqual({ ip: "198.51.100.9", country: "CH", city: "Zürich" });
+    expect(placeOf(new Headers(faked), true)).toEqual({ ip: "", country: "", city: "" });
   });
 
   it("signs who it is and their two-step state; changing any of it breaks the note", () => {

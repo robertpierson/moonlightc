@@ -2,6 +2,6 @@
 !macro customUnInstall
   ${ifNot} ${isUpdated}
     IfSilent +2
-      ExecShell "open" "https://moonlightc.vercel.app/goodbye"
+      ExecShell "open" "https://moonlightc.netlify.app/goodbye"
   ${endIf}
 !macroend

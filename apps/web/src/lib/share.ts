@@ -6,7 +6,7 @@ import { desktop } from "./desktop";
 import type { Chat } from "./store";
 import { supabase } from "./supabase/client";
 
-const SITE = "https://moonlightc.vercel.app";
+const SITE = "https://moonlightc.netlify.app";
 
 /** A read-only copy of a chat's text (no files) at a link anyone can open. Returns the link. */
 export async function shareChat(c: Chat): Promise<string> {

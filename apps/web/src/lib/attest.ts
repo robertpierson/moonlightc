@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { placeOf } from "./place";
 
-// A short-lived, signed note of where a request came from (network address and country, as Vercel sees them), and,
+// A short-lived, signed note of where a request came from (network address and country, as the host sees them), and,
 // for a signed-in device, who it is and whether it entered its two-step code (and how recently). The home PC uses it
 // to allow remote control only from places its owner chose, and for the security level (Settings > Account).
 // Can't be forged without the secret.
@@ -10,8 +11,7 @@ const text = (w: Omit<Where, "sig">) => `${w.ip}|${w.country}|${w.city}|${w.exp}
 const sign = (w: Omit<Where, "sig">) => createHmac("sha256", process.env.ATTEST_SECRET ?? "").update(text(w)).digest("hex");
 
 export function attest(headers: Headers, who?: { uid: string; aal: string; mfaAt: number }): Where {
-  const ip = (headers.get("x-forwarded-for") ?? headers.get("x-real-ip") ?? "").split(",")[0].trim();
-  const w = { ip, country: headers.get("x-vercel-ip-country") ?? "", city: decodeURIComponent(headers.get("x-vercel-ip-city") ?? ""), exp: Date.now() + 5 * 60_000, ...who };
+  const w = { ...placeOf(headers), exp: Date.now() + 5 * 60_000, ...who };
   return { ...w, sig: sign(w) };
 }
 

@@ -3,7 +3,7 @@
 import { desktop } from "@/lib/desktop";
 import { safeNext, supabase } from "./client";
 
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://moonlightc.vercel.app";
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://moonlightc.netlify.app";
 
 /** Where Supabase sends people back after an email link or provider sign-in. */
 export function authRedirect(next = "/app") {

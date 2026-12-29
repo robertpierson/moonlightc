@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import path from "node:path";
 import type { NextConfig } from "next";
 
@@ -10,8 +11,11 @@ const EXTENSION = "chrome-extension://oclelbdlmkekkbmhebfaomffnlennabi";
 
 const nextConfig: NextConfig = {
   ...(desktop ? { output: "standalone", distDir: ".next-desktop", outputFileTracingRoot: path.join(__dirname, "../..") } : {}),
-  // Which release this is (the commit on Vercel, empty elsewhere), so an open tab can tell a newer one went live.
-  env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA ?? "" },
+  // Which release this is (the commit on Vercel, the deploy on Netlify, empty elsewhere), so an open tab can tell a newer one went live.
+  env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.DEPLOY_ID ?? "", ON_NETLIFY: process.env.NETLIFY ? "1" : "" },
+  // Signs the 5-minute location notes (lib/attest.ts). Only this site reads them back, so on Netlify each deploy makes
+  // its own secret. Server code only, never in what browsers get.
+  ...(process.env.NETLIFY ? { compiler: { defineServer: { "process.env.ATTEST_SECRET": randomBytes(32).toString("hex") } } } : {}),
   cacheComponents: true,
   partialPrefetching: true,
   // MoonlightC has no prices of its own, so /pricing goes to the answer about cost instead of a 404.

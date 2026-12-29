@@ -31,7 +31,7 @@
     "type": "git",
     "url": "https://github.com/robertpierson/moonlightc.git"
   },
-  "homepage": "https://moonlightc.vercel.app",
+  "homepage": "https://moonlightc.netlify.app",
   "build": {
     "appId": "app.moonlightc.desktop",
     "productName": "MoonlightC",

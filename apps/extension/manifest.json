@@ -13,7 +13,7 @@
   "host_permissions": ["<all_urls>"],
   "content_scripts": [
     {
-      "matches": ["https://moonlightc.vercel.app/*", "http://localhost/*", "http://127.0.0.1/*"],
+      "matches": ["https://moonlightc.netlify.app/*", "https://moonlightc.vercel.app/*", "http://localhost/*", "http://127.0.0.1/*"],
       "js": ["bridge.js"],
       "all_frames": true,
       "run_at": "document_start"
