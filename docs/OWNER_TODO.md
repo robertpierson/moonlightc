@@ -2,10 +2,13 @@
 
 Do them in order. When done, tell Claude "done, continue".
 
-## The website is switched off (found Dec 29, 2026)
-Vercel turned off every site on the account on Dec 26 at 5:32 PM because the free plan's data allowance (Fast Origin Transfer) ran out. Vercel lists Jan 25, 2027 as the end date. Its docs say a paused free team may not come back by itself.
-1. Open https://vercel.com/app-project21/~/usage and find Fast Origin Transfer. See which site used the most. Tell Claude the name.
-2. Choose: wait until Jan 25 (free), move MoonlightC to another free host (say "move it"), or pay for Vercel Pro (your call, nothing was bought).
+## Finish the move to moonlightc.netlify.app (Dec 29, 2026, 2 minutes)
+The site works at the new address. Email and password sign-in works. GitHub sign-in and emailed links still go to the old address until you do this:
+1. Open https://supabase.com/dashboard/project/znkusjdspjssmwohrbzl/auth/url-configuration
+2. In **Site URL** put `https://moonlightc.netlify.app` and press **Save changes**.
+3. Under **Redirect URLs** press **Add URL**, paste `https://moonlightc.netlify.app/**` and save.
+4. Only if remote control won't connect on a school or work network: make a relay key at https://dash.cloudflare.com (Realtime, TURN Server) and paste it in MoonlightC, Settings, Account.
+5. Your other sites are still off. reenvision-test used up the allowance: about 28,600 of its requests failed in 9 days. Say "fix reenvision-test" before Vercel comes back on Jan 25, or it can happen again.
 
 ## Try this: Claude on your PC in the side panel (Dec 24, 2026, 2 minutes)
 1. Open chrome://extensions and press the round arrow on MoonlightC. This is the last time: it updates itself after this.
