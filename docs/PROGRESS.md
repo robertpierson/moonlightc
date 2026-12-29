@@ -2,6 +2,10 @@ STATUS: BUILDING
 
 # MoonlightC progress
 
+## Live problems (2026-12-29)
+- [ ] Site down: all Vercel sites return 402 DEPLOYMENT_DISABLED since 2026-12-26T23:32Z (FAIR_USE_LIMITS_EXCEEDED, fastOriginTransfer, unpauseAt 2027-01-25). Blob blocked until 2027-01-25T00:00Z. Per-site use is not readable on Hobby. Owner decides, see OWNER_TODO.
+- [ ] Agent permission levels: pc_write_file has no risk label so it runs without asking (chat-view.tsx:847), and the model's own risk label is trusted over detection (agent-level.ts screenRisk, safety.mjs riskOf). Don't publish desktop 0.6.96 before this is fixed.
+
 ## Owner requests 2026-12-18 (big cleanup, see docs/PLAN.md for detail)
 - [x] A Chat: moon loader, crescent instead of sparkle, Tools button gone (local models say "no web or tools"), + menu with New session / New folder / New code project, code projects and Compare inside chat, images in chat (make_image tool), Ctrl+1/2/3 + Ctrl+Shift+N, back-to-top, bigger text, per-tab last session
 - [x] B Today: import picker, one-line list with times, Session/Agent/Several-models box, Automations button, mode tabs each with their own color (sidebar lists sessions, folders and code together, so no separate Everything tab)

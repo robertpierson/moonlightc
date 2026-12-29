@@ -2,6 +2,11 @@
 
 Do them in order. When done, tell Claude "done, continue".
 
+## The website is switched off (found Dec 29, 2026)
+Vercel turned off every site on the account on Dec 26 at 5:32 PM because the free plan's data allowance (Fast Origin Transfer) ran out. Vercel lists Jan 25, 2027 as the end date. Its docs say a paused free team may not come back by itself.
+1. Open https://vercel.com/app-project21/~/usage and find Fast Origin Transfer. See which site used the most. Tell Claude the name.
+2. Choose: wait until Jan 25 (free), move MoonlightC to another free host (say "move it"), or pay for Vercel Pro (your call, nothing was bought).
+
 ## Try this: Claude on your PC in the side panel (Dec 24, 2026, 2 minutes)
 1. Open chrome://extensions and press the round arrow on MoonlightC. This is the last time: it updates itself after this.
 2. Open any website and click the MoonlightC icon. Turn on Use the tab I'm on.
