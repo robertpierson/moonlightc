@@ -21,6 +21,7 @@ import { installCommand, startCliHost } from "./cli-host.mjs";
 import * as updater from "./updater.mjs";
 import { startBrowserMcp } from "./browser-mcp.mjs";
 import { extensionFolder, syncExtension } from "./extension.mjs";
+import { gel } from "./glass.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const devURL = process.env.MOONC_DEV_URL; // e.g. http://localhost:3000 while developing
@@ -262,6 +263,7 @@ function createWindow(page = "/app", show = !testRun && !startHidden) {
     ...(clear && CLEAR_WINDOW),
     webPreferences: { ...webPreferences, backgroundThrottling: false, additionalArguments: clear ? ["--moonc-clear"] : [] },
   });
+  if (clear) gel(win, health.log);
   lockDown(win);
   const loaded = win.loadURL(appURL + page).catch(() => {});
   health.watchWindow(win);

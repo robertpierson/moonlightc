@@ -120,17 +120,40 @@ html[data-backdrop] body {
 html[data-backdrop] main {
   background: var(--wallpaper-tint, transparent);
 }
-/* Clear window (PC app): the real desktop shows through. The tint keeps text readable over any wallpaper; the
-   "How clear" slider moves it. Cards, menus and your own messages stay solid. */
+/* Clear window (PC app): the real desktop shows through, blurred by Windows like clear gel (glass.mjs). The page adds
+   only a little shade so text reads; the "How clear" slider moves it. Menus and your own messages stay solid. */
 /* :root, so it also beats a theme that paints its own backdrop (Silver). */
 :root[data-clear] {
-  --clear-tint: var(--wallpaper-tint, color-mix(in srgb, var(--background) 62%, transparent));
+  --clear-tint: color-mix(in srgb, #fff var(--clear-shade, 15%), transparent);
   background: transparent;
-  clip-path: inset(0 round 10px);
+  clip-path: inset(0 round 8px);
+}
+:root[data-clear].dark {
+  --clear-tint: color-mix(in srgb, #000 var(--clear-shade, 15%), transparent);
 }
 /* Grey text has to hold up over whatever the desktop shows. */
 html[data-clear] body {
-  --muted-foreground: color-mix(in srgb, var(--foreground) 78%, transparent);
+  --muted-foreground: color-mix(in srgb, var(--foreground) 85%, transparent);
+  --card: color-mix(in srgb, var(--background) 38%, transparent);
+  --secondary: var(--card);
+  --muted: var(--card);
+  --accent: color-mix(in srgb, var(--background) 50%, transparent);
+}
+html[data-clear].dark :is(main, aside) {
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.55);
+}
+html[data-clear] .bg-primary {
+  text-shadow: none;
+}
+/* The bright rim that makes it read as a piece of gel. */
+html[data-clear]:not([data-filled]) body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22), inset 0 1px 14px rgb(255 255 255 / 0.1);
+  pointer-events: none;
 }
 html[data-clear][data-filled] {
   clip-path: none;

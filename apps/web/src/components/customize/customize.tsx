@@ -2,7 +2,7 @@
 
 import { Check, Download, Link2, Save, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
-import { applyDistro, BACKDROP_EVENT, fadeTheme, setLook, useLook } from "./look";
+import { applyDistro, BACKDROP_EVENT, CLEAR_SHADE, fadeTheme, setLook, useLook } from "./look";
 import { useTheme } from "next-themes";
 import { setSunPlace, sunPlace } from "@/lib/sun";
 import { Laptop, Moon, Sun, Sunset } from "lucide-react";
@@ -525,6 +525,7 @@ const FONT_FAMILY: Record<string, string | undefined> = {
 function ClearSetting({ look }: { look: Look }) {
   const settings = desktop()!.settings;
   const [on, setOn] = useState(!!settings.clearWindow);
+  const { setTheme } = useTheme();
   return (
     <section aria-labelledby="clear-h" className="grid gap-3">
       <h2 id="clear-h" className="text-lg font-semibold">
@@ -540,6 +541,8 @@ function ClearSetting({ look }: { look: Look }) {
               // A new window takes over from this one, so edits you haven't saved would be lost.
               if (hasUnsavedChanges()) return nudgeUnsaved();
               setOn(v);
+              // Light text reads best on glass. The sun and moon button switches it back.
+              if (v && !sunPlace()) setTheme("dark");
               settings.setClearWindow!(v).then((done) => done || setOn(!v), () => setOn(!v));
             }}
           />
@@ -547,7 +550,7 @@ function ClearSetting({ look }: { look: Look }) {
         {settings.clearWindow && on && (
           <label className="grid gap-1">
             How clear
-            <input type="range" min={0.05} max={0.75} step={0.05} value={0.95 - look.wallpaperTint} onChange={(e) => setLook({ wallpaperTint: Math.round((0.95 - Number(e.target.value)) * 100) / 100 })} className="accent-primary" />
+            <input type="range" min={0} max={0.8} step={0.05} value={0.8 - (look.clearShade ?? CLEAR_SHADE)} onChange={(e) => setLook({ clearShade: Math.round((0.8 - Number(e.target.value)) * 100) / 100 })} className="accent-primary" />
           </label>
         )}
       </div>

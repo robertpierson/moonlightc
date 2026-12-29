@@ -8,7 +8,7 @@ Your reenvision-test site used up the allowance: about 28,600 of its requests fa
 
 ## Try this: Clear window and the new Agent (Dec 29, 2026, 1 minute)
 1. Open MoonlightC on your PC. Your wallpaper shows through it.
-2. Settings, Appearance, Clear window: drag "How clear". The switch turns it on and off right away.
+2. Settings, Appearance, Clear window: drag "How clear". Turning it on also switches to dark mode, because light text reads best on it. The switch turns it on and off right away.
 3. Click Agent. Channels and tasks are on the left. Click a task and it opens beside the chat.
 
 ## Try this: Claude on your PC in the side panel (Dec 24, 2026, 2 minutes)

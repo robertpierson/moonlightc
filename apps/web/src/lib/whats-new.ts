@@ -8,7 +8,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
     items: [
       "Agent is one clean conversation now. Your channels and tasks sit in the sidebar, and a task opens beside the chat.",
       "While Agent works, a small moon at the top says what it is doing. Press it to follow along.",
-      "Clear window lets your desktop show through the PC app, live wallpapers too. Turn it on in Settings, Appearance. No restart.",
+      "Clear window makes the PC app look like clear gel over your desktop, live wallpapers too. Turn it on in Settings, Appearance. No restart.",
       "The AI asks before it writes a file on your PC. Safe steps only refuses it.",
       "An AI that calls a risky step harmless no longer gets past the check.",
     ],
