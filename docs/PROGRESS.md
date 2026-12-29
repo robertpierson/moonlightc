@@ -6,7 +6,7 @@ STATUS: BUILDING
 - [x] Site down (Vercel account blocked until 2027-01-25): moved to https://moonlightc.netlify.app, see DECISIONS for how to deploy.
 - [x] Agent permission levels: writing a file on the home PC asks first, and the model's label can't lower a step's risk. In Auto, commands that don't match the bad-word list still run without asking (by design of Auto).
 - [ ] Owner: Supabase URL settings for GitHub sign-in and emailed links (OWNER_TODO).
-- [ ] Desktop 0.6.97 (new address, safer permissions). Don't publish 0.6.96.
+- [ ] Desktop 0.6.97 (new address, safer permissions): on the owner's PC since Dec 29, private draft on GitHub. Owner says "publish 0.6.97" to release it. Don't publish 0.6.96.
 
 ## Owner requests 2026-12-18 (big cleanup, see docs/PLAN.md for detail)
 - [x] A Chat: moon loader, crescent instead of sparkle, Tools button gone (local models say "no web or tools"), + menu with New session / New folder / New code project, code projects and Compare inside chat, images in chat (make_image tool), Ctrl+1/2/3 + Ctrl+Shift+N, back-to-top, bigger text, per-tab last session

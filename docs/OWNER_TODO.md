@@ -17,7 +17,7 @@ The site works at the new address. Email and password sign-in works. GitHub sign
 4. Ask: how many contributions do I have this year. The page glows blue while it reads.
 5. If Home PC isn't in the menu, open https://moonlightc.vercel.app/app in the same Chrome, sign in with your two-step code, then open the panel again.
 
-## Desktop 0.6.88: say "publish 0.6.88"
+## Desktop 0.6.97: say "publish 0.6.97"
 Your own PC has it already. Publishing gives it to everyone else.
 
 ## Chat in the Chrome extension (Dec 24, 2026, 2 minutes)
