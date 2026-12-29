@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 export const viewport: Viewport = { themeColor: "#0f1736", viewportFit: "cover" };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://moonlightc.vercel.app"),
+  metadataBase: new URL("https://moonlightc.netlify.app"),
   appleWebApp: { capable: true, title: "MoonlightC", statusBarStyle: "black-translucent" },
   icons: { apple: "/icons/apple-touch-icon.png" },
   title: "MoonlightC: free AI in your browser",

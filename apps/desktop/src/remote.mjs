@@ -148,7 +148,7 @@ const autoApprove = () => !app.isPackaged && process.env.MOONC_E2E_AUTO_APPROVE 
 
 // "Only allow remote control from certain places" (off by default): network addresses and/or countries.
 // The other device brings a note signed by the MoonlightC website saying where it is; this PC checks it there.
-const SITE = process.env.MOONC_SITE || "https://moonlightc.vercel.app";
+const SITE = process.env.MOONC_SITE || "https://moonlightc.netlify.app";
 export function places() {
   try {
     return { on: false, list: [], blocked: [], ...JSON.parse(fs.readFileSync(file("remote-places.json"), "utf8")) };

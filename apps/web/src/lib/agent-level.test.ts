@@ -90,4 +90,12 @@ describe("permission levels", () => {
     expect(lv.commandRisk("git push")).toBe("send");
     expect(lv.commandRisk("npm test")).toBe("app");
   });
+
+  it("the model's label can raise a step's risk, never lower it", () => {
+    expect(lv.screenRisk({ action: "key", keys: "Delete", risk: "send" })).toBe("delete");
+    expect(lv.screenRisk({ action: "click", destructive: true, risk: "app" })).toBe("delete");
+    expect(lv.screenRisk({ action: "key", keys: "win", risk: "money" })).toBe("money");
+    expect(lv.screenRisk({ action: "click", risk: "money" })).toBe("money");
+    expect(lv.screenRisk({ action: "click", risk: "constructor" })).toBeUndefined();
+  });
 });

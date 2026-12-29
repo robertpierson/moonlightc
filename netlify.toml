@@ -1,0 +1,18 @@
+# The website runs on Netlify (moved from Vercel 2026-12-29, see docs/DECISIONS.md).
+# Every live deploy uses 15 of the free plan's 300 monthly credits, so deploys are started by hand, not on each push.
+[build]
+  command = "pnpm --filter @moonc/web build"
+  publish = "apps/web/.next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  PNPM_FLAGS = "--filter=@moonc/web..."
+  ELECTRON_SKIP_BINARY_DOWNLOAD = "1"
+  # Public values: every visitor's browser gets them. The database's own rules protect the data.
+  NEXT_PUBLIC_SUPABASE_URL = "https://znkusjdspjssmwohrbzl.supabase.co"
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_h2uJrc28XIPLe_oytNMBzw_UjS2zPZ7"
+
+# Named here because Netlify looks for Next.js in the top folder and doesn't find it in a monorepo.
+# Without it, the build is published as plain files, server code included.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

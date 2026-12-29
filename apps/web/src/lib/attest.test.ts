@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { attest, claimsOf, verify } from "./attest";
+import { placeOf } from "./place";
 
 describe("signed location notes", () => {
   it("verify only untampered, unexpired notes", () => {
@@ -9,6 +10,22 @@ describe("signed location notes", () => {
     expect(verify(w)).toBe(true);
     expect(verify({ ...w, ip: "198.51.100.1" })).toBe(false);
     expect(verify({ ...w, exp: Date.now() - 1 })).toBe(false);
+  });
+
+  it("on Netlify, believes only Netlify's own headers", () => {
+    const geo = Buffer.from(JSON.stringify({ city: "Zürich", country: { code: "CH" } })).toString("base64");
+    const faked = { "x-forwarded-for": "203.0.113.7", "x-vercel-ip-country": "US", "x-vercel-ip-city": "Austin" };
+    expect(placeOf(new Headers({ ...faked, "x-nf-client-connection-ip": "198.51.100.9", "x-nf-geo": geo }), true)).toEqual({ ip: "198.51.100.9", country: "CH", city: "Zürich" });
+    expect(placeOf(new Headers(faked), true)).toEqual({ ip: "", country: "", city: "" });
+  });
+
+  it("drops the country when a visitor added a forwarded address of their own", () => {
+    const h = (xff: string) => new Headers({ "x-forwarded-for": xff, "x-nf-client-connection-ip": "198.51.100.9", "x-nf-geo": Buffer.from('{"country":{"code":"AU"}}').toString("base64") });
+    vi.stubEnv("ON_NETLIFY", "1");
+    for (const xff of ["1.2.3.4, 198.51.100.9", ", 1.2.3.4, 198.51.100.9", " ,1.2.3.4", ""])
+      expect(attest(h(xff)), xff).toMatchObject({ ip: "198.51.100.9", country: "", city: "" });
+    expect(attest(h("198.51.100.9"))).toMatchObject({ ip: "198.51.100.9", country: "AU" });
+    vi.unstubAllEnvs();
   });
 
   it("signs who it is and their two-step state; changing any of it breaks the note", () => {

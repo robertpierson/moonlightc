@@ -9,7 +9,7 @@ import { updateNow, type SavedConnection } from "./store";
 // saved like a pasted one. On the desktop the browser hands the code back through a moonlightc:// link.
 
 const KEY = "moonc:openrouter-pkce";
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://moonlightc.vercel.app";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://moonlightc.netlify.app";
 const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 export async function startOpenRouterSignIn() {

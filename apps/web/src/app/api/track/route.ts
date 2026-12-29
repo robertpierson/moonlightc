@@ -1,10 +1,11 @@
 import { accountsEnabled, serverSupabase } from "@/lib/supabase/server";
+import { placeOf } from "@/lib/place";
 import { cleanProps, CONSENT_COUNTRIES, deviceOf } from "@/lib/track-server";
 
 // Usage stats: event names and a few plain values (never messages, files or keys). Signed-in people only, plus
 // anonymous download counts. Where the law needs it, nothing is counted without the person's yes.
 
-const country = (req: Request) => req.headers.get("x-vercel-ip-country")?.toUpperCase() || null;
+const country = (req: Request) => placeOf(req.headers).country.toUpperCase() || null;
 
 export async function GET(req: Request) {
   return Response.json({ consentNeeded: accountsEnabled && CONSENT_COUNTRIES.has(country(req) ?? "") });

@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 import { PAGES } from "@/components/site/pages";
 import { KITS } from "@/lib/kit-data";
 
-const SITE = "https://moonlightc.vercel.app";
+const SITE = "https://moonlightc.netlify.app";
 
 /** The public pages, for search engines. The app itself (/app) is not listed. */
 export default function sitemap(): MetadataRoute.Sitemap {

@@ -1,7 +1,7 @@
 {
   "name": "@moonc/desktop",
   "productName": "MoonlightC",
-  "version": "0.6.96",
+  "version": "0.6.97",
   "private": true,
   "description": "Every AI in one place, with your own keys.",
   "author": "MoonlightC contributors",
@@ -31,7 +31,7 @@
     "type": "git",
     "url": "https://github.com/robertpierson/moonlightc.git"
   },
-  "homepage": "https://moonlightc.vercel.app",
+  "homepage": "https://moonlightc.netlify.app",
   "build": {
     "appId": "app.moonlightc.desktop",
     "productName": "MoonlightC",

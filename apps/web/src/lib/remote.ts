@@ -262,7 +262,7 @@ export async function canReachPcs() {
 
 /** A note signed by the MoonlightC website saying where this device is (for PCs that allow only certain places). */
 export const whereAmI = async () =>
-  fetch("https://moonlightc.vercel.app/api/attest", {
+  fetch("https://moonlightc.netlify.app/api/attest", {
     cache: "no-store",
     headers: { authorization: `Bearer ${(await supabase().auth.getSession()).data.session?.access_token ?? ""}` },
   })

@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { configured } from "@/lib/oauth";
 
-const SITE = "https://moonlightc.vercel.app";
+const SITE = "https://moonlightc.netlify.app";
 
 // Which sign-in connectors can be offered. The desktop app has no client secrets, so it asks the website,
 // and its sign-ins run through the website and come back via a moonlightc:// link.

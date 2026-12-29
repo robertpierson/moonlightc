@@ -38,7 +38,7 @@ await shop.screenshot({ path: path.join(OUT, "1-shared-tab.png") });
 
 // 2: the side panel beside the shop, with the live site's chat in it, and 3: the "allow this step?" window.
 // The chat needs a model and something to show, so this throwaway profile gets a made-up one. Nothing is sent anywhere.
-const APP = "https://moonlightc.vercel.app";
+const APP = "https://moonlightc.netlify.app";
 const text = (id, role, t, extra = []) => ({ id, role, parts: [...extra, { type: "text", text: t }] });
 const site = await ctx.newPage();
 await site.goto(`${APP}/panel`);

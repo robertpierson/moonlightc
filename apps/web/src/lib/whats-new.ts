@@ -2,6 +2,17 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.6.97",
+    date: "December 29, 2026",
+    title: "A new web address",
+    items: [
+      "MoonlightC lives at moonlightc.netlify.app now. The old address is off. Update the PC app and the Chrome extension so they use the new one.",
+      "Sign in to get your synced chats back. Chats you kept only in the browser at the old address stay in that browser.",
+      "The AI asks before it writes a file on your PC. Safe steps only refuses it.",
+      "An AI that calls a risky step harmless no longer gets past the check.",
+    ],
+  },
+  {
     version: "0.6.96",
     date: "December 26, 2026",
     title: "Permission levels for the agent",

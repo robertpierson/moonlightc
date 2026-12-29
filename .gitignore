@@ -14,3 +14,4 @@ coverage
 apps/web/e2e/tmp/
 docs/screens/
 .claude/worktrees/
+.netlify
