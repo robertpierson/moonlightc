@@ -11,3 +11,8 @@
   # Public values: every visitor's browser gets them. The database's own rules protect the data.
   NEXT_PUBLIC_SUPABASE_URL = "https://znkusjdspjssmwohrbzl.supabase.co"
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_h2uJrc28XIPLe_oytNMBzw_UjS2zPZ7"
+
+# Named here because Netlify looks for Next.js in the top folder and doesn't find it in a monorepo.
+# Without it, the build is published as plain files, server code included.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
