@@ -7,8 +7,8 @@ Vercel turned every site on your account off until then. Skip the Supabase addre
 Your reenvision-test site used up the allowance: about 28,600 of its requests failed in 9 days. Say "fix reenvision-test" before Jan 25, or it can happen again.
 
 ## Try this: Clear window and the new Agent (Dec 29, 2026, 1 minute)
-1. Open MoonlightC on your PC. Your wallpaper shows through it.
-2. Settings, Appearance, Clear window: drag "How clear". Turning it on also switches to dark mode, because light text reads best on it. The switch turns it on and off right away.
+1. Open MoonlightC on your PC. Settings, Appearance: turn on Clear window. Your wallpaper shows through, blurred like gel.
+2. Drag "How clear" to change it. Turning it on also switches to dark mode, because light text reads best on it. The switch turns it on and off right away.
 3. Click Agent. Channels and tasks are on the left. Click a task and it opens beside the chat.
 
 ## Try this: Claude on your PC in the side panel (Dec 24, 2026, 2 minutes)

@@ -7,7 +7,8 @@ STATUS: BUILDING
 - [ ] Before Jan 25: the owner's reenvision-test project is what passed the Vercel limit. Unfixed, it can trip it again (offer, ask first).
 - [x] Agent permission levels: writing a file on the home PC asks first, and the model's label can't lower a step's risk. In Auto, commands that don't match the bad-word list still run without asking (by design of Auto).
 - [x] N Owner 2026-12-29: Agent tab like Duet (sidebar with channels and tasks, bubbles, floating "working on" moon) and Clear window (the desktop shows through the PC app, look from the owner's reel). Merged (PR 174), CI green, 0.6.98 is on the owner's PC with Clear on and a private draft on GitHub. Owner says "publish 0.6.98" to release it. Never publish 0.6.96 or 0.6.97 (0.6.97 points at the Netlify address).
-- [ ] New name: ideas given to the owner, their pick. Nothing renamed.
+- [x] O Owner 2026-12-29: Clear showed no wallpaper on Silver (its backdrop covered it), needed a restart, looked stained white. 0.6.99: works on every theme, the switch swaps the window live, Windows blurs behind it like gel with no color (glass.mjs). On the owner's PC, app running in the tray, Clear is off until they flip the switch. The blur is not yet seen on a real PC. Private draft, waiting for "publish 0.6.99". Never publish 0.6.96 to 0.6.98.
+- [ ] New name: owner wants an unused small moon. Offered Kalyke (Jupiter, pick) and Isonoe. Waiting for a yes, nothing renamed.
 
 ## Owner requests 2026-12-18 (big cleanup, see docs/PLAN.md for detail)
 - [x] A Chat: moon loader, crescent instead of sparkle, Tools button gone (local models say "no web or tools"), + menu with New session / New folder / New code project, code projects and Compare inside chat, images in chat (make_image tool), Ctrl+1/2/3 + Ctrl+Shift+N, back-to-top, bigger text, per-tab last session
