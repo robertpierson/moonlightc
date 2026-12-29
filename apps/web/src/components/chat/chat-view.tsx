@@ -843,8 +843,8 @@ export function ChatView({
             const what = command
               ? `run "${String(input.command ?? "")}"`
               : `write ${String(input.path ?? "a file")}`;
-            // A command always runs a program (asks before risky steps); writing a file is a routine change.
-            const refused = await gateStep(true, command ? commandRisk(String(input.command ?? "")) : undefined, what);
+            // Both can change anything on that PC (a file can be a program), so both ask before risky steps.
+            const refused = await gateStep(true, command ? commandRisk(String(input.command ?? "")) : "app", what);
             if (refused) {
               addToolOutput({
                 tool: toolCall.toolName,

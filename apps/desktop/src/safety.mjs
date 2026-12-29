@@ -20,7 +20,12 @@ export const RISK_WORDS = { money: "buy or pay", delete: "delete", install: "ins
 
 /** What kind of risky step this is, from what the model declared and what the step itself shows. */
 export function riskOf(a) {
-  if (RISKS.includes(a.risk)) return a.risk;
+  const label = RISKS.includes(a.risk) ? a.risk : undefined;
+  const seen = seenRisk(a);
+  // The model's own label can only make a step riskier, never talk down what the step itself shows.
+  return seen && (seen !== "app" || !label) ? seen : label;
+}
+function seenRisk(a) {
   const keys = String(a.keys ?? "").replace(/\s/g, "");
   if (a.action === "key" && RISKY_KEYS.test(keys)) return "delete";
   if (a.action === "key" && APP_KEYS.test(keys)) return "app";

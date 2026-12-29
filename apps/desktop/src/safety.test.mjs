@@ -48,4 +48,9 @@ test("risks from the step itself", () => {
   assert.equal(riskOf({ action: "key", keys: "cmd+space" }), "app");
   assert.equal(riskOf({ action: "click", destructive: true }), "delete");
   assert.equal(riskOf({ action: "click", risk: "nonsense" }), undefined);
+  // The model can raise the risk of a step, never lower it.
+  assert.equal(riskOf({ action: "key", keys: "Delete", risk: "send" }), "delete");
+  assert.equal(riskOf({ action: "click", destructive: true, risk: "app" }), "delete");
+  assert.equal(riskOf({ action: "key", keys: "cmd+space", risk: "money" }), "money");
+  assert.equal(riskOf({ action: "click", risk: "money" }), "money");
 });

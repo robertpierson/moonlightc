@@ -169,7 +169,12 @@ export function commandRisk(command: string): Risk {
 
 /** The risk of a screen step, from what the model declared and what the step itself shows. */
 export function screenRisk(a: { action: string; keys?: string; text?: string; destructive?: boolean; risk?: string }): Risk | undefined {
-  if (a.risk && a.risk in RISK_WORDS) return a.risk as Risk;
+  const label = a.risk && Object.hasOwn(RISK_WORDS, a.risk) ? (a.risk as Risk) : undefined;
+  const seen = seenRisk(a);
+  // The model's own label can only make a step riskier, never talk down what the step itself shows.
+  return seen && (seen !== "app" || !label) ? seen : label;
+}
+function seenRisk(a: { action: string; keys?: string; text?: string; destructive?: boolean }): Risk | undefined {
   const keys = String(a.keys ?? "").toLowerCase().replace(/\s/g, "");
   if (a.action === "key" && /^(shift\+)?delete$/.test(keys)) return "delete";
   if (a.action === "key" && /^(win|super|meta|cmd|command)(\+r)?$|^(cmd|command)\+space$/.test(keys)) return "app";
