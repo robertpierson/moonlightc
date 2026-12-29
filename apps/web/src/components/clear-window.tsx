@@ -6,7 +6,7 @@ import { desktop } from "@/lib/desktop";
 const never = () => () => {};
 const isClear = () => !!desktop()?.settings.clearWindow;
 
-/** In the PC app's Clear window: lets the desktop through (globals.css) and adds the strip you drag the window by. */
+/** In the PC app's Clear window: lets the desktop through (themes.css) and adds the strip you drag the window by. */
 export function ClearWindow() {
   const clear = useSyncExternalStore(never, isClear, () => false);
   useEffect(() => {

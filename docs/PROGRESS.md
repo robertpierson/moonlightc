@@ -6,7 +6,7 @@ STATUS: BUILDING
 - [ ] Site down until Vercel unblocks the account (2027-01-25). It ran on Netlify for a few hours. The owner said not yet and to wait for Vercel, so the Netlify site is private (team login only) and nothing may be deployed there. On Jan 25: check moonlightc.vercel.app answers, then promote main.
 - [ ] Before Jan 25: the owner's reenvision-test project is what passed the Vercel limit. Unfixed, it can trip it again (offer, ask first).
 - [x] Agent permission levels: writing a file on the home PC asks first, and the model's label can't lower a step's risk. In Auto, commands that don't match the bad-word list still run without asking (by design of Auto).
-- [ ] N Owner 2026-12-29: Agent tab like Duet (sidebar with channels and tasks, bubbles, floating "working on" moon) and Clear window (the desktop shows through the PC app, look from the owner's reel). Desktop 0.6.98, private draft. Never publish 0.6.96 or 0.6.97 (0.6.97 points at the Netlify address).
+- [x] N Owner 2026-12-29: Agent tab like Duet (sidebar with channels and tasks, bubbles, floating "working on" moon) and Clear window (the desktop shows through the PC app, look from the owner's reel). Merged (PR 174), CI green, 0.6.98 is on the owner's PC with Clear on and a private draft on GitHub. Owner says "publish 0.6.98" to release it. Never publish 0.6.96 or 0.6.97 (0.6.97 points at the Netlify address).
 - [ ] New name: ideas given to the owner, their pick. Nothing renamed.
 
 ## Owner requests 2026-12-18 (big cleanup, see docs/PLAN.md for detail)
