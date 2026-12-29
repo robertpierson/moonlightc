@@ -9,7 +9,7 @@ let page;
 const grantDir = fs.mkdtempSync(path.join(os.tmpdir(), "moonc-share-"));
 fs.writeFileSync(path.join(grantDir, "hello.txt"), "hi");
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), "moonc-e2e-"));
-const launch = () => electron.launch({ args: ["."], env: { ...process.env, MOONC_E2E_AUTO_APPROVE: "1", MOONC_E2E_USER_DATA: userData, MOONC_E2E_GRANT_DIR: grantDir, MISTRAL_API_KEY: "test-mistral-key-0000111122223333" }, cwd: new URL("..", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1") });
+const launch = (env = {}) => electron.launch({ args: ["."], env: { ...process.env, MOONC_E2E_AUTO_APPROVE: "1", MOONC_E2E_USER_DATA: userData, MOONC_E2E_GRANT_DIR: grantDir, MISTRAL_API_KEY: "test-mistral-key-0000111122223333", ...env }, cwd: new URL("..", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1") });
 test.beforeAll(async () => {
   app = await launch();
   page = await app.firstWindow();
@@ -713,4 +713,46 @@ test("the preview can go full screen in the app (CI only: shows a window)", asyn
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement), { timeout: 10_000 }).toBe(true);
   await page.getByRole("button", { name: "Exit full screen" }).click();
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement), { timeout: 10_000 }).toBe(false);
+});
+
+// Clear window: what's behind MoonlightC really shows through it. Pictures of the real screen, so CI only.
+test("Clear window lets the desktop show through", async () => {
+  test.skip(process.platform !== "win32" || !process.env.CI, "needs a Windows screen nobody is using");
+  const own = fs.mkdtempSync(path.join(os.tmpdir(), "moonc-clear-"));
+  fs.writeFileSync(path.join(own, "clear-window.json"), "{}");
+  const clear = await launch({ MOONC_E2E_USER_DATA: own });
+  try {
+    const p = await clear.firstWindow();
+    await p.waitForURL(/127\.0\.0\.1:\d+\/app/);
+    await expect(p.getByLabel("Message", { exact: true })).toBeVisible();
+    await expect(p.locator("html[data-clear]")).toHaveCount(1);
+    // One bright color behind the window, then another: the same spot on the screen has to change with it.
+    const at = async (color, name) => {
+      const spot = await clear.evaluate(
+        async ({ BrowserWindow }, color) => {
+          const main = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("/app"));
+          const back = (globalThis.__back ??= new BrowserWindow({ frame: false, focusable: false }));
+          back.setBounds({ x: 0, y: 0, width: 1024, height: 740 });
+          await back.loadURL(`data:text/html,<body style="margin:0;height:100vh;background:${encodeURIComponent(color)}">`);
+          back.show();
+          main.setBounds({ x: 40, y: 30, width: 940, height: 660 });
+          main.show();
+          main.setAlwaysOnTop(true);
+          await new Promise((r) => setTimeout(r, 1500));
+          return { x: 90, y: 600 };
+        },
+        color,
+      );
+      const file = path.join("test-results", `clear-${name}.png`);
+      fs.mkdirSync("test-results", { recursive: true });
+      const out = spawnSync("powershell", ["-NoProfile", "-Command", `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save('${file}'); $c=$i.GetPixel(${spot.x},${spot.y}); "$($c.R),$($c.G),$($c.B)"`], { encoding: "utf8" });
+      return out.stdout.trim().split(",").map(Number);
+    };
+    const red = await at("#ff0000", "red");
+    const blue = await at("#0000ff", "blue");
+    expect(red[0] - blue[0]).toBeGreaterThan(40);
+    expect(blue[2] - red[2]).toBeGreaterThan(40);
+  } finally {
+    await clear.evaluate(({ app }) => app.exit(0)).catch(() => {});
+  }
 });

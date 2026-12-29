@@ -251,7 +251,7 @@ export function languageModel(c: Connection, modelId: string): LanguageModel {
         baseURL: resolveBaseURL(p, c),
         apiKey: c.apiKey || undefined,
         includeUsage: true,
-        headers: p.id === "openrouter" ? { "HTTP-Referer": "https://moonlightc.netlify.app", "X-Title": "MoonlightC" } : undefined,
+        headers: p.id === "openrouter" ? { "HTTP-Referer": "https://moonlightc.vercel.app", "X-Title": "MoonlightC" } : undefined,
       })(modelId);
   }
 }

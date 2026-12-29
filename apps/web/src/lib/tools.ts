@@ -59,7 +59,7 @@ export async function fetchPage(url: string): Promise<{ url: string; title: stri
   let current = url;
   for (let hop = 0; hop < 4; hop++) {
     if (!isPublicURL(current)) throw new Error("Only public https:// pages can be fetched.");
-    const res = await fetch(current, { redirect: "manual", headers: { "user-agent": "MoonlightC/1.0 (+https://moonlightc.netlify.app)" }, signal: AbortSignal.timeout(15000) });
+    const res = await fetch(current, { redirect: "manual", headers: { "user-agent": "MoonlightC/1.0 (+https://moonlightc.vercel.app)" }, signal: AbortSignal.timeout(15000) });
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
       current = new URL(res.headers.get("location")!, current).toString();
       continue;

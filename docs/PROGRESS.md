@@ -3,10 +3,11 @@ STATUS: BUILDING
 # MoonlightC progress
 
 ## Live problems (2026-12-29)
-- [x] Site down (Vercel account blocked until 2027-01-25): moved to https://moonlightc.netlify.app, see DECISIONS for how to deploy.
+- [ ] Site down until Vercel unblocks the account (2027-01-25). It ran on Netlify for a few hours. The owner said not yet and to wait for Vercel, so the Netlify site is private (team login only) and nothing may be deployed there. On Jan 25: check moonlightc.vercel.app answers, then promote main.
+- [ ] Before Jan 25: the owner's reenvision-test project is what passed the Vercel limit. Unfixed, it can trip it again (offer, ask first).
 - [x] Agent permission levels: writing a file on the home PC asks first, and the model's label can't lower a step's risk. In Auto, commands that don't match the bad-word list still run without asking (by design of Auto).
-- [ ] Owner: Supabase URL settings for GitHub sign-in and emailed links (OWNER_TODO).
-- [ ] Desktop 0.6.97 (new address, safer permissions): on the owner's PC since Dec 29, private draft on GitHub. Owner says "publish 0.6.97" to release it. Don't publish 0.6.96.
+- [ ] N Owner 2026-12-29: Agent tab like Duet (sidebar with channels and tasks, bubbles, floating "working on" moon) and Clear window (the desktop shows through the PC app, look from the owner's reel). Desktop 0.6.98, private draft. Never publish 0.6.96 or 0.6.97 (0.6.97 points at the Netlify address).
+- [ ] New name: ideas given to the owner, their pick. Nothing renamed.
 
 ## Owner requests 2026-12-18 (big cleanup, see docs/PLAN.md for detail)
 - [x] A Chat: moon loader, crescent instead of sparkle, Tools button gone (local models say "no web or tools"), + menu with New session / New folder / New code project, code projects and Compare inside chat, images in chat (make_image tool), Ctrl+1/2/3 + Ctrl+Shift+N, back-to-top, bigger text, per-tab last session

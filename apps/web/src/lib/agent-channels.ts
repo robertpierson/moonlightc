@@ -53,3 +53,30 @@ export function removeChannel(id: string) {
   write(readChannels().filter((c) => c.id !== id));
   writeInbox(readInbox().filter((m) => m.channel !== id));
 }
+
+/** What the Agent tab has open. The sidebar and the conversation both read it. The channel is remembered. */
+export interface AgentPlace {
+  channel?: string;
+  task?: string;
+  /** Phones show one side at a time. */
+  pane?: "talk" | "tasks";
+}
+const PLACE_KEY = "moonc:agent-channel";
+const NOWHERE: AgentPlace = {};
+const placeListeners = new Set<() => void>();
+let place: AgentPlace | undefined;
+const readPlace = () => (place ??= { channel: localStorage.getItem(PLACE_KEY) || undefined });
+export function openInAgent(p: AgentPlace) {
+  place = { ...readPlace(), ...p };
+  try {
+    if (place.channel) localStorage.setItem(PLACE_KEY, place.channel);
+    else localStorage.removeItem(PLACE_KEY);
+  } catch {}
+  placeListeners.forEach((l) => l());
+}
+export const useAgentPlace = () =>
+  useSyncExternalStore(
+    (l) => (placeListeners.add(l), () => placeListeners.delete(l)),
+    readPlace,
+    () => NOWHERE,
+  );

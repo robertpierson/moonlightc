@@ -2,13 +2,14 @@
 
 Do them in order. When done, tell Claude "done, continue".
 
-## Finish the move to moonlightc.netlify.app (Dec 29, 2026, 2 minutes)
-The site works at the new address. Email and password sign-in works. GitHub sign-in and emailed links still go to the old address until you do this:
-1. Open https://supabase.com/dashboard/project/znkusjdspjssmwohrbzl/auth/url-configuration
-2. In **Site URL** put `https://moonlightc.netlify.app` and press **Save changes**.
-3. Under **Redirect URLs** press **Add URL**, paste `https://moonlightc.netlify.app/**` and save.
-4. Only if remote control won't connect on a school or work network: make a relay key at https://dash.cloudflare.com (Realtime, TURN Server) and paste it in MoonlightC, Settings, Account.
-5. Your other sites are still off. reenvision-test used up the allowance: about 28,600 of its requests failed in 9 days. Say "fix reenvision-test" before Vercel comes back on Jan 25, or it can happen again.
+## The website comes back on Jan 25, 2027 (nothing to do now)
+Vercel turned every site on your account off until then. Skip the Supabase address steps I gave you before. MoonlightC is off Netlify.
+Your reenvision-test site used up the allowance: about 28,600 of its requests failed in 9 days. Say "fix reenvision-test" before Jan 25, or it can happen again.
+
+## Try this: Clear window and the new Agent (Dec 29, 2026, 1 minute)
+1. Open MoonlightC on your PC. Your wallpaper shows through it.
+2. Settings, Appearance, Clear window: drag "How clear". The switch turns it off (needs a restart of the app).
+3. Click Agent. Channels and tasks are on the left. Click a task and it opens beside the chat.
 
 ## Try this: Claude on your PC in the side panel (Dec 24, 2026, 2 minutes)
 1. Open chrome://extensions and press the round arrow on MoonlightC. This is the last time: it updates itself after this.
@@ -17,8 +18,8 @@ The site works at the new address. Email and password sign-in works. GitHub sign
 4. Ask: how many contributions do I have this year. The page glows blue while it reads.
 5. If Home PC isn't in the menu, open https://moonlightc.vercel.app/app in the same Chrome, sign in with your two-step code, then open the panel again.
 
-## Desktop 0.6.97: say "publish 0.6.97"
-Your own PC has it already. Publishing gives it to everyone else.
+## Desktop 0.6.98: say "publish 0.6.98"
+It goes on your own PC first. Publishing gives it to everyone else.
 
 ## Chat in the Chrome extension (Dec 24, 2026, 2 minutes)
 1. In Chrome, type chrome://extensions in the address bar and press Enter. On the old MoonlightC card press Remove.

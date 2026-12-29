@@ -140,6 +140,8 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
           </figure>
         </section>
 
+        {desktop()?.settings.setClearWindow && <ClearSetting look={look} />}
+
         <section aria-labelledby="distros-h" className="grid gap-3">
           <div>
             <h2 id="distros-h" className="text-lg font-semibold">
@@ -518,6 +520,46 @@ const FONT_FAMILY: Record<string, string | undefined> = {
   serif: 'ui-serif, "Iowan Old Style", Georgia, serif',
   mono: "var(--font-geist-mono), ui-monospace, monospace",
 };
+
+/** The PC app's see-through window. The switch is about this PC, so it isn't part of the look that syncs. */
+function ClearSetting({ look }: { look: Look }) {
+  const settings = desktop()!.settings;
+  const [on, setOn] = useState(!!settings.clearWindow);
+  const waiting = on !== !!settings.clearWindow;
+  return (
+    <section aria-labelledby="clear-h" className="grid gap-3">
+      <h2 id="clear-h" className="text-lg font-semibold">
+        Clear window
+      </h2>
+      <div className="grid gap-3 rounded-xl border p-4 text-sm">
+        <label className="flex items-center justify-between gap-3">
+          Let your desktop show through MoonlightC, live wallpapers too
+          <Switch
+            checked={on}
+            onCheckedChange={async (v) => {
+              await settings.setClearWindow!(v);
+              setOn(v);
+            }}
+          />
+        </label>
+        {waiting && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-muted-foreground">This changes the next time MoonlightC starts.</span>
+            <Button size="sm" onClick={() => settings.restart!()}>
+              Restart now
+            </Button>
+          </div>
+        )}
+        {settings.clearWindow && on && (
+          <label className="grid gap-1">
+            How clear
+            <input type="range" min={0.05} max={0.75} step={0.05} value={0.95 - look.wallpaperTint} onChange={(e) => setLook({ wallpaperTint: Math.round((0.95 - Number(e.target.value)) * 100) / 100 })} className="accent-primary" />
+          </label>
+        )}
+      </div>
+    </section>
+  );
+}
 
 /** Background: your own picture, GIF or video (kept on this device), how much shows through, colour and an effect. */
 function BackgroundControls({ look }: { look: Look }) {

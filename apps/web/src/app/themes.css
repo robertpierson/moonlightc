@@ -120,6 +120,47 @@ html[data-backdrop] body {
 html[data-backdrop] main {
   background: var(--wallpaper-tint, transparent);
 }
+/* Clear window (PC app): the real desktop shows through. The tint keeps text readable over any wallpaper; the
+   "Show through the app" slider moves it. Cards, menus and message bubbles stay solid. */
+html[data-clear] {
+  --clear-tint: var(--wallpaper-tint, color-mix(in srgb, var(--background) 62%, transparent));
+  background: transparent;
+  clip-path: inset(0 round 10px);
+}
+/* Grey text has to hold up over whatever the desktop shows. */
+html[data-clear] body {
+  --muted-foreground: color-mix(in srgb, var(--foreground) 78%, transparent);
+}
+html[data-clear][data-filled] {
+  clip-path: none;
+}
+html[data-clear] body {
+  padding-top: 36px;
+  background: transparent;
+}
+html[data-clear] .window-strip {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 36px;
+  background: var(--clear-tint);
+  -webkit-app-region: drag;
+}
+html[data-clear] .h-dvh {
+  height: calc(100dvh - 36px);
+}
+html[data-clear] main,
+html[data-clear] aside.bg-sidebar {
+  background: var(--clear-tint);
+}
+html[data-clear] main main {
+  background: transparent;
+}
+/* Bubbles and picked rows are smoke on the glass, not solid blocks. */
+html[data-clear] .agent-says,
+html[data-clear] .agent-row:hover,
+html[data-clear] .agent-row[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--background) 55%, transparent);
+}
 /* Density for the "Command" distro. */
 :root[data-density="compact"] {
   font-size: 14px;

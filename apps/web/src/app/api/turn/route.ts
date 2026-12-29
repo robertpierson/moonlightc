@@ -7,7 +7,7 @@ import { accountsEnabled, serverSupabase } from "@/lib/supabase/server";
 // server's key. Keys never reach the browser.
 const KEY_ID = process.env.TURN_KEY_ID;
 const KEY_TOKEN = process.env.TURN_KEY_API_TOKEN;
-const SITE = "https://moonlightc.netlify.app";
+const SITE = "https://moonlightc.vercel.app";
 // Cloudflare's relay is free up to 1,000 GB a month; at about 3.5 GB an hour of 60 fps video, 200 hours stays well
 // inside it. Past that, no relay until next month (remote control falls back to pictures), so it never costs money.
 const MONTHLY_MINUTES = 200 * 60;
@@ -40,7 +40,7 @@ export async function GET(req: Request) {
   const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${key.id.trim()}/credentials/generate-ice-servers`, {
     method: "POST",
     // Cloudflare turns away requests without a browser-like user agent (error 1010).
-    headers: { authorization: `Bearer ${key.token.trim()}`, "content-type": "application/json", "user-agent": "MoonlightC/1.0 (+https://moonlightc.netlify.app)" },
+    headers: { authorization: `Bearer ${key.token.trim()}`, "content-type": "application/json", "user-agent": "MoonlightC/1.0 (+https://moonlightc.vercel.app)" },
     body: JSON.stringify({ ttl: 86_400 }),
   }).catch((e: unknown) => e as Error);
   if (r instanceof Error || !r.ok) {
