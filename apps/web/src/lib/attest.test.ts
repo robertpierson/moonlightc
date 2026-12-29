@@ -22,7 +22,8 @@ describe("signed location notes", () => {
   it("drops the country when a visitor added a forwarded address of their own", () => {
     const h = (xff: string) => new Headers({ "x-forwarded-for": xff, "x-nf-client-connection-ip": "198.51.100.9", "x-nf-geo": Buffer.from('{"country":{"code":"AU"}}').toString("base64") });
     vi.stubEnv("ON_NETLIFY", "1");
-    expect(attest(h("1.2.3.4, 198.51.100.9"))).toMatchObject({ ip: "198.51.100.9", country: "", city: "" });
+    for (const xff of ["1.2.3.4, 198.51.100.9", ", 1.2.3.4, 198.51.100.9", " ,1.2.3.4", ""])
+      expect(attest(h(xff)), xff).toMatchObject({ ip: "198.51.100.9", country: "", city: "" });
     expect(attest(h("198.51.100.9"))).toMatchObject({ ip: "198.51.100.9", country: "AU" });
     vi.unstubAllEnvs();
   });

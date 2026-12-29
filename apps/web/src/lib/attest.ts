@@ -14,8 +14,8 @@ export function attest(headers: Headers, who?: { uid: string; aal: string; mfaAt
   const place = placeOf(headers);
   // Netlify looks up the country from the first forwarded address, which a visitor can add. Unless that is the address
   // the request really came from, the country isn't known.
-  const first = (headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
-  if (first && first !== place.ip) place.country = place.city = "";
+  const forwarded = headers.get("x-forwarded-for");
+  if (forwarded !== null && forwarded.split(",")[0].trim() !== place.ip) place.country = place.city = "";
   const w = { ...place, exp: Date.now() + 5 * 60_000, ...who };
   return { ...w, sig: sign(w) };
 }
