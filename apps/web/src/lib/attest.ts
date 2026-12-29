@@ -11,7 +11,12 @@ const text = (w: Omit<Where, "sig">) => `${w.ip}|${w.country}|${w.city}|${w.exp}
 const sign = (w: Omit<Where, "sig">) => createHmac("sha256", process.env.ATTEST_SECRET ?? "").update(text(w)).digest("hex");
 
 export function attest(headers: Headers, who?: { uid: string; aal: string; mfaAt: number }): Where {
-  const w = { ...placeOf(headers), exp: Date.now() + 5 * 60_000, ...who };
+  const place = placeOf(headers);
+  // Netlify looks up the country from the first forwarded address, which a visitor can add. Unless that is the address
+  // the request really came from, the country isn't known.
+  const first = (headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
+  if (first && first !== place.ip) place.country = place.city = "";
+  const w = { ...place, exp: Date.now() + 5 * 60_000, ...who };
   return { ...w, sig: sign(w) };
 }
 

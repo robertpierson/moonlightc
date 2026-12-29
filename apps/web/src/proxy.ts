@@ -48,4 +48,6 @@ async function refreshSession(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ["/api/:path*", "/((?!_next/|icon|manifest|sw\\.js|py-worker|.*\\.(?:svg|png|jpg|webp|ico|js|css|txt|woff2?)$).*)"] };
+// Not /api/attest: on Netlify a request that passes through here arrives with a server's address instead of the visitor's.
+// That route checks Origin itself.
+export const config = { matcher: ["/api/((?!attest$).*)", "/((?!api/attest$|_next/|icon|manifest|sw\\.js|py-worker|.*\\.(?:svg|png|jpg|webp|ico|js|css|txt|woff2?)$).*)"] };
