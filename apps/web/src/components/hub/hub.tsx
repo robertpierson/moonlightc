@@ -6,18 +6,19 @@ import { isPast, readHubTasks, taskState, useHubTasks, writeHubTasks as write, t
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ArrowUp, AudioLines, Video } from "lucide-react";
 import { MoonLoader } from "@/components/chat/moon-loader";
-import { parseDue } from "@/lib/parse-due";
 import { findModel, getState, useStore } from "@/lib/store";
 import { desktop } from "@/lib/desktop";
 import { askModel, type Turn } from "@/lib/ask";
 import { startJob, stopWork, useJobText, useRunning, workerModel, workOn } from "@/lib/hub-worker";
 import { agentPrompt, postInbox, readInbox, takeJobs, takeRemember, takeRepeats, takeTasks, useInbox, type InboxMessage } from "@/lib/inbox";
-import { addChannel, removeChannel, useChannels } from "@/lib/agent-channels";
+import { openInAgent, removeChannel, useAgentPlace, useChannels } from "@/lib/agent-channels";
 import { relevantMemories } from "@/lib/context";
 import { addMemory } from "@/lib/store";
-import { addRepeat, describeRepeat, removeRepeat, useBrief, useRepeats, writeBrief } from "@/lib/agent-schedule";
+import { addRepeat, describeRepeat } from "@/lib/agent-schedule";
 import Markdown from "@/components/chat/markdown";
+import { addTask, Channels, dueLabel, planPrompt, TaskList } from "./agent-sidebar";
 import { Call } from "./call";
 
 function greeting(h: number) {
@@ -26,46 +27,15 @@ function greeting(h: number) {
   return "Good evening";
 }
 
-function dueLabel(due: string, now: Date) {
-  const d = new Date(due);
-  if (Number.isNaN(d.getTime())) return "";
-  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - day.getTime()) / 86_400_000);
-  if (diff === 0) return `today ${time}`;
-  if (diff === 1) return `tomorrow ${time}`;
-  if (diff === -1) return `yesterday ${time}`;
-  return `${d.toLocaleDateString([], { month: "short", day: "numeric" })} ${time}`;
-}
-
-/** The text sent to the AI when you ask it to plan your day from your list. */
-export function planPrompt(tasks: HubTask[], now: Date) {
-  const open = tasks.filter((t) => !t.done);
-  const lines = open.map((t) => `- ${t.text}${t.due ? ` (due ${dueLabel(t.due, now)})` : ""}`).join("\n");
-  return `Plan my day. It's ${now.toLocaleString([], { weekday: "long", hour: "numeric", minute: "2-digit" })}. Here's my list:\n${lines}\n\nPut these in a sensible order with rough times, flag anything that looks overdue or too big for today, and suggest the first step for the hardest one.`;
-}
-
-const addTask = (raw: string) => {
-  const { text, due } = parseDue(raw);
-  if (!text) return;
-  write([...readHubTasks(), { id: crypto.randomUUID(), text, due, reminded: isPast(due) || undefined, createdAt: Date.now() }]);
-  return text;
-};
-
-const CHANNEL_KEY = "moonc:agent-channel";
 const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 const STATE_WORDS = { needs_you: "Ready for you", working: "Working", waiting: "Starting soon", todo: "To do", done: "Done" } as const;
 
-/** A message from MoonlightC: plain text on the left, like a text from a person. */
+/** A message from MoonlightC, in its own bubble. */
 function FromMoonC({ at, children, label }: { at?: number; children: React.ReactNode; label?: string }) {
   return (
-    <article aria-label={label ?? "From MoonlightC"} className="grid max-w-[90%] gap-1.5">
-      <p className="text-xs text-muted-foreground">
-        <span className="font-medium text-foreground">MoonlightC</span>
-        {at ? ` ${clock(at)}` : ""}
-      </p>
-      <div className="grid gap-3 text-[15px] leading-relaxed">{children}</div>
+    <article aria-label={label ?? "From MoonlightC"} title={at ? clock(at) : undefined} className="grid max-w-[92%] gap-3 agent-says justify-self-start rounded-3xl px-5 py-4 text-[15px] leading-relaxed sm:max-w-[85%]">
+      {children}
     </article>
   );
 }
@@ -91,23 +61,17 @@ export function Hub({
   const tasks = useHubTasks();
   const all = useInbox();
   const channels = useChannels();
-  const [channel, setChannelState] = useState<string | undefined>(() => (typeof localStorage === "undefined" ? undefined : localStorage.getItem(CHANNEL_KEY) || undefined));
-  const here = channels.find((c) => c.id === channel);
-  const setChannel = (id?: string) => {
-    setChannelState(id);
-    if (id) localStorage.setItem(CHANNEL_KEY, id);
-    else localStorage.removeItem(CHANNEL_KEY);
-  };
+  const place = useAgentPlace();
+  const here = channels.find((c) => c.id === place.channel);
   // A channel that was removed falls back to the main conversation.
   const inChannel = here ? here.id : undefined;
   const thread = useMemo(() => all.filter((m) => (m.channel ?? undefined) === inChannel), [all, inChannel]);
-  const unread = useMemo(() => new Set(all.slice(-30).filter((m) => m.from === "moonc" && m.channel && m.channel !== inChannel && (m.kind === "done" || m.kind === "question")).map((m) => m.channel)), [all, inChannel]);
   const hasModel = useStore((s) => s.connections.some((c) => c.models.length > 0));
   // Re-read when connections change: the agent needs a chat model (never Claude Code or your home PC).
   const canWork = useStore((s) => s.connections) && !!workerModel();
   useRunning();
-  const [pane, setPane] = useState<"talk" | "tasks">("talk");
-  const [openTask, setOpenTask] = useState<string>();
+  const pane = place.pane ?? "talk";
+  const openTask = tasks.find((t) => t.id === place.task);
   const [now] = useState(() => new Date());
   const [draft, setDraft] = useState("");
   const [reply, setReply] = useState<{ text: string; stop: AbortController }>();
@@ -125,10 +89,7 @@ export function Hub({
     end.current?.scrollIntoView({ block: "end" });
   }, [thread.length, reply?.text, call]);
 
-  const show = (id: string) => {
-    setOpenTask(id);
-    setPane("tasks");
-  };
+  const show = (id: string) => openInAgent({ task: id, pane: "tasks" });
 
   /** One turn with the agent, kept in the conversation. Resolves with what it said (or why it couldn't). */
   const send = async (
@@ -220,7 +181,7 @@ export function Hub({
       aria-selected={pane === id}
       onClick={() => {
         setCall(undefined);
-        setPane(id);
+        openInAgent({ pane: id });
       }}
       className="border-b-2 border-transparent px-1 pb-2 text-sm text-muted-foreground hover:text-foreground aria-selected:border-foreground aria-selected:font-medium aria-selected:text-foreground"
     >
@@ -231,37 +192,33 @@ export function Hub({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="shrink-0 border-b">
-        <div className="flex w-full items-end gap-5 px-4 pt-4 sm:px-8">
-          <h1 className="sr-only md:not-sr-only md:pb-2 md:text-base md:font-semibold">Agent</h1>
-          <div role="tablist" aria-label="In Agent" className="flex gap-4 lg:hidden">
-            {paneBtn("talk", "Conversation")}
-            {paneBtn("tasks", taskCount ? `Tasks ${taskCount}` : "Tasks")}
-          </div>
-          {!call && (
-            <div className="ml-auto flex flex-wrap justify-end gap-2 pb-2">
-              {/* The same permission level as everywhere the AI acts; jobs follow it too (Plan first: a plan to approve). */}
-              <AgentLevelPicker />
-              <Button size="sm" variant="outline" onClick={() => startCall("voice")}>
-                Call
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => startCall("video")}>
-                Video call
-              </Button>
-            </div>
-          )}
-        </div>
-      </header>
+      <h1 className="sr-only">Agent</h1>
+      {/* Phones: the tasks sit behind their own tab. Wider screens have them in the sidebar. */}
+      <div role="tablist" aria-label="In Agent" className="flex shrink-0 gap-4 border-b px-4 pt-3 md:hidden">
+        {paneBtn("talk", "Conversation")}
+        {paneBtn("tasks", taskCount ? `Tasks ${taskCount}` : "Tasks")}
+      </div>
 
       <div className="flex min-h-0 flex-1">
-        <section aria-label="Conversation" className={`min-h-0 min-w-0 flex-1 flex-col ${pane === "talk" ? "flex" : "hidden"} lg:flex`}>
+        <section aria-label="Conversation" className={`relative min-h-0 min-w-0 flex-1 flex-col ${pane === "talk" ? "flex" : "hidden"} md:flex`}>
           {call ? (
             <Call camera={call === "video"} onAsk={(said, images, onText, stop) => send(said, { images, onText, stop })} onEnd={() => setCall(undefined)} onConnect={onConnect} />
           ) : (
             <>
-              <Channels channels={channels} current={inChannel} unread={unread} onPick={setChannel} onMemory={onMemory} />
+              <div className="shrink-0 border-b md:hidden">
+                <Channels inline />
+              </div>
+              {/* The moon over the conversation says what it's busy with, and opens it. */}
+              {working.length > 0 && (
+                <button onClick={() => show(working[0].id)} className="absolute top-14 left-1/2 z-10 flex max-w-[80%] -translate-x-1/2 items-center gap-2.5 rounded-full border bg-popover py-2 pr-4 pl-3 text-sm shadow-sm hover:bg-accent md:top-4">
+                  <span className="moon-loader" aria-hidden>
+                    <i />
+                  </span>
+                  <span className="truncate">{working.length > 1 ? `Working on ${working.length} things` : working[0].text}</span>
+                </button>
+              )}
               <div className="min-h-0 flex-1 overflow-y-auto">
-                <div role="log" aria-label="Messages" className="mx-auto grid w-full max-w-2xl gap-6 px-4 py-8 sm:px-8">
+                <div role="log" aria-label="Messages" className="mx-auto grid min-h-full w-full max-w-3xl content-end gap-5 px-4 py-6 sm:px-8 md:pt-20">
                   {!inChannel && (
                   <FromMoonC label="Your brief">
                     <p className="text-muted-foreground">{now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p>
@@ -286,7 +243,7 @@ export function Hub({
                           onClick={() => {
                             if (confirm(`Remove the ${here?.name} channel and its messages? Its tasks stay in Tasks.`)) {
                               removeChannel(inChannel);
-                              setChannel(undefined);
+                              openInAgent({ channel: undefined });
                             }
                           }}
                         >
@@ -311,7 +268,7 @@ export function Hub({
 
                   {thread.map((m) =>
                     m.from === "you" ? (
-                      <p key={m.id} className="max-w-[85%] justify-self-end whitespace-pre-wrap rounded-2xl bg-muted px-4 py-2.5 text-[15px]">
+                      <p key={m.id} title={clock(m.at)} className="agent-said max-w-[85%] justify-self-end rounded-3xl px-5 py-3 text-[15px] leading-relaxed break-words whitespace-pre-wrap">
                         {m.text}
                       </p>
                     ) : (
@@ -348,7 +305,7 @@ export function Hub({
               </div>
 
               <div className="shrink-0">
-                <div className="mx-auto grid w-full max-w-2xl gap-2 px-4 pb-4 sm:px-8">
+                <div className="mx-auto grid w-full max-w-3xl gap-2 px-4 pb-3 sm:px-8">
                   {!canWork && (
                     <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                       Connect a model so MoonlightC can answer here and do jobs for you.
@@ -358,7 +315,7 @@ export function Hub({
                     </p>
                   )}
                   <form
-                    className="relative rounded-2xl border bg-card focus-within:ring-2 focus-within:ring-ring/40"
+                    className="flex items-end gap-1 rounded-[1.75rem] border bg-card p-2 focus-within:ring-2 focus-within:ring-ring/40"
                     onSubmit={(e) => {
                       e.preventDefault();
                       void send(draft);
@@ -375,102 +332,48 @@ export function Hub({
                           void send(draft);
                         }
                       }}
-                      rows={2}
-                      className="min-h-16 resize-none border-0 bg-transparent px-4 pt-3 pr-20 text-base shadow-none focus-visible:ring-0"
+                      rows={1}
+                      className="max-h-52 min-h-10 flex-1 resize-none border-0 bg-transparent px-3 py-2 text-base shadow-none focus-visible:ring-0 dark:bg-transparent"
                     />
                     {reply ? (
-                      <Button type="button" size="sm" variant="outline" onClick={() => reply.stop.abort()} className="absolute right-3 bottom-3">
+                      <Button type="button" variant="outline" onClick={() => reply.stop.abort()} className="h-10 rounded-full px-4">
                         Stop
                       </Button>
-                    ) : (
-                      <Button type="submit" size="sm" disabled={!draft.trim()} className="absolute right-3 bottom-3">
-                        Send
+                    ) : draft.trim() ? (
+                      <Button type="submit" size="icon" aria-label="Send" title="Send" className="size-10 rounded-full">
+                        <ArrowUp />
                       </Button>
+                    ) : (
+                      <>
+                        <Button type="button" variant="ghost" size="icon" aria-label="Video call" title="Video call: talk and show it things" onClick={() => startCall("video")} className="size-10 rounded-full">
+                          <Video />
+                        </Button>
+                        <Button type="button" size="icon" aria-label="Call" title="Call: talk out loud" onClick={() => startCall("voice")} className="size-10 rounded-full">
+                          <AudioLines />
+                        </Button>
+                      </>
                     )}
                   </form>
-                  <p className="text-xs text-muted-foreground">Jobs and reminders run while MoonlightC is open.</p>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    {/* The same permission level as everywhere the AI acts; jobs follow it too (Plan first: a plan to approve). */}
+                    <AgentLevelPicker className="border-0 bg-transparent px-2 text-xs shadow-none dark:bg-transparent" />
+                    <span className="ml-auto text-right">Works while MoonlightC is open</span>
+                  </div>
                 </div>
               </div>
             </>
           )}
         </section>
 
-        <aside aria-label="Tasks" className={`min-h-0 w-full flex-col border-l lg:flex lg:w-96 lg:shrink-0 ${pane === "tasks" ? "flex" : "hidden"}`}>
-          {openTask && tasks.some((t) => t.id === openTask) ? (
-            <TaskPage task={tasks.find((t) => t.id === openTask)!} now={now} onBack={() => setOpenTask(undefined)} onChat={onChat} onAgent={onAgent} />
+        <aside aria-label={openTask ? "Open task" : "All tasks"} className={`min-h-0 w-full flex-col ${pane === "tasks" ? "flex" : "hidden"} ${openTask ? "md:flex md:w-96 md:shrink-0 md:border-l" : "md:hidden"}`}>
+          {openTask ? (
+            <TaskPage task={openTask} now={now} onBack={() => openInAgent({ task: undefined })} onChat={onChat} onAgent={onAgent} />
           ) : (
-            <TaskList tasks={tasks} now={now} onOpen={show} />
+            <div className="min-h-0 flex-1 overflow-y-auto p-2 py-4">
+              <TaskList onMemory={onMemory} />
+            </div>
           )}
         </aside>
-      </div>
-    </div>
-  );
-}
-
-/** Tasks beside the conversation: what needs you, what it's working on, your to-dos, and what's done. */
-function TaskList({ tasks, now, onOpen }: { tasks: HubTask[]; now: Date; onOpen: (id: string) => void }) {
-  const [text, setText] = useState("");
-  const [showDone, setShowDone] = useState(false);
-  const groups = useMemo(() => {
-    const by = (s: ReturnType<typeof taskState>) => tasks.filter((t) => taskState(t) === s).sort((a, b) => (a.due ?? "9").localeCompare(b.due ?? "9") || b.createdAt - a.createdAt);
-    return { needs_you: by("needs_you"), working: [...by("working"), ...by("waiting")], todo: by("todo"), done: by("done") };
-  }, [tasks]);
-  const row = (t: HubTask) => {
-    const s = taskState(t);
-    return (
-      <li key={t.id}>
-        <button onClick={() => onOpen(t.id)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-accent focus-visible:bg-accent">
-          <span className={`min-w-0 flex-1 truncate text-sm ${s === "done" ? "text-muted-foreground line-through" : ""}`}>{t.text}</span>
-          {s === "working" ? (
-            <span className="text-xs text-muted-foreground">Working</span>
-          ) : t.due ? (
-            <span className={`shrink-0 text-xs ${s !== "done" && isPast(t.due, now.getTime()) ? "text-destructive" : "text-muted-foreground"}`}>{dueLabel(t.due, now)}</span>
-          ) : null}
-        </button>
-      </li>
-    );
-  };
-  const section = (title: string, list: HubTask[]) =>
-    list.length > 0 && (
-      <div className="grid gap-1">
-        <h2 className="px-4 text-xs font-medium text-muted-foreground">
-          {title} <span className="tabular-nums">{list.length}</span>
-        </h2>
-        <ul aria-label={title} className="grid">
-          {list.map(row)}
-        </ul>
-      </div>
-    );
-
-  return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="grid content-start gap-5 py-5">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (addTask(text)) setText("");
-          }}
-          className="px-4"
-        >
-          <Input aria-label="New task" placeholder='Add a to-do. "call mom tomorrow 5pm"' value={text} onChange={(e) => setText(e.target.value)} className="h-10" />
-        </form>
-        {section("Ready for you", groups.needs_you)}
-        {section("Working on", groups.working)}
-        {section("To do", groups.todo)}
-        {groups.done.length > 0 && (
-          <div className="grid gap-1">
-            <button onClick={() => setShowDone(!showDone)} aria-expanded={showDone} className="px-4 text-left text-xs font-medium text-muted-foreground hover:text-foreground">
-              Done <span className="tabular-nums">{groups.done.length}</span>
-            </button>
-            {showDone && (
-              <ul aria-label="Done" className="grid">
-                {groups.done.slice(0, 50).map(row)}
-              </ul>
-            )}
-          </div>
-        )}
-        {tasks.length === 0 && <p className="px-4 text-sm text-muted-foreground">Nothing yet. Ask for something in the conversation, or add a to-do here.</p>}
-        <OnItsOwn />
       </div>
     </div>
   );
@@ -487,7 +390,7 @@ function TaskPage({ task: t, now, onBack, onChat, onAgent }: { task: HubTask; no
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-2 border-b px-4 py-2">
         <Button size="sm" variant="ghost" onClick={onBack}>
-          All tasks
+          Close
         </Button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -594,81 +497,5 @@ function TaskPage({ task: t, now, onBack, onChat, onAgent }: { task: HubTask; no
         </div>
       </div>
     </div>
-  );
-}
-
-/** What the agent does by itself: jobs that repeat, and the morning brief. All of it runs while MoonlightC is open. */
-function OnItsOwn() {
-  const repeats = useRepeats();
-  const brief = useBrief();
-  return (
-    <div className="grid gap-2 border-t px-4 pt-4">
-      <h2 className="text-xs font-medium text-muted-foreground">On its own</h2>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={brief.on} onChange={(e) => writeBrief({ on: e.target.checked })} className="size-4" />
-        Morning brief at
-        <input type="time" aria-label="Morning brief time" value={brief.time} onChange={(e) => e.target.value && writeBrief({ time: e.target.value, last: undefined })} className="rounded border bg-transparent px-1 text-sm" />
-      </label>
-      {repeats.length > 0 && (
-        <ul aria-label="Repeating jobs" className="grid gap-1">
-          {repeats.map((r) => (
-            <li key={r.id} className="flex items-center gap-2 text-sm">
-              <span className="min-w-0 flex-1 truncate">{r.title}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">{describeRepeat(r)}</span>
-              <button aria-label={`Stop repeating ${r.title}`} onClick={() => removeRepeat(r.id)} className="rounded px-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">
-                Stop
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="text-xs text-muted-foreground">Ask for something that repeats, like a news summary every weekday at 8am. These run while MoonlightC is open, at the time or as soon as you open it after.</p>
-    </div>
-  );
-}
-
-/** The main conversation and one per subject. A dot marks a channel with news. */
-function Channels({ channels, current, unread, onPick, onMemory }: { channels: { id: string; name: string }[]; current?: string; unread: Set<string | undefined>; onPick: (id?: string) => void; onMemory?: () => void }) {
-  const [naming, setNaming] = useState(false);
-  const [name, setName] = useState("");
-  const pill = "shrink-0 rounded-full border px-3 py-1 text-sm text-muted-foreground hover:text-foreground aria-pressed:border-foreground aria-pressed:text-foreground";
-  return (
-    <nav aria-label="Channels" className="flex shrink-0 items-center gap-2 overflow-x-auto border-b px-4 py-2 sm:px-8">
-      <button aria-pressed={!current} onClick={() => onPick(undefined)} className={pill}>
-        Main
-      </button>
-      {channels.map((c) => (
-        <button key={c.id} aria-pressed={current === c.id} onClick={() => onPick(c.id)} className={pill}>
-          {c.name}
-          {unread.has(c.id) && <span aria-label="new" className="ml-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" />}
-        </button>
-      ))}
-      {naming ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const c = addChannel(name);
-            setNaming(false);
-            setName("");
-            if (c) onPick(c.id);
-          }}
-          className="flex shrink-0 gap-1"
-        >
-          <Input autoFocus aria-label="Channel name" placeholder="Name, like Move" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => !name && setNaming(false)} className="h-8 w-40" />
-          <Button type="submit" size="sm" disabled={!name.trim()}>
-            Add
-          </Button>
-        </form>
-      ) : (
-        <button onClick={() => setNaming(true)} className={pill}>
-          New channel
-        </button>
-      )}
-      {onMemory && (
-        <button onClick={onMemory} className="ml-auto shrink-0 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-          Memory
-        </button>
-      )}
-    </nav>
   );
 }

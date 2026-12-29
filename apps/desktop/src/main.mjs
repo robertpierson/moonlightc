@@ -248,8 +248,20 @@ function lockDown(w) {
 const startHidden = process.argv.includes("--hidden") || updater.cameBackQuietly();
 const webPreferences = { preload: path.join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false };
 
+// Clear window (Settings > Appearance): your desktop shows through MoonlightC. Windows only lets a window be see-through
+// from the moment it's made, so a change waits for the next start. The page tints itself so text stays readable.
+const clearFile = () => path.join(app.getPath("userData"), "clear-window.json");
+const clearOn = () => process.platform === "win32" && fs.existsSync(clearFile());
+/** @type {Electron.BrowserWindowConstructorOptions} */
+const CLEAR_WINDOW = { transparent: true, frame: false, titleBarStyle: "hidden", titleBarOverlay: { color: "#00000000", symbolColor: "#8b93a7", height: 36 }, backgroundColor: "#00000000" };
+
 function createWindow() {
-  win = new BrowserWindow({ width: 1280, height: 840, minWidth: 360, minHeight: 500, backgroundColor: "#0e1220", title: "MoonlightC", icon: windowIcon(), autoHideMenuBar: true, show: !testRun && !startHidden, webPreferences: { ...webPreferences, backgroundThrottling: false } });
+  const clear = clearOn();
+  win = new BrowserWindow({
+    width: 1280, height: 840, minWidth: 360, minHeight: 500, backgroundColor: "#0e1220", title: "MoonlightC", icon: windowIcon(), autoHideMenuBar: true, show: !testRun && !startHidden,
+    ...(clear && CLEAR_WINDOW),
+    webPreferences: { ...webPreferences, backgroundThrottling: false, additionalArguments: clear ? ["--moonc-clear"] : [] },
+  });
   lockDown(win);
   win.loadURL(appURL + "/app");
   health.watchWindow(win);
@@ -816,6 +828,11 @@ handle("settings:keepRunning", (_e, on) => {
   if (now && !win.isVisible()) win.showInactive();
   trayMenu();
   return now;
+});
+handle("settings:clearWindow", (_e, on) => (on ? fs.writeFileSync(clearFile(), "{}") : fs.rmSync(clearFile(), { force: true })));
+handle("settings:restart", () => {
+  app.relaunch({ args: process.argv.slice(1).filter((a) => a !== "--hidden") }); // come back where you can see it
+  app.quit();
 });
 const MINI_VIEWS = ["chat", "cowork", "code", "projects", "studio", "settings"];
 handle("mini:open", (_e, view) => {

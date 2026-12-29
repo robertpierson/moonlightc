@@ -314,3 +314,12 @@ What: the site runs at moonlightc.netlify.app (Netlify site `moonlightc`, free p
 How to deploy: call the Netlify connector's deploy-site for the site and run the command it returns from a clean clone, never from the working folder. Pushing to main does not deploy. A live deploy costs 15 of 300 free monthly credits, so batch changes. When credits run out the site stops until the next month, it never bills.
 Watch: requests through proxy.ts lose the visitor's address on Netlify, so /api/attest skips it. Only x-nf-* headers count there, and the country is dropped when a visitor added a forwarded address. The server's relay key (TURN_KEY_ID, TURN_KEY_API_TOKEN) was not moved. Chat replies are cut at Netlify's function time limit, shorter than Vercel's 300 s (not measured).
 Alternatives: wait until 2027-01-25 (may not come back by itself), Vercel Pro (costs money).
+
+## 2026-12-29 Back to waiting for Vercel
+What: the owner doesn't want MoonlightC on Netlify for now. The Netlify site is private (visitor access: team login), not deleted. All app code points at moonlightc.vercel.app again. `netlify.toml` and the Netlify paths in proxy.ts and /api/attest stay, unused.
+Why: owner's call. The public site is down until 2027-01-25.
+
+## 2026-12-29 Clear window is a transparent window, not Windows acrylic
+What: `transparent: true, frame: false` plus the title bar overlay, and the page paints a tint (`--clear-tint`). The choice lives in `clear-window.json` in the app's data folder, because Windows only lets a window be see-through from the moment it is made, so it takes a restart.
+Why: tested on Windows 26100. `backgroundMaterial: "acrylic"` drew flat grey. The transparent window showed what was behind it focused, unfocused and maximized. A copied wallpaper picture would miss live wallpapers.
+Watch: Windows rounds no corners on these windows, so the page clips itself (`data-filled` turns that off when the window fills the screen).

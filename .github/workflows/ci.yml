@@ -67,3 +67,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @moonc/desktop bundle-web
       - run: pnpm --filter @moonc/desktop exec playwright test e2e/desktop.spec.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clear-window
+          path: apps/desktop/test-results/clear-*.png
+          if-no-files-found: ignore

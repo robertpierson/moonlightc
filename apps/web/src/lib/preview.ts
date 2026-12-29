@@ -89,7 +89,7 @@ function buildDocument(project: Pick<CodeProject, "files" | "template">, origin:
 }
 
 /** Where a published app loads its runtime from (the live site, which serves it with CORS). */
-const SITE = "https://moonlightc.netlify.app";
+const SITE = "https://moonlightc.vercel.app";
 
 /**
  * Extra files that let a React project from Code run on Vercel (or any static host) with no build step: a root page

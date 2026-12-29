@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "./themes.css";
+import { ClearWindow } from "@/components/clear-window";
 import { RegisterSW } from "@/components/register-sw";
 
 const geistSans = Geist({
@@ -18,7 +19,7 @@ const geistMono = Geist_Mono({
 export const viewport: Viewport = { themeColor: "#0f1736", viewportFit: "cover" };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://moonlightc.netlify.app"),
+  metadataBase: new URL("https://moonlightc.vercel.app"),
   appleWebApp: { capable: true, title: "MoonlightC", statusBarStyle: "black-translucent" },
   icons: { apple: "/icons/apple-touch-icon.png" },
   title: "MoonlightC: free AI in your browser",
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <ClearWindow />
         {children}
         <RegisterSW />
       </body>

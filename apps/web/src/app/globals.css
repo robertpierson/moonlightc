@@ -260,6 +260,25 @@ html[data-motion="calm"] *::after {
     transform: translateX(-15%);
   }
 }
+/* Agent: bubbles lifted off the background in every theme. Yours carries the theme's link color. */
+.agent-says,
+.agent-row:hover,
+.agent-row[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--foreground) 7%, var(--background));
+}
+.agent-said {
+  background: color-mix(in srgb, var(--link, var(--primary)) 20%, var(--background));
+}
+.agent-dot {
+  background: var(--link, var(--primary));
+}
+/* The default dark look's links are near white, so it gets a moonlit blue instead. */
+.dark:not([data-theme]) .agent-said {
+  background: oklch(0.37 0.085 268);
+}
+.dark:not([data-theme]) .agent-dot {
+  background: oklch(0.74 0.12 268);
+}
 .moon-loader-text {
   color: var(--muted-foreground);
 }

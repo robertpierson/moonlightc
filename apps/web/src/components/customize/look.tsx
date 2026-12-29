@@ -2,6 +2,7 @@
 
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
+import { desktop } from "@/lib/desktop";
 import { loadBackdrop } from "@/lib/backdrop-file";
 import { runEffect } from "./effects";
 import { toast } from "sonner";
@@ -65,13 +66,15 @@ function Backdrop() {
     };
   }, []);
   const src = file?.url ?? look.wallpaper;
-  const on = !!src || b.effect !== "none";
+  // In a Clear window the real desktop is the background, so your picture steps aside.
+  const clear = !!desktop()?.settings.clearWindow;
+  const on = !clear && (!!src || b.effect !== "none");
   useEffect(() => {
     const root = document.documentElement;
-    if (!on) return void delete root.dataset.backdrop;
-    root.dataset.backdrop = "";
-    root.style.setProperty("--wallpaper-tint", `color-mix(in oklch, var(--background) ${Math.round(look.wallpaperTint * 100)}%, transparent)`);
-  }, [on, look.wallpaperTint]);
+    if (on) root.dataset.backdrop = "";
+    else delete root.dataset.backdrop;
+    if (on || clear) root.style.setProperty("--wallpaper-tint", `color-mix(in oklch, var(--background) ${Math.round(look.wallpaperTint * 100)}%, transparent)`);
+  }, [on, clear, look.wallpaperTint]);
   useEffect(() => (canvas.current ? runEffect(canvas.current, b.effect, b.amount) : undefined), [b.effect, b.amount]);
   // A video background rests while the window is hidden, and stays still when the system asks for reduced motion.
   useEffect(() => {

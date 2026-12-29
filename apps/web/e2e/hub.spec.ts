@@ -35,7 +35,7 @@ test("the app has Chat, Cloud and Agent tabs, with Code inside Chat", async ({ p
   await expect(page.getByLabel("Your brief")).toContainText(/Good (morning|afternoon|evening)\./);
 });
 
-/** The Tasks list beside the conversation (behind its own tab on phones). */
+/** The Tasks list in the sidebar (behind its own tab on phones). */
 async function tasksPane(page: Page) {
   // Wait for the tab to render first: on a phone the list sits behind its own tab.
   await page.getByRole("heading", { level: 1, name: "Agent" }).waitFor({ state: "attached" });
@@ -43,6 +43,8 @@ async function tasksPane(page: Page) {
   if (await tab.isVisible()) await tab.click();
   return page.getByRole("complementary", { name: "Tasks" });
 }
+/** The task you opened, beside the conversation (in the Tasks tab on phones). */
+const openTask = (page: Page) => page.getByRole("complementary", { name: "Open task" });
 async function talkPane(page: Page) {
   await page.getByRole("heading", { level: 1, name: "Agent" }).waitFor({ state: "attached" });
   const tab = page.getByRole("tab", { name: "Conversation" });
@@ -78,16 +80,16 @@ test("Agent: add, finish and keep tasks; hand one to Cloud", async ({ page }) =>
   await page.goto("/app?open=hub");
   pane = await tasksPane(page);
   await pane.getByRole("button", { name: "Email the landlord" }).click();
-  await expect(pane.getByRole("article", { name: "Task: Email the landlord" })).toContainText("To do");
-  await pane.getByRole("button", { name: "Mark done" }).click();
-  await expect(pane.getByRole("article", { name: "Task: Email the landlord" })).toContainText("Done");
-  await pane.getByRole("button", { name: "Delete" }).click();
+  await expect(openTask(page).getByRole("article", { name: "Task: Email the landlord" })).toContainText("To do");
+  await openTask(page).getByRole("button", { name: "Mark done" }).click();
+  await expect(openTask(page).getByRole("article", { name: "Task: Email the landlord" })).toContainText("Done");
+  await openTask(page).getByRole("button", { name: "Delete" }).click();
   await expect(pane.getByText("Nothing yet.")).toBeVisible();
 
   await pane.getByLabel("New task").fill("Book the flights");
   await pane.getByLabel("New task").press("Enter");
   await pane.getByRole("button", { name: "Book the flights" }).click();
-  await pane.getByRole("button", { name: "Do it in Cloud" }).click();
+  await openTask(page).getByRole("button", { name: "Do it in Cloud" }).click();
   await expect(page).toHaveTitle(/^Cloud/);
 });
 
@@ -156,16 +158,16 @@ test("Agent: a job runs in the background and its result waits in Tasks", async 
   const pane = await tasksPane(page);
   await expect(pane.getByRole("list", { name: "Ready for you" })).toContainText("Plan the trip");
   await pane.getByRole("button", { name: "Plan the trip" }).click();
-  const job = pane.getByRole("article", { name: "Task: Plan the trip" });
+  const job = openTask(page).getByRole("article", { name: "Task: Plan the trip" });
   await expect(job).toContainText("plan a three day trip to Austin");
   await expect(job).toContainText(/Echo from/);
   if (process.env.MOONC_SHOT) await page.screenshot({ path: process.env.MOONC_SHOT });
   // Asking for a change runs it again with what you said.
-  await pane.getByLabel("Tell it more").fill("make it two days");
-  await pane.getByRole("button", { name: "Send" }).click();
+  await openTask(page).getByLabel("Tell it more").fill("make it two days");
+  await openTask(page).getByRole("button", { name: "Send" }).click();
   await expect(job).toContainText("They said: make it two days", { timeout: 30_000 });
-  await pane.getByRole("button", { name: "Mark done" }).click();
-  await pane.getByRole("button", { name: "All tasks" }).click();
+  await openTask(page).getByRole("button", { name: "Mark done" }).click();
+  await openTask(page).getByRole("button", { name: "Close" }).click();
   await expect(pane.getByRole("list", { name: "Ready for you" })).toHaveCount(0);
   // Kept after a reload.
   await page.goto("/app?open=hub");

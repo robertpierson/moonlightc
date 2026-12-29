@@ -25,6 +25,7 @@ const Library = dynamic(() => import("@/components/library/library").then((m) =>
 const StorageView = dynamic(() => import("@/components/remote/storage-view").then((m) => m.StorageView), { ssr: false, loading: () => <PanelLoading /> });
 const Community = dynamic(() => import("@/components/community/community").then((m) => m.Community), { loading: () => <PanelLoading /> });
 const Friends = dynamic(() => import("@/components/friends/friends").then((m) => m.Friends), { loading: () => <PanelLoading /> });
+const AgentSidebar = dynamic(() => import("@/components/hub/agent-sidebar").then((m) => m.AgentSidebar), { ssr: false });
 const Hub = dynamic(() => import("@/components/hub/hub").then((m) => m.Hub), { ssr: false, loading: () => <PanelLoading /> });
 const Compare = dynamic(() => import("@/components/compare/compare").then((m) => m.Compare), { ssr: false, loading: () => <PanelLoading /> });
 const Studio = dynamic(() => import("@/components/studio/studio").then((m) => m.Studio), { loading: () => <PanelLoading /> });
@@ -709,7 +710,9 @@ ${summary}
           <SectionNav workspace={workspace} view={view} onChange={go} hidden={look.hidden} />
         </div>
       )}
-      {(
+      {view === "hub" ? (
+        <AgentSidebar onPick={() => setNavOpen(false)} onMemory={() => openSettings("memory")} />
+      ) : (
         <Sidebar
           top={
             workspace === "cowork" && accountsEnabled ? (
@@ -731,7 +734,7 @@ ${summary}
               </>
             ) : undefined
           }
-          workspace={workspace === "cowork" ? "cowork" : "chat" /* Hub and Code show the Chat list */}
+          workspace={workspace === "cowork" ? "cowork" : "chat" /* Code shows the Chat list */}
           activeId={saved && view === (workspace === "cowork" ? "cowork" : "chat") ? chat.id : undefined}
           onSelect={(id) => {
             if (blocked()) return;

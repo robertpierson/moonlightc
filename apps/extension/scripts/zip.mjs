@@ -1,5 +1,5 @@
 // Packs the extension into apps/web/public/downloads/moonlightc-chrome-extension.zip for the download page.
-// The shipped copy only talks to moonlightc.netlify.app; localhost entries exist for tests and are removed here.
+// The shipped copy only talks to moonlightc.vercel.app; localhost entries exist for tests and are removed here.
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
