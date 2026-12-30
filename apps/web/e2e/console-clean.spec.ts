@@ -10,11 +10,13 @@ function collect(page: Page) {
   return errors;
 }
 
-for (const path of ["/", "/app", "/app?open=settings", "/questions"]) {
+for (const path of ["/", "/app", "/app?open=settings", "/features"]) {
   test(`no errors in the console on a first visit to ${path}`, async ({ page }) => {
     const errors = collect(page);
     await page.goto(path);
-    await page.waitForLoadState("networkidle");
+    // Not "networkidle": the video on the home page keeps loading for as long as it plays.
+    await page.waitForLoadState("load");
+    await page.waitForTimeout(1500);
     expect(errors).toEqual([]);
   });
 }

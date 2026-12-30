@@ -546,7 +546,7 @@ test("Claude Code in a Code project works in the project's own folder, and its c
       await done;
       return { dir, lines, back: await m.code.collect(id, "BlackJack") };
     }, id);
-    expect(out.dir).toContain(path.join("MoonlightC Projects", "BlackJack-ccda67c9"));
+    expect(out.dir).toContain(path.join("Stjarna Projects", "BlackJack-ccda67c9"));
     expect(out.lines.join("\n")).toContain("BlackJack-ccda67c9");
     expect(out.back.files).toEqual({ "/index.html": "<h1>Blackjack</h1>" });
     // Nothing outside the folder.
@@ -693,7 +693,7 @@ test("a Code project's terminal runs in its own folder, and files changed there 
   await page.getByRole("button", { name: "New file" }).click();
   await page.getByLabel("New file name").fill("from-app.txt");
   await page.getByLabel("New file name").press("Enter");
-  const root = path.join(userData, "MoonlightC Projects");
+  const root = path.join(userData, "Stjarna Projects");
   const dir = path.join(root, fs.readdirSync(root).find((d) => d.startsWith("Term Test-")));
   await expect.poll(() => fs.existsSync(path.join(dir, "from-app.txt")), { timeout: 15_000 }).toBe(true);
   expect(fs.existsSync(path.join(dir, "made.txt")) && fs.existsSync(path.join(dir, "App.js"))).toBe(true);

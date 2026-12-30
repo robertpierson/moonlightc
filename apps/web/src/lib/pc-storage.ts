@@ -1,4 +1,4 @@
-// PC storage: keep files in the "MoonlightC Storage" folder on one of your PCs, from any device on your account.
+// PC storage: keep files in the storage folder on one of your PCs, from any device on your account.
 // Everything is end-to-end encrypted with post-quantum keys (storage-crypto.ts).
 // Requests go over the PC's private channel; file bytes go over a direct link between the two devices (WebRTC, free
 // and fast). If the networks block a direct link, small files still go over the channel. Never through the paid

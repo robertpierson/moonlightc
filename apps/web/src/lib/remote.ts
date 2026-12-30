@@ -10,7 +10,7 @@ import { supabase } from "./supabase/client";
 /** One piece of a chat reply from the PC. A local model's tool calls come with the last piece. */
 export type ChatPiece = { delta?: string; done?: boolean; error?: string; session?: string; toolCalls?: { id: string; name: string; args: Record<string, unknown> }[] };
 export type Tier = "view" | "control" | "files" | "terminal" | "chat" | "storage";
-export const TIER_LABELS: Record<Tier, string> = { view: "See the screen and hear its sound", control: "Use the mouse and keyboard", files: "Files in the home folder", terminal: "Terminal", chat: "Chat with its AI models", storage: "Keep files in its MoonlightC Storage folder" };
+export const TIER_LABELS: Record<Tier, string> = { view: "See the screen and hear its sound", control: "Use the mouse and keyboard", files: "Files in the home folder", terminal: "Terminal", chat: "Chat with its AI models", storage: "Keep files in its storage folder" };
 
 export type Req = { id: string; from: string; fromName: string; method: string; params?: Record<string, unknown> };
 export type Res = { id: string; to: string; ok: boolean; result?: unknown; error?: string };

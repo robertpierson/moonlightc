@@ -50,5 +50,15 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      # Apps up to 0.7.8 look for an installer under the app's first name. Without this copy they never update again.
+      - if: startsWith(matrix.os, 'windows')
+        shell: bash
+        working-directory: apps/desktop
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          cp "dist/Stjarna-Setup-$v-x64.exe" "dist/MoonlightC-Setup-$v-x64.exe"
+          gh release upload "v$v" "dist/MoonlightC-Setup-$v-x64.exe" --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - if: failure() && startsWith(matrix.os, 'macos')
         run: find apps/desktop/dist -path "*.app/*" -type l -exec ls -l {} \; | grep -v "Frameworks/.*Versions/Current\|Frameworks/.*/Resources ->\|Frameworks/.*/Libraries ->\|-> Versions/Current" | head -40

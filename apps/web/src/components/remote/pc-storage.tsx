@@ -12,7 +12,7 @@ import { isOnline, joinChannel, leaveChannel, RemoteClient, subscribed, thisClie
 
 type Transfer = { id: string; name: string; up: boolean; done: number; total: number; stop: AbortController };
 
-/** Your files in the "MoonlightC Storage" folder on one of your PCs: like a private cloud drive. */
+/** Your files in the storage folder on one of your PCs: like a private cloud drive. */
 export function PcStorage({ device, auto = false }: { device: Device; auto?: boolean }) {
   const [link, setLink] = useState<StorageLink>();
   const [busy, setBusy] = useState(false);
@@ -135,7 +135,7 @@ export function PcStorage({ device, auto = false }: { device: Device; auto?: boo
         <h3 id="pc-storage-h" className="flex items-center gap-2 font-medium">
           <HardDrive className="size-4" /> Storage on {device.name}
         </h3>
-        <p className="text-sm text-muted-foreground">Keep files in this PC&apos;s MoonlightC Storage folder and get them from anywhere. Nothing you store there ever runs on the PC.</p>
+        <p className="text-sm text-muted-foreground">Keep files in this PC&apos;s storage folder and get them from anywhere. Nothing you store there ever runs on the PC.</p>
         <Button onClick={connect} disabled={busy}>
           {busy && <Loader2 className="animate-spin" />} {busy ? "Opening…" : "Open storage"}
         </Button>

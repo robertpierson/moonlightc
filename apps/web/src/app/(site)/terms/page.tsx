@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
 import { SITE_VIEWPORT } from "@/components/site/chrome";
 import { DocPage } from "@/components/site/doc-page";
+import { pageMeta } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Terms · Stjarna" };
+export const metadata = pageMeta("/terms", "Terms · Stjarna", "The short terms for using Stjarna, free and open source software under the MIT license.");
 export const viewport = SITE_VIEWPORT;
 
 export default function Terms() {

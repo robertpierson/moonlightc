@@ -2,6 +2,17 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.7.9",
+    date: "December 30, 2026",
+    title: "Learn it as you go",
+    items: [
+      "A two minute tour, right in the app. Do each step or skip it. Take it again from Settings, Profile.",
+      "A new website with guides, such as how to run abliterated Qwen4 and Muse Glimmer 1.5 on your PC.",
+      "New folders and installers are called Stjarna. Folders you already have keep their name.",
+      "Long model names no longer break in the middle of a word.",
+    ],
+  },
+  {
     version: "0.7.8",
     date: "December 30, 2026",
     title: "Ultra",

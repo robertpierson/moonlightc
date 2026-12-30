@@ -1,30 +1,29 @@
-import { AppLink } from "@/components/site/app-link";
 import type { Viewport } from "next";
 import Link from "next/link";
-import { REPO } from "@/lib/releases";
 import { Logo } from "@/components/ui/logo";
-import { Moon } from "./moon";
+import { REPO } from "@/lib/releases";
+import { AppLink, STATIC_SITE } from "./app-link";
 import { MenuButton, NavLinks } from "./nav";
 import { PAGES } from "./pages";
 import "./site.css";
 
 /** Marketing pages are always light, so the browser bar matches. */
-export const SITE_VIEWPORT: Viewport = { themeColor: "#ffffff" };
+export const SITE_VIEWPORT: Viewport = { themeColor: "#eceffb" };
 
 export function SiteHeader() {
   return (
     <header className="site-header sticky top-0 z-50">
-      <div aria-hidden className="scroll-bar" />
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 text-[17px] font-semibold tracking-tight">
-          <Logo />
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-9 px-4 sm:px-6">
+        <Link href="/" className="flex items-center gap-2 text-[19px] font-semibold tracking-tight">
+          <Logo className="size-7" />
           Stjarna
         </Link>
         <NavLinks />
-        <div className="ml-auto flex items-center gap-2">
-          <AppLink className="btn-primary px-4 py-2 text-sm">
-            Open web app
-          </AppLink>
+        <div className="ml-auto flex items-center gap-1.5">
+          {!STATIC_SITE && <AppLink className="btn-plain hidden px-4 py-2 text-[15px] sm:inline-flex">Open web app</AppLink>}
+          <Link href="/download" className="btn-primary px-5 py-2 text-[15px]">
+            Get Stjarna
+          </Link>
           <MenuButton />
         </div>
       </div>
@@ -34,132 +33,64 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-[var(--line)]">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 text-sm text-[var(--mist)] sm:px-6 md:grid-cols-[1fr_auto]">
+    <footer className="mt-28 border-t border-[var(--line)]">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 text-[var(--mist)] sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <span className="flex items-center gap-2 font-medium text-[var(--ink)]">
-            <Logo className="size-5" />
+          <span className="flex items-center gap-2 text-lg font-semibold text-[var(--ink)]">
+            <Logo className="size-6" />
             Stjarna
           </span>
-          <p className="mt-2">Every AI in one place, with your own keys. Free and open source (MIT).</p>
+          <p className="mt-3 max-w-[34ch]">Every AI in one app, with your own keys. Free and open source under the MIT license.</p>
         </div>
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-2 sm:grid-cols-3">
+        <nav aria-label="Footer" className="grid content-start gap-2.5">
           {PAGES.map(([href, label]) => (
-            <Link key={href} href={href} className="hover:text-[var(--ink)]">
+            <Link key={href} href={href} className="w-fit hover:text-[var(--ink)]">
               {label}
             </Link>
           ))}
-          <Link href="/learn" className="hover:text-[var(--ink)]">
-            Learn
-          </Link>
-          <Link href="/questions" className="hover:text-[var(--ink)]">
-            Questions
-          </Link>
-          <Link href="/news" className="hover:text-[var(--ink)]">
-            What&apos;s new
-          </Link>
-          <a href={`https://github.com/${REPO}`} className="hover:text-[var(--ink)]">
-            GitHub
+        </nav>
+        <nav aria-label="More" className="grid content-start gap-2.5">
+          <a href={`https://github.com/${REPO}`} className="w-fit hover:text-[var(--ink)]">
+            Source code
           </a>
-          <Link href="/privacy" className="hover:text-[var(--ink)]">
+          <a href={`https://github.com/${REPO}/releases`} className="w-fit hover:text-[var(--ink)]">
+            Every release
+          </a>
+          <Link href="/privacy" className="w-fit hover:text-[var(--ink)]">
             Privacy
           </Link>
-          <Link href="/terms" className="hover:text-[var(--ink)]">
+          <Link href="/terms" className="w-fit hover:text-[var(--ink)]">
             Terms
           </Link>
         </nav>
-      </div>
-      <div aria-hidden className="wordmark mx-auto max-w-6xl overflow-hidden px-4 sm:px-6">
-        <span>Stjarna</span>
       </div>
     </footer>
   );
 }
 
-/** Words that arrive one by one for the eye; screen readers hear the whole phrase once. */
-export function Words({ text, start = 0 }: { text: string; start?: number }) {
-  return (
-    <>
-      <span className="sr-only">{text}</span>
-      <span aria-hidden>
-        {text.split(" ").map((w, i) => (
-          <span key={i}>
-            {i > 0 && " "}
-            <span className="word" style={{ "--i": start + i } as React.CSSProperties}>
-              {w}
-            </span>
-          </span>
-        ))}
-      </span>
-    </>
-  );
-}
-
-/** The top of every feature page: a big title that arrives word by word, over a silver sky with the moon rising below. */
+/** The top of every page but home: a big title on the pastel band. */
 export function PageHero({ title, body, children }: { title: string; body: string; children?: React.ReactNode }) {
   return (
-    <section className="sky relative -mt-16 flex min-h-[min(88svh,56rem)] flex-col overflow-hidden pt-16">
-      <div className="relative z-10 mx-auto max-w-5xl px-4 pt-[clamp(3rem,10vh,7rem)] text-center sm:px-6">
-        <h1 className="text-[clamp(2.8rem,8vw,5.75rem)] leading-[1.0]">
-          <Words text={title} />
-        </h1>
-        <p className="fade-up mx-auto mt-6 max-w-[44ch] text-lg text-[var(--mist)] sm:text-xl" style={{ "--d": "0.5s" } as React.CSSProperties}>
-          {body}
-        </p>
-        {children && (
-          <div className="mt-9 flex flex-wrap justify-center gap-3">
-            {children}
-          </div>
-        )}
-      </div>
-      <div aria-hidden className="hero-moon pointer-events-none relative -mt-[calc(160px-3rem)] min-h-[14rem] flex-1 [mask-image:linear-gradient(black_50%,transparent)]">
-        <div className="moon-in absolute inset-0">
-          <Moon className="absolute inset-0 h-full w-full" />
-        </div>
+    <section className="band pt-14 pb-16 sm:pt-20 sm:pb-20">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <h1 className="max-w-[16ch] text-[clamp(2.75rem,7vw,5rem)] leading-[1.02]">{title}</h1>
+        <p className="mt-5 max-w-[52ch] text-lg text-[var(--mist)] sm:text-xl">{body}</p>
+        {children && <div className="mt-8 flex flex-wrap items-center gap-3">{children}</div>}
       </div>
     </section>
-  );
-}
-
-/** A big statement whose words light up one after another as it scrolls through the screen. */
-export function Statement({ text }: { text: string }) {
-  const words = text.split(" ");
-  return (
-    <section className="statement mx-auto max-w-5xl px-4 py-[22vh] sm:px-6">
-      {/* Screen readers get the sentence once; the word-by-word version is only for the eye. */}
-      <p className="sr-only">{text}</p>
-      <p aria-hidden className="text-[clamp(2rem,4.6vw,3.6rem)] leading-[1.12] font-[550] tracking-[-0.035em] text-[var(--ink)]">
-        {words.map((w, i) => (
-          <span key={i}>
-            {i > 0 && " "}
-            <span className="w" style={{ "--p": i / words.length } as React.CSSProperties}>
-              {w}
-            </span>
-          </span>
-        ))}
-      </p>
-    </section>
-  );
-}
-
-export function SectionTitle({ title, body }: { title: string; body?: string }) {
-  return (
-    <div className="mx-auto max-w-3xl px-4 text-center">
-      <h2 className="text-[clamp(2.2rem,5.5vw,3.75rem)] leading-[1.05]">{title}</h2>
-      {body && <p className="mx-auto mt-5 max-w-[50ch] text-lg text-[var(--mist)]">{body}</p>}
-    </div>
   );
 }
 
 /** The closing band on every page. */
 export function Cta({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
   return (
-    <section className="px-3 pt-32 pb-20 sm:px-6">
-      <div className="card-night relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] px-6 py-20 text-center sm:py-28">
-        <div aria-hidden className="absolute -bottom-[60%] left-1/2 aspect-square w-[130%] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_255_255/0.6),rgb(255_255_255/0.25)_70%,transparent)]" />
-        <h2 className="relative text-[clamp(2.2rem,5.5vw,3.75rem)] leading-[1.05]">{title}</h2>
-        <p className="relative mx-auto mt-4 max-w-[42ch] text-lg text-[var(--mist)]">{body}</p>
-        <div className="relative mt-9 flex flex-wrap justify-center gap-3">{children}</div>
+    <section className="px-3 pt-28 sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 rounded-[2rem] bg-[var(--peach)] px-6 py-14 sm:px-14 sm:py-20 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h2 className="max-w-[18ch] text-[clamp(2.1rem,5vw,3.5rem)] leading-[1.05]">{title}</h2>
+          <p className="mt-4 max-w-[46ch] text-lg text-[var(--mist)]">{body}</p>
+        </div>
+        <div className="flex flex-wrap gap-3">{children}</div>
       </div>
     </section>
   );
@@ -167,9 +98,9 @@ export function Cta({ title, body, children }: { title: string; body: string; ch
 
 export function SitePage({ children }: { children: React.ReactNode }) {
   return (
-    <div className="site relative min-h-dvh overflow-x-clip">
+    <div className="site relative flex min-h-dvh flex-col overflow-x-clip">
       <SiteHeader />
-      <main className="relative">{children}</main>
+      <main className="flex-1">{children}</main>
       <SiteFooter />
     </div>
   );

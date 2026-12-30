@@ -145,7 +145,7 @@ round's features. Draft 0.6.68 (missing Linux x64) stays unpublished; it can be 
 You chose to skip it for launch; people install the extension from the zip. If you change your mind (one-time $5 fee to Google, paid by you):
 1. Open https://chrome.google.com/webstore/devconsole and sign in with your Google account.
 2. Accept the developer agreement and pay the $5 registration fee. On the **Account** tab, add and verify a contact email.
-3. Click **New item** and upload `C:\Users\rober\MoonC\apps\web\public\downloads\moonlightc-chrome-extension.zip`.
+3. Click **New item** and upload `C:\Users\rober\MoonC\apps\web\public\downloads\stjarna-chrome-extension.zip`.
 4. On the **Store listing** tab, copy the text from `C:\Users\rober\MoonC\apps\extension\store\LISTING.md`, and upload the 4 pictures from the same `store` folder.
 5. On the **Privacy practices** tab, copy the answers from the bottom of LISTING.md. Then click **Submit for review**.
 6. Google reviews it, usually within a few days. Send Claude the store link and it'll switch the Download page to a one-click install.

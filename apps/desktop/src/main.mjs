@@ -10,6 +10,7 @@ import * as remote from "./remote.mjs";
 import { folderFor, readFiles, writeFiles } from "./code-folder.mjs";
 import * as storage from "./storage.mjs";
 import * as credentialBox from "./credential-box.mjs";
+import { homeFolder } from "./home-folder.mjs";
 import * as health from "./health.mjs";
 import { findExports } from "./exports.mjs";
 import { scanKeys } from "./keyscan.mjs";
@@ -807,7 +808,7 @@ handle("claude:status", () =>
 const CLAUDE_PERMISSION = { auto: "auto", bypass: "bypassPermissions", plan: "plan", ask: "plan" };
 // Code projects get a real folder, so Claude Code edits the project itself and the preview shows its work.
 // Test copies keep them in their own temporary data folder.
-const PROJECTS = path.join(testRun ? app.getPath("userData") : app.getPath("home"), "MoonlightC Projects");
+const PROJECTS = homeFolder(testRun ? app.getPath("userData") : app.getPath("home"), "Projects");
 handle("code:prepare", async (_e, id, name, files) => {
   const dir = folderFor(PROJECTS, id, name);
   writeFiles(dir, files);

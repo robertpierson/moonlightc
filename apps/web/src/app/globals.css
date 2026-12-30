@@ -550,3 +550,10 @@ html[data-ultra] .typing i:nth-child(3) {
     animation: none !important;
   }
 }
+
+/* The control the tour is about (components/chat/tour.tsx). */
+[data-tour-ring] {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: 0.75rem;
+}

@@ -87,6 +87,7 @@ import { ModesDialog, useModes } from "./modes";
 import { addKit, loadKit, readyKit } from "@/lib/kits";
 import { noteSource } from "@/lib/first-message";
 import { CommandPalette } from "./command-palette";
+import { Tour } from "./tour";
 import { AllChats, NEW_FOLDER_EVENT, Sidebar } from "./sidebar";
 
 const VIEW_TITLES: Record<View, string> = { chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All sessions", cowork: "Cloud", code: "Code", hub: "Stjarna Orbit", subscriptions: "Subscriptions", library: "Folders", studio: "Studio", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
@@ -1074,6 +1075,18 @@ ${summary}
         )}
       </div>
       <KeysDialog open={keysOpen} onOpenChange={setKeysOpen} />
+      {!quick && !extra && (
+        <Tour
+          onOpen={(place, write) => {
+            if (place === "keys") return setKeysOpen(true);
+            if (place === "orbit") return go("hub");
+            if (place === "local") return openSettings("local");
+            if (!write) return go("chat");
+            start(newChat(), "chat");
+            setPendingText(write);
+          }}
+        />
+      )}
       <ModesDialog open={modesOpen} onOpenChange={setModesOpen} />
       <CommandPalette
         actions={{

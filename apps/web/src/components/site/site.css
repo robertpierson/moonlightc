@@ -1,650 +1,164 @@
-/* Marketing site: soft silver with a fine grain (like a matte phone back), brushed-metal panels, deep navy ink. Always light, whatever the device's color mode
-   (the web app has its own themes; this site doesn't follow them). */
+/* The website: pastel lavender paper, navy ink, apricot buttons. Flat colors only. A noise texture used to lie over the
+   page; Safari on iPhone painted it in part and left hard edges, so there is none. Always light: the app has themes, this doesn't. */
 .site {
   color-scheme: light;
-  --paper: #f1f3fb; /* page: a breath of lavender, never pure white */
-  --silver-0: #fbfbff; /* raised surfaces: cards, buttons, fields, menus */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.14 0 0 0 0 0.32 0 0 0 0.17 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='120'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.002 0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.75 -0.16'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
-  --silver-1: #fbfbff; /* panels */
-  --silver-2: #ebeefa;
-  --silver-3: #cfd5ea;
-  --ink: #2f3a58; /* headings: soft plum navy */
-  --mist: #56607d; /* body text */
-  --faint: #656e8b;
-  --tide: #4d65a6; /* links, accents: periwinkle, dark enough to read */
-  --sun: #ffd2a1; /* main buttons: the apricot of the star */
-  --sun-warm: #ffc385;
-  --dusk: #dfe3f8; /* the film sections: pale periwinkle */
-  --line: rgb(47 58 88 / 0.09);
-  --moon-lit: #fff6dc;
-  --moon-dark: #d9a688;
-  --chrome: #ffffff;
-  --g-brand: #5d74b4;
-  --g-night: #dfe3f8;
+  --paper: #f7f8fe;
+  --band: #e2e8fb; /* the top of every page */
+  --raised: #ffffff;
+  --peach: #ffe6d3;
+  --ink: #2f3a58;
+  --mist: #535d7b; /* body text */
+  --faint: #586180;
+  --tide: #44599a; /* links */
+  --sun: #ffcf99; /* main buttons: the apricot of the star */
+  --sun-warm: #ffc07f;
+  --line: rgb(47 58 88 / 0.12);
   --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
-  background: var(--grain), var(--paper);
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+/* The strip above and below the page when it's pulled past its end. */
+html:has(.site),
+body:has(.site) {
+  background: #eceffb;
 }
 .site h1,
 .site h2,
 .site h3 {
-  letter-spacing: -0.035em;
-  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-weight: 600;
   text-wrap: balance;
 }
 .site h1,
 .site h2 {
   letter-spacing: -0.045em;
-  font-weight: 550;
 }
 .site p {
   text-wrap: pretty;
 }
+.band {
+  background: var(--band);
+}
 
-/* Header: clear over the sky, white glass once you scroll. */
 .site-header {
-  background: transparent;
-  border-bottom: 1px solid transparent;
+  background: #eceffb;
+  border-bottom: 1px solid var(--line);
 }
-@supports (animation-timeline: scroll()) {
-  .site-header {
-    animation: head linear both;
-    animation-timeline: scroll(root);
-    animation-range: 0 120px;
-  }
+.nav-link {
+  color: var(--mist);
+  transition: color 0.2s;
 }
-@keyframes head {
-  to {
-    background: rgb(241 243 251 / 0.82);
-    border-bottom-color: var(--line);
-    backdrop-filter: blur(16px) saturate(1.5);
-  }
-}
-/* While a film section is under the header (SiteMotion sets data-night), its glass takes that section's color. */
-.site-header {
-  transition:
-    background-color 0.35s var(--ease),
-    color 0.35s var(--ease),
-    border-color 0.35s var(--ease);
-}
-html[data-night] .site-header {
-  /* !important beats the scroll animation's white glass without switching that animation off and on. */
-  background: rgb(223 227 248 / 0.78) !important;
-  border-bottom-color: var(--line) !important;
-  backdrop-filter: blur(16px) saturate(1.4) !important;
-}
+.nav-link:hover,
 .nav-link[aria-current="page"] {
   color: var(--ink);
-  font-weight: 500;
 }
-.menu[open] .menu-panel {
-  animation: fade-up 0.35s var(--ease) both;
+.nav-link[aria-current="page"] {
+  font-weight: 600;
+}
+.menu-panel .nav-link[aria-current="page"] {
+  background: var(--band);
 }
 .menu summary::-webkit-details-marker {
   display: none;
 }
 
-/* Buttons. Primary: apricot, like the star, with dark words. Secondary: polished silver. */
+/* In a layer, so "hidden" and other utilities on a button win. */
+@layer components {
+  .btn-primary,
+  .btn-plain {
+    display: inline-flex;
+  }
+}
 .btn-primary,
-.btn-silver {
-  position: relative;
-  display: inline-flex;
+.btn-plain {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   border-radius: 999px;
-  font-weight: 500;
-  overflow: hidden;
+  white-space: nowrap;
+  font-weight: 550;
+  text-align: center;
+  color: var(--ink);
   transition:
-    transform 0.25s var(--ease),
-    box-shadow 0.25s;
+    transform 0.2s var(--ease),
+    background-color 0.2s;
 }
 .btn-primary {
   background: var(--sun);
-  color: var(--ink);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 0 0 1px rgb(196 128 60 / 0.22);
-  transition:
-    transform 0.25s var(--ease),
-    background-color 0.2s;
 }
 .btn-primary:hover {
   background: var(--sun-warm);
 }
-.btn-silver {
-  background: var(--brush), var(--silver-0);
-  color: var(--ink);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.9),
-    0 1px 2px rgb(47 58 88 / 0.08),
-    0 0 0 1px rgb(47 58 88 / 0.14);
+.btn-plain {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
-.btn-silver:hover {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.9),
-    0 2px 6px rgb(47 58 88 / 0.1),
-    0 0 0 1px rgb(47 58 88 / 0.28);
-}
-.btn-primary:hover,
-.btn-silver:hover {
-  transform: translateY(-1px);
+.btn-plain:hover {
+  background: #f1f3fd;
 }
 .btn-primary:active,
-.btn-silver:active {
-  transform: translateY(0) scale(0.98);
+.btn-plain:active {
+  transform: scale(0.98);
+}
+.link {
+  color: var(--tide);
+  font-weight: 550;
+  text-underline-offset: 4px;
+}
+.link:hover {
+  text-decoration: underline;
 }
 
-/* On phones the desktop download is no use, so the web app becomes the main button and comes first. */
-@media (max-width: 639px) {
-  .hero-ctas .cta-web {
-    order: -1;
-    background: var(--sun);
-    color: var(--ink);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 0 0 1px rgb(196 128 60 / 0.22);
-  }
-  .hero-ctas .cta-download {
-    background: var(--brush), var(--silver-0);
-    color: var(--ink);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.9),
-      0 1px 2px rgb(47 58 88 / 0.08),
-      0 0 0 1px rgb(47 58 88 / 0.14);
-  }
-}
-
-/* Hero: a pastel sky, blue to lavender, warming toward the horizon, and a moon wider than the screen rising over its bottom half. */
-.sky {
-  background: var(--grain), linear-gradient(180deg, #cfe0f7 0%, #e6e2f6 46%, #ffe9d6 100%);
-}
-.hero {
-  height: 100svh;
-  min-height: 38rem;
-}
-@supports (animation-timeline: scroll()) {
-  /* The moon keeps rising a little as you scroll away. The words stay put and crisp. */
-  .hero-moon {
-    animation: moon-rise linear both;
-    animation-timeline: scroll(root);
-    animation-range: 0 100svh;
-  }
-}
-@keyframes moon-rise {
-  to {
-    transform: translateY(-10%);
-  }
-}
-
-/* The moon rises into place when the page opens. */
-.moon-in {
-  animation: moon-in 2.2s var(--ease) 0.2s both;
-}
-@keyframes moon-in {
-  from {
-    transform: translateY(18%);
-    opacity: 0;
-  }
-}
-.page-in {
-  animation: page-in 0.6s var(--ease) both;
-}
-@keyframes page-in {
-  from {
-    opacity: 0;
-  }
-}
-
-/* Statement: words go from faint to full ink, one after another, as you scroll. */
-@supports (animation-timeline: view()) {
-  .statement {
-    view-timeline: --statement block;
-  }
-  .statement .w {
-    animation: w-light linear both;
-    animation-timeline: --statement;
-    animation-range: cover calc(25% + var(--p) * 35%) cover calc(30% + var(--p) * 35%);
-  }
-}
-@keyframes w-light {
-  from {
-    color: #8d94a2; /* faint but still readable (3:1 for text this large) */
-  }
-}
-
-/* The footer ends on a giant pale wordmark, as wide as the page's content and cut off by the bottom of the page. */
-.wordmark {
-  margin-top: 1rem;
-  container-type: inline-size;
-  user-select: none;
-}
-.wordmark span {
-  display: block;
-  height: 0.71em;
+/* A picture or film of the app. */
+.frame {
   overflow: hidden;
-  font-size: 20cqw; /* the word is 4.94em wide in Geist at this weight and spacing */
-  line-height: 0.95;
-  font-weight: 600;
-  letter-spacing: -0.06em;
-  text-align: center;
-  white-space: nowrap;
-  background: #e4e7f6; /* solid; painted through the letters because it's decoration, not text to read */
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  border-radius: 1rem;
+  background: var(--raised);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 30px 60px -36px rgb(47 58 88 / 0.45);
 }
-
-/* Headline: each word arrives out of a blur, one after another. */
-.word {
-  display: inline-block;
-  animation: word-in 0.6s var(--ease) both;
-  animation-delay: calc(var(--i) * 60ms + 80ms);
-}
-@keyframes word-in {
-  from {
-    opacity: 0;
-    filter: blur(8px);
-    transform: translateY(0.3em);
-  }
-}
-.fade-up {
-  animation: fade-up 1s var(--ease) both;
-  animation-delay: var(--d, 0.5s);
-}
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-}
-
-/* Pinned scenes: the section is tall, its inside stays on screen, and scrolling drives what happens in it. */
-.scene {
-  view-timeline: --scene block;
-  height: 280vh;
-}
-.scene-short {
-  height: 200vh;
-}
-.scene-sticky {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  overflow: hidden;
-}
-@supports (animation-timeline: view()) {
-  .scene-grow {
-    animation: scene-grow linear both;
-    animation-timeline: --scene;
-    animation-range: contain 0% contain 55%;
-  }
-  .scene-title {
-    animation: title-out linear both;
-    animation-timeline: --scene;
-    animation-range: contain 0% contain 35%;
-  }
-  .scene-caption {
-    animation: caption-in linear both;
-    animation-timeline: --scene;
-    animation-range: contain 50% contain 70%;
-  }
-  /* Giant words that slide sideways as you scroll past. */
-  .slide-x {
-    animation: slide-x linear both;
-    animation-timeline: view();
-    animation-range: cover 0% cover 100%;
-  }
-}
-@keyframes scene-grow {
-  from {
-    transform: translateY(12vh) scale(0.58);
-    border-radius: 2.5rem;
-  }
-  to {
-    transform: none;
+@media (min-width: 640px) {
+  .frame {
     border-radius: 1.25rem;
   }
 }
-@keyframes title-out {
-  to {
-    opacity: 0;
-    transform: translateY(-6vh) scale(0.94);
-    filter: blur(6px);
-  }
-}
-@keyframes caption-in {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-}
-@keyframes slide-x {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-55%);
-  }
-}
 
-/* Sticky steps: the text on one side scrolls, the picture on the other stays and changes. */
-/* Steps you're not reading fade to grey (still readable), the current one is full ink. */
-.step h3,
-.step p {
-  transition: color 0.5s var(--ease);
+.edge-fade {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
 }
-.step h3 {
-  color: #868ea0; /* large text: 3:1 is enough */
-}
-.step p {
-  color: #697185;
-}
-.step[data-active] h3 {
-  color: var(--ink);
-}
-.step[data-active] p {
-  color: var(--mist);
-}
-.step-visual {
-  opacity: 0;
-  transform: scale(0.94) translateY(16px);
-  filter: blur(6px);
-  transition:
-    opacity 0.7s var(--ease),
-    transform 0.7s var(--ease),
-    filter 0.7s var(--ease);
-}
-.step-visual[data-active] {
-  opacity: 1;
-  transform: none;
-  filter: none;
-}
-
-/* The line beside the steps fills as you read down; each step's dot lights up when you reach it. */
-.step-rail {
-  position: absolute;
-  top: 12vh;
-  bottom: 12vh;
-  left: 0;
-  width: 2px;
-  border-radius: 2px;
-  background: #dde1f2;
-}
-.step-rail > span {
-  position: absolute;
-  inset: 0;
-  transform-origin: top;
-  border-radius: inherit;
-  background: #8fa3dc;
-  transition: transform 0.8s var(--ease);
-}
-.step-dot {
-  position: absolute;
-  left: -5px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: inset 0 0 0 2px #cfd5df;
-  transition:
-    box-shadow 0.5s var(--ease),
-    transform 0.5s var(--ease);
-}
-.step[data-active] .step-dot,
-.step[data-done] .step-dot {
-  box-shadow: inset 0 0 0 6px #8fa3dc;
-}
-.step[data-active] .step-dot {
-  transform: scale(1.25);
-}
-
-/* Device frames that hold the step pictures. */
-.device-phone {
-  border-radius: 3.25rem;
-  padding: 0.7rem;
-  background: #c3cdec;
-  box-shadow:
-    0 60px 100px -40px rgb(47 58 88 / 0.55),
-    inset 0 0 0 2px #dbe2f7,
-    inset 0 0 0 4px #aebbe2;
-}
-.device-phone .screen {
-  position: relative;
-  border-radius: 2.6rem;
-  overflow: hidden;
-  background: linear-gradient(180deg, #f7fafb, #e9ecf2);
-}
-.device-phone .screen::before {
-  content: "";
-  position: absolute;
-  z-index: 5;
-  top: 0.6rem;
-  left: 50%;
-  width: 6.5rem;
-  height: 1.7rem;
-  translate: -50% 0;
-  border-radius: 1rem;
-  background: #7f8fbe;
-}
-.device-phone .screen::after {
-  content: "";
-  position: absolute;
-  bottom: 0.5rem;
-  left: 50%;
-  width: 7rem;
-  height: 0.3rem;
-  translate: -50% 0;
-  border-radius: 1rem;
-  background: #7f8fbe;
-  opacity: 0.3;
-}
-.device-laptop .lid {
-  border-radius: 1.4rem 1.4rem 0.4rem 0.4rem;
-  padding: 0.75rem;
-  background: #c3cdec;
-  box-shadow: 0 50px 90px -40px rgb(47 58 88 / 0.55), inset 0 0 0 2px #dbe2f7;
-}
-.device-laptop .screen {
-  position: relative;
-  aspect-ratio: 16 / 10;
-  border-radius: 0.6rem;
-  overflow: hidden;
-  background: linear-gradient(180deg, #cfe0f7, #e6e2f6 55%, #ffe3cc);
-}
-.device-laptop .base {
-  height: 0.9rem;
-  margin-inline: -6%;
-  border-radius: 0 0 1.2rem 1.2rem;
-  background: linear-gradient(180deg, #dfe5f6, #b9c4e2);
-  box-shadow: 0 30px 40px -24px rgb(47 58 88 / 0.5);
-}
-.device-laptop .base::before {
-  content: "";
-  display: block;
-  width: 18%;
-  height: 0.35rem;
-  margin-inline: auto;
-  border-radius: 0 0 0.5rem 0.5rem;
-  background: #aab7dc;
-}
-
-/* Reading progress along the bottom edge of the header. */
-.scroll-bar {
-  position: absolute;
-  inset-inline: 0;
-  bottom: -1px;
-  height: 2px;
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  background: #8fa3dc;
-}
-
-@supports (animation-timeline: scroll()) {
-  .scroll-bar {
-    animation: bar linear both;
-    animation-timeline: scroll(root);
-  }
-}
-@supports (animation-timeline: view()) {
-  .slide-x-rev {
-    animation: slide-x-rev linear both;
-    animation-timeline: view();
-    animation-range: cover 0% cover 100%;
-  }
-}
-@keyframes bar {
-  to {
-    transform: scaleX(1);
-  }
-}
-@keyframes slide-x-rev {
-  from {
-    transform: translateX(-45%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-/* Cards. Silver for most; one deep night card per page at most. */
-/* Brushed metal: fine horizontal streaks over light silver, a lit top edge and a hairline rim. */
-.card,
-.metal {
-  background: var(--brush), var(--silver-0);
-}
-/* Big panels also catch the light like a phone's metal frame: two soft, wide reflections across the streaks. */
-.card {
-  background:
-    var(--brush),
-    linear-gradient(118deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0) 34%, rgb(255 255 255 / 0.22) 60%, rgb(255 255 255 / 0) 82%),
-    var(--silver-0);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.85),
-    0 1px 2px rgb(47 58 88 / 0.05),
-    0 0 0 1px var(--line);
-}
-.card-night {
-  background: #ffe6d3;
-  color: var(--ink);
-}
-.card-link {
-  transition:
-    transform 0.4s var(--ease),
-    box-shadow 0.4s var(--ease);
-}
-.card-link:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 0 0 1px rgb(47 58 88 / 0.2);
-}
-.card-link .arrow {
-  transition: transform 0.4s var(--ease);
-}
-.card-link:hover .arrow {
-  transform: translateX(4px);
-}
-
-.spot {
-  position: relative;
-  isolation: isolate;
-}
-/* Film sections: the page turns periwinkle around the film of the app, then back again after it. */
-.night {
-  background: var(--grain), var(--dusk);
-  view-timeline-name: --scene;
-}
-.night .on-night {
-  color: var(--ink);
-}
-.night .on-night-soft {
-  color: var(--mist);
-}
-@supports (animation-timeline: view()) {
-  .night {
-    animation: night linear both;
-    animation-timeline: --scene;
-    animation-range: entry 0% exit 100%;
-  }
-}
-@keyframes night {
-  0% {
-    background-color: var(--paper);
-  }
-  22%,
-  80% {
-    background-color: var(--dusk);
-  }
-  100% {
-    background-color: var(--paper);
-  }
-}
-
-/* Sideways gallery: you scroll down, the cards travel left. */
-.gallery {
-  view-timeline: --gallery block;
-  height: 300vh;
-}
-.gallery-sticky {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-@supports (animation-timeline: view()) {
-  .gallery-track {
-    animation: gallery-track linear both;
-    animation-timeline: --gallery;
-    animation-range: contain 5% contain 95%;
-  }
-}
-@supports not (animation-timeline: view()) {
-  .gallery {
-    height: auto;
-  }
-  .gallery-sticky {
-    position: static;
-    height: auto;
-    padding-block: 6rem;
-  }
-  .gallery-track {
-    overflow-x: auto;
-  }
-}
-@keyframes gallery-track {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(calc(-100% + 100vw - 2rem));
-  }
-}
-
-/* App pieces inside the pictures. */
-.app-dark {
-  background: #eef1fc;
-  color: var(--ink);
-}
-
 .marquee {
-  animation: marquee 45s linear infinite;
+  animation: marquee 60s linear infinite;
 }
 @keyframes marquee {
   to {
     transform: translateX(-50%);
   }
 }
+/* A brand mark (an SVG file) painted in the current text color. */
+.brand-mark {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  background: currentColor;
+  -webkit-mask: var(--m) center / contain no-repeat;
+  mask: var(--m) center / contain no-repeat;
+}
 
-/* FAQ: answers open smoothly. */
-.faq {
+/* Questions: answers open smoothly where the browser can. */
+.faq details {
   interpolate-size: allow-keywords;
 }
 .faq details::details-content {
   block-size: 0;
   overflow: clip;
   transition:
-    block-size 0.4s var(--ease),
-    content-visibility 0.4s allow-discrete;
+    block-size 0.35s var(--ease),
+    content-visibility 0.35s allow-discrete;
 }
 .faq details[open]::details-content {
   block-size: auto;
@@ -653,45 +167,104 @@ html[data-night] .site-header {
   display: none;
 }
 .faq .plus {
-  transition: transform 0.35s var(--ease);
+  transition: transform 0.3s var(--ease);
 }
 .faq details[open] .plus {
   transform: rotate(45deg);
 }
 
-.moon-canvas {
-  opacity: 0;
-  transition: opacity 1.6s ease-out;
+/* Reading pages: privacy, terms and blog posts. */
+.prose-site > :is(p, ul, ol, pre, figure, div) {
+  margin-top: 1.15rem;
 }
-.moon-canvas[data-ready],
-.moon-canvas[data-fallback] {
-  opacity: 1;
+.prose-site :is(p, li, td) {
+  color: var(--mist);
+  line-height: 1.7;
 }
-.moon-canvas[data-fallback] {
-  background: radial-gradient(80% 100% at 50% 100%, #fff 0 49%, transparent 50%);
+.prose-site strong,
+.prose-site th {
+  color: var(--ink);
+  font-weight: 600;
+}
+.prose-site h2 {
+  margin-top: 3.25rem;
+  font-size: clamp(1.6rem, 3.4vw, 2.1rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  scroll-margin-top: 5.5rem;
+}
+.prose-site h3 {
+  margin-top: 2rem;
+  font-size: 1.25rem;
+  letter-spacing: -0.015em;
+  scroll-margin-top: 5.5rem;
+}
+.prose-site ul,
+.prose-site ol {
+  padding-left: 1.4rem;
+  list-style: disc;
+}
+.prose-site ol {
+  list-style: decimal;
+}
+.prose-site li {
+  margin-top: 0.5rem;
+  padding-left: 0.2rem;
+}
+.prose-site li::marker {
+  color: var(--faint);
+}
+.prose-site :is(p, li, td) a {
+  color: var(--tide);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.prose-site code {
+  padding: 0.12em 0.4em;
+  border-radius: 0.4em;
+  background: var(--band);
+  color: var(--ink);
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+.prose-site .table {
+  overflow-x: auto;
+}
+.prose-site table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.prose-site :is(th, td) {
+  padding: 0.7rem 1rem 0.7rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.prose-site img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.prose-site figcaption {
+  margin-top: 0.7rem;
+  color: var(--faint);
+  font-size: 0.92rem;
+}
+.prose-site .note {
+  padding: 1.1rem 1.3rem;
+  border-radius: 1rem;
+  background: var(--peach);
+}
+.prose-site .note > :first-child {
+  margin-top: 0;
 }
 
-.site a:focus-visible,
-.site button:focus-visible,
-.site summary:focus-visible {
+.site :is(a, button, summary):focus-visible {
   outline: 2px solid var(--tide);
   outline-offset: 3px;
   border-radius: 8px;
-}
-
-/* Rows that slide sideways: full to both edges, fading out as they leave. */
-.edge-fade {
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-}
-
-/* A brand mark (an SVG file) painted in the current text color. */
-.brand-mark {
-  display: inline-block;
-  flex: none;
-  width: 1em;
-  height: 1em;
-  background: currentColor;
-  mask: var(--m) center / contain no-repeat;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -700,35 +273,5 @@ html[data-night] .site-header {
   .site *::after {
     animation: none !important;
     transition: none !important;
-  }
-  .scene,
-  .scene-short {
-    height: auto;
-  }
-  .scene-sticky {
-    position: static;
-    height: auto;
-    padding-block: 4rem;
-  }
-  .gallery {
-    height: auto;
-  }
-  .gallery-sticky {
-    position: static;
-    height: auto;
-    padding-block: 4rem;
-  }
-  .gallery-track {
-    overflow-x: auto;
-  }
-}
-
-/* Tab panel content settles in when a tab is picked. */
-.tab-in {
-  animation: fade-up 0.35s var(--ease) both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .tab-in {
-    animation: none;
   }
 }

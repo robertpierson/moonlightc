@@ -92,7 +92,7 @@ export function ThinkingSelect() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 font-normal" aria-label={`Effort: ${now?.name ?? "Auto"}`}>
+        <Button data-tour="effort" variant="ghost" size="sm" className="h-8 gap-1.5 px-2 font-normal" aria-label={`Effort: ${now?.name ?? "Auto"}`}>
           <span aria-hidden className="effort-gauge" data-level={at}>
             <span style={{ width: now ? `${((at + 1) / EFFORTS.length) * 100}%` : 0 }} />
           </span>

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { nav } from "./helpers";
 
-test.skip(!!process.env.BASE_URL, "needs the local mock provider");
+test.skip(!!process.env.BASE_URL && !process.env.LOCAL_FAKES, "needs the local mock provider");
 
 test("Code: scrolling up while the assistant writes stays put", async ({ page, isMobile }) => {
   test.skip(isMobile, "the side-by-side Code layout is for computers");

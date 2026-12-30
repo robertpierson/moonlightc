@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 // A real folder per Code project, so Claude Code works on the project itself (and the preview shows its work)
-// instead of wherever it happens to start. Lives in ~/MoonlightC Projects/<name>-<id>.
+// instead of wherever it happens to start. Lives in ~/Stjarna Projects/<name>-<id> (home-folder.mjs).
 
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "build", ".next", ".vite", ".cache", "coverage", ".claude"]);
 const MAX_FILE = 1_000_000;

@@ -103,7 +103,7 @@ export function ModsView() {
               if (url.trim()) open(url.trim());
             }}
           >
-            <Input aria-label="Mod manifest URL" placeholder="Install from a link: https://…/moonlightc-mod.json" value={url} onChange={(e) => setUrl(e.target.value)} />
+            <Input aria-label="Mod manifest URL" placeholder="Install from a link: https://…/mod.json" value={url} onChange={(e) => setUrl(e.target.value)} />
             <Button type="submit" variant="outline" disabled={!!busy}>
               Check
             </Button>

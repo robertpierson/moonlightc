@@ -1,4 +1,4 @@
-// Packs the extension into apps/web/public/downloads/moonlightc-chrome-extension.zip for the download page.
+// Packs the extension into apps/web/public/downloads/stjarna-chrome-extension.zip for the download page.
 // The shipped copy only talks to moonlightc.vercel.app; localhost entries exist for tests and are removed here.
 import fs from "node:fs";
 import path from "node:path";
@@ -6,7 +6,7 @@ import zlib from "node:zlib";
 
 const here = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1"));
 const root = path.join(here, "..");
-const out = path.join(root, "..", "web", "public", "downloads", "moonlightc-chrome-extension.zip");
+const out = path.join(root, "..", "web", "public", "downloads", "stjarna-chrome-extension.zip");
 const FILES = ["manifest.json", "background.js", "bridge.js", "page.js", "levels.js", "sidepanel.html", "sidepanel.js", "confirm.html", "confirm.js", "icons/16.png", "icons/32.png", "icons/48.png", "icons/128.png"];
 
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));

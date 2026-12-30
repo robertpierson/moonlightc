@@ -1,5 +1,6 @@
 "use client";
 
+import { startTour } from "@/components/chat/tour";
 import { Brain, MonitorSmartphone, Download, FolderOpen, KeyRound, Palette, Puzzle, Shield, SlidersHorizontal, Trash2, Upload, UserRound, X } from "lucide-react";
 import { SaveBar } from "./save-bar";
 import { beginEditing, endEditing, emptyAllTrash } from "@/lib/store";
@@ -146,7 +147,7 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
             ))}
           </nav>
         )}
-        {section === "profile" && <Profile onSection={onSection} />}
+        {section === "profile" && <Profile onSection={onSection} onClose={onClose} />}
         {section === "account" && (
           <Page title="Account" description="Sign-in methods, two-step sign-in and your account data.">
             <AccountPanel />
@@ -295,7 +296,7 @@ function squareAvatar(file: File): Promise<string> {
 }
 
 
-function Profile({ onSection }: { onSection: (s: SettingsSection) => void }) {
+function Profile({ onSection, onClose }: { onSection: (s: SettingsSection) => void; onClose: () => void }) {
   const profile = useStore((s) => s.profile) ?? {};
   const set = (p: Partial<NonNullable<typeof profile>>) => update((s) => ({ ...s, profile: { ...s.profile, ...p } }));
   return (
@@ -331,6 +332,11 @@ function Profile({ onSection }: { onSection: (s: SettingsSection) => void }) {
               </Button>
             )}
           </div>
+        </Row>
+        <Row label="Tour" hint="Two minutes, one step at a time, in the real app.">
+          <Button variant="outline" size="sm" onClick={() => (startTour(), onClose())}>
+            Take the tour
+          </Button>
         </Row>
         <Row label="Your name">
           <input
@@ -560,7 +566,7 @@ function BrowserExtension() {
       ) : (
         <ol className="grid list-decimal gap-2 pl-5 text-sm">
           <li>
-            <a className="text-link underline underline-offset-4" href="/downloads/moonlightc-chrome-extension.zip" download>
+            <a className="text-link underline underline-offset-4" href="/downloads/stjarna-chrome-extension.zip" download>
               Download the extension
             </a>{" "}
             and unzip it (right-click the file, then <strong>Extract all</strong>).
@@ -572,7 +578,7 @@ function BrowserExtension() {
             Turn on <strong>Developer mode</strong> (top right).
           </li>
           <li>
-            Click <strong>Load unpacked</strong> and pick the <strong>moonlightc-chrome-extension</strong> folder you unzipped (the one with manifest.json in it).
+            Click <strong>Load unpacked</strong> and pick the <strong>stjarna-chrome-extension</strong> folder you unzipped (the one with manifest.json in it).
           </li>
           <li>Come back here and reload this page.</li>
         </ol>

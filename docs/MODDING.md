@@ -1,4 +1,4 @@
-# Making MoonlightC mods
+# Making Stjarna mods
 
 A mod is a folder with a manifest (`moonlightc-mod.json`) and, if it needs code, one JavaScript file. A mod can add:
 
@@ -53,10 +53,10 @@ moonc.panel.innerHTML = "<p>Hello</p>";
 
 ## Security model
 
-- The sandbox has no same-origin access: a mod can't read MoonlightC's pages, storage, API keys, chats or settings.
+- The sandbox has no same-origin access: a mod can't read Stjarna's pages, storage, API keys, chats or settings.
 - A tool only receives the input the model sends to it.
 - The script is downloaded once at install time and pinned; updating means reinstalling (and reviewing) the new version.
-- Before install, MoonlightC shows everything the mod adds and every permission it asks for.
+- Before install, Stjarna shows everything the mod adds and every permission it asks for.
 - A mod can still reach the internet from its sandbox, so only install mods you trust, and declare `network` if yours does.
 
 ## Publishing
