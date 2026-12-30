@@ -3,6 +3,7 @@
 import { useChat } from "@ai-sdk/react";
 import { NewProject } from "./new-project";
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithApprovalResponses, lastAssistantMessageIsCompleteWithToolCalls } from "ai";
+import { atEnd, followEnd } from "@/lib/follow";
 import { findSkill, skillsInstructions } from "@/lib/claude-plugins";
 import { activePlugins, activeServers, mcpPayload } from "@/lib/project-tools";
 import { askForFileSearch, CodePanel } from "./code-panel";
@@ -197,8 +198,13 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
   const bottom = useRef<HTMLDivElement>(null);
   // Follow new text only while the reader is at the bottom; scrolling up to read stays put. Sending always follows.
   const pinned = useRef(true);
+  const was = useRef(0);
   useEffect(() => {
-    if (pinned.current || messages.at(-1)?.role === "user") bottom.current?.scrollIntoView({ block: "end" });
+    if (messages.at(-1)?.role === "user") {
+      pinned.current = true;
+      was.current = 0;
+    }
+    followEnd(bottom.current, pinned, was);
   }, [messages]);
   // "Fix it" on the preview: the error goes to the assistant, which explains it plainly and fixes it.
   const busyRef = useRef(busy);
@@ -231,7 +237,8 @@ Find the cause, explain it in one plain sentence, then fix it.` });
         className="min-h-0 flex-1 overflow-y-auto p-3"
         onScroll={(e) => {
           const el = e.currentTarget;
-          pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+          pinned.current = atEnd(el);
+          was.current = el.scrollTop;
         }}
       >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 text-sm">

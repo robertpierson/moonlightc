@@ -3,6 +3,7 @@
 import { AddMenu, type ChatSetup } from "./add-menu";
 import { UsageRing } from "./usage-ring";
 import { Typing } from "@/components/hub/bubbles";
+import { atEnd, followEnd } from "@/lib/follow";
 import { imageConnection, makeChatImage } from "@/lib/chat-image";
 import { Logo } from "@/components/ui/logo";
 import { countFirstMessage } from "@/lib/first-message";
@@ -284,6 +285,7 @@ export function ChatView({
   // Only follow new text while the reader is at the bottom, so scrolling up to read
   // isn't yanked back down on every streamed word.
   const pinned = useRef(true);
+  const was = useRef(0);
   const [away, setAway] = useState(false);
   const [far, setFar] = useState(false);
   // The key and model travel with each request, so switching models mid-chat just works.
@@ -1075,8 +1077,11 @@ export function ChatView({
 
   useEffect(() => {
     // A message the reader just sent always brings them back down.
-    if (messages.at(-1)?.role === "user") pinned.current = true;
-    if (pinned.current) bottom.current?.scrollIntoView({ block: "end" });
+    if (messages.at(-1)?.role === "user") {
+      pinned.current = true;
+      was.current = 0;
+    }
+    followEnd(bottom.current, pinned, was);
   }, [messages]);
 
   const offerOnDevice = useOnDeviceOffer();
@@ -1423,9 +1428,9 @@ export function ChatView({
         data-slot="chat-scroll"
         onScroll={(e) => {
           const el = e.currentTarget;
-          const atBottom =
-            el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+          const atBottom = atEnd(el);
           pinned.current = atBottom;
+          was.current = el.scrollTop;
           setAway(!atBottom);
           setFar(el.scrollTop > 800);
         }}
