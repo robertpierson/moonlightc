@@ -8,6 +8,7 @@ Do them in order. When done, tell Claude "done, continue".
 3. Press the ring next to Send. It shows how full the chat is, your limits and Compact.
 4. Pick your Qwen model and say hi. The first time it gets its engine, about a minute. After that it starts in seconds.
 5. Private chat: the arrow next to New.
+6. Stjarna is not pinned to the taskbar right now. Open it from Start, right-click its icon on the taskbar, press "Pin to taskbar". The menu should say Stjarna.
 
 ## Connect Chrome to Stjarna (Dec 30, 2026, 20 seconds, once)
 The new extension files are already in place. Chrome has to load them once.

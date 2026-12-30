@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths: [apps/web/**, packages/core/**, .github/workflows/site.yml]
-  # The download page names the newest release, so a new one needs a new build.
+  # The download page names the newest release, so a new one needs a new build (see the release job).
   release:
     types: [published]
   # On another branch this only builds, so the result can be checked first.
@@ -15,7 +15,18 @@ concurrency:
   group: site-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # A release runs on its tag, and only main may put the site live. So this starts the same workflow on main.
+  release:
+    if: github.event_name == 'release'
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run site.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
   build:
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +57,7 @@ jobs:
           path: apps/web/out
   deploy:
     needs: build
-    if: github.ref_name == 'main' || github.event_name == 'release'
+    if: github.ref_name == 'main'
     permissions:
       pages: write
       id-token: write
