@@ -212,6 +212,8 @@ export interface State {
   remoteCarried?: boolean;
   /** The PIN for locked chats (salted hash; syncs with your account). */
   chatLock?: { salt: string; hash: string };
+  /** The tour's step. Unset: not offered yet. -1: finished or turned down. */
+  tour?: number;
   /** A notification when a reply finishes while Stjarna isn't in front. */
   notifyDone?: boolean;
   /** Start-with-Windows was switched on once for remote control. */

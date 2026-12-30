@@ -21,6 +21,7 @@ import { activePlugins, activeServers, mcpPayload } from "@/lib/project-tools";
 import { getProvider } from "@moonc/core";
 import { track } from "@/lib/analytics";
 import { OpenRouterSignIn } from "./keys-dialog";
+import { TourOffer } from "./tour";
 import { FreeKeyStart } from "./free-key-start";
 import {
   BROWSER_TOOLS,
@@ -1521,6 +1522,7 @@ export function ChatView({
                   <KeyRound /> Add a web search key
                 </Button>
               ) : null}
+              {!panel && !cowork && !mode.private && <TourOffer />}
             </div>
           )}
           {messages.map((m, i) => (
