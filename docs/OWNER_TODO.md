@@ -23,8 +23,13 @@ Your reenvision-test site used up the allowance: about 28,600 of its requests fa
 4. Ask: how many contributions do I have this year. The page glows blue while it reads.
 5. If Home PC isn't in the menu, open https://moonlightc.vercel.app/app in the same Chrome, sign in with your two-step code, then open the panel again.
 
-## Desktop 0.7.2: say "publish 0.7.2"
+## Desktop 0.7.3 (Stjarna): say "publish 0.7.3"
 It goes on your own PC first. Publishing gives it to everyone else.
+
+## New name: places only you can change (whenever, nothing breaks meanwhile)
+1. Google sign-in screen: open https://console.cloud.google.com/auth/branding, change App name to Stjarna, press Save.
+2. Web address: stjarna.com is taken. stjarna.app and stjarna.dev were free on Dec 29, 2026. Buying one costs money, so only if you want it.
+3. GitHub project name: say "rename the repo" and I do it.
 
 ## Chat in the Chrome extension (Dec 24, 2026, 2 minutes)
 1. In Chrome, type chrome://extensions in the address bar and press Enter. On the old MoonlightC card press Remove.
