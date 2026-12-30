@@ -10,7 +10,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
       "Your branch and the number of changed files sit under the message box. Press them to see every change.",
       "Commit the files you want. Write it for me writes the message.",
       "Put aside takes changes out of the folder and keeps them, and Bring back returns them.",
-      "Safer: a downloaded project can't slip in its own copy of Git or Claude Code.",
+      "Nothing runs in a folder until you say you trust it.",
     ],
   },
   {

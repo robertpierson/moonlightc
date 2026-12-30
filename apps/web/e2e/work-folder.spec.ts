@@ -47,6 +47,7 @@ const app = () => {
         stop: async () => true,
       }),
       repo: {
+        trust: async () => (calls.push(["trust"]), calls.filter((c) => c[0] === "trust").length > 1),
         status: async () => ({ root: folder, branch: "main", files }),
         diff: async (_f: string, p: string) => `diff --git a/${p} b/${p}\n--- a/${p}\n+++ b/${p}\n@@ -1,2 +1,3 @@\n const form = read();\n-login(form.password.trim());\n+login(form.password);\n+// changed ${p}`,
         commit: async (_f: string, paths: string[], message: string) => {
@@ -75,6 +76,11 @@ test("Claude Code works in a folder you pick, and you commit what it changed", a
 
   await main.getByRole("button", { name: "Pick a folder to work in" }).click();
   await page.getByRole("menuitem", { name: "Open a folder" }).click();
+  // The first time they say no to trusting it, so the chat stays without a folder.
+  await expect.poll(async () => (await calls()).filter((c) => c[0] === "trust").length).toBe(1);
+  await expect(main.getByRole("button", { name: "Pick a folder to work in" })).toBeVisible();
+  await main.getByRole("button", { name: "Pick a folder to work in" }).click();
+  await page.getByRole("menuitem", { name: /candle-shop/ }).click();
   await expect(main.getByRole("button", { name: "Folder: candle-shop" })).toBeVisible();
 
   await page.getByLabel("Message", { exact: true }).fill("fix the login");

@@ -378,5 +378,5 @@ Why: Cloud and Claude Code on the PC can use a shared tab without the website in
 
 ## 2026-12-30 Claude Code in your own folder
 What: a chat can be tied to a folder picked in the Windows folder window. The app runs git itself (never through a shell) for looking, committing and putting aside, and only on files git lists as changed. It never pushes and never throws work away: "Put aside" is a git stash. The folder belongs to this PC and does not sync.
-Why: developers work in projects they already have. Programs are never looked up inside the project folder, because a downloaded project could hold its own git.exe or claude.cmd.
+Why: developers work in projects they already have. Programs are never looked up inside the project folder, because a downloaded project could hold its own git.exe or claude.cmd. Before anything runs there, a Windows dialog asks whether you trust the project: its own Git settings and Claude Code hooks can start programs, and `claude --print` skips its own trust question.
 Alternatives: a discard button (loses work), a full git client (much more to learn).

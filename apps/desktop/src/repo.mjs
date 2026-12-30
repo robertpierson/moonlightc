@@ -1,5 +1,6 @@
 // Your own project folder: what changed in it since the last commit, and the three things you do about it (look, commit,
-// put aside). Runs git directly, never through a shell, and only in a folder the person picked.
+// put aside). Runs git directly, never through a shell, and only in a folder the person
+// picked and trusts (repo:trust in main.mjs): a project's own git settings can start programs.
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -10,7 +11,7 @@ const git = (dir, args, okCodes = [0]) =>
     // A repo's own settings can name a program to watch files or show diffs. Looking at a folder must not start one.
     // Started outside the project (-C goes in): Windows looks for programs in the starting folder first, and a downloaded
     // project could hold its own git.exe.
-    execFile("git", ["-C", dir, "-c", "core.fsmonitor=false", "-c", "core.quotepath=false", ...args], { cwd: path.dirname(process.execPath), windowsHide: true, maxBuffer: 32 * 1024 * 1024, env: { ...process.env, GIT_TERMINAL_PROMPT: "0", NoDefaultCurrentDirectoryInExePath: "1", GIT_OPTIONAL_LOCKS: "0" } }, (err, out, stderr) =>
+    execFile("git", ["-C", dir, "-c", "safe.bareRepository=explicit", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false", ...args], { cwd: path.dirname(process.execPath), windowsHide: true, maxBuffer: 32 * 1024 * 1024, env: { ...process.env, GIT_TERMINAL_PROMPT: "0", NoDefaultCurrentDirectoryInExePath: "1", GIT_OPTIONAL_LOCKS: "0" } }, (err, out, stderr) =>
       !err || okCodes.includes(/** @type {any} */ (err).code) ? resolve(out) : reject(new Error(String(stderr || err.message).trim().split("\n")[0].slice(0, 300))),
     ),
   );

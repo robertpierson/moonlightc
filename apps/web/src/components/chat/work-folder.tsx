@@ -41,7 +41,8 @@ export function WorkFolder({ chatId, model }: { chatId: string; model?: ModelRef
   }, [repo, folder, mine]);
 
   if (!repo || !mine) return null;
-  const pick = (f?: string) => {
+  const pick = async (f?: string) => {
+    if (f && !(await repo.trust(f))) return;
     setStatus(null);
     setChatFolder(chatId, f);
   };
@@ -50,7 +51,7 @@ export function WorkFolder({ chatId, model }: { chatId: string; model?: ModelRef
     const after = await desktop()!.files.grant();
     setFolders(after);
     // The one just picked is last. Cancelling leaves the list as it was.
-    if (after.length && after.join("\n") !== before.join("\n")) pick(after.at(-1));
+    if (after.length && after.join("\n") !== before.join("\n")) await pick(after.at(-1));
   };
   const n = status?.files.length ?? 0;
   return (
@@ -64,14 +65,14 @@ export function WorkFolder({ chatId, model }: { chatId: string; model?: ModelRef
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="max-w-80">
           {folders.map((f) => (
-            <DropdownMenuItem key={f} onSelect={() => pick(f)} className="grid gap-0">
+            <DropdownMenuItem key={f} onSelect={() => void pick(f)} className="grid gap-0">
               <span className="truncate">{folderName(f)}</span>
               <span className="truncate text-xs text-muted-foreground">{f}</span>
             </DropdownMenuItem>
           ))}
           {folders.length > 0 && <DropdownMenuSeparator />}
           <DropdownMenuItem onSelect={() => void add()}>Open a folder</DropdownMenuItem>
-          {folder && <DropdownMenuItem onSelect={() => pick()}>Work without a folder</DropdownMenuItem>}
+          {folder && <DropdownMenuItem onSelect={() => void pick()}>Work without a folder</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
       {folder && status && (

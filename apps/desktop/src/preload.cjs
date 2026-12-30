@@ -240,6 +240,7 @@ contextBridge.exposeInMainWorld("moonc", {
     return () => ipcRenderer.removeListener("deep-link", fn);
   },
   repo: {
+    trust: (folder) => invoke("repo:trust", folder),
     status: (folder) => invoke("repo:status", folder),
     diff: (folder, file) => invoke("repo:diff", folder, file),
     commit: (folder, files, message) => invoke("repo:commit", folder, files, message),

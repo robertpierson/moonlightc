@@ -270,6 +270,8 @@ export interface MooncBridge {
   };
   /** Changes in a folder you picked (desktop/src/repo.mjs). Missing in older PC apps. */
   repo?: {
+    /** Asks the person, in a Windows dialog, whether they trust the project. Nothing runs in the folder before that. */
+    trust(folder: string): Promise<boolean>;
     /** null when it isn't a git project. */
     status(folder: string): Promise<RepoStatus | null>;
     diff(folder: string, file: string): Promise<string>;
