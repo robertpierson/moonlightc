@@ -2,6 +2,19 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.8.0",
+    date: "December 30, 2026",
+    title: "Your email and calendar",
+    items: [
+      "Email in Orbit. Add Gmail, iCloud, Yahoo, Fastmail, Zoho or work mail, then read, search and answer it there.",
+      "Say catch me up and Orbit tells you what needs an answer. It writes the draft. Only you can press Send.",
+      "Your Google, Outlook and Apple calendars show up in Orbit, with a Join button on video calls. The morning brief knows about them.",
+      "One click connections for business: PayPal, Dropbox, Calendly, Mailchimp, Todoist, Typeform, Gusto and more.",
+      "Pictures from the web in an answer load when you press them, so no page or email can use one to spy on you.",
+      "Scrolling up while the AI writes stays where you put it.",
+    ],
+  },
+  {
     version: "0.7.9",
     date: "December 30, 2026",
     title: "Learn it as you go",

@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { openInAgent } from "@/lib/agent-channels";
+import { OPEN_HUB_EVENT } from "@/lib/hub-tasks";
 import { desktop } from "@/lib/desktop";
 import { getState, update, useStore, type McpServer } from "@/lib/store";
 import { beginMcpSignIn } from "@/lib/mcp-auth-client";
@@ -388,6 +390,11 @@ function SiteIcon({ url }: { url: string }) {
   return <img src={`https://icons.duckduckgo.com/ip3/${host}.ico`} alt="" width={16} height={16} className="size-4 shrink-0 rounded-sm" loading="lazy" />;
 }
 
+const openOrbit = (pane: "mail" | "calendar") => {
+  openInAgent({ pane });
+  window.dispatchEvent(new Event(OPEN_HUB_EVENT));
+};
+
 export function Connections() {
   const servers = useStore((s) => s.mcpServers) ?? [];
   const [adding, setAdding] = useState<"custom" | "github">();
@@ -417,6 +424,18 @@ export function Connections() {
               </a>
             </Button>
           </div>
+        </section>
+        <section aria-labelledby="mine-h" className="flex flex-wrap items-center gap-2 rounded-xl border p-4">
+          <div className="min-w-0 flex-1 basis-72">
+            <h3 id="mine-h" className="text-sm font-medium">Your email and calendar</h3>
+            <p className="text-sm text-muted-foreground">Gmail, iCloud, Yahoo and work mail. Google, Outlook and Apple calendars. They live in Orbit.</p>
+          </div>
+          <Button size="sm" variant="outline" onClick={() => openOrbit("mail")}>
+            Email
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => openOrbit("calendar")}>
+            Calendar
+          </Button>
         </section>
         {adding && <AddConnector key={adding} preset={adding === "github" ? "github" : undefined} onDone={() => setAdding(undefined)} />}
         <SignInGallery have={servers} />
