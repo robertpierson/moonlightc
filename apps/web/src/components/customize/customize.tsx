@@ -561,7 +561,13 @@ function ClearSetting({ look }: { look: Look }) {
   );
 }
 
-/** How strongly Windows blurs what's behind the window. It offers these strengths and nothing in between. */
+const BLURS: [ClearBlur, string][] = [
+  ["off", "Off"],
+  ["light", "Light"],
+  ["strong", "Strong"],
+];
+
+/** How strongly Windows blurs what's behind the window. It offers these strengths and nothing in between, so the slider has three stops. */
 function BlurChoice() {
   const settings = desktop()!.settings;
   const [blur, setBlur] = useState<ClearBlur>();
@@ -571,6 +577,7 @@ function BlurChoice() {
   }, [settings]);
   // An older PC app has no choice to offer.
   if (!settings.setClearBlur || !blur) return null;
+  const at = BLURS.findIndex(([id]) => id === blur);
   const pick = (next: ClearBlur) => {
     setBlur(next);
     setFailed(false);
@@ -582,22 +589,12 @@ function BlurChoice() {
   };
   return (
     <div className="grid gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        Blur
-        <div role="radiogroup" aria-label="Blur" className="flex rounded-lg bg-foreground/[0.06] p-0.5">
-          {(
-            [
-              ["off", "Off"],
-              ["light", "Light"],
-              ["strong", "Strong"],
-            ] as const
-          ).map(([id, name]) => (
-            <button key={id} type="button" role="radio" aria-checked={blur === id} onClick={() => pick(id)} className="h-7 min-w-16 rounded-md px-3 text-foreground/75 transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-checked:bg-selected aria-checked:text-selected-foreground">
-              {name}
-            </button>
-          ))}
-        </div>
-      </div>
+      <label className="grid gap-1.5">
+        <span className="flex justify-between gap-3">
+          Blur <span aria-hidden className="text-muted-foreground">{BLURS[at][1]}</span>
+        </span>
+        <input type="range" min={0} max={BLURS.length - 1} step={1} value={at} aria-valuetext={BLURS[at][1]} onChange={(e) => pick(BLURS[Number(e.target.value)][0])} className="accent-primary" />
+      </label>
       {failed && (
         <p role="status" className="text-muted-foreground">
           This PC can&apos;t blur behind windows.

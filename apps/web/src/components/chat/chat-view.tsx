@@ -97,7 +97,7 @@ import {
   readAttachment,
   type Attachment,
 } from "@/lib/attachments";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -1155,6 +1155,8 @@ export function ChatView({
         })),
   );
   const [dragging, setDragging] = useState(false);
+  // Messages past this count came in after the chat opened. Old ones just appear.
+  const [loaded] = useState(messages.length);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const addFiles = async (files: FileList | File[]) => {
@@ -1441,7 +1443,7 @@ export function ChatView({
 
   return (
     <div
-      className={`relative flex min-h-0 flex-1 flex-col ${messages.length === 0 ? "justify-center" : ""}`}
+      className="relative flex min-h-0 flex-1 flex-col"
       data-empty={messages.length === 0 || undefined}
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes("Files")) return;
@@ -1466,7 +1468,7 @@ export function ChatView({
         </div>
       )}
       <div
-        className={`min-h-0 overflow-y-auto ${messages.length === 0 ? "flex-initial" : "flex-1"}`}
+        className="min-h-0 flex-1 overflow-y-auto"
         data-slot="chat-scroll"
         onScroll={(e) => {
           const el = e.currentTarget;
@@ -1488,9 +1490,9 @@ export function ChatView({
             )
           }
         />
-        <div className="mx-auto flex w-full max-w-[var(--chat-width,52rem)] flex-col gap-6 px-4 py-6">
+        <div className={`mx-auto flex w-full max-w-[var(--chat-width,52rem)] flex-col gap-6 px-4 py-6 ${messages.length === 0 ? "min-h-full justify-center" : ""}`}>
           {messages.length === 0 && (
-            <div className="flex flex-col items-center gap-3 pt-2 text-center">
+            <div className="glass-settle flex flex-col items-center gap-3 text-center">
               <Crescent className="mb-1 size-12 text-foreground" />
               <h2 className="text-[1.75rem] leading-tight font-medium tracking-[-0.02em] text-balance">
                 {mode.private
@@ -1576,6 +1578,7 @@ export function ChatView({
               key={m.id}
               ref={i === lastUser ? lastUserMessage : undefined}
               message={m}
+              fresh={i >= loaded}
               streaming={
                 streaming && i === messages.length - 1 && m.role === "assistant"
               }
@@ -1774,7 +1777,7 @@ export function ChatView({
             type="button"
             size="sm"
             variant="outline"
-            className="pointer-events-auto absolute -top-12 left-1/2 -translate-x-1/2 rounded-full shadow-sm"
+            className="pointer-events-auto glass-pop absolute -top-12 left-1/2 -translate-x-1/2 rounded-full shadow-sm"
             onClick={() => {
               pinned.current = true;
               setAway(false);
@@ -1789,6 +1792,98 @@ export function ChatView({
           </Button>
         </div>
       )}
+
+      {messages.length === 0 &&
+        !mode.private &&
+        !mode.research && (
+          // A first idea of what to ask; it fills the box for you to finish (nothing is sent).
+          <>
+            {/* The Agent shows its ideas from the first visit too, so a newcomer sees what it can do before getting a key. */}
+            {(usable || cowork) && !needsSearch && (
+            <ul data-glass className="mx-auto w-full max-w-[var(--chat-width,52rem)] px-4 pb-1">
+              {(cowork
+                ? desktop()
+                  ? COWORK_STARTERS
+                  : WEB_AGENT_STARTERS
+                : panel
+                  ? PANEL_STARTERS
+                  : STARTERS
+              ).map(([label, text, hint, Icon], i) => (
+                <li key={label} className="glass-settle" style={{ "--i": i + 1 } as CSSProperties}>
+                  <button
+                    type="button"
+                    aria-label={label}
+                    className="group flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => {
+                      setInput(text);
+                      requestAnimationFrame(() => {
+                        const box = document.querySelector<HTMLTextAreaElement>(
+                          'textarea[aria-label="Message"]',
+                        );
+                        box?.focus();
+                        box?.setSelectionRange(text.length, text.length);
+                      });
+                    }}
+                  >
+                    <Icon
+                      aria-hidden
+                      className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
+                    />
+                    <span>{label}</span>
+                    <span className="truncate text-muted-foreground">
+                      {hint}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            )}
+            {!cowork && !panel && (
+              // The other things MoonlightC does, one tap from the first screen, so nobody has to find them in a menu.
+              // Shown before a model is connected too, so a first visit sees what the app does.
+              <nav
+                data-glass
+                aria-label="More to try"
+                className="mx-auto flex w-full max-w-[var(--chat-width,52rem)] flex-wrap items-center gap-x-1 px-4 pb-3 text-sm"
+              >
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="font-normal text-muted-foreground"
+                  onClick={() =>
+                    dispatchEvent(
+                      new CustomEvent("moonc:go", { detail: "code" }),
+                    )
+                  }
+                >
+                  Build an app
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="font-normal text-muted-foreground"
+                  onClick={() =>
+                    dispatchEvent(
+                      new CustomEvent("moonc:go", { detail: "compare" }),
+                    )
+                  }
+                >
+                  Compare two AIs
+                </Button>
+                <Button
+                  asChild
+                  size="sm"
+                  variant="ghost"
+                  className="font-normal text-muted-foreground"
+                >
+                  <Link href="/kits">Study kits</Link>
+                </Button>
+              </nav>
+            )}
+          </>
+        )}
 
       <form
         onSubmit={submit}
@@ -1830,7 +1925,7 @@ export function ChatView({
             </Button>
           </div>
         )}
-        <div className="composer relative rounded-[1.375rem] border bg-card p-2 shadow-sm transition-shadow focus-within:shadow-md focus-within:ring-1 focus-within:ring-ring/40">
+        <div className="composer glass-rim relative rounded-[1.375rem] border bg-card p-2 shadow-sm transition-shadow focus-within:shadow-md focus-within:ring-1 focus-within:ring-ring/40">
           {menu.length > 0 && (
             <ul
               id="command-menu"
@@ -1989,7 +2084,7 @@ export function ChatView({
               className={`max-h-60 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent ${bigInput ? "min-h-20 text-[1.0625rem] md:text-[1.0625rem]" : "min-h-11"}`}
             />
           <div className="flex items-end gap-1">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 [&_button]:text-[0.8125rem] [&_button]:font-normal">
+          <div data-glass className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 [&_button]:text-[0.8125rem] [&_button]:font-normal">
             <input
               ref={fileInput}
               type="file"
@@ -2100,96 +2195,6 @@ export function ChatView({
           </div>
         </div>
       </form>
-      {messages.length === 0 &&
-        !mode.private &&
-        !mode.research && (
-          // A first idea of what to ask; it fills the box for you to finish (nothing is sent).
-          <>
-            {/* The Agent shows its ideas from the first visit too, so a newcomer sees what it can do before getting a key. */}
-            {(usable || cowork) && !needsSearch && (
-            <ul className="mx-auto w-full max-w-[var(--chat-width,52rem)] px-4 pb-2">
-              {(cowork
-                ? desktop()
-                  ? COWORK_STARTERS
-                  : WEB_AGENT_STARTERS
-                : panel
-                  ? PANEL_STARTERS
-                  : STARTERS
-              ).map(([label, text, hint, Icon]) => (
-                <li key={label}>
-                  <button
-                    type="button"
-                    aria-label={label}
-                    className="group flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => {
-                      setInput(text);
-                      requestAnimationFrame(() => {
-                        const box = document.querySelector<HTMLTextAreaElement>(
-                          'textarea[aria-label="Message"]',
-                        );
-                        box?.focus();
-                        box?.setSelectionRange(text.length, text.length);
-                      });
-                    }}
-                  >
-                    <Icon
-                      aria-hidden
-                      className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
-                    />
-                    <span>{label}</span>
-                    <span className="truncate text-muted-foreground">
-                      {hint}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            )}
-            {!cowork && !panel && (
-              // The other things MoonlightC does, one tap from the first screen, so nobody has to find them in a menu.
-              // Shown before a model is connected too, so a first visit sees what the app does.
-              <nav
-                aria-label="More to try"
-                className="mx-auto flex w-full max-w-[var(--chat-width,52rem)] flex-wrap items-center gap-x-1 px-4 pt-1 pb-6 text-sm"
-              >
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="font-normal text-muted-foreground"
-                  onClick={() =>
-                    dispatchEvent(
-                      new CustomEvent("moonc:go", { detail: "code" }),
-                    )
-                  }
-                >
-                  Build an app
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="font-normal text-muted-foreground"
-                  onClick={() =>
-                    dispatchEvent(
-                      new CustomEvent("moonc:go", { detail: "compare" }),
-                    )
-                  }
-                >
-                  Compare two AIs
-                </Button>
-                <Button
-                  asChild
-                  size="sm"
-                  variant="ghost"
-                  className="font-normal text-muted-foreground"
-                >
-                  <Link href="/kits">Study kits</Link>
-                </Button>
-              </nav>
-            )}
-          </>
-        )}
     </div>
   );
 }

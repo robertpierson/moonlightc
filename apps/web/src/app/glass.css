@@ -1,0 +1,193 @@
+/* Liquid glass motion. One set of springs for the whole app, so every surface moves like the same material.
+   Outside any @layer on purpose: it replaces the quick fades of the menus and rows it touches.
+   components/glass.tsx measures things and sets the variables; nothing here loops, so it costs nothing at rest. */
+:root {
+  /* Settles with almost no overshoot, and with some: for things you flung or pressed. */
+  --spring: linear(0, 0.044, 0.148, 0.279, 0.415, 0.544, 0.657, 0.753, 0.83, 0.889, 0.934, 0.966, 0.988, 1.002, 1.01, 1.014, 1.015, 1.015, 1.013, 1.011, 1.009, 1.007, 1.005, 1.004, 1);
+  --spring-bouncy: linear(0, 0.054, 0.188, 0.362, 0.545, 0.715, 0.86, 0.973, 1.052, 1.1, 1.123, 1.125, 1.114, 1.095, 1.073, 1.05, 1.029, 1.012, 1, 0.991, 0.986, 0.984, 0.984, 0.986, 0.989, 0.992, 0.995, 0.997, 0.999, 1, 1.001, 1.002, 1);
+}
+
+/* A droplet. The edge it moves toward leads and the other catches up, so it stretches on the way. */
+.glass-drop,
+[data-glass]::before {
+  position: absolute;
+  z-index: -1;
+  border-radius: 8px;
+  pointer-events: none;
+  --lead: 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  --trail: 0.6s var(--spring);
+  transition:
+    top var(--lead),
+    bottom var(--trail),
+    left var(--lead),
+    right var(--trail),
+    opacity 0.18s ease;
+}
+[data-dy="down"]::before {
+  transition:
+    top var(--trail),
+    bottom var(--lead),
+    left var(--lead),
+    right var(--trail),
+    opacity 0.18s ease;
+}
+[data-dx="right"]::before,
+.glass-drop[data-dx="right"] {
+  transition:
+    top var(--lead),
+    bottom var(--trail),
+    left var(--trail),
+    right var(--lead),
+    opacity 0.18s ease;
+}
+[data-dx="right"][data-dy="down"]::before {
+  transition:
+    top var(--trail),
+    bottom var(--lead),
+    left var(--trail),
+    right var(--lead),
+    opacity 0.18s ease;
+}
+
+/* The highlight under the mouse flows from row to row. */
+[data-glass] {
+  position: relative;
+  isolation: isolate;
+}
+[data-glass]::before {
+  content: "";
+  top: var(--gt, 0);
+  bottom: var(--gb, 0);
+  left: var(--gl, 0);
+  right: var(--gr, 0);
+  background: var(--accent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  opacity: 0;
+}
+[data-glass][data-glass-on]::before {
+  opacity: 1;
+}
+[data-glass][data-glass-still]::before {
+  transition: none;
+}
+[data-glass-on] :is(button, a, [role^="menuitem"]):not([aria-current="page"], [aria-pressed="true"], [aria-expanded="true"], [data-variant="destructive"]):is(:hover, :focus) {
+  background-color: transparent;
+}
+
+/* Light on the rim of a pane, near the mouse. */
+.glass-rim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: radial-gradient(180px circle at var(--mx, 0) var(--my, 0), color-mix(in srgb, var(--foreground) 55%, transparent), transparent);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: var(--rim, 0);
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+
+/* The sidebar is only a pane of glass in a Clear window. */
+html:not([data-clear]) aside.glass-rim::after {
+  display: none;
+}
+
+/* Menus and windows grow out of what opened them, then settle. */
+@keyframes glass-open {
+  from {
+    opacity: 0;
+    scale: 0.72 0.6;
+    filter: blur(10px);
+  }
+  45% {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@keyframes glass-window {
+  from {
+    opacity: 0;
+    scale: 0.9;
+    filter: blur(8px);
+  }
+  45% {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@keyframes glass-close {
+  to {
+    opacity: 0;
+    scale: 0.94;
+    filter: blur(5px);
+  }
+}
+:is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="popover-content"], [data-slot="select-content"]:not([data-align-trigger="true"]))[data-state="open"] {
+  animation: glass-open 0.5s var(--spring);
+}
+[data-slot="dialog-content"][data-state="open"] {
+  animation: glass-window 0.5s var(--spring);
+}
+:is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dialog-content"])[data-state="closed"] {
+  animation: glass-close 0.13s ease-in forwards;
+}
+:is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="popover-content"], [data-slot="select-content"]) {
+  background: color-mix(in srgb, var(--popover) 82%, transparent);
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+
+/* What you send lifts out of the message box. The start screen settles into place. */
+@keyframes glass-rise {
+  from {
+    opacity: 0;
+    translate: 0 36px;
+    scale: 1.06 0.7;
+    filter: blur(6px);
+  }
+  40% {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@keyframes glass-settle {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    filter: blur(6px);
+  }
+}
+.glass-rise {
+  transform-origin: bottom right;
+  animation: glass-rise 0.6s var(--spring) backwards;
+}
+.glass-settle {
+  animation: glass-settle 0.55s var(--spring) backwards;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+.glass-pop {
+  animation: glass-open 0.5s var(--spring-bouncy);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  [data-slot$="-content"] {
+    background: var(--popover) !important;
+    backdrop-filter: none !important;
+  }
+  .glass-rim::after {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-drop,
+  [data-glass]::before,
+  .glass-rim::after {
+    transition: none !important;
+  }
+  [data-slot$="-content"],
+  .glass-rise,
+  .glass-settle,
+  .glass-pop {
+    animation: none !important;
+  }
+}

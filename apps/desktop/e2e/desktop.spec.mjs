@@ -812,10 +812,10 @@ test("Clear window lets the desktop show through", async () => {
     expect(red[0] - blue[0]).toBeGreaterThan(40);
     expect(blue[2] - red[2]).toBeGreaterThan(40);
     // GitHub's machines can't blur, so picking one says so and stays Off. Off itself always works.
-    const blur = p.getByRole("radiogroup", { name: "Blur" });
-    await blur.getByRole("radio", { name: "Strong" }).click();
+    const blur = p.getByRole("slider", { name: "Blur" });
+    await blur.fill("2");
     await expect(p.getByText("This PC can't blur behind windows.")).toBeVisible();
-    await expect(blur.getByRole("radio", { name: "Off" })).toBeChecked();
+    await expect(blur).toHaveValue("0");
     expect((await p.evaluate(() => window.moonc.settings.get())).clearBlur).toBe("off");
     const last = await flip(p);
     await expect(last.locator("html[data-clear]")).toHaveCount(0);

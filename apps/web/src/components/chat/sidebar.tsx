@@ -311,7 +311,7 @@ export function Sidebar({
 
   return (
     <nav aria-label="Chats" className="flex min-h-0 flex-1 flex-col gap-2 p-2">
-      <div className="flex gap-1">
+      <div data-glass className="flex gap-1">
         <Button variant="ghost" onClick={onNew} className="group/new flex-1 justify-start gap-2 font-normal hover:bg-accent" title={`New ${label} (${keys})`}>
           <SquarePen /> New {label}
           <kbd aria-hidden className="ml-auto hidden font-sans text-xs text-muted-foreground opacity-0 group-hover/new:opacity-100 group-focus-visible/new:opacity-100 pointer-fine:inline">{keys}</kbd>
@@ -348,7 +348,7 @@ export function Sidebar({
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input aria-label={`Search ${label}s`} placeholder={`Search ${label}s`} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={clearOnEscape(q, setQ)} className="border-transparent bg-foreground/[0.06] pl-8 dark:bg-foreground/[0.06]" />
       </div>
-      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+      <div data-glass className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
         {q.trim() ? (
           found.length ? (
             <ChatList chats={found.slice(0, 100)} activeId={activeId} onSelect={onSelect} onDeleted={deleted} showProject />

@@ -11,6 +11,8 @@ STATUS: BUILDING
 - [x] P Owner 2026-12-29: several windows at once (Claude in one, a local model in the other). Ctrl+N, New session menu, chat menu, tray and taskbar. Merged (PR 176), CI green. Ships to the owner's PC inside 0.7.1.
 - [x] Q Owner 2026-12-29: "too clunky, more like an Apple thing". 0.7.1, branch claude/apple-look: floating sidebar panel, title in the window bar, one switch for the tabs, quiet New session row, one row of controls in the message box, no lines or pill buttons on the start screen, soft text shadow. Merged (PR 177), CI green, on the owner's PC 2026-12-29 (app running, Clear on). Private draft, waiting for "publish 0.7.1".
 - [ ] R Owner 2026-12-29: control how much blur. Blur Off / Light / Strong in Settings > Appearance > Clear window, in 0.7.1. Off and "this PC can't blur" proven on CI. Still to see on the owner's PC: does Light really blur, and is dragging smooth with it. If not, drop Light.
+- [ ] S Owner 2026-12-29: message box at the bottom of the start screen, lots of liquid glass motion, blur as a slider. 0.7.2, branch claude/liquid-glass (`app/glass.css`, `components/glass.tsx`). Next: merge when CI is green, put it on the owner's PC.
+- [ ] T New name. Owner liked Adrastea (used by adrastea GmbH & Co. KG), then asked for short Norse words. Skyndi suggested: old Norse name for the moon, .com/.app/.dev free on 2026-12-29. Rename only after a clear yes.
 - [ ] New name: must be a moon's name that no company uses, easy to say, need not be niche. Tarqeq was refused, Himalia is out (Himala AI). All 175 moons checked 2026-12-29 by DNS, npm and App Store. Full list sent. Pick: Pallene. Waiting for a yes, nothing renamed.
 
 ## Owner requests 2026-12-18 (big cleanup, see docs/PLAN.md for detail)
