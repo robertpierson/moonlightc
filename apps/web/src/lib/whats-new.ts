@@ -2,6 +2,31 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.7.8",
+    date: "December 30, 2026",
+    title: "Ultra",
+    items: [
+      "New top effort: Ultra. The AI drafts, checks its own work, then answers. The slider and the message box light up with it.",
+      "Models on your PC run inside Stjarna. No other program needed. Big models that come in parts work now.",
+      "A + in the message box holds files, projects, commands, web search and Deep Research.",
+      "The ring next to Send shows how full the chat is, your plan limits and what you paid this month. Compact is one click away.",
+      "Cleaner chat. No top bar, no suggestions, no presets, no Compare. The message box is slim and its buttons are liquid glass.",
+      "Private chat lives in the arrow next to New.",
+      "The taskbar menu says Stjarna.",
+    ],
+  },
+  {
+    version: "0.7.7",
+    date: "December 30, 2026",
+    title: "One effort scale",
+    items: [
+      "Effort is the same for every model now. Slide from Very low to Max.",
+      "Blur, How clear, text size and the other sliders in Customize are proper slide bars.",
+      "The taskbar and Start menu show the new star instead of the old moon.",
+      "Stjarna finds ChatGPT and Claude exports in your Downloads and offers to bring them in.",
+    ],
+  },
+  {
     version: "0.7.6",
     date: "December 30, 2026",
     title: "Your own projects",

@@ -253,7 +253,7 @@ export function Library({
               <Pencil /> Edit project
             </Button>
             <Button onClick={() => onOpenProject(selected.id)}>
-              <Plus /> New session in this project
+              <Plus /> New chat in this project
             </Button>
           </div>
           {editing ? (
@@ -286,7 +286,7 @@ export function Library({
                       onClick={() => onOpenChat(c.id)}
                     >
                       <span className="flex-1 truncate">
-                        {c.title || "New session"}
+                        {c.title || "New chat"}
                       </span>
                       <span className="text-xs text-muted-foreground">
                         {new Date(c.updatedAt).toLocaleDateString()}

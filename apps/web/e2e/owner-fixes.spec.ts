@@ -18,11 +18,13 @@ test("Trash in Cloud stays in Cloud", async ({ page }) => {
 
 test("Private starts a chat that isn't saved, and turns off again", async ({ page }) => {
   await page.goto("/app");
-  const button = page.getByRole("button", { name: "Private", exact: true });
-  await button.click();
+  await openMenu(page);
+  await page.getByRole("button", { name: "More ways to start" }).click();
+  await page.getByRole("menuitem", { name: "New private chat" }).click();
   await expect(page.getByRole("heading", { name: "Private chat" })).toBeVisible();
-  await expect(button).toHaveAttribute("aria-pressed", "true");
-  await button.click();
+  await expect(page.getByRole("button", { name: "Private", exact: true })).toHaveCount(0);
+  await openMenu(page);
+  await page.getByRole("button", { name: "New", exact: true }).click();
   await expect(page.getByRole("heading", { name: /What can I help with/ })).toBeVisible();
 });
 

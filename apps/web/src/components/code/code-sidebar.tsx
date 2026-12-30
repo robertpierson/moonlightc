@@ -98,14 +98,14 @@ export function CodeSidebar({ projectId, chatId, onSelect, embedded }: { project
                       className="flex w-full min-w-0 items-center gap-1.5 rounded-md px-2 py-1.5 pr-8 text-left text-sm hover:bg-accent aria-[current=page]:bg-accent"
                     >
                       <MessageSquare className="size-3.5 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0 truncate">{c.title || "New session"}</span>
+                      <span className="min-w-0 truncate">{c.title || "New chat"}</span>
                     </button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button
                           variant="ghost"
                           size="icon-xs"
-                          aria-label={`Options for chat ${c.title || "New session"}`}
+                          aria-label={`Options for chat ${c.title || "New chat"}`}
                           className="absolute top-1/2 right-1 -translate-y-1/2 opacity-100 mouse:opacity-0 mouse:group-hover:opacity-100 mouse:focus-visible:opacity-100 data-[state=open]:opacity-100"
                         >
                           <MoreHorizontal />
@@ -180,7 +180,7 @@ function restoreCodeChat(id: string) {
 /** Delete one Code chat for good, with a few seconds to take it back in case the wrong row was clicked. */
 function forgetCodeChat(t: NonNullable<ReturnType<typeof getState>["codeTrash"]>[number]) {
   update((s) => ({ ...s, codeTrash: (s.codeTrash ?? []).filter((x) => x.chat.id !== t.chat.id) }));
-  toast(`Deleted "${t.chat.title || "New session"}" for good.`, {
+  toast(`Deleted "${t.chat.title || "New chat"}" for good.`, {
     duration: 8000,
     action: { label: "Undo", onClick: () => update((s) => ({ ...s, codeTrash: [t, ...(s.codeTrash ?? []).filter((x) => x.chat.id !== t.chat.id)] })) },
   });
@@ -197,7 +197,7 @@ export function CodeTrash() {
         {trash.map((t) => (
           <li key={t.chat.id} className="flex min-w-0 items-center gap-1 rounded-md px-2 py-1 hover:bg-accent">
             <span className="min-w-0 flex-1 truncate" title={t.projectName}>
-              {t.chat.title || "New session"}
+              {t.chat.title || "New chat"}
             </span>
             <Button size="icon-xs" variant="ghost" aria-label={`Restore ${t.chat.title}`} onClick={() => restoreCodeChat(t.chat.id)}>
               <Undo2 />

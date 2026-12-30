@@ -1,6 +1,6 @@
 "use client";
 
-import { AppWindow, ChevronDown, FolderCode, FolderPlus, Settings2, ChevronRight, Copy, Download, FolderInput, FolderOpen, History, Link2, Lock, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, SquarePen, Search, Trash2, Undo2 } from "lucide-react";
+import { AppWindow, ChevronDown, FolderCode, EyeOff, FolderPlus, Settings2, ChevronRight, Copy, Download, FolderInput, FolderOpen, History, Link2, Lock, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
@@ -115,7 +115,7 @@ export function ChatList({ chats, activeId, onSelect, onDeleted, showProject }: 
                 className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 pr-9 text-left text-sm hover:bg-accent aria-[current=page]:bg-accent"
               >
                 {c.pinned && <Pin className="size-3 shrink-0 text-muted-foreground" />}
-                <span className="min-w-0 truncate">{c.title || "New session"}</span>
+                <span className="min-w-0 truncate">{c.title || "New chat"}</span>
                 {showProject && c.projectId && <span className="ml-auto shrink-0 text-xs text-muted-foreground">{projects.find((p) => p.id === c.projectId)?.name}</span>}
               </button>
               <DropdownMenu>
@@ -129,7 +129,7 @@ export function ChatList({ chats, activeId, onSelect, onDeleted, showProject }: 
                     <MoreHorizontal />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent align="end" className="w-max min-w-48 [&_[role=menuitem]]:whitespace-nowrap">
                   <DropdownMenuItem onSelect={() => patchChat(c.id, { pinned: !c.pinned })}>
                     {c.pinned ? <PinOff /> : <Pin />} {c.pinned ? "Unpin" : "Pin"}
                   </DropdownMenuItem>
@@ -267,6 +267,7 @@ export function Sidebar({
   activeId,
   onSelect,
   onNew,
+  onNewPrivate,
   onAllChats,
   onOpenProject,
   workspace = "chat",
@@ -281,6 +282,7 @@ export function Sidebar({
   activeId?: string;
   onSelect: (id: string) => void;
   onNew: () => void;
+  onNewPrivate?: () => void;
   onAllChats: () => void;
   onOpenProject: (id: string) => void;
   workspace?: "chat" | "cowork";
@@ -313,7 +315,7 @@ export function Sidebar({
     <nav aria-label="Chats" className="flex min-h-0 flex-1 flex-col gap-2 p-2">
       <div data-glass className="flex gap-1">
         <Button variant="ghost" onClick={onNew} className="group/new flex-1 justify-start gap-2 font-normal hover:bg-accent" title={`New ${label} (${keys})`}>
-          <SquarePen /> New {label}
+          <Plus /> New
           <kbd aria-hidden className="ml-auto hidden font-sans text-xs text-muted-foreground opacity-0 group-hover/new:opacity-100 group-focus-visible/new:opacity-100 pointer-fine:inline">{keys}</kbd>
         </Button>
         {workspace === "chat" && (
@@ -323,10 +325,15 @@ export function Sidebar({
                 <ChevronDown />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuContent align="end" className="w-max min-w-56 [&_[role=menuitem]]:whitespace-nowrap">
               <DropdownMenuItem onSelect={onNew}>
-                <MessageSquarePlus /> New session <span className="ml-auto text-xs text-muted-foreground">{keys}</span>
+                <MessageSquarePlus /> New <span className="ml-auto text-xs text-muted-foreground">{keys}</span>
               </DropdownMenuItem>
+              {onNewPrivate && (
+                <DropdownMenuItem onSelect={onNewPrivate} title="Not saved, and no memories used">
+                  <EyeOff /> New private chat
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onSelect={() => setNaming(true)}>
                 <FolderPlus /> New folder <span className="ml-auto text-xs text-muted-foreground">{prettyShortcut("mod+shift+n", mac)}</span>
               </DropdownMenuItem>
@@ -513,7 +520,7 @@ function Trash({ workspace }: { workspace: "chat" | "cowork" }) {
   // One chat deleted for good can still come back for a few seconds, in case the wrong row was clicked.
   const forget = (c: (typeof trash)[number]) => {
     deleteForever(c.id);
-    toast(`Deleted "${c.title || "New session"}" for good.`, {
+    toast(`Deleted "${c.title || "New chat"}" for good.`, {
       duration: 8000,
       action: { label: "Undo", onClick: () => update((s) => ({ ...s, trash: [c, ...(s.trash ?? []).filter((x) => x.id !== c.id)] })) },
     });
@@ -540,7 +547,7 @@ function Trash({ workspace }: { workspace: "chat" | "cowork" }) {
       <ul className="grid gap-1">
         {trash.map((c) => (
           <li key={c.id} className="flex min-w-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm hover:bg-accent">
-            <span className="min-w-0 flex-1 truncate">{c.title || "New session"}</span>
+            <span className="min-w-0 flex-1 truncate">{c.title || "New chat"}</span>
             <Button size="icon-sm" variant="ghost" aria-label={`Restore ${c.title}`} onClick={() => restoreChat(c.id)}>
               <Undo2 />
             </Button>

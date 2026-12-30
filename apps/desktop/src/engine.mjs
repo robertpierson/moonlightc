@@ -9,7 +9,7 @@ import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { assetSha, launchArgs, ollamaModels, pickBackend, pickRelease, planLaunch, readGgufMeta, resolve } from "./engine-core.mjs";
+import { assetSha, launchArgs, ollamaModels, partName, pickBackend, pickRelease, planLaunch, readGgufMeta, resolve } from "./engine-core.mjs";
 import { hardware } from "./hardware.mjs";
 import { userEnv } from "./ollama.mjs";
 
@@ -165,6 +165,19 @@ export async function fit(sizeBytes, file) {
   return { ...planLaunch({ sizeBytes, layers: m.layers, experts: m.experts, vramGB, ramGB: hw.ramGB, context: m.context }), vramGB, ramGB: hw.ramGB };
 }
 
+/** A split model Ollama has, under the names the engine looks for: links next to its own files, so nothing is copied. */
+async function linkParts(m) {
+  const dir = path.join(path.dirname(m.parts[0]), "..", "stjarna-parts");
+  await fsp.mkdir(dir, { recursive: true });
+  const base = m.name.replace(/[^\w.-]+/g, "_");
+  const names = m.parts.map((_, i) => path.join(dir, partName(base, i, m.parts.length)));
+  for (const [i, to] of names.entries()) {
+    await fsp.rm(to, { force: true });
+    await fsp.link(m.parts[i], to);
+  }
+  return names[0];
+}
+
 const healthy = () =>
   fetch(`http://127.0.0.1:${PORT}/health`, { signal: AbortSignal.timeout(1500) })
     .then((r) => r.ok)
@@ -183,24 +196,21 @@ export async function ensure(id) {
     const m = (await models()).find((x) => x.id === id);
     if (!m) throw new Error("That model isn't on this PC any more. Download it again from the model menu.");
     await stop();
-    const plan = await fit(m.size, m.file);
-    child = spawn(c.bin, launchArgs(m.file, PORT, plan, m.mmproj && fs.existsSync(m.mmproj) ? m.mmproj : undefined), { windowsHide: true, stdio: ["ignore", "ignore", "pipe"], cwd: path.dirname(c.bin) });
-    let tail = "";
-    child.stderr.on("data", (d) => (tail = (tail + d).slice(-4000)));
-    const me = child;
-    child.on("exit", () => {
-      if (child === me) {
-        child = undefined;
-        loaded = undefined;
+    await freeOllama();
+    const file = m.parts ? await linkParts(m) : m.file;
+    // Other apps use the graphics card too: count on what's free now, and when that's still too much, on less.
+    const hw = await hardware();
+    /** @type {{ layers?: number, experts?: number, context?: number }} */
+    const info = await meta(m.file).catch(() => ({}));
+    let vramGB = Math.max(0, ...hw.gpus.map((g) => Math.min(g.vramGB || 0, g.freeGB ?? Infinity)));
+    for (;;) {
+      try {
+        return await load(c, m, file, planLaunch({ sizeBytes: m.size, layers: info.layers, experts: info.experts, context: info.context, vramGB, ramGB: hw.ramGB }));
+      } catch (e) {
+        if (!e.memory || vramGB <= 0) throw e;
+        vramGB = Math.max(0, vramGB - 3);
       }
-    });
-    loaded = { id, file: m.file };
-    for (let i = 0; i < 600; i++) {
-      if (!child || child !== me) throw new Error(`The model didn't load. ${/out of memory|failed to allocate/i.test(tail) ? "It needs more memory than this PC has free. Close other apps or pick a smaller model." : /unknown model architecture|unsupported/i.test(tail) ? "This engine doesn't know this kind of model yet. Update the engine in Settings > Local models." : "Try again, or pick another model."}`);
-      if (await healthy()) return;
-      await new Promise((r) => setTimeout(r, 300));
     }
-    throw new Error("The model is taking too long to load. Try again, or pick a smaller model.");
   })();
   try {
     await starting;
@@ -208,6 +218,34 @@ export async function ensure(id) {
     starting = undefined;
   }
   return status();
+}
+
+/** Ollama keeps its last model in memory for minutes. Two big models don't fit, so it lets go of its own first. */
+async function freeOllama() {
+  const at = "http://127.0.0.1:11434/api";
+  const list = await fetch(`${at}/ps`, { signal: AbortSignal.timeout(1500) }).then((r) => r.json(), () => ({}));
+  for (const m of list.models ?? []) await fetch(`${at}/generate`, { method: "POST", body: JSON.stringify({ model: m.name, keep_alive: 0 }), signal: AbortSignal.timeout(20_000) }).catch(() => {});
+}
+
+async function load(c, m, file, plan) {
+  child = spawn(c.bin, launchArgs(file, PORT, plan, m.mmproj && fs.existsSync(m.mmproj) ? m.mmproj : undefined), { windowsHide: true, stdio: ["ignore", "ignore", "pipe"], cwd: path.dirname(c.bin) });
+  let tail = "";
+  child.stderr.on("data", (d) => (tail = (tail + d).slice(-4000)));
+  const me = child;
+  child.on("exit", () => {
+    if (child === me) {
+      child = undefined;
+      loaded = undefined;
+    }
+  });
+  loaded = { id: m.id, file: m.file };
+  for (let i = 0; i < 600; i++) {
+    const memory = /out of memory|failed to allocate|unable to allocate/i.test(tail);
+    if (!child || child !== me) throw Object.assign(new Error(`The model didn't load. ${memory ? "It needs more memory than this PC has free. Close other apps or pick a smaller model." : /unknown model architecture|unsupported/i.test(tail) ? "This engine doesn't know this kind of model yet. Update the engine in Settings > Local models." : "Try again, or pick another model."}`), { memory });
+    if (await healthy()) return;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  throw new Error("The model is taking too long to load. Try again, or pick a smaller model.");
 }
 
 export async function stop() {

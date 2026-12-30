@@ -1,3 +1,4 @@
+import { AppLink } from "@/components/site/app-link";
 import type { Metadata } from "next";
 import { ArrowCounterClockwise, Globe, Wrench, Browser, DownloadSimple, Files, GithubLogo, HandPalm } from "@phosphor-icons/react/ssr";
 import { FeatureList, WatchLesson } from "@/components/site/more-sections";
@@ -14,9 +15,9 @@ export default function Code() {
   return (
     <SitePage>
       <PageHero title="Build with AI, on any device." body="Describe an app and watch it run, right in the browser. On your PC, run Claude Code and terminals in your own projects.">
-        <Link prefetch={false} href="/app" className="btn-primary px-7 py-3">
+        <AppLink className="btn-primary px-7 py-3">
           Open web app
-        </Link>
+        </AppLink>
       </PageHero>
 
       <section aria-label="Building an app in the Code tab" className="scene night">
@@ -83,10 +84,10 @@ export default function Code() {
       <WatchLesson id="code" title="Watch it build an app." />
 
       <Cta title="Start a project." body="Open the Code tab, describe what you want, and try it a minute later.">
-        <Link prefetch={false} href="/app" className="btn-silver px-7 py-3">
+        <AppLink className="btn-silver px-7 py-3">
           Open web app
-        </Link>
-        <Link href="/download" className="rounded-full px-7 py-3 font-medium text-white ring-1 ring-white/25 transition hover:bg-white/10">
+        </AppLink>
+        <Link href="/download" className="btn-silver px-7 py-3">
           Get the desktop app
         </Link>
       </Cta>

@@ -1,3 +1,4 @@
+import { AppLink } from "@/components/site/app-link";
 import type { Viewport } from "next";
 import Link from "next/link";
 import { REPO } from "@/lib/releases";
@@ -21,9 +22,9 @@ export function SiteHeader() {
         </Link>
         <NavLinks />
         <div className="ml-auto flex items-center gap-2">
-          <Link prefetch={false} href="/app" className="btn-primary px-4 py-2 text-sm">
+          <AppLink className="btn-primary px-4 py-2 text-sm">
             Open web app
-          </Link>
+          </AppLink>
           <MenuButton />
         </div>
       </div>
@@ -155,9 +156,9 @@ export function Cta({ title, body, children }: { title: string; body: string; ch
   return (
     <section className="px-3 pt-32 pb-20 sm:px-6">
       <div className="card-night relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] px-6 py-20 text-center sm:py-28">
-        <div aria-hidden className="absolute -bottom-[60%] left-1/2 aspect-square w-[130%] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_255_255/0.16),rgb(255_255_255/0.04)_70%,transparent)]" />
-        <h2 className="relative text-[clamp(2.2rem,5.5vw,3.75rem)] leading-[1.05] text-white">{title}</h2>
-        <p className="relative mx-auto mt-4 max-w-[42ch] text-lg text-[#c9cfdb]">{body}</p>
+        <div aria-hidden className="absolute -bottom-[60%] left-1/2 aspect-square w-[130%] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_255_255/0.6),rgb(255_255_255/0.25)_70%,transparent)]" />
+        <h2 className="relative text-[clamp(2.2rem,5.5vw,3.75rem)] leading-[1.05]">{title}</h2>
+        <p className="relative mx-auto mt-4 max-w-[42ch] text-lg text-[var(--mist)]">{body}</p>
         <div className="relative mt-9 flex flex-wrap justify-center gap-3">{children}</div>
       </div>
     </section>

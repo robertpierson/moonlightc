@@ -47,7 +47,6 @@ export interface Mode {
   builtIn?: boolean;
 }
 
-export const DEFAULT_PINNED_MODES = ["general", "research", "private"];
 
 export const BUILT_IN_MODES: Mode[] = [
   { id: "general", name: "General", instructions: "", builtIn: true },

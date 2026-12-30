@@ -1,3 +1,4 @@
+import { AppLink } from "@/components/site/app-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Cta, PageHero, SITE_VIEWPORT, SitePage } from "@/components/site/chrome";
@@ -48,9 +49,9 @@ export default function CoursePage() {
       </div>
 
       <Cta title="Learn by doing." body="Every lesson ends in the real app. Open it in another tab and follow along.">
-        <Link prefetch={false} href="/app" className="btn-silver px-7 py-3 text-base">
+        <AppLink className="btn-silver px-7 py-3 text-base">
           Open web app
-        </Link>
+        </AppLink>
       </Cta>
     </SitePage>
   );

@@ -3,13 +3,13 @@
 import { Cpu, Download, Loader2, Pause, RefreshCw, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { desktop, type EngineFit, type EngineModel, type EngineStatus } from "@/lib/desktop";
 import { ABLITERATED_CATALOG, ENGINE_CATALOG, type CatalogModel } from "@/lib/engine-catalog";
 import { engineDownload, syncEngineConnection } from "@/lib/engine";
+import { removeFromOllama } from "@/lib/ollama";
 import { formatSize } from "@/lib/ollama-name";
 
 const ADULT = "moonc:abliterated-on";
@@ -121,8 +121,8 @@ export function EngineModels({ onChat }: { onChat: () => void }) {
             {!st
               ? "Checking…"
               : st.installed
-                ? `Stjarna's engine runs models on this PC, no Ollama needed. ${st.backend === "cuda" ? "Uses your NVIDIA graphics card." : st.backend === "vulkan" ? "Uses your graphics card." : st.backend === "metal" ? "Uses your Mac's graphics." : "Uses your processor."}${st.model ? " A model is loaded now." : ""}`
-                : "Stjarna's engine runs models on this PC, no Ollama needed. It's free and open source (llama.cpp), and downloads once from its official GitHub page."}
+                ? `Stjarna runs models on this PC by itself. ${st.backend === "cuda" ? "Uses your NVIDIA graphics card." : st.backend === "vulkan" ? "Uses your graphics card." : st.backend === "metal" ? "Uses your Mac's graphics." : "Uses your processor."}${st.model ? " A model is loaded now." : ""}`
+                : "Stjarna runs models on this PC by itself. The engine for it is free and open source (llama.cpp), and downloads once from its official GitHub page."}
           </p>
         </div>
         {setup ? (
@@ -152,22 +152,19 @@ export function EngineModels({ onChat }: { onChat: () => void }) {
               <li key={m.id} className="flex items-center gap-3 rounded-lg border px-3 py-2 text-sm">
                 <span className="min-w-0 flex-1 break-all">{m.name}</span>
                 <span className="text-xs text-muted-foreground">{formatSize(m.size)}</span>
-                {m.source === "ollama" ? (
-                  <Badge variant="secondary">From Ollama</Badge>
-                ) : (
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={`Delete ${m.name}`}
-                    onClick={async () => {
-                      if (!confirm(`Delete ${m.name} from this PC? You can download it again later.`)) return;
-                      await b.engine.remove(m.id).catch((e) => toast.error(clean(e)));
-                      refresh();
-                    }}
-                  >
-                    <Trash2 />
-                  </Button>
-                )}
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={`Delete ${m.name}`}
+                  onClick={async () => {
+                    if (!confirm(`Delete ${m.name} from this PC? You can download it again later.`)) return;
+                    // Ollama deletes the ones it downloaded, so its own list stays right.
+                    await (m.source === "ollama" ? removeFromOllama(m.id.replace(/^ollama\//, "")) : b.engine.remove(m.id)).catch((e) => toast.error(clean(e)));
+                    refresh();
+                  }}
+                >
+                  <Trash2 />
+                </Button>
               </li>
             ))}
           </ul>

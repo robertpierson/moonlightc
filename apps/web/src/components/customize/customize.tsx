@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SlideBar } from "@/components/ui/slide-bar";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -40,7 +41,7 @@ import {
 import { getState, hasUnsavedChanges, nudgeUnsaved, update, useStore } from "@/lib/store";
 import { deletedToast, withoutItem } from "@/lib/undo";
 
-const SECTION_LABEL: Record<ViewId, string> = { chat: "Chat", code: "Code", subscriptions: "Subscriptions", library: "Projects", studio: "Studio", compare: "Compare", connections: "Connections", models: "Local models", terminal: "Terminal", projects: "Local projects", automations: "Automations", community: "Community", friends: "Friends", mods: "Mods", customize: "Customize" };
+const SECTION_LABEL: Record<ViewId, string> = { chat: "Chat", code: "Code", subscriptions: "Subscriptions", library: "Projects", studio: "Studio", connections: "Connections", models: "Local models", terminal: "Terminal", projects: "Local projects", automations: "Automations", community: "Community", friends: "Friends", mods: "Mods", customize: "Customize" };
 
 function download(name: string, text: string) {
   const a = document.createElement("a");
@@ -345,16 +346,16 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
                   </button>
                 </div>
               </div>
-              <label className="grid gap-1">
+              <div className="grid gap-1">
                 Corner roundness
-                <input type="range" min={0} max={1.5} step={0.05} value={look.radius ?? 0.625} onChange={(e) => setLook({ radius: Number(e.target.value) })} className="accent-primary" />
-              </label>
-              <label className="grid gap-1">
+                <SlideBar label="Corner roundness" max={1.5} step={0.05} value={look.radius ?? 0.625} onChange={(radius) => setLook({ radius })} />
+              </div>
+              <div className="grid gap-1">
                 <span>
                   Text size <span className="text-muted-foreground">({Math.round((look.textScale ?? 1) * 100)}%)</span>
                 </span>
-                <input type="range" min={0.85} max={1.3} step={0.05} value={look.textScale ?? 1} onChange={(e) => setLook({ textScale: Number(e.target.value) })} className="accent-primary" />
-              </label>
+                <SlideBar label="Text size" min={0.85} max={1.3} step={0.05} value={look.textScale ?? 1} onChange={(textScale) => setLook({ textScale })} />
+              </div>
             </div>
           )}
           {full && (
@@ -490,7 +491,7 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
                   <Switch checked={!look.starStill} onCheckedChange={(on) => setLook({ starStill: on ? undefined : true })} />
                 </label>
                 <label className="flex items-center justify-between">
-                  Big message box
+                  Big text in the message box
                   <Switch checked={look.bigInput} onCheckedChange={(on) => setLook({ bigInput: on })} />
                 </label>
               </div>
@@ -500,7 +501,7 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
             <div className="grid gap-3 rounded-xl border p-4">
               <span className="text-sm font-medium">Keyboard shortcuts</span>
               <ShortcutInput label="Command palette" value={look.shortcuts.palette} onChange={(v) => setLook({ shortcuts: { ...look.shortcuts, palette: v } })} />
-              <ShortcutInput label="New session" value={look.shortcuts.newChat} onChange={(v) => setLook({ shortcuts: { ...look.shortcuts, newChat: v } })} />
+              <ShortcutInput label="New chat" value={look.shortcuts.newChat} onChange={(v) => setLook({ shortcuts: { ...look.shortcuts, newChat: v } })} />
             </div>
           )}
           <Button variant="ghost" className="justify-self-start" onClick={() => update((s) => ({ ...s, look: DEFAULT_LOOK, distroId: undefined }))}>
@@ -556,10 +557,10 @@ function ClearSetting({ look }: { look: Look }) {
           <BlurChoice />
         )}
         {settings.clearWindow && on && (
-          <label className="grid gap-1">
+          <div className="grid gap-1.5">
             How clear
-            <input type="range" min={0} max={0.8} step={0.05} value={0.8 - (look.clearShade ?? clearShade(resolvedTheme === "dark"))} onChange={(e) => setLook({ clearShade: Math.round((0.8 - Number(e.target.value)) * 100) / 100 })} className="accent-primary" />
-          </label>
+            <SlideBar label="How clear" max={0.8} step={0.05} value={0.8 - (look.clearShade ?? clearShade(resolvedTheme === "dark"))} onChange={(v) => setLook({ clearShade: Math.round((0.8 - v) * 100) / 100 })} />
+          </div>
         )}
       </div>
     </section>
@@ -594,12 +595,12 @@ function BlurChoice() {
   };
   return (
     <div className="grid gap-2">
-      <label className="grid gap-1.5">
+      <div className="grid gap-1.5">
         <span className="flex justify-between gap-3">
           Blur <span aria-hidden className="text-muted-foreground">{BLURS[at][1]}</span>
         </span>
-        <input type="range" min={0} max={BLURS.length - 1} step={1} value={at} aria-valuetext={BLURS[at][1]} onChange={(e) => pick(BLURS[Number(e.target.value)][0])} className="accent-primary" />
-      </label>
+        <SlideBar label="Blur" stops max={BLURS.length - 1} value={at} shown={BLURS[at][1]} onChange={(v) => pick(BLURS[v][0])} />
+      </div>
       {failed && (
         <p role="status" className="text-muted-foreground">
           This PC can&apos;t blur behind windows.
@@ -622,12 +623,12 @@ function BackgroundControls({ look }: { look: Look }) {
   }, []);
   const on = hasFile || !!look.wallpaper || b.effect !== "none";
   const slider = (label: string, value: number, min: number, max: number, step: number, set: (v: number) => void, shown: string) => (
-    <label className="grid gap-1">
+    <div className="grid gap-1">
       <span className="flex justify-between">
         {label} <span className="tabular-nums text-muted-foreground">{shown}</span>
       </span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => set(Number(e.target.value))} className="accent-primary" />
-    </label>
+      <SlideBar label={label} min={min} max={max} step={step} value={value} shown={shown} onChange={set} />
+    </div>
   );
   return (
     <div className="grid gap-3 text-sm">

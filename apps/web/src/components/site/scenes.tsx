@@ -1,5 +1,6 @@
 "use client";
 
+import { BASE } from "./app-link";
 import { useEffect, useRef, useState } from "react";
 import { DEMO_CAMERA, DEMO_CHAPTERS } from "./pages";
 
@@ -94,11 +95,11 @@ export function DemoVideo({ from = 0, chapters = DEMO_CHAPTERS, className = "", 
 
   return (
     <div className={className}>
-      <div className={`relative overflow-hidden bg-[#14212e] ${frameClassName}`}>
+      <div className={`relative overflow-hidden bg-[#e6eafa] ${frameClassName}`}>
         <video
           ref={ref}
-          src="/demo/moonlightc-demo.mp4"
-          poster="/demo/poster.jpg"
+          src={`${BASE}/demo/moonlightc-demo.mp4`}
+          poster={`${BASE}/demo/poster.jpg`}
           muted
           playsInline
           preload="metadata"
@@ -135,13 +136,13 @@ export function DemoVideo({ from = 0, chapters = DEMO_CHAPTERS, className = "", 
             key={c.label}
             onClick={() => jump(c.t)}
             aria-pressed={i === active}
-            className={`relative overflow-hidden rounded-full px-4 py-2 text-sm transition-colors duration-300 ${i === active ? "bg-[var(--ink)] text-white" : "bg-[var(--silver-1)] text-[var(--mist)] ring-1 ring-[var(--line)] hover:text-[var(--ink)]"}`}
+            className={`relative overflow-hidden rounded-full px-4 py-2 text-sm transition-colors duration-300 ${i === active ? "bg-[var(--sun)] text-[var(--ink)]" : "bg-[var(--silver-1)] text-[var(--mist)] ring-1 ring-[var(--line)] hover:text-[var(--ink)]"}`}
           >
             {c.label}
             {i === active && (
               <span
                 aria-hidden
-                className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-white/60"
+                className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-[#c4803c]"
                 style={{ transform: `scaleX(${Math.min(1, (now - c.t) / ((chapters[i + 1]?.t ?? 27) - c.t))})` }}
               />
             )}

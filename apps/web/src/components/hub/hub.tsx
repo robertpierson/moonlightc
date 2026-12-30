@@ -6,7 +6,7 @@ import { isPast, readHubTasks, taskState, useHubTasks, writeHubTasks as write, t
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowUp, AudioLines, Paperclip, Video, X } from "lucide-react";
+import { ArrowUp, AudioLines, Plus, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import { ModelPicker } from "@/components/chat/model-picker";
 import { composeText, isSupported, MAX_TOTAL_BYTES, readAttachment, type Attachment } from "@/lib/attachments";
@@ -67,7 +67,7 @@ export function Hub({
   onMemory?: () => void;
   onChat: (text?: string, send?: boolean) => void;
   onAgent: (text?: string, send?: boolean, pc?: boolean) => void;
-  onGo?: (view: "compare" | "code" | "automations", text?: string) => void;
+  onGo?: (view: "code" | "automations", text?: string) => void;
   onOpenChat?: (id: string) => void;
   onConnect: () => void;
 }) {
@@ -84,7 +84,6 @@ export function Hub({
   const picked = useStore((s) => s.hubModel);
   const using = useStore((s) => s.connections) && workerModel();
   const canWork = !!using;
-  const usingRef = using ? { connectionId: using.conn.id, modelId: using.id } : undefined;
   useRunning();
   const pane = place.pane ?? "talk";
   const openTask = tasks.find((t) => t.id === place.task);
@@ -486,7 +485,7 @@ export function Hub({
                     }}
                   />
                   <form
-                    className="flex items-end gap-1 rounded-[1.75rem] border bg-card p-2 focus-within:ring-2 focus-within:ring-ring/40"
+                    className="ultra-rim relative flex items-end gap-1 rounded-[1.75rem] border bg-card p-2 focus-within:ring-2 focus-within:ring-ring/40"
                     onSubmit={(e) => {
                       e.preventDefault();
                       void submit();
@@ -498,7 +497,7 @@ export function Hub({
                     }}
                   >
                     <Button type="button" variant="ghost" size="icon" aria-label="Add a picture or file" title="Add a picture or file" onClick={() => files.current?.click()} className="size-10 rounded-full">
-                      <Paperclip />
+                      <Plus />
                     </Button>
                     <Textarea
                       aria-label="Message Stjarna"
@@ -533,9 +532,9 @@ export function Hub({
                       </>
                     )}
                   </form>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <div className="glass-tools flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     {hasModel && <ModelPicker plain auto compact label="Model for Orbit" value={picked && findModel(picked) ? picked : AUTO} onChange={(r) => updateNow((s) => ({ ...s, hubModel: r }))} />}
-                    {hasModel && <ThinkingSelect model={usingRef} />}
+                    {hasModel && <ThinkingSelect />}
                     {/* The same permission level as everywhere the AI acts; jobs follow it too (Plan first: a plan to approve). */}
                     <AgentLevelPicker className="border-0 bg-transparent px-2 text-xs shadow-none dark:bg-transparent" />
                     {thread.length > KEEP && (

@@ -396,7 +396,7 @@ test("a phone switches Chat, Cloud and Orbit from the bottom", async ({ page }, 
   await expect(page.getByRole("heading", { name: "What are we getting done?" })).toBeVisible();
   await tab("Chat").click({ timeout: 8000 });
   await expect(page.getByRole("heading", { name: "What can I help with?" })).toBeVisible();
-  for (const open of ["code", "compare"]) {
+  for (const open of ["code"]) {
     await test.step(open, async () => {
       await page.goto(`/app?open=${open}`);
       await expect(tab("Chat")).toHaveAttribute("aria-current", "page");

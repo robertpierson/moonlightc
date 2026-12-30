@@ -74,10 +74,9 @@ const openLocalModels = () => openSettings("Models", "Local models");
 test("desktop sections: local models, terminal, projects", async () => {
   await openLocalModels();
   await expect(page.getByRole("heading", { name: "Local models" })).toBeVisible();
-  await expect(page.getByText(/This computer: .* GB memory/)).toBeVisible({ timeout: 15000 });
-  // Stjarna's own engine is offered first; Ollama is optional.
+  // Stjarna's own engine is all it takes: no other program is offered or named.
   await expect(page.getByRole("button", { name: /Get the engine|Update engine/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Ollama (optional)" })).toBeVisible();
+  await expect(page.getByText(/ollama/i)).toHaveCount(0);
   expect((await page.evaluate(() => window.moonc.engine.status())).port).toBe(39391);
   // Terminal and local projects live in Code.
   await openSection("terminal");
@@ -97,25 +96,20 @@ test("keys are kept in the OS keychain, not in page storage", async () => {
   expect(await page.evaluate(() => window.moonc.secrets.get("key:test-conn"))).toBeNull();
 });
 
-test("gate: download a local model with one click and chat with it (no cloud involved)", async () => {
-  test.setTimeout(10 * 60_000);
-  test.skip(!(await page.evaluate(() => window.moonc.ollama.status())).running, "Ollama isn't running on this machine");
+test("gate: download a model and chat with it, with nothing but Stjarna on the PC", async () => {
+  test.setTimeout(8 * 60_000);
   await openLocalModels();
-  // Use the Hugging Face search + one-click download path with a tiny model to keep the test fast.
-  await page.getByLabel("Search Hugging Face models").fill("SmolLM2-135M-Instruct-GGUF");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
-  const row = page.getByRole("list", { name: "Hugging Face results" }).getByRole("listitem").filter({ hasText: /SmolLM2-135M-Instruct-GGUF/i }).first();
-  const name = (await row.locator("span").first().innerText()).trim();
-  if (await row.getByRole("button", { name: "Download" }).isVisible()) await row.getByRole("button", { name: "Download" }).click();
-  await expect(row.getByText("Installed")).toBeVisible({ timeout: 9 * 60_000 });
-
-  const installed = page.getByRole("list", { name: "Installed models" }).getByRole("listitem").filter({ hasText: `hf.co/${name}` }).first();
-  await installed.getByRole("button", { name: "Chat" }).click();
-  await expect(page.getByRole("combobox", { name: "Choose model" })).toContainText(name.split("/")[1].slice(0, 10));
+  // A tiny model keeps this fast. The engine itself comes along the first time.
+  await page.getByLabel("Find or paste a model").fill("hf.co/unsloth/SmolLM2-135M-Instruct-GGUF:Q4_K_M");
+  await page.getByRole("button", { name: "Download", exact: true }).first().click();
+  await expect(page.getByText(/is ready in the model menu/)).toBeVisible({ timeout: 6 * 60_000 });
+  await openSection("chat");
+  await page.getByRole("combobox", { name: "Choose model" }).click();
+  await page.getByRole("option", { name: /SmolLM2/i }).first().click();
   await page.getByLabel("Message", { exact: true }).fill("Say hello in five words.");
   await page.getByRole("button", { name: "Send message" }).click();
-  await expect(page.locator('[data-role="assistant"]').last()).toHaveText(/\w+/, { timeout: 120_000 });
-  await expect(page.getByRole("button", { name: "Send message" })).toBeVisible({ timeout: 120_000 });
+  await expect(page.locator('[data-role="assistant"]').last()).toHaveText(/\w+/, { timeout: 90_000 });
+  await expect(page.getByRole("button", { name: "Send message" })).toBeVisible({ timeout: 90_000 });
 });
 
 test("gate: Claude Code opens in the built-in terminal (if installed)", async () => {
@@ -225,7 +219,7 @@ test("computer use through chat: the model takes a screenshot after the PC appro
     await page.reload();
     // Screen control lives in Agent.
     await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Cloud" }).click();
-    await page.getByRole("button", { name: "New task" }).click();
+    await page.getByRole("button", { name: "New", exact: true }).click();
     await page.getByRole("button", { name: "Use this PC" }).click();
     await page.getByLabel("Message", { exact: true }).fill("please use the computer");
     await page.getByRole("button", { name: "Send message" }).click();
@@ -257,7 +251,7 @@ test("files: the AI reads shared folders and asks before writing", async () => {
     });
     await page.reload();
     await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Cloud" }).click();
-    await page.getByRole("button", { name: "New task" }).click();
+    await page.getByRole("button", { name: "New", exact: true }).click();
     await page.getByLabel("Message", { exact: true }).fill("list my files");
     await page.getByRole("button", { name: "Send message" }).click();
     await expect(page.locator('[data-role="assistant"]').last()).toContainText("moonc-share-", { timeout: 20000 });
@@ -859,7 +853,7 @@ test("Clear window lets the desktop show through", async () => {
     expect(blue[2] - red[2]).toBeGreaterThan(40);
     // GitHub's machines can't blur, so picking one says so and stays Off. Off itself always works.
     const blur = p.getByRole("slider", { name: "Blur" });
-    await blur.fill("2");
+    await blur.fill("1"); // a Clear window starts on Strong, so Light is a real change
     await expect(p.getByText("This PC can't blur behind windows.")).toBeVisible();
     await expect(blur).toHaveValue("0");
     expect((await p.evaluate(() => window.moonc.settings.get())).clearBlur).toBe("off");

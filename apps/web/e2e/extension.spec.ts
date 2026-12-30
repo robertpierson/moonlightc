@@ -220,7 +220,7 @@ test("the side panel is a chat that uses the tab you're on, only while its switc
   };
 
   // The model connected in the full app is ready here too, and only the chat is shown.
-  await slow(chat.getByRole("button", { name: "Sum up this page" })).toBeVisible();
+  await slow(chat.getByLabel("Message", { exact: true })).toBeVisible();
   await expect(chat.getByRole("button", { name: "Connect a model" })).toHaveCount(0);
   await expect(chat.getByRole("group", { name: "Mode" })).toHaveCount(0);
 

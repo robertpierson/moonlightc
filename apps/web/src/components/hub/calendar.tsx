@@ -55,7 +55,7 @@ export function Calendar({ onBack }: { onBack: () => void }) {
             id: r.id,
             time: r.schedule.kind === "hourly" ? "" : r.schedule.time,
             text: r.title,
-            note: `${r.remind ? "Reminds you" : "Orbit does it"}${r.schedule.kind === "once" ? "" : `, ${describeRepeat(r).toLowerCase().replace(/ at .*/, "")}`}`,
+            note: `${r.remind ? "Reminds you" : "Orbit does it"}${r.schedule.kind === "once" ? "" : `, ${describeRepeat(r).replace(/^./, (c) => c.toLowerCase()).replace(/ at .*/, "")}`}`,
             remove: () => removeRepeat(r.id),
           });
       if (brief.on) items.push({ id: "brief", time: brief.time, text: "Morning brief", note: "What's ready and what's due, every day", remove: () => writeBrief({ on: false }) });

@@ -1,3 +1,4 @@
+import { BASE } from "@/components/site/app-link";
 import Image from "next/image";
 import Link from "next/link";
 import { SectionTitle } from "./chrome";
@@ -20,7 +21,7 @@ export function WatchLesson({ id, title }: { id: string; title?: string }) {
           More lessons
         </Link>
       </p>
-      <LessonPlayer src={`/learn/${l.id}.mp4`} poster={POSTERS[l.id].src} steps={l.steps} label={`Lesson: ${l.title}`} />
+      <LessonPlayer src={`${BASE}/learn/${l.id}.mp4`} poster={POSTERS[l.id].src} steps={l.steps} label={`Lesson: ${l.title}`} />
     </section>
   );
 }

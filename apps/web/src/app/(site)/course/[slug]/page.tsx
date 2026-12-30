@@ -1,3 +1,4 @@
+import { AppLink } from "@/components/site/app-link";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -80,9 +81,9 @@ export default async function LessonPage({ params }: Props) {
 
         {lesson.go && (
           <p className="mt-8">
-            <Link prefetch={false} href={lesson.go.href} className="btn-primary px-6 py-3">
+            <AppLink href={lesson.go.href} className="btn-primary px-6 py-3">
               {lesson.go.label}
-            </Link>
+            </AppLink>
           </p>
         )}
 

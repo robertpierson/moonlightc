@@ -1,3 +1,4 @@
+import { STATIC_SITE } from "./app-link";
 import { COMPANIES } from "./pages";
 
 /** Questions people ask, by topic. The home page shows the first group; /questions shows all of them. */
@@ -18,7 +19,9 @@ export const QUESTIONS: { topic: string; items: [q: string, a: string][] }[] = [
         "Can I use my Claude Pro or ChatGPT Plus subscription?",
         "Not directly: those companies don't let other apps use subscription sign-ins. Use an API key, or one OpenRouter key for hundreds of models. If you use Claude Code on your PC, Stjarna can run it for you with your own sign-in.",
       ],
-      ["Does it work on my phone?", "Yes. Open the web app in your phone's browser and add it to your home screen. It works like an app, with your chats synced when you sign in."],
+      ["Does it work on my phone?", STATIC_SITE
+          ? "Phones use the web app, which is back online in late January 2027. The desktop app works today."
+          : "Yes. Open the web app in your phone's browser and add it to your home screen. It works like an app, with your chats synced when you sign in."],
       ["Can I change it?", "Yes. The code is on GitHub. Fork it, change it, run your own copy."],
     ],
   },

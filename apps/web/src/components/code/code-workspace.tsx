@@ -8,7 +8,7 @@ import { activePlugins, activeServers, mcpPayload } from "@/lib/project-tools";
 import { askForFileSearch, CodePanel } from "./code-panel";
 import { PermissionMode } from "./permission-mode";
 import { PreviewPane } from "./preview-pane";
-import { ArrowUp, Columns2, Download, ExternalLink, FileCode2, FolderDown, Loader2, MessageSquare, MoreHorizontal, PanelLeft, PanelRightClose, PanelRightOpen, Paperclip, Plug, Plus, Square, Trash2, Upload, X } from "lucide-react";
+import { ArrowUp, Columns2, Download, ExternalLink, FileCode2, FolderDown, Loader2, MessageSquare, MoreHorizontal, PanelLeft, PanelRightClose, PanelRightOpen, Plug, Plus, Square, Trash2, Upload, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { PanelLoading } from "@/components/panel-loading";
 import { useEffect, useRef, useState } from "react";
@@ -26,7 +26,7 @@ import { applyChange, codeInstructions, pushToGitHub, zipProject, type CodeProje
 import { routeLocal } from "@/lib/local-transport";
 import { deleteProjectWithUndo, getProject, saveProject, useCodeProjects } from "@/lib/code-store";
 import { desktop } from "@/lib/desktop";
-import { findModel, getState, update as updateStore, useStore, type ModelRef } from "@/lib/store";
+import { findModel, getState, useStore, type ModelRef } from "@/lib/store";
 import { isAuto, resolveAuto } from "@/lib/auto-model";
 import { FREE, freeId, freePool, isFree } from "@/lib/free-models";
 import { FreeKeyStart } from "@/components/chat/free-key-start";
@@ -152,16 +152,10 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
     },
   });
   const busy = status === "streaming" || status === "submitted";
-  // A failed reply: one click tries it again on another model you've connected, as in Chat.
-  const otherModel =
-    model && !isAuto(model) && !isFree(model)
-      ? getState()
-          .connections.flatMap((c) => c.models.map((m) => ({ ref: { connectionId: c.id, modelId: m.id }, name: m.name || m.id })))
-          .find((o) => !(o.ref.connectionId === model.connectionId && o.ref.modelId === model.modelId) && !o.ref.modelId.endsWith(":free"))
-      : undefined;
+  // A failed reply: pick another model and it answers the same request, as in Chat.
   const retryOnSwitch = useRef(false);
   useEffect(() => {
-    if (!retryOnSwitch.current) return;
+    if (!retryOnSwitch.current || !error) return;
     retryOnSwitch.current = false;
     clearError();
     void regenerate();
@@ -193,7 +187,7 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
     // would wipe the error and its Retry button. It's saved once a try works.
     if (!old && status === "error") return;
     if (old && old.messages.length === messages.length && old.messages.at(-1)?.id === messages.at(-1)?.id) return;
-    const chat = { id, title: old?.title || text.slice(0, 60) || "New session", messages, updatedAt: Date.now() };
+    const chat = { id, title: old?.title || text.slice(0, 60) || "New chat", messages, updatedAt: Date.now() };
     const next = { ...cur, chats: [chat, ...(cur.chats ?? []).filter((c) => c.id !== id)] };
     projectRef.current = next;
     saveProject(next);
@@ -228,8 +222,8 @@ Find the cause, explain it in one plain sentence, then fix it.` });
   return (
     <section aria-label="Code assistant" className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-1 border-b px-1 py-1">
-        <ModelPicker compact value={model} onChange={setModel} />
-        <ThinkingSelect model={model} />
+        <ModelPicker compact id="code-model" value={model} onChange={setModel} />
+        <ThinkingSelect />
         <span className="flex-1" />
         <PermissionMode />
       </div>
@@ -301,22 +295,20 @@ Find the cause, explain it in one plain sentence, then fix it.` });
           {error && (
             <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2">
               <span className="min-w-0 flex-1 break-words">{plainError(error.message)}</span>
-              {/* Try the same request again, so nothing has to be typed twice. */}
-              {otherModel && !/credit|rejected your key/.test(error.message) && (
+              {!/credit|rejected your key/.test(error.message) && (
                 <Button
                   size="sm"
                   variant="outline"
                   disabled={busy}
                   onClick={() => {
                     retryOnSwitch.current = true;
-                    setModel(otherModel.ref);
-                    // Saving the chat reopens it, which starts from the last model used, so remember this one.
-                    updateStore((st) => ({ ...st, lastModel: otherModel.ref }));
+                    document.getElementById("code-model")?.click();
                   }}
                 >
-                  Try {otherModel.name}
+                  Choose another model
                 </Button>
               )}
+              {/* Try the same request again, so nothing has to be typed twice. */}
               <Button
                 size="sm"
                 variant="outline"
@@ -397,7 +389,7 @@ Find the cause, explain it in one plain sentence, then fix it.` });
             }}
           />
           <Button type="button" size="icon-lg" variant="ghost" aria-label="Attach a screenshot or file" title="Attach a screenshot or file (you can also paste or drop one)" onClick={() => picker.current?.click()}>
-            <Paperclip />
+            <Plus />
           </Button>
           <Textarea
             onPaste={(e) => {

@@ -1,10 +1,11 @@
 "use client";
 
-import { MoonLoader } from "./moon-loader";
+import { AddMenu, type ChatSetup } from "./add-menu";
+import { UsageRing } from "./usage-ring";
+import { Typing } from "@/components/hub/bubbles";
 import { imageConnection, makeChatImage } from "@/lib/chat-image";
 import { Logo } from "@/components/ui/logo";
 import { countFirstMessage } from "@/lib/first-message";
-import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import {
   HOME_TOOLS,
@@ -14,6 +15,7 @@ import {
   runHomeScreen,
   runHomeTool,
 } from "@/lib/home-pc";
+import { viaEngine } from "@/lib/engine";
 import { routeLocal } from "@/lib/local-transport";
 import { activePlugins, activeServers, mcpPayload } from "@/lib/project-tools";
 import { getProvider } from "@moonc/core";
@@ -49,7 +51,7 @@ import { afterNote, compact, noteFor, tooLong, type Said } from "@/lib/compact";
 import { NoteLine } from "./note-line";
 import { fadeTheme } from "@/components/customize/look";
 import { estimateCost } from "@moonc/core";
-import { budgetState, contextUse, money, monthValue } from "@/lib/usage";
+import { budgetState, money, monthValue } from "@/lib/usage";
 import {
   DefaultChatTransport,
   type ChatTransport,
@@ -58,7 +60,7 @@ import {
   type FileUIPart,
   type UIMessage,
 } from "ai";
-import { ArrowDown, ArrowUp, CalendarDays, FileText, FolderOpen, Lightbulb, BookOpen, Columns2, MapPinned, PenLine, Scale, Search, MousePointerClick, Wrench, KeyRound, MessageSquareQuote, Paperclip, Square, X, Repeat } from "lucide-react";
+import { ArrowDown, ArrowUp, FileText, MousePointerClick, KeyRound, MessageSquareQuote, Square, X, Repeat } from "lucide-react";
 import {
   ON_DEVICE_CONN,
   startOnDevice,
@@ -100,7 +102,7 @@ import {
   readAttachment,
   type Attachment,
 } from "@/lib/attachments";
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -155,110 +157,6 @@ const PANEL_NO_TAB =
   "The page in front of them isn't shared with you right now. If they ask about it, tell them to open a website and turn on \"Use the tab I'm on\" at the top of this panel.";
 
 // Ideas in the Chrome side panel, all about the page you're on.
-const PANEL_STARTERS = [
-  [
-    "Sum up this page",
-    "Sum up this page in a few short points.",
-    "The main points, fast",
-    FileText,
-  ],
-  [
-    "Find something here",
-    "Find this on the page: ",
-    "Points you to the right part",
-    Search,
-  ],
-  [
-    "Explain this page",
-    "Explain this page to me simply.",
-    "In plain words",
-    BookOpen,
-  ],
-  [
-    "Fill in this form",
-    "Fill in this form for me. Here are my answers: ",
-    "Sending waits for your OK",
-    PenLine,
-  ],
-] as const;
-
-// [label, text it puts in the box, one line on what it's for, icon]
-const STARTERS = [
-  [
-    "Explain simply",
-    "Explain this to me simply: ",
-    "Any topic, in plain words",
-    BookOpen,
-  ],
-  [
-    "Write a message",
-    "Help me write a message to ",
-    "Emails, texts and posts",
-    PenLine,
-  ],
-  [
-    "Plan my week",
-    "Help me plan my week. Here's what I have going on: ",
-    "Turn a busy week into a plan",
-    CalendarDays,
-  ],
-  ["Brainstorm", "Give me 10 ideas for ", "Ten ideas to pick from", Lightbulb],
-] as const;
-// Agent ideas in the desktop app, where it can reach your files.
-const COWORK_STARTERS = [
-  [
-    "Tidy my Downloads",
-    "Sort my Downloads folder into folders by type and date. Show me the plan first and wait for my OK before moving anything.",
-    "Plans first, moves files after your OK",
-    FolderOpen,
-  ],
-  [
-    "Receipts to a spreadsheet",
-    "Read the receipts and invoices in the folder I share and make a CSV with date, vendor and total.",
-    "Pulls totals out of PDFs and photos",
-    FileText,
-  ],
-  [
-    "Research and write it up",
-    "Research this on the web and save a one-page report with sources in my shared folder: ",
-    "Searches, reads, then writes a file",
-    Search,
-  ],
-  [
-    "What's wrong on my screen",
-    "Look at my screen and tell me what's wrong and how to fix it.",
-    "Reads the screen and walks you through",
-    Wrench,
-  ],
-] as const;
-// Agent ideas in a browser, where it can search the web and read files you attach but not reach your computer.
-const WEB_AGENT_STARTERS = [
-  [
-    "Research with sources",
-    "Research this and give me a short report with sources: ",
-    "Searches several sites and cites them",
-    Search,
-  ],
-  [
-    "Pull facts from a file",
-    "Read the file I attached and list every date, name and amount in a table.",
-    "Attach a PDF or document first",
-    FileText,
-  ],
-  [
-    "Pick the best option",
-    "Compare these and recommend one, with pros and cons and current prices: ",
-    "Checks the web, then picks one",
-    Scale,
-  ],
-  [
-    "Plan a trip",
-    "Plan a 3-day trip to ",
-    "Day by day, with places to see",
-    MapPinned,
-  ],
-] as const;
-
 const MODEL_PROBLEM =
   /doesn't recognize this model|isn't on your .{1,40} plan|out of credit/;
 
@@ -269,9 +167,9 @@ export function ChatView({
   chat,
   model,
   mode,
-  modeSlot,
+  pickers,
+  setup,
   onBranch,
-  onCompare,
   onOpenKeys,
   onOpenArtifact,
   initialFiles,
@@ -287,10 +185,11 @@ export function ChatView({
   chat: Chat;
   model?: ModelRef;
   mode: Mode;
-  modeSlot: (started: boolean) => React.ReactNode;
+  /** The model, effort and folder pickers. */
+  pickers: React.ReactNode;
+  /** What the + menu can change. */
+  setup?: ChatSetup;
   onBranch: (messages: UIMessage[]) => void;
-  /** Open Compare with this question filled in. */
-  onCompare?: (text: string) => void;
   onOpenKeys: () => void;
   onOpenArtifact: (a: Artifact) => void;
   initialFiles?: FileUIPart[];
@@ -747,7 +646,7 @@ export function ChatView({
             messages,
             trigger,
             messageId,
-            ...(latest.current().body ?? {}),
+            ...viaEngine(latest.current().body ?? {}),
           },
         };
       },
@@ -1111,7 +1010,7 @@ export function ChatView({
     saveChat({
       ...saved,
       title:
-        saved.title || (first ? textOf(first).slice(0, 60) : "New session"),
+        saved.title || (first ? textOf(first).slice(0, 60) : "New chat"),
       model,
       modeId: mode.id,
       projectId,
@@ -1202,6 +1101,7 @@ export function ChatView({
   );
 
   const needsSearch = !!mode.research && !hasSearchKey;
+  const tools = useTools(findModel(model)?.conn.providerId);
   const usable = !!findModel(
     isFree(model)
       ? freePool(getState().connections, getState().freePicks)[0]
@@ -1376,27 +1276,9 @@ export function ChatView({
       return undefined;
     return { connectionId: conn.id, modelId: firstModel(conn.models) };
   }, [model]);
-  // Any failed answer: one click tries the same message on another model you've connected.
-  const otherModel =
-    model && !isAuto(model) && !isFree(model)
-      ? getState()
-          .connections.flatMap((c) =>
-            c.models.map((m) => ({
-              ref: { connectionId: c.id, modelId: m.id },
-              name: m.name || m.id,
-            })),
-          )
-          .find(
-            (o) =>
-              !(
-                o.ref.connectionId === model.connectionId &&
-                o.ref.modelId === model.modelId
-              ) && !o.ref.modelId.endsWith(":free"),
-          )
-      : undefined;
   const retryOnSwitch = useRef(false);
   useEffect(() => {
-    if (!retryOnSwitch.current) return;
+    if (!retryOnSwitch.current || !error) return;
     retryOnSwitch.current = false;
     clearError();
     regenerate(request());
@@ -1694,16 +1576,6 @@ export function ChatView({
               onApproval={(id, approved) =>
                 addToolApprovalResponse({ id, approved })
               }
-              onCompare={
-                onCompare && !panel && m.role === "user" && !mode.private
-                  ? () =>
-                      onCompare(
-                        m.parts
-                          .flatMap((p) => (p.type === "text" ? [p.text] : []))
-                          .join("\n"),
-                      )
-                  : undefined
-              }
               onBranch={
                 mode.private
                   ? undefined
@@ -1735,7 +1607,11 @@ export function ChatView({
                 </Button>
               </div>
             )}
-          {waiting && <MoonLoader label={cowork ? "Planning" : "Thinking"} />}
+          {waiting && (
+            <div className="agent-says w-fit rounded-[1.35rem] px-4 py-2.5">
+              <Typing />
+            </div>
+          )}
           {error && (
             <div
               role="alert"
@@ -1747,13 +1623,16 @@ export function ChatView({
                   Update your key
                 </Button>
               )}
-              {MODEL_PROBLEM.test(error.message) && (
+              {!/credit|rejected your key/.test(error.message) &&
+                !error.message.startsWith(SIGNED_OUT) && (
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() =>
-                    document.getElementById("composer-model")?.click()
-                  }
+                  onClick={() => {
+                    // The new model answers the same message right away.
+                    retryOnSwitch.current = true;
+                    document.getElementById("composer-model")?.click();
+                  }}
                 >
                   Choose another model
                 </Button>
@@ -1791,20 +1670,6 @@ export function ChatView({
                     }}
                   >
                     Use a free model
-                  </Button>
-                )}
-              {otherModel &&
-                !/credit|rejected your key/.test(error.message) &&
-                !error.message.startsWith(SIGNED_OUT) && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      retryOnSwitch.current = true;
-                      patchChat(chat.id, { model: otherModel.ref });
-                    }}
-                  >
-                    Try {otherModel.name}
                   </Button>
                 )}
               <Button
@@ -1865,98 +1730,6 @@ export function ChatView({
         </div>
       )}
 
-      {messages.length === 0 &&
-        !mode.private &&
-        !mode.research && (
-          // A first idea of what to ask; it fills the box for you to finish (nothing is sent).
-          <>
-            {/* The Agent shows its ideas from the first visit too, so a newcomer sees what it can do before getting a key. */}
-            {(usable || cowork) && !needsSearch && (
-            <ul data-glass className="mx-auto w-full max-w-[var(--chat-width,52rem)] px-4 pb-1">
-              {(cowork
-                ? desktop()
-                  ? COWORK_STARTERS
-                  : WEB_AGENT_STARTERS
-                : panel
-                  ? PANEL_STARTERS
-                  : STARTERS
-              ).map(([label, text, hint, Icon], i) => (
-                <li key={label} className="glass-settle" style={{ "--i": i + 1 } as CSSProperties}>
-                  <button
-                    type="button"
-                    aria-label={label}
-                    className="group flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => {
-                      setInput(text);
-                      requestAnimationFrame(() => {
-                        const box = document.querySelector<HTMLTextAreaElement>(
-                          'textarea[aria-label="Message"]',
-                        );
-                        box?.focus();
-                        box?.setSelectionRange(text.length, text.length);
-                      });
-                    }}
-                  >
-                    <Icon
-                      aria-hidden
-                      className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
-                    />
-                    <span>{label}</span>
-                    <span className="truncate text-muted-foreground">
-                      {hint}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            )}
-            {!cowork && !panel && (
-              // The other things Stjarna does, one tap from the first screen, so nobody has to find them in a menu.
-              // Shown before a model is connected too, so a first visit sees what the app does.
-              <nav
-                data-glass
-                aria-label="More to try"
-                className="mx-auto flex w-full max-w-[var(--chat-width,52rem)] flex-wrap items-center gap-x-1 px-4 pb-3 text-sm"
-              >
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="font-normal text-muted-foreground"
-                  onClick={() =>
-                    dispatchEvent(
-                      new CustomEvent("moonc:go", { detail: "code" }),
-                    )
-                  }
-                >
-                  Build an app
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="font-normal text-muted-foreground"
-                  onClick={() =>
-                    dispatchEvent(
-                      new CustomEvent("moonc:go", { detail: "compare" }),
-                    )
-                  }
-                >
-                  Compare two AIs
-                </Button>
-                <Button
-                  asChild
-                  size="sm"
-                  variant="ghost"
-                  className="font-normal text-muted-foreground"
-                >
-                  <Link href="/kits">Study kits</Link>
-                </Button>
-              </nav>
-            )}
-          </>
-        )}
-
       <form
         onSubmit={submit}
         className="mx-auto w-full max-w-[var(--chat-width,52rem)] px-4 pb-4"
@@ -1997,7 +1770,7 @@ export function ChatView({
             </Button>
           </div>
         )}
-        <div className="composer glass-rim relative rounded-[1.375rem] border bg-card p-2 shadow-sm transition-shadow focus-within:shadow-md focus-within:ring-1 focus-within:ring-ring/40">
+        <div className="composer ultra-rim glass-rim relative rounded-[1.375rem] border bg-card p-2 shadow-sm transition-shadow focus-within:shadow-md focus-within:ring-1 focus-within:ring-ring/40">
           {menu.length > 0 && (
             <ul
               id="command-menu"
@@ -2153,10 +1926,10 @@ export function ChatView({
                 }
               }}
               rows={1}
-              className={`max-h-60 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent ${bigInput ? "min-h-20 text-[1.0625rem] md:text-[1.0625rem]" : "min-h-11"}`}
+              className={`max-h-60 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent ${bigInput ? "min-h-11 text-[1.0625rem] md:text-[1.0625rem]" : "min-h-9 py-1.5"}`}
             />
           <div className="flex items-end gap-1">
-          <div data-glass className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 [&_button]:text-[0.8125rem] [&_button]:font-normal">
+          <div data-glass className="glass-tools flex min-w-0 flex-1 flex-wrap items-center gap-1 [&_button]:text-[0.8125rem] [&_button]:font-normal">
             <input
               ref={fileInput}
               type="file"
@@ -2168,27 +1941,18 @@ export function ChatView({
                 e.target.value = "";
               }}
             />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Attach files"
-              onClick={() => fileInput.current?.click()}
-            >
-              <Paperclip />
-            </Button>
-            {onCompare && !cowork && !panel && !mode.private && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                title="Ask up to three models this and combine their answers"
-                onClick={() => onCompare(input)}
-              >
-                <Columns2 /> <span className="max-sm:sr-only">Compare</span>
-              </Button>
-            )}
-            {!cowork && <ToolsSwitch providerId={findModel(model)?.conn.providerId} />}
+            <AddMenu
+              mode={mode}
+              setup={panel || !setup ? undefined : { ...setup, started: setup.started || messages.length > 0 }}
+              tools={cowork ? undefined : tools}
+              onFiles={() => fileInput.current?.click()}
+              onCommands={() => {
+                // Typing "/" is what opens the list.
+                setInput((v) => v || "/");
+                setMenuShut(false);
+                document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]')?.focus();
+              }}
+            />
             {loop && (
               <Button
                 type="button"
@@ -2218,10 +1982,10 @@ export function ChatView({
               </Button>
             )}
             {canAct && <AgentLevelPicker />}
-            {modeSlot(messages.length > 0)}
-            <ContextMeter messages={messages} model={model} chatId={chat.id} />
+            {pickers}
           </div>
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="glass-tools flex shrink-0 items-center gap-1">
+            <UsageRing messages={messages} model={model} note={noted} chatId={chat.id} onCompact={() => squeeze(true)} />
             {/* Chrome can't ask for the microphone inside a side panel, so voice stays in the full app. */}
             {!panel && (<>
             <MicButton onText={(t) => setInput((v) => (v ? `${v} ${t}` : t))} />
@@ -2280,34 +2044,19 @@ function toolsOn(providerId: string | undefined, agent?: boolean) {
   return isLocal(providerId) ? !!t?.local : t?.cloud !== false;
 }
 
-/** The Tools switch: cloud models start on; models on this PC start off, and only some of them can use tools. */
-function ToolsSwitch({ providerId }: { providerId?: string }) {
+/** Web search, links, Python and connectors. Cloud models start with them; models on this PC start without, and only some can use them. */
+function useTools(providerId?: string) {
   const sw = useStore((s) => s.toolsSwitch);
-  if (!providerId || providerId === "claude-code") return null;
+  if (!providerId || providerId === "claude-code") return undefined;
   const local = isLocal(providerId);
   const on = local ? !!sw?.local : sw?.cloud !== false;
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      aria-pressed={on}
-      className={on ? "aria-pressed:border-transparent! aria-pressed:bg-foreground/10! aria-pressed:text-foreground!" : "text-muted-foreground"}
-      title={
-        on
-          ? "Tools on: the AI can search the web, read links, run Python and use your connectors."
-          : local
-            ? "Tools off: the model answers from what it knows. Turn on to let it search the web and use tools, if this model supports tools."
-            : "Tools off: the model answers from what it knows."
-      }
-      onClick={() => {
-        update((s) => ({ ...s, toolsSwitch: { ...s.toolsSwitch, [local ? "local" : "cloud"]: !on } }));
-        toast(!on ? (local ? "Tools on for models on this PC. Some local models can't use tools, and they'll say so." : "Tools on: web search, links, Python and connectors.") : "Tools off: answers come from what the model knows.", { id: "tools-switch" });
-      }}
-    >
-      <Wrench /> <span className="max-sm:sr-only">Tools {on ? "on" : "off"}</span>
-    </Button>
-  );
+  return {
+    on,
+    toggle: () => {
+      update((s) => ({ ...s, toolsSwitch: { ...s.toolsSwitch, [local ? "local" : "cloud"]: !on } }));
+      toast(!on ? (local ? "Tools on for models on this PC. Some local models can't use tools, and they'll say so." : "Tools on: web search, links, Python and connectors.") : "Tools off: answers come from what the model knows.", { id: "tools-switch" });
+    },
+  };
 }
 
 // Route errors arrive as JSON bodies; show just the message.
@@ -2319,74 +2068,8 @@ function friendly(msg: string) {
     text = (JSON.parse(msg) as { error?: string }).error ?? msg;
   } catch {}
   // A model on this PC that can't call tools: say what to do instead of the engine's wording.
-  if (/does not support tools|tool(s)? (are|is) not supported|tools param requires --jinja/i.test(text)) return "This model can't use tools. Turn Tools off below the message box, or pick a model that supports tools.";
+  if (/does not support tools|tool(s)? (are|is) not supported|tools param requires --jinja/i.test(text)) return "This model can't use tools. Turn off Web search and tools in the + menu, or pick a model that supports tools.";
   return text;
-}
-
-/** How full the model's memory is for this chat. Near the limit it offers to carry a summary into a new chat. */
-function ContextMeter({
-  messages,
-  model,
-  chatId,
-}: {
-  messages: UIMessage[];
-  model?: ModelRef;
-  chatId: string;
-}) {
-  const size =
-    model && !isFree(model) && !isAuto(model)
-      ? findModel(model)?.model.contextLength
-      : undefined;
-  const use = contextUse(messages, size);
-  if (!use || use.pct < 0.05) return null;
-  const pct = Math.round(use.pct * 100);
-  const high = use.pct >= 0.7;
-  const r = 6;
-  const c = 2 * Math.PI * r;
-  return (
-    <div className="ml-auto flex items-center gap-2">
-      <span
-        className={`flex items-center gap-1.5 text-xs ${use.pct >= 0.9 ? "text-destructive" : high ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}
-        title={`This chat uses about ${use.used.toLocaleString()} of the model's ${size!.toLocaleString()} tokens of memory.`}
-      >
-        <svg aria-hidden viewBox="0 0 16 16" className="size-4 -rotate-90">
-          <circle
-            cx="8"
-            cy="8"
-            r={r}
-            fill="none"
-            stroke="currentColor"
-            strokeOpacity="0.2"
-            strokeWidth="2"
-          />
-          <circle
-            cx="8"
-            cy="8"
-            r={r}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeDasharray={c}
-            strokeDashoffset={c * (1 - use.pct)}
-            strokeLinecap="round"
-          />
-        </svg>
-        <span>{pct}% of memory used</span>
-      </span>
-      {high && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() =>
-            dispatchEvent(new CustomEvent("moonc:continue", { detail: chatId }))
-          }
-        >
-          Continue in a new chat
-        </Button>
-      )}
-    </div>
-  );
 }
 
 /** Select text in an answer and an "Ask about this" button appears; it quotes the text into the message box. */

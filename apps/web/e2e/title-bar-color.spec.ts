@@ -8,7 +8,8 @@ test("the installed app's title bar color follows light and dark mode", async ({
   // The page color fades, so compare both as they settle.
   await expect.poll(async () => (await themeColor(page)) === (await bodyColor(page))).toBe(true);
   const dark = await themeColor(page);
-  await page.getByRole("button", { name: "Switch light or dark mode" }).first().click();
+  await page.evaluate(() => (localStorage.setItem("moonc:light-look", "1"), localStorage.setItem("theme", "dark")));
+  await page.reload();
   await expect.poll(() => themeColor(page)).not.toBe(dark);
   // The page color fades, so compare both as they settle.
   await expect.poll(async () => (await themeColor(page)) === (await bodyColor(page))).toBe(true);

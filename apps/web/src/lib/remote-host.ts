@@ -5,7 +5,7 @@ import type { MooncBridge } from "./desktop";
 import { claudeText, tabRuns } from "./claude-code";
 import { relayInUse } from "./relay-stats";
 import { cleanMessages, cleanTools, streamLocalChat } from "./local-chat";
-import { ensureOllama } from "./ollama";
+import { ranHere, runHere } from "./engine";
 import { getState } from "./store";
 import { supabase } from "./supabase/client";
 import { fromBase64, toBase64, type Answer, type Ask, type StorageMethod } from "./pc-storage";
@@ -542,10 +542,11 @@ export function createHostHandler(
             if (engineId) {
               if (!b.engine) throw new Error("Update Stjarna on this PC to use its own models from other devices.");
               await b.engine.ensure(engineId);
-            } else await ensureOllama().catch(() => {});
+            } else await runHere(model);
+            const own = engineId ?? (ranHere(model) ? `ollama/${model}` : undefined);
             const { toolCalls } = await streamLocalChat(
-              `${engineId ? ENGINE_URL : `${OLLAMA}/v1`}/chat/completions`,
-              { model: engineId ?? model, messages, tools },
+              `${own ? ENGINE_URL : `${OLLAMA}/v1`}/chat/completions`,
+              { model: own ?? model, messages, tools },
               (d) => {
                 pending += d;
                 if (Date.now() - last > 120) {

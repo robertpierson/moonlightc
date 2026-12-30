@@ -283,7 +283,7 @@ export function ModelPicker({ value, onChange, plain, auto, label = "Choose mode
                     <div className="break-all">Download {typedSize?.name ?? typed.name}</div>
                     <div className="truncate text-xs text-muted-foreground">
                       {typedSize?.found === false
-                        ? "Not found on Ollama or Hugging Face. Check the name."
+                        ? "Not found. Check the name."
                         : `${typedSize?.size ? formatSize(typedSize.size) : typedSize ? "Size unknown" : "Checking size…"} · runs in Stjarna on this PC, no key or credits`}
                     </div>
                   </div>

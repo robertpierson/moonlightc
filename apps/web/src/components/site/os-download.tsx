@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink, STATIC_SITE } from "./app-link";
 import { track } from "../../lib/analytics";
 import { useSyncExternalStore } from "react";
 import type { Build, Platform, Release } from "@/lib/releases";
@@ -77,10 +77,16 @@ export function PrimaryDownload({ release, className }: { release: Release | nul
       </a>
     );
   }
+  if (STATIC_SITE)
+    return (
+      <a href="https://github.com/robertpierson/stjarna/releases/latest" className={className}>
+        See every download
+      </a>
+    );
   return (
-    <Link prefetch={false} href="/app" className={className}>
+    <AppLink className={className}>
       Open the web app
       {d && d.platform !== "unknown" ? ` on ${NAMES[d.platform]}` : ""}
-    </Link>
+    </AppLink>
   );
 }

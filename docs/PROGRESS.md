@@ -1,6 +1,20 @@
 STATUS: BUILDING
 
+## BB. Owner's list of 2026-12-30, evening (0.7.8, branch claude/bring-chats, PR 184)
+Website (old design, pastels, plain files): code pushed; `site.yml` builds it (dispatch on the branch only builds; merging to main publishes). Films: `scripts/demo/lessons.mjs` + `encode.mjs`, re-film after the changes below.
+- [x] Local models without Ollama: Qwen4 abliterated fails. Cause: chats went through Ollama, which loads it with a 262144 context, and the model comes in two parts our engine couldn't list. Now every local model runs in our own engine (fetched the first time, `runHere` in lib/engine.ts). Checked with the real files: loads in 11 s, 10.5 tokens/s.
+- [x] Effort: Ultra on top (xhigh = "Max", max = "Ultra"), each level cooler, moving aurora and animated words in Ultra, smaller bar, even meter icon instead of uneven bars
+- [x] Remove the mode menu (presets) and Compare from the message box; a + menu instead of the clip (files, project, commands, Deep Research, tools, own modes)
+- [x] Buttons look like iOS liquid glass at rest and change on hover
+- [x] A ring next to Send: context window used, Compact, plan limits, money this month
+- [x] Nothing in the top right (keys, light/dark, private)
+- [x] No suggestions on an empty chat; "+ New" instead of "New session"
+- [x] Typing dots in a bubble like Orbit instead of the three moons
+
 # MoonlightC progress
+- [x] Errors name no company and no longer suggest a random model ("Choose another model" opens the menu and retries)
+- [x] A private chat with messages can't be turned into a saved one from the + menu
+- [ ] CI green, re-film, site live, 0.7.8 built and installed
 
 ## Live problems (2026-12-29)
 - [ ] Site down until Vercel unblocks the account (2027-01-25). It ran on Netlify for a few hours. The owner said not yet and to wait for Vercel, so the Netlify site is private (team login only) and nothing may be deployed there. On Jan 25: check moonlightc.vercel.app answers, then promote main.
@@ -18,7 +32,8 @@ STATUS: BUILDING
 - [x] W Owner 2026-12-30: GitHub repo renamed to robertpierson/stjarna. Old links and the installed app's update check forward (checked). Never create a new repo called moonlightc, that breaks the forwarding. moonlightc-mods keeps its name because installed apps read it.
 - [x] X Owner 2026-12-30: 0.7.5, merged (PR 181), CI green. Third tab is **Orbit** (router with failover, own chats, compacting, calendar with time zones), Norse presets, 8 settings tabs, Private button, packs, every model told it is in Stjarna, Claude prompt caching, scan the PC for chat exports, effort in Orbit, clear menus, turning star, a second window on Shift click.
 - [ ] Y Next, owner asked 2026-12-30, in this order: (1) DONE in 0.7.5: the PC app and the Chrome extension talk directly (extension-link.mjs). Still open: the side panel loads its chat from the site, which is down until Jan 25. (2) Website update, published to robertpierson.github.io/stjarna (never touch the existing robertpierson.github.io repo). (3) Real use for developers. (4) First run offers to bring chats over. (5) More plugins.
-- [ ] Z 0.7.6, branch claude/your-folder (on top of claude/site): a chat with Claude Code works in a folder the owner picks, shows branch and changes, commits, puts aside. `desktop/src/repo.mjs`, `components/chat/work-folder.tsx`, `lib/chat-folder.ts`. Local tests pass. Still to do: PR, CI, installer.
+- [x] Z 0.7.6, branch claude/your-folder (on top of claude/site): a chat with Claude Code works in a folder the owner picks, shows branch and changes, commits, puts aside. `desktop/src/repo.mjs`, `components/chat/work-folder.tsx`, `lib/chat-folder.ts`. Local tests pass. Still to do: PR, CI, installer. Merged as PR 183 (all tests green), ships to the owner inside 0.7.7.
+- [ ] AA 0.7.7, branch claude/bring-chats: one effort scale for every model (`core/src/thinking.ts`, `chat/thinking-select.tsx`), slide bars (`ui/slide-bar.tsx`), fresh taskbar icon (`desktop/src/shortcuts.mjs`), export files found in Downloads are offered (`lib/find-exports.ts`). Next: CI, installer, install on the owner PC and look at the taskbar pin.
 - [x] Website for github.io, live 2026-12-30 (PR 182): `site/` (one static page), published by `.github/workflows/site.yml` to robertpierson.github.io/stjarna. When 0.7.5 is published the page picks up the new version by itself. Never touch the owner's repo robertpierson.github.io.
 
 ## Owner requests 2026-12-18 (big cleanup, see docs/PLAN.md for detail)

@@ -11,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/shots/chat.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Chat with any model" },
       { src: "/shots/models.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Use your own keys" },
       { src: "/shots/projects.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Projects keep files and chats together" },
-      { src: "/shots/studio.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Make images, video and voice" },
+      { src: "/shots/orbit.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Hand jobs to Orbit" },
       { src: "/shots/code.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Build apps in Code" },
     ],
     id: "/app",
@@ -30,7 +30,7 @@ export default function manifest(): MetadataRoute.Manifest {
     // Long-press (or right-click) the installed app's icon.
     shortcuts: [
       // Most people want a new chat, so it comes first.
-      { name: "New session", short_name: "New session", url: "/app", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "New chat", short_name: "New chat", url: "/app", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Remote control my PC", short_name: "Remote control", url: "/app?open=remote", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
   };

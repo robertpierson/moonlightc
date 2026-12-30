@@ -21,7 +21,7 @@ test("distros restyle the app and change which sections show", async ({ page }) 
   await page.getByRole("button", { name: /^Mani\b/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", /^moonstone/);
   await go(page, "Chat");
-  await expect(page.getByLabel("Message", { exact: true })).toHaveClass(/min-h-20/);
+  await expect(page.getByLabel("Message", { exact: true })).toHaveClass(/text-\[1\.0625rem\]/);
   await openMenu(page);
   await expect(page.getByRole("button", { name: "Studio", exact: true }).locator("visible=true")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Settings", exact: true }).locator("visible=true")).toHaveCount(1);

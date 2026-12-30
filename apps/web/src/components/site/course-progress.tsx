@@ -1,5 +1,6 @@
 "use client";
 
+import { AppLink } from "@/components/site/app-link";
 import { CheckCircle, Circle } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -69,9 +70,9 @@ export function CourseProgress() {
           {count ? "Continue" : "Start the course"}
         </Link>
       ) : (
-        <Link href="/app" className="btn-primary shrink-0 px-6 py-3">
+        <AppLink className="btn-primary shrink-0 px-6 py-3">
           Open the app
-        </Link>
+        </AppLink>
       )}
     </div>
   );

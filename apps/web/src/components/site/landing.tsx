@@ -1,3 +1,4 @@
+import { AppLink, STATIC_SITE } from "@/components/site/app-link";
 import Image from "next/image";
 import Link from "next/link";
 import { Arrival } from "./arrival";
@@ -16,21 +17,24 @@ import { Places, Superpowers } from "./showcase";
 
 const EVERYTHING = [
   { shot: "chat", title: "Chat", body: "Every model your keys unlock, in one conversation." },
-  { shot: "models", title: "One menu for every model", body: "Switch whenever you like, mid-chat." },
-  { shot: "projects", title: "Projects", body: "Folders of chats with their own instructions and files." },
+  { shot: "effort", title: "Ultra", body: "One effort bar for every model. At the top, the AI checks its own work before it answers." },
+  { shot: "orbit", title: "Orbit", body: "Give it a job. It goes to the best of your models, now or every Monday at 8." },
+  { shot: "calendar", title: "A calendar that does the work", body: "Jobs and reminders on any day, on repeat, in any time zone." },
+  { shot: "folder", title: "Your own project folder", body: "Claude Code edits your files. You read every change and commit it." },
   { shot: "code", title: "Apps that run", body: "Describe an app and use it right away, beside the chat." },
+  { shot: "import", title: "Bring your chats", body: "Your ChatGPT and Claude history comes along, straight from the export." },
+  { shot: "models", title: "One menu for every model", body: "Switch whenever you like, mid-chat." },
+  { shot: "private", title: "Private chat", body: "A chat that's never saved anywhere." },
   { shot: "memory", title: "Memory you control", body: "Off until you turn it on. See and delete every fact." },
-  { shot: "private", title: "Private mode", body: "A chat that's never saved anywhere." },
-  { shot: "connections", title: "Connections", body: "GitHub, Google, Notion, Slack and any MCP server, with your OK before it acts." },
   { shot: "plugins", title: "Claude plugins", body: "Install skills, slash commands and connectors made for Claude." },
-  { shot: "theme", title: "Make it yours", body: "Themes, layouts and which sections you see." },
+  { shot: "theme", title: "Make it yours", body: "Pastel themes, light or dark, and a clear glass window on your PC." },
 ];
 
 /** Newest real features, newest first (keep in step with lib/whats-new.ts). */
 const LATEST = [
-  { date: "December 18, 2026", title: "Hub", body: "A home for your day: a short brief, your tasks with reminders, and one tap to plan your day with AI.", href: "/app?open=hub", action: "Open Hub" },
-  { date: "December 17, 2026", title: "Free AI in your browser", body: "Chat with no key and no account. A small AI downloads once and runs on your computer, so nothing you type leaves it.", href: "/app", action: "Start chatting free" },
-  { date: "December 17, 2026", title: "Compare answers", body: "Ask once and see several models answer side by side.", href: "/app?open=compare", action: "Try Compare" },
+  { date: "December 30, 2026", title: "Ultra", body: "Slide the effort bar all the way up. The AI drafts, checks its own work, then answers.", href: "/models", action: "See how models work" },
+  { date: "December 30, 2026", title: "Your own project folder", body: "Point Claude Code at a folder. See your branch, read every change and commit from the chat.", href: "/code", action: "See Code" },
+  { date: "December 30, 2026", title: "Orbit", body: "Hand over a job and it goes to the best of your models. Put it on the calendar and it repeats.", href: "/#powers", action: "See Orbit" },
 ];
 
 export function Landing() {
@@ -43,24 +47,32 @@ export function Landing() {
         <section className="hero sky relative -mt-16 flex flex-col overflow-hidden pt-16">
           <div className="relative z-10 mx-auto flex max-w-5xl flex-col items-center px-4 pt-[clamp(2.5rem,9vh,6rem)] text-center sm:px-6">
             <h1 className="text-[clamp(3rem,8.2vw,6.25rem)] leading-[0.98]">
-              <Words text="Free AI," />
+              <Words text={STATIC_SITE ? "Every AI," : "Free AI,"} />
               <br />
-              <Words text="in your browser." start={2} />
+              <Words text={STATIC_SITE ? "in one app." : "in your browser."} start={2} />
             </h1>
             <p className="fade-up mt-6 max-w-[40ch] text-lg text-[var(--mist)] sm:text-xl" style={{ "--d": "0.6s" } as React.CSSProperties}>
-              Start chatting with no key and no account. When you want more, add a free Google or Groq key, or bring Claude and GPT. Open source.
+              {STATIC_SITE
+                ? "Chat, code and hand off jobs with Claude, GPT, Gemini and more. Start with a free key, or models on your own PC. Open source."
+                : "Start chatting with no key and no account. When you want more, add a free Google or Groq key, or bring Claude and GPT. Open source."}
             </p>
             {/* No entrance animation here: the buttons are the one thing a visitor must see right away. */}
             <div className="hero-ctas mt-8 flex flex-wrap justify-center gap-3">
-              <Link prefetch={false} href="/app" className="cta-web btn-primary px-7 py-3 text-base">
-                Start chatting free
-              </Link>
-              <Link href="/download" className="cta-download btn-silver px-7 py-3 text-base">
-                Download
-              </Link>
+              <AppLink className="cta-web btn-primary px-7 py-3 text-base">Start chatting free</AppLink>
+              {STATIC_SITE ? (
+                <a href="#see" className="cta-download btn-silver px-7 py-3 text-base">
+                  See it work
+                </a>
+              ) : (
+                <Link href="/download" className="cta-download btn-silver px-7 py-3 text-base">
+                  Download
+                </Link>
+              )}
             </div>
             <p className="mt-4 max-w-[46ch] text-sm text-[var(--faint)]">
-              The no-key AI is small and runs on your computer&apos;s graphics chip. Where a device can&apos;t run it, the app shows the free keys instead.
+              {STATIC_SITE
+                ? "Free for Windows, Mac and Linux. No account needed."
+                : "The no-key AI is small and runs on your computer's graphics chip. Where a device can't run it, the app shows the free keys instead."}
             </p>
           </div>
           <div
@@ -82,7 +94,7 @@ export function Landing() {
               <h2 id="see" className="on-night text-[clamp(2.6rem,6.5vw,5rem)] leading-[1.0]">
                 See it work.
               </h2>
-              <p className="on-night-soft mx-auto mt-3 max-w-[40ch] text-lg">The real app, start to finish, in 25 seconds.</p>
+              <p className="on-night-soft mx-auto mt-3 max-w-[40ch] text-lg">The real app, start to finish, in half a minute.</p>
             </div>
             <div className="w-[min(100%,72rem,calc((100svh-15rem)*1.6))]">
               <DemoVideo
@@ -91,13 +103,14 @@ export function Landing() {
               />
               <p className="scene-caption mt-3 text-center text-xs">
                 <span className="on-night-soft">
-                  Filmed in the real web app, with a sample conversation.
+                  Filmed in the real app, with sample answers.
                 </span>
               </p>
             </div>
           </div>
         </section>
 
+        {!STATIC_SITE && (
         <section aria-labelledby="try" className="px-4 pt-32 text-center sm:px-6">
           <h2 id="try" className="text-[clamp(2.4rem,6vw,4.5rem)] leading-[1.0]">
             Try it now.
@@ -107,13 +120,14 @@ export function Landing() {
           </p>
           <AskBox />
         </section>
+        )}
 
         {/* Giant names sliding past. */}
         <section aria-label="Works with" className="edge-fade overflow-hidden pt-28 pb-10">
           <p className="mb-6 text-center text-sm text-[var(--faint)]">Works with keys from</p>
           <div className="slide-x flex w-max gap-[0.4em] text-[clamp(3.5rem,11vw,9.5rem)] leading-none font-medium tracking-[-0.05em] whitespace-nowrap text-[var(--ink)]">
             {COMPANIES.map((c, i) => (
-              <span key={c} className={i % 2 ? "text-[#848da0]" : ""}>
+              <span key={c} className={i % 2 ? "text-[#7d88ad]" : ""}>
                 {c}
                 {i < COMPANIES.length - 1 && "."}
               </span>
@@ -121,7 +135,7 @@ export function Landing() {
           </div>
           <div
             aria-hidden
-            className="slide-x-rev mt-4 flex w-max gap-[0.9em] text-[clamp(1.8rem,5vw,4rem)] leading-none font-normal tracking-[-0.04em] whitespace-nowrap text-[#848da0]"
+            className="slide-x-rev mt-4 flex w-max gap-[0.9em] text-[clamp(1.8rem,5vw,4rem)] leading-none font-normal tracking-[-0.04em] whitespace-nowrap text-[#7d88ad]"
           >
             {[...BRANDS, ...BRANDS].map(([icon, name], i) => (
               <span key={i} className="flex items-center gap-[0.35em]">
@@ -139,7 +153,7 @@ export function Landing() {
               <h2 id="all" className="text-[clamp(2.4rem,6vw,4.5rem)] leading-[1.0]">
                 Everything in one app.
               </h2>
-              <p className="mt-4 max-w-[46ch] text-lg text-[var(--mist)]">Not just chat. Here&apos;s what else is inside, all with your own keys.</p>
+              <p className="mt-4 max-w-[46ch] text-lg text-[var(--mist)]">Not just chat. Jobs, a calendar, your code, your old chats, all with your own keys.</p>
             </div>
             <div className="mt-12 [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
               <div className="gallery-track flex w-max gap-5 pr-[10vw] pl-[max(1rem,calc((100vw-72rem)/2+1.5rem))]">
@@ -159,8 +173,8 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
-          <SectionTitle title="One workspace. Four capabilities." />
+        <section id="powers" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-28 sm:px-6">
+          <SectionTitle title="One workspace. Five capabilities." />
           <Superpowers />
         </section>
 
@@ -183,7 +197,7 @@ export function Landing() {
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pt-32 sm:px-6">
-          <SectionTitle title="Wherever you are." body="On your computer, in any browser, and inside Chrome. Free on every one." />
+          <SectionTitle title="Wherever you are." body={STATIC_SITE ? "On your computer and inside Chrome. Free on both." : "On your computer, in any browser, and inside Chrome. Free on every one."} />
           <Places />
         </section>
 
@@ -226,17 +240,16 @@ export function Landing() {
           </p>
         </section>
 
-        <Cta title="Every AI, on every device you own." body="Start in your browser in a minute. Add the desktop app when you want your PC in the mix.">
-          <Link href="/download" className="btn-silver px-7 py-3 text-base">
-            Download
-          </Link>
-          <Link
-            prefetch={false}
-            href="/app"
-            className="rounded-full px-7 py-3 text-base font-medium text-white ring-1 ring-white/25 transition hover:bg-white/10"
+        <Cta title="Every AI, on every device you own." body={STATIC_SITE ? "Install it in a minute. Add a free key and ask your first question." : "Start in your browser in a minute. Add the desktop app when you want your PC in the mix."}>
+          {!STATIC_SITE && (
+            <Link href="/download" className="btn-silver px-7 py-3 text-base">
+              Download
+            </Link>
+          )}
+          <AppLink className="btn-primary px-7 py-3 text-base"
           >
             Open web app
-          </Link>
+          </AppLink>
         </Cta>
       </main>
       <SiteFooter />

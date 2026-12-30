@@ -14,7 +14,7 @@ import { prettyShortcut } from "@/lib/customize";
 
 const noSubscribe = () => () => {};
 
-export type View = "chat" | "remote" | "storage" | "community" | "friends" | "chats" | "library" | "studio" | "compare" | "subscriptions" | "automations" | "cowork" | "code" | "terminal" | "projects" | "models" | "settings" | "hub";
+export type View = "chat" | "remote" | "storage" | "community" | "friends" | "chats" | "library" | "studio" | "subscriptions" | "automations" | "cowork" | "code" | "terminal" | "projects" | "models" | "settings" | "hub";
 /** Three tabs: Chat (Code lives inside it), Cloud ("cowork" inside the app) and Orbit ("hub"). */
 export type Workspace = "chat" | "cowork" | "code" | "hub";
 
@@ -30,7 +30,7 @@ export function workspaceOf(v: View, previous: Workspace): Workspace {
 }
 
 type Item = { id: View; label: string; desktopOnly?: boolean; needsAccounts?: boolean };
-// Compare, Code and folders live inside Chat itself now (composer menu, sidebar + menu), so they aren't listed here.
+// Code and folders live inside Chat itself now (composer menu, sidebar + menu), so they aren't listed here.
 const CHAT_ITEMS: Item[] = [
   { id: "models", label: "Model library", desktopOnly: true },
   { id: "terminal", label: "Terminal", desktopOnly: true },
@@ -40,7 +40,6 @@ const CHAT_ITEMS: Item[] = [
 // Reachable from the command palette and links, not the sidebar.
 const CODE_ITEMS: Item[] = [
   { id: "code", label: "Code" },
-  { id: "compare", label: "Compare" },
   { id: "library", label: "Folders" },
   { id: "projects", label: "Local projects", desktopOnly: true },
   { id: "subscriptions", label: "Subscriptions" },

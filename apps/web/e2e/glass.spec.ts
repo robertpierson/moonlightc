@@ -21,11 +21,11 @@ test("the highlight flows to the row under the mouse and leaves with it", async 
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
 
-  const ideas = page.getByRole("navigation", { name: "More to try" });
-  await ideas.getByRole("button", { name: "Compare two AIs" }).hover();
-  await expect.poll(async () => (await drop(ideas)).opacity).toBe("1");
+  const row = page.locator("[data-glass]").filter({ has: page.getByRole("button", { name: "More ways to start" }) });
+  await page.getByRole("button", { name: "More ways to start" }).hover();
+  await expect.poll(async () => (await drop(row)).opacity).toBe("1");
   await page.mouse.move(640, 5);
-  await expect.poll(async () => (await drop(ideas)).opacity).toBe("0");
+  await expect.poll(async () => (await drop(row)).opacity).toBe("0");
 });
 
 test("reduced motion: nothing grows, slides or springs", async ({ page }) => {
@@ -38,9 +38,9 @@ test("reduced motion: nothing grows, slides or springs", async ({ page }) => {
 
 test("a side menu opens beside its frosted parent and can be used", async ({ page }) => {
   await page.goto("/app");
-  await page.getByRole("button", { name: "Mode", exact: true }).click();
-  await page.getByRole("menuitem", { name: "More options" }).click();
-  const pick = page.locator('[data-slot="dropdown-menu-sub-content"]').getByRole("menuitemradio").first();
+  await page.getByRole("button", { name: "Add files and more" }).click();
+  await page.getByRole("menuitem", { name: "Your modes" }).click();
+  const pick = page.locator('[data-slot="dropdown-menu-sub-content"]').getByRole("menuitem").first();
   await pick.click({ timeout: 5000 });
   await expect(page.getByRole("menu")).toHaveCount(0);
 });

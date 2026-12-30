@@ -53,7 +53,7 @@ export const COURSE: Module[] = [
         goal: "Have at least one AI model ready to chat with.",
         film: "connect",
         steps: [
-          { title: "Open Models and keys", body: "In the web app, click Connect a model (or the key button at the top right)." },
+          { title: "Open Models and keys", body: "In the web app, click Connect a model, or Settings, then Models and keys." },
           { title: "Pick the company", body: "Choose Anthropic, OpenAI, Google or another. The form links straight to the page where that company makes keys." },
           { title: "Paste the key and check it", body: "Click Check key and connect. Stjarna makes one real test call and lists every model the key unlocks." },
         ],
@@ -135,12 +135,12 @@ export const COURSE: Module[] = [
         slug: "modes",
         title: "Modes",
         minutes: 2,
-        goal: "Change how the AI answers: general, research, private and your own.",
+        goal: "Change how the AI answers: research, ready-made modes and your own.",
         steps: [
-          { title: "Open the mode menu", body: "Click the mode button under the message box (it says General)." },
-          { title: "Pick one", body: "Each mode sets the AI's instructions and creativity. More options shows every mode." },
+          { title: "Open Your modes", body: "Click the + in the message box, then Your modes." },
+          { title: "Pick one", body: "Each mode sets the AI's instructions and creativity. Its name shows next to the +, and one click takes it off." },
           { title: "Add a ready-made one", body: "Settings, then Modes, then Ready-made modes: an interview coach, a language partner, a trip planner and more. Click Add, then edit it however you like." },
-          { title: "Make your own", body: "Settings, then Modes. Write instructions once (\"answer like a patient teacher\") and pin the mode to the top." },
+          { title: "Make your own", body: "Settings, then Modes. Write instructions once (\"answer like a patient teacher\") and save. It shows up in the + menu." },
         ],
         check: {
           q: "Where do you make your own mode?",
@@ -156,7 +156,7 @@ export const COURSE: Module[] = [
         goal: "Group chats that share instructions, files and tools.",
         film: "projects",
         steps: [
-          { title: "Create one", body: "In the left bar, click Projects, then New project." },
+          { title: "Create one", body: "Click the arrow next to New, then New folder." },
           { title: "Give it instructions and files", body: "Every chat inside it follows them, whichever model you use." },
           { title: "Chat inside it", body: "Click New chat in the project. You can also move a chat into a project from the project menu under the message box." },
         ],
@@ -176,7 +176,7 @@ export const COURSE: Module[] = [
         steps: [
           { title: "Memory is off until you turn it on", body: "Settings, then Memory, then Let the AI remember things. Click Save changes." },
           { title: "See and delete every fact", body: "Each remembered fact is listed. Edit or delete any of them at any time." },
-          { title: "Private mode", body: "Pick Private in the mode menu. A private chat is never saved, and it disappears when you start a new one." },
+          { title: "Private chats", body: "Click the arrow next to New, then New private chat. A private chat is never saved, and it disappears when you start a new one." },
         ],
         check: {
           q: "Is memory on when you first start?",
@@ -208,12 +208,12 @@ export const COURSE: Module[] = [
         minutes: 3,
         goal: "Attach files, talk instead of typing, and let the AI search the web.",
         steps: [
-          { title: "Attach", body: "Click the paperclip, drag files onto the chat, or paste a picture. Images, PDFs and text or code files work." },
+          { title: "Attach", body: "Click the +, drag files onto the chat, or paste a picture. Images, PDFs and text or code files work." },
           { title: "Talk", body: "The microphone turns speech into text. The talk button next to it has a spoken conversation." },
-          { title: "Tools", body: "Click Tools under the message box (or type /tools) so the AI can read links and run Python. Add a search key in Models and keys and it can search the web too." },
+          { title: "Tools", body: "Click the +, then Web search and tools (or type /tools), so the AI can read links and run Python. Add a search key in Models and keys and it can search the web too." },
         ],
         check: {
-          q: "What does the Tools switch let the AI do?",
+          q: "What does Web search and tools let the AI do?",
           options: ["Read links, run Python and (with a search key) search the web", "Change your password", "Install apps"],
           answer: 0,
           why: "Tools gives the AI the web and a Python sandbox, only while it's on.",

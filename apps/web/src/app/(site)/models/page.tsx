@@ -1,6 +1,6 @@
+import { AppLink } from "@/components/site/app-link";
 import { ArrowsClockwise, Gift, HardDrives, Tag, ToggleRight } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { BrandMark, COMPANY_MARK } from "@/components/site/brands";
 import { Cta, PageHero, SectionTitle, SITE_VIEWPORT, SitePage } from "@/components/site/chrome";
 import { AutoRoutes, ModelMenu, QuickConnect } from "@/components/site/demos";
@@ -15,9 +15,9 @@ export default function Models() {
   return (
     <SitePage>
       <PageHero title="Every model. Your keys." body="Bring a key from any AI company. Stjarna lists everything it unlocks, live, and lets you switch whenever you like.">
-        <Link prefetch={false} href="/app" className="btn-primary px-7 py-3">
+        <AppLink className="btn-primary px-7 py-3">
           Open web app
-        </Link>
+        </AppLink>
       </PageHero>
 
       <StickySteps
@@ -92,9 +92,9 @@ export default function Models() {
       <TopicQuestions topic="Keys and costs" />
 
       <Cta title="Your keys, every model." body="Open the web app and add your first key. It takes about a minute.">
-        <Link prefetch={false} href="/app" className="btn-silver px-7 py-3">
+        <AppLink className="btn-silver px-7 py-3">
           Open web app
-        </Link>
+        </AppLink>
       </Cta>
     </SitePage>
   );

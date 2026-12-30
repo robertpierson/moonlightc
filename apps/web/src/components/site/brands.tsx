@@ -1,3 +1,4 @@
+import { BASE } from "./app-link";
 import type { CSSProperties } from "react";
 
 /** AI brands with their marks (public/brands, from Lobe Icons, MIT) and the model name people know them by. */
@@ -38,5 +39,5 @@ export const COMPANY_MARK: Record<string, string> = {
 
 /** A brand mark drawn in the current text color. */
 export function BrandMark({ icon, className = "" }: { icon: string; className?: string }) {
-  return <i aria-hidden className={`brand-mark ${className}`} style={{ "--m": `url(/brands/${icon}.svg)` } as CSSProperties} />;
+  return <i aria-hidden className={`brand-mark ${className}`} style={{ "--m": `url(${BASE}/brands/${icon}.svg)` } as CSSProperties} />;
 }
