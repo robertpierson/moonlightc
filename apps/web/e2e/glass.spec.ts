@@ -35,3 +35,12 @@ test("reduced motion: nothing grows, slides or springs", async ({ page }) => {
   const moving = await page.evaluate(() => [...document.querySelectorAll(".glass-settle, .glass-drop, [data-glass]")].filter((e) => getComputedStyle(e).animationName !== "none" || (e.matches(".glass-drop") && getComputedStyle(e).transitionDuration !== "0s")).length);
   expect(moving).toBe(0);
 });
+
+test("a side menu opens beside its frosted parent and can be used", async ({ page }) => {
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Mode", exact: true }).click();
+  await page.getByRole("menuitem", { name: "More options" }).click();
+  const pick = page.locator('[data-slot="dropdown-menu-sub-content"]').getByRole("menuitemradio").first();
+  await pick.click({ timeout: 5000 });
+  await expect(page.getByRole("menu")).toHaveCount(0);
+});
