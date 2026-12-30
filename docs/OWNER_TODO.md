@@ -6,6 +6,11 @@ Do them in order. When done, tell Claude "done, continue".
 Vercel turned every site on your account off until then. Skip the Supabase address steps I gave you before. MoonlightC is off Netlify.
 Your reenvision-test site used up the allowance: about 28,600 of its requests failed in 9 days. Say "fix reenvision-test" before Jan 25, or it can happen again.
 
+## Try this: two windows (Dec 29, 2026, 1 minute)
+1. In MoonlightC on your PC press Ctrl+N. A second window opens.
+2. Pick Claude Code in one and a model on your PC in the other. Send both a message at the same time.
+3. On any chat press the three dots, then Open in new window.
+
 ## Try this: Clear window and the new Agent (Dec 29, 2026, 1 minute)
 1. Open MoonlightC on your PC. Settings, Appearance: turn on Clear window. Your wallpaper shows through, blurred like gel.
 2. Drag "How clear" to change it. Turning it on also switches to dark mode, because light text reads best on it. The switch turns it on and off right away.
@@ -18,7 +23,7 @@ Your reenvision-test site used up the allowance: about 28,600 of its requests fa
 4. Ask: how many contributions do I have this year. The page glows blue while it reads.
 5. If Home PC isn't in the menu, open https://moonlightc.vercel.app/app in the same Chrome, sign in with your two-step code, then open the panel again.
 
-## Desktop 0.6.99: say "publish 0.6.99"
+## Desktop 0.7.0: say "publish 0.7.0"
 It goes on your own PC first. Publishing gives it to everyone else.
 
 ## Chat in the Chrome extension (Dec 24, 2026, 2 minutes)

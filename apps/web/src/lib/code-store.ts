@@ -40,6 +40,14 @@ const load = () =>
     emit();
   })());
 
+// Another window saved or deleted a project: read them again, so an old copy here never overwrites newer work.
+const windows = typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel("moonc:code");
+windows?.addEventListener("message", () => {
+  if (!loading) return;
+  loading = undefined;
+  void load();
+});
+
 const DELETED = "moonc:code-deleted";
 const deletedIds = (): Record<string, number> => {
   try {
@@ -54,6 +62,7 @@ export async function saveProject(p: CodeProject) {
   projects = [p, ...projects.filter((x) => x.id !== p.id)];
   emit();
   await run("readwrite", (s) => s.put(p));
+  windows?.postMessage(0);
 }
 
 export async function deleteProject(id: string) {
@@ -61,6 +70,7 @@ export async function deleteProject(id: string) {
   localStorage.setItem(DELETED, JSON.stringify({ ...deletedIds(), [id]: Date.now() }));
   emit();
   await run("readwrite", (s) => s.delete(id));
+  windows?.postMessage(0);
 }
 
 /** Put back a project that was just deleted (the Undo on "Deleted …"). */

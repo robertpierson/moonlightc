@@ -45,8 +45,8 @@ import { isAuto } from "@/lib/auto-model";
 import { freePool, isFree } from "@/lib/free-models";
 import type { Artifact } from "@/lib/artifacts";
 import { PREVIEW_EVENT } from "@/lib/local-preview";
-import { OPEN_HUB_EVENT, useHubReminders } from "@/lib/hub-tasks";
-import { resumeJobs } from "@/lib/hub-worker";
+import { onHubFromOtherWindow, OPEN_HUB_EVENT, useHubReminders } from "@/lib/hub-tasks";
+import { pump, releaseJobs, resumeJobs } from "@/lib/hub-worker";
 import { postInbox } from "@/lib/inbox";
 import { tick as agentTick } from "@/lib/agent-schedule";
 import { availableViews, paletteSections, PhoneTabs, SectionNav, SettingsButton, WorkspaceSwitch, workspaceOf, type View, type Workspace } from "@/components/desktop/nav";
@@ -141,6 +141,12 @@ function Shell() {
   );
 }
 
+/** /app?chat=id: a new window opened on that chat. */
+function linkedChat() {
+  const id = new URLSearchParams(location.search).get("chat");
+  return id ? getState().chats.find((c) => c.id === id && !c.locked) : undefined;
+}
+
 const openTab = (path: string) => void window.open(path, "_blank", "noopener");
 
 function Inner({ panel }: { panel: boolean }) {
@@ -148,7 +154,9 @@ function Inner({ panel }: { panel: boolean }) {
   const connections = useStore((s) => s.connections);
   const lastModel = useStore((s) => s.lastModel);
   const [draft, setDraft] = useState<Chat>(newChat);
-  const [activeId, setActiveId] = useState<string>();
+  const [activeId, setActiveId] = useState(() => linkedChat()?.id);
+  // A second window: the main one runs what must happen only once.
+  const extra = !!desktop()?.extra;
   const [navOpen, setNavOpen] = useState(false);
   // Code can use the whole window (the sidebar comes back in every other section).
   const [navHidden, setNavHidden] = useState(false);
@@ -198,7 +206,7 @@ function Inner({ panel }: { panel: boolean }) {
   // Desktop: offer AI keys already set up on this PC (shown masked; nothing is added until you pick them).
   useEffect(() => {
     const b = desktop();
-    if (!b) return;
+    if (!b || b.extra) return;
     b.keys.scan().then((list) => {
       const fresh = list.filter((k) => !getState().connections.some((c) => c.apiKey === k.value));
       const sig = fresh.map((k) => k.masked).join(",");
@@ -242,7 +250,7 @@ function Inner({ panel }: { panel: boolean }) {
   }, []);
   const [modesOpen, setModesOpen] = useState(false);
   // A link like /app?open=studio opens that section from the first frame, so nothing can switch it back to Chat.
-  const [view, setView] = useState<View>(() => linkedSection() ?? "chat");
+  const [view, setView] = useState<View>(() => linkedSection() ?? (linkedChat()?.workspace === "cowork" ? "cowork" : "chat"));
   const [workspace, setWorkspace] = useState<Workspace>(() => workspaceOf(view, "chat"));
   const [codeProjectId, setCodeProjectId] = useState<string>();
   const [codeChatId, setCodeChatId] = useState<string>();
@@ -270,7 +278,7 @@ function Inner({ panel }: { panel: boolean }) {
   useEffect(() => {
     noteSource();
     const u = new URL(location.href);
-    const keys = ["q", "title", "text", "url"].filter((k) => u.searchParams.has(k));
+    const keys = ["q", "title", "text", "url", "chat"].filter((k) => u.searchParams.has(k));
     if (!keys.length) return;
     for (const k of keys) u.searchParams.delete(k);
     history.replaceState(history.state, "", u.pathname + u.search + u.hash);
@@ -462,6 +470,7 @@ ${summary}
     pickRef.current = pickModel;
   });
   useEffect(() => {
+    if (extra) return;
     const run = () =>
       void checkNewModels().then((found) => {
         for (const { conn, models } of found) {
@@ -476,7 +485,7 @@ ${summary}
     const first = setTimeout(run, 8000);
     const every = setInterval(run, 3_600_000);
     return () => (clearTimeout(first), clearInterval(every));
-  }, []);
+  }, [extra]);
   // Each tab comes back to the session you left open there.
   const lastIn = useRef<Partial<Record<"chat" | "cowork", string>>>({});
   const switchWorkspace = (w: Workspace) => {
@@ -564,11 +573,16 @@ ${summary}
   // The Agent's jobs keep going on any tab; ones cut off by a reload start again. Repeating jobs and the morning
   // brief run on time while the app is open.
   useEffect(() => {
+    if (extra) {
+      addEventListener("pagehide", releaseJobs);
+      return () => removeEventListener("pagehide", releaseJobs);
+    }
     resumeJobs();
     agentTick();
     const t = setInterval(() => agentTick(), 30_000);
-    return () => clearInterval(t);
-  }, []);
+    const off = onHubFromOtherWindow(pump);
+    return () => (clearInterval(t), off());
+  }, [extra]);
   useEffect(() => {
     const open = () => go("hub");
     window.addEventListener(OPEN_HUB_EVENT, open);
@@ -591,6 +605,10 @@ ${summary}
       if (matchShortcut(e, look.shortcuts.newChat)) {
         e.preventDefault();
         start();
+      }
+      if (desktop()?.newWindow && matchShortcut(e, "mod+n")) {
+        e.preventDefault();
+        void desktop()?.newWindow?.();
       }
       // Ctrl+Shift+N: new folder. Ctrl+1/2/3: Chat, Agent, Today.
       if (matchShortcut(e, "mod+shift+n")) {
@@ -787,11 +805,15 @@ ${summary}
     <TooltipProvider>
       <LookApplier />
       <ModHost />
-      <AutomationRunner />
-      <RenewalReminders />
-      <ConsentPrompt />
+      {!extra && (
+        <>
+          <AutomationRunner />
+          <RenewalReminders />
+          <ConsentPrompt />
+        </>
+      )}
       {accountsEnabled && <SyncRunner />}
-      {accountsEnabled && desktop() && <RemoteHost />}
+      {accountsEnabled && desktop() && !extra && <RemoteHost />}
       {offer && (
         <div role="dialog" aria-label="Apply shared distro" className="fixed inset-x-0 top-0 z-50 flex flex-wrap items-center gap-3 border-b bg-popover p-3 text-sm shadow">
           <span className="flex-1">

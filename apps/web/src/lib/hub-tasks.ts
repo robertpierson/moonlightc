@@ -2,6 +2,8 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import { desktop } from "./desktop";
+import { onOtherWindow } from "./other-windows";
 
 /** One thing to do. Kept on this device only. */
 export interface HubTask {
@@ -72,17 +74,16 @@ export function writeHubTasks(tasks: HubTask[]) {
 }
 function subscribe(l: () => void) {
   listeners.add(l);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key !== KEY) return;
-    cache = undefined;
-    l();
-  };
-  addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(l);
-    removeEventListener("storage", onStorage);
-  };
+  return () => void listeners.delete(l);
 }
+const otherWindow = new Set<() => void>();
+/** Called after another window changed the list. */
+export const onHubFromOtherWindow = (l: () => void) => (otherWindow.add(l), () => void otherWindow.delete(l));
+onOtherWindow(KEY, () => {
+  cache = undefined;
+  listeners.forEach((l) => l());
+  otherWindow.forEach((l) => l());
+});
 export const useHubTasks = () => useSyncExternalStore(subscribe, readHubTasks, () => EMPTY);
 
 /** Whether a due time has passed. */
@@ -114,6 +115,7 @@ export const OPEN_HUB_EVENT = "moonc:open-hub";
  */
 export function useHubReminders(onReminder?: (t: HubTask) => void) {
   useEffect(() => {
+    if (desktop()?.extra) return; // the main window reminds, so you hear it once
     const check = () => {
       const tasks = readHubTasks();
       const due = dueReminders(tasks);

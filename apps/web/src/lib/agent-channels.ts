@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { readInbox, writeInbox } from "./inbox";
+import { onOtherWindow } from "./other-windows";
 
 /** A separate conversation with the Agent for one subject (a move, a trip, a project). Kept on this device. */
 export interface Channel {
@@ -37,6 +38,11 @@ export const useChannels = () =>
     readChannels,
     () => EMPTY,
   );
+
+onOtherWindow(KEY, () => {
+  cache = undefined;
+  listeners.forEach((l) => l());
+});
 
 export function addChannel(name: string) {
   const n = name.trim().slice(0, 40);

@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld("moonc", {
   platform: process.platform,
   arch: process.arch,
   version: ipcRenderer.sendSync("version"),
+  // A second window or Quick ask: the main window does the once-only work (reminders, automations, remote control).
+  extra: process.argv.includes("--moonc-extra"),
+  newWindow: (chatId) => invoke("window:new", chatId),
   hardware: () => invoke("hardware"),
   ollama: {
     status: () => invoke("ollama:status"),

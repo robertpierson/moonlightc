@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { taskState, type HubTask } from "./hub-tasks";
+import { onOtherWindow } from "./other-windows";
 
 /** One message in the Agent thread. Kept on this device only. */
 export interface InboxMessage {
@@ -51,6 +52,11 @@ export const useInbox = () =>
     readInbox,
     () => EMPTY,
   );
+
+onOtherWindow(KEY, () => {
+  cache = undefined;
+  listeners.forEach((l) => l());
+});
 
 /** What the model is told before each reply: who it is, today's date and your list. */
 export function inboxPrompt(tasks: HubTask[], now: Date, call?: { seeing: boolean }) {
