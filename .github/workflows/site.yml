@@ -28,6 +28,7 @@ jobs:
       - name: Take the app's own pages out
         working-directory: apps/web
         run: |
+          find src -name "*.test.ts*" -delete
           rm -r "src/app/(app)" src/app/api "src/app/(site)/goodbye" src/app/manifest.ts src/app/robots.ts src/app/sitemap.ts src/proxy.ts public/sw.js
       - name: Build
         working-directory: apps/web
