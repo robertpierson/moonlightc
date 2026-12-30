@@ -353,5 +353,9 @@ Why: renaming those would sign people out, orphan their chats, or break updates 
 Alternatives: Skyndi (.com free). Moving the data folder (risk, no gain anyone sees).
 
 ## 2026-12-30 Logo is a rendered 3D star, not an SVG
-What: a 20-point star rendered in Blender, butter yellow at the top to peach at the bottom, on a sky blue tile. Tiles are PNG, the bare star is `public/icons/star.webp`, the large source is `docs/brand/star.png`. Icons under 64 px use a bigger star in the tile.
+What: a 20-point star rendered in Blender, butter yellow at the top to peach at the bottom, on a cream tile that the light tips melt into. Tiles are PNG, the bare star is `public/icons/star.webp`, the large source is `docs/brand/star.png`. Icons under 64 px use a bigger star in the tile.
 Why: the owner turned down every flat drawing and picked this one, asking for sun shades only. Alternative: an SVG trace, which loses the soft light on the facets.
+
+## 2026-12-30 Everything: one lead, several helpers, bounded rounds
+What: a job is a loop. The lead either finishes it or hands out 2 to 4 pieces, helpers do them at the same time, the lead checks them and either sends out more or writes the result. At most 5 rounds, busy models are retried after 3, 15 and 60 seconds, finished pieces survive a restart.
+Why: the owner wants to text a goal and have it not stop until it is done. The round limit keeps a model that never settles from spending without end. Alternative: a framework with tool calls for planning, which the smaller free and local models can't follow.

@@ -20,25 +20,25 @@ async function connectMock(page: Page) {
 }
 
 // The three tabs: Chat (Code lives inside it), Cloud and Agent. Plain words, no icons.
-test("the app has Chat, Cloud and Agent tabs, with Code inside Chat", async ({ page }) => {
+test("the app has Chat, Cloud and Everything tabs, with Code inside Chat", async ({ page }) => {
   await page.goto("/app");
   await openMenu(page);
   const modes = page.getByRole("group", { name: "Mode" }).locator("visible=true");
-  await expect(modes.getByRole("button")).toHaveText(["Chat", "Cloud", "Agent"]);
+  await expect(modes.getByRole("button")).toHaveText(["Chat", "Cloud", "Everything"]);
   await expect(modes.locator("svg")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.goto("/app?open=code");
   await expect(page).toHaveTitle(/^Code/);
   await openMenu(page);
-  await modes.getByRole("button", { name: "Agent" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Agent" })).toBeVisible();
+  await modes.getByRole("button", { name: "Everything" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Everything" })).toBeVisible();
   await expect(page.getByLabel("Your brief")).toContainText(/Good (morning|afternoon|evening)\./);
 });
 
 /** The Tasks list in the sidebar (behind its own tab on phones). */
 async function tasksPane(page: Page) {
   // Wait for the tab to render first: on a phone the list sits behind its own tab.
-  await page.getByRole("heading", { level: 1, name: "Agent" }).waitFor({ state: "attached" });
+  await page.getByRole("heading", { level: 1, name: "Everything" }).waitFor({ state: "attached" });
   const tab = page.getByRole("tab", { name: /^Tasks/ });
   if (await tab.isVisible()) await tab.click();
   return page.getByRole("complementary", { name: "Tasks" });
@@ -46,14 +46,14 @@ async function tasksPane(page: Page) {
 /** The task you opened, beside the conversation (in the Tasks tab on phones). */
 const openTask = (page: Page) => page.getByRole("complementary", { name: "Open task" });
 async function talkPane(page: Page) {
-  await page.getByRole("heading", { level: 1, name: "Agent" }).waitFor({ state: "attached" });
+  await page.getByRole("heading", { level: 1, name: "Everything" }).waitFor({ state: "attached" });
   const tab = page.getByRole("tab", { name: "Conversation" });
   if (await tab.isVisible()) await tab.click();
   return page.getByRole("log", { name: "Messages" });
 }
 
-// With no model yet, what you tell the Agent still lands in Tasks, and one tap connects a model.
-test("Agent: with no model, messages become tasks and Connect a model opens the key form", async ({ page }) => {
+// With no model yet, what you tell it still lands in Tasks, and one tap connects a model.
+test("Everything: with no model, messages become tasks and Connect a model opens the key form", async ({ page }) => {
   await page.goto("/app?open=hub");
   await page.getByLabel("Message Stjarna").fill("Call the dentist tomorrow 10am");
   await page.getByLabel("Message Stjarna").press("Enter");
@@ -67,7 +67,7 @@ test("Agent: with no model, messages become tasks and Connect a model opens the 
 });
 
 // Tasks: add with times, open one, mark it done, keep after reload, delete, hand one to Cloud.
-test("Agent: add, finish and keep tasks; hand one to Cloud", async ({ page }) => {
+test("Everything: add, finish and keep tasks; hand one to Cloud", async ({ page }) => {
   await page.goto("/app?open=hub");
   await expect(page.getByLabel("Your brief")).toContainText("Your list is clear");
   let pane = await tasksPane(page);
@@ -93,7 +93,7 @@ test("Agent: add, finish and keep tasks; hand one to Cloud", async ({ page }) =>
   await expect(page).toHaveTitle(/^Cloud/);
 });
 
-test("Agent: you text it in the conversation, and Plan my day answers there too", async ({ page }) => {
+test("Everything: you text it in the conversation, and Plan my day answers there too", async ({ page }) => {
   test.skip(!!process.env.BASE_URL, "needs the local mock provider");
   await connectMock(page);
   await page.goto("/app?open=hub");
@@ -105,14 +105,14 @@ test("Agent: you text it in the conversation, and Plan my day answers there too"
   await pane.getByLabel("New task").fill("Finish the essay");
   await pane.getByLabel("New task").press("Enter");
   await talkPane(page);
-  // Plan my day stays in the Agent: you see the ask and the answer in the conversation.
+  // Plan my day stays in the conversation: you see the ask and the answer in the conversation.
   await page.getByLabel("Your brief").getByRole("button", { name: "Plan my day" }).click();
   await expect(talk.locator("p", { hasText: /^Plan my day$/ })).toBeVisible();
   await expect(talk.getByRole("article", { name: "From Stjarna" }).last()).toContainText("Finish the essay", { timeout: 20_000 });
-  await expect(page).toHaveTitle(/^Agent/);
+  await expect(page).toHaveTitle(/^Everything/);
 });
 
-test("Agent: Plan my day works before any model is connected", async ({ page }) => {
+test("Everything: Plan my day works before any model is connected", async ({ page }) => {
   await page.goto("/app?open=hub");
   const pane = await tasksPane(page);
   await pane.getByLabel("New task").fill("Finish the essay");
@@ -124,8 +124,8 @@ test("Agent: Plan my day works before any model is connected", async ({ page }) 
   await expect(page.getByRole("region", { name: "Get a free AI" })).toBeVisible();
 });
 
-// A task whose time has come pops up once while the app is open, with a way to the Agent.
-test("Agent: a reminder pops up when its time comes", async ({ page }) => {
+// A task whose time has come pops up once while the app is open, with a way to Everything.
+test("Everything: a reminder pops up when its time comes", async ({ page }) => {
   await page.addInitScript(() => {
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
@@ -133,8 +133,8 @@ test("Agent: a reminder pops up when its time comes", async ({ page }) => {
   });
   await page.goto("/app");
   await expect(page.getByText("Reminder: Call the dentist")).toBeVisible();
-  await page.getByRole("button", { name: "Open Agent" }).click();
-  await expect(page).toHaveTitle(/^Agent/);
+  await page.getByRole("button", { name: "Open Everything" }).click();
+  await expect(page).toHaveTitle(/^Everything/);
   await expect(page.getByLabel("Your brief")).toContainText("Overdue: Call the dentist");
   await page.reload();
   await expect(page.getByLabel("Message", { exact: true }).or(page.getByLabel("Your brief"))).toBeVisible();
@@ -144,7 +144,7 @@ test("Agent: a reminder pops up when its time comes", async ({ page }) => {
 
 // Like texting an assistant: ask for something that takes work and it starts a job in the background, keeps talking,
 // and says when it's done. The result waits in Tasks.
-test("Agent: a job runs in the background and its result waits in Tasks", async ({ page }) => {
+test("Everything: a job runs in the background and its result waits in Tasks", async ({ page }) => {
   test.skip(!!process.env.BASE_URL, "needs the local mock provider");
   await connectMock(page);
   await page.goto("/app?open=hub");
@@ -174,8 +174,59 @@ test("Agent: a job runs in the background and its result waits in Tasks", async 
   await expect(await talkPane(page)).toContainText("Done: Plan the trip.");
 });
 
+// Bigger work is split between helpers, checked and put together, and every step shows in the conversation.
+test("Everything: a job is split between helpers and comes back as one result", async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, "needs the local mock provider");
+  await connectMock(page);
+  await page.goto("/app?open=hub");
+  const talk = await talkPane(page);
+  await page.getByLabel("Message Stjarna").fill("JOB: Austin trip :: split-me, plan a trip to Austin");
+  await page.getByLabel("Message Stjarna").press("Enter");
+  const team = talk.getByRole("list", { name: "Who's doing what" });
+  await expect(team).toContainText("Find flights", { timeout: 20_000 });
+  await expect(team).toContainText("Pick a hotel");
+  await expect(talk.getByText("Both pieces are in. The trip is planned.")).toBeVisible({ timeout: 30_000 });
+  await expect(team.getByText("Done", { exact: true })).toHaveCount(2);
+});
+
+// When a job needs an answer, texting back is the answer.
+test("Everything: texting back answers a job's question", async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, "needs the local mock provider");
+  await connectMock(page);
+  await page.goto("/app?open=hub");
+  const talk = await talkPane(page);
+  await page.getByLabel("Message Stjarna").fill("JOB: Book the dentist :: ask-me first");
+  await page.getByLabel("Message Stjarna").press("Enter");
+  await expect(talk.getByText("Which day works?")).toBeVisible({ timeout: 20_000 });
+  await page.getByLabel("Message Stjarna").fill("Friday");
+  await page.getByLabel("Message Stjarna").press("Enter");
+  await expect(talk.getByText("Booked for Friday.")).toBeVisible({ timeout: 20_000 });
+});
+
+// It's still a normal chat: pick any model you connected, and send files along.
+test("Everything: pick a model and send a file", async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, "needs the local mock provider");
+  await connectMock(page);
+  await page.goto("/app?open=hub");
+  const talk = await talkPane(page);
+  const model = page.getByRole("combobox", { name: "Model for Everything" });
+  await model.click();
+  await page.getByRole("option", { name: /mock-other/ }).click();
+  await expect(model).toContainText("mock-other");
+  await page.getByLabel("Files to add").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("the code word is lighthouse") });
+  await expect(page.getByRole("list", { name: "Files to send" })).toContainText("notes.txt");
+  await page.getByLabel("Message Stjarna").fill("what is the code word");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("list", { name: "Files to send" })).toHaveCount(0);
+  const answer = talk.getByRole("article", { name: "From Stjarna" }).last();
+  await expect(answer).toContainText("Echo from mock-other", { timeout: 20_000 });
+  await expect(answer).toContainText("lighthouse");
+  await page.goto("/app?open=hub");
+  await expect(model).toContainText("mock-other");
+});
+
 // Jobs that repeat run on their own while the app is open; the morning brief can be moved or turned off.
-test("Agent: a repeating job is set up from the conversation and can be stopped", async ({ page }) => {
+test("Everything: a repeating job is set up from the conversation and can be stopped", async ({ page }) => {
   test.skip(!!process.env.BASE_URL, "needs the local mock provider");
   await connectMock(page);
   await page.goto("/app?open=hub");
@@ -196,7 +247,7 @@ test("Agent: a repeating job is set up from the conversation and can be stopped"
 });
 
 // Channels keep separate subjects apart; each has its own conversation.
-test("Agent: a channel keeps its own conversation", async ({ page }) => {
+test("Everything: a channel keeps its own conversation", async ({ page }) => {
   await page.goto("/app?open=hub");
   await talkPane(page);
   const channels = page.getByRole("navigation", { name: "Channels" });
@@ -259,7 +310,7 @@ async function fakeCall(page: Page, lines: string[]) {
   }, lines);
 }
 
-test("Agent: on a call you talk, it answers out loud, and goodbye hangs up", async ({ page }) => {
+test("Everything: on a call you talk, it answers out loud, and goodbye hangs up", async ({ page }) => {
   test.skip(!!process.env.BASE_URL, "needs the local mock provider");
   await fakeCall(page, ["what is the moon", "badkey please", "goodbye"]);
   await connectMock(page);
@@ -278,7 +329,7 @@ test("Agent: on a call you talk, it answers out loud, and goodbye hangs up", asy
   expect(spoken).toContain("rejected your key");
 });
 
-test("Agent: a video call sends what the camera sees, and mute, camera and interrupt work", async ({ page }) => {
+test("Everything: a video call sends what the camera sees, and mute, camera and interrupt work", async ({ page }) => {
   test.skip(!!process.env.BASE_URL, "needs the local mock provider");
   await fakeCall(page, ["", "", "what is this, slow"]);
   await connectMock(page);
@@ -304,16 +355,16 @@ test("Agent: a video call sends what the camera sees, and mute, camera and inter
 });
 
 // On phones the tabs also sit at the bottom, so switching doesn't need the menu.
-test("a phone switches Chat, Cloud and Agent from the bottom", async ({ page }, info) => {
+test("a phone switches Chat, Cloud and Everything from the bottom", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "phones only");
   await page.goto("/app");
   const tabs = page.getByRole("navigation", { name: "Tabs" });
   const tab = (name: string) => tabs.getByRole("button", { name, exact: true });
-  await expect(tabs.getByRole("button")).toHaveText(["Chat", "Cloud", "Agent"]);
+  await expect(tabs.getByRole("button")).toHaveText(["Chat", "Cloud", "Everything"]);
   await expect(tab("Chat")).toHaveAttribute("aria-current", "page");
-  await tab("Agent").click({ timeout: 8000 });
-  await expect(page.getByRole("heading", { level: 1, name: "Agent" })).toBeVisible();
-  await expect(tab("Agent")).toHaveAttribute("aria-current", "page");
+  await tab("Everything").click({ timeout: 8000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Everything" })).toBeVisible();
+  await expect(tab("Everything")).toHaveAttribute("aria-current", "page");
   await tab("Cloud").click({ timeout: 8000 });
   await expect(page.getByRole("heading", { name: "What should I work on?" })).toBeVisible();
   await tab("Chat").click({ timeout: 8000 });
@@ -322,8 +373,8 @@ test("a phone switches Chat, Cloud and Agent from the bottom", async ({ page }, 
     await test.step(open, async () => {
       await page.goto(`/app?open=${open}`);
       await expect(tab("Chat")).toHaveAttribute("aria-current", "page");
-      await tab("Agent").click({ timeout: 8000 });
-      await expect(page.getByRole("heading", { level: 1, name: "Agent" })).toBeVisible();
+      await tab("Everything").click({ timeout: 8000 });
+      await expect(page.getByRole("heading", { level: 1, name: "Everything" })).toBeVisible();
     });
   }
 });

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { taskState, type HubTask } from "./hub-tasks";
 import { onOtherWindow } from "./other-windows";
 
-/** One message in the Agent thread. Kept on this device only. */
+/** One message in the Everything conversation. Kept on this device only. */
 export interface InboxMessage {
   id: string;
   from: "you" | "moonc";
@@ -17,6 +17,8 @@ export interface InboxMessage {
   kind?: "started" | "done" | "question" | "failed" | "reminder" | "brief";
   /** The channel it belongs to; none is the main conversation. */
   channel?: string;
+  /** Names of the files sent with it. */
+  files?: string[];
   /** What this reply saved to memory, shown under it. */
   remembered?: string[];
 }
@@ -45,7 +47,11 @@ export function writeInbox(msgs: InboxMessage[]) {
   }
   listeners.forEach((l) => l());
 }
-export const postInbox = (m: Omit<InboxMessage, "id" | "at">) => writeInbox([...readInbox(), { ...m, id: crypto.randomUUID(), at: Date.now() }]);
+export function postInbox(m: Omit<InboxMessage, "id" | "at">) {
+  const id = crypto.randomUUID();
+  writeInbox([...readInbox(), { ...m, id, at: Date.now() }]);
+  return id;
+}
 export const useInbox = () =>
   useSyncExternalStore(
     (l) => (listeners.add(l), () => listeners.delete(l)),
@@ -87,13 +93,13 @@ export function agentPrompt(tasks: HubTask[], now: Date, call?: { seeing: boolea
   const todo = open.filter((t) => !t.job);
   const state = { needs_you: "ready for them to look at", working: "working on it", waiting: "about to start", todo: "on their list", done: "done" } as const;
   return [
-    `You are Stjarna, this person's own agent. It's ${now.toLocaleString([], { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })}.`,
+    `You are Stjarna, texting with this person. Think of a CEO texting their CTO, who is also a good friend: they say what they want, you work out how and see it through. It's ${now.toLocaleString([], { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })}.`,
     extra.channel ? `This conversation is their "${extra.channel}" channel. Keep to that subject.` : "",
     extra.memories?.length ? `What you know about them (from their memory, which they can see and edit): ${extra.memories.join("; ")}.` : "",
     jobs.length ? `Your jobs: ${jobs.map((t) => `"${t.text}" (${state[taskState(t)]}${t.job?.question ? `, waiting on their answer to: ${t.job.question}` : ""})`).join("; ")}.` : "",
     todo.length ? `Their list: ${todo.map((t) => `${t.text}${t.due ? ` (due ${t.due.replace("T", " ")})` : ""}`).join("; ")}.` : "",
-    `Text back the way a capable assistant texts: one to three short sentences in plain words, no headings or lists unless they ask.`,
-    `When they ask for something that takes real work (finding, comparing, researching, drafting, planning, writing something long), don't do it in your reply. Start a background job instead: end your reply with one line that starts with JOB: then a short title, then " :: ", then everything the job needs from what they said. In your reply, say in one sentence that you're on it. They can follow it in Tasks, and you tell them when it's done.`,
+    `Text back the way a friend texts: short, warm, plain words, one to three sentences. Leave an empty line between separate thoughts and each one shows as its own message. When they ask for code, an explanation or a list, give it in full.`,
+    `When they ask for something that takes real work (building, designing, finding, comparing, researching, drafting, planning, writing something long), don't do it in your reply. Start a background job instead: end your reply with one line that starts with JOB: then a short title, then " :: ", then everything the job needs from what they said. In your reply, say in one sentence that you're on it and how you'll go about it. You split the work between helpers, check it and don't stop until it's done, then tell them here. A job can't see pictures, so describe what matters from them.`,
     `When they ask you to remember or remind them of something, end with one line that starts with TASK: then the thing and its time, like call mom tomorrow 5pm.`,
     `When they ask for a job that repeats (every morning, weekdays at 9am, every 3 hours), end with one line that starts with REPEAT: then when, then " :: ", then a short title, then " :: ", then what to do each time.`,
     extra.memoryOn ? `When they tell you a lasting fact about themselves or how they like things done, or ask you to remember something, end with one line that starts with REMEMBER: then the fact in a few words.` : "",
@@ -104,21 +110,41 @@ export function agentPrompt(tasks: HubTask[], now: Date, call?: { seeing: boolea
     .join("\n\n");
 }
 
-/** Splits a reply into the text to show and the jobs it asked to start ("JOB: title :: brief" lines). */
-export function takeJobs(reply: string): { text: string; jobs: { title: string; brief: string }[] } {
-  const jobs: { title: string; brief: string }[] = [];
+/** Takes lines like "JOB: title :: brief" out of a reply. */
+function takeWork(reply: string, word: "JOB" | "PART") {
+  const line = new RegExp(`^\\s*[-*]?\\s*\\**${word}:\\**\\s*(.+)$`, "i");
+  const found: { title: string; brief: string }[] = [];
   const text = reply
     .split("\n")
-    .filter((line) => {
-      const m = /^\s*[-*]?\s*\**JOB:\**\s*(.+)$/i.exec(line);
+    .filter((l) => {
+      const m = line.exec(l);
       if (!m) return true;
       const [title, ...rest] = m[1].split("::");
-      if (title.trim()) jobs.push({ title: title.trim().replace(/^"|"$/g, ""), brief: (rest.join("::").trim() || title).trim() });
+      if (title.trim()) found.push({ title: title.trim().replace(/^"|"$/g, ""), brief: (rest.join("::").trim() || title).trim() });
       return false;
     })
     .join("\n")
     .trim();
-  return { text, jobs };
+  return { text, found };
+}
+
+/** Splits a reply into the text to show and the jobs it asked to start ("JOB: title :: brief" lines). */
+export function takeJobs(reply: string) {
+  const { text, found } = takeWork(reply, "JOB");
+  return { text, jobs: found };
+}
+
+/** Splits a job's answer into its text and the pieces it handed to helpers ("PART: title :: brief" lines). */
+export function takeParts(reply: string) {
+  const { text, found } = takeWork(reply, "PART");
+  return { text, parts: found };
+}
+
+/** A short reply as separate texts, one per paragraph. Anything long or laid out (lists, code, tables) stays in one bubble. */
+export function bubbles(text: string): string[] {
+  const parts = text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+  const plain = parts.length <= 4 && parts.every((p) => p.length <= 320 && !/^(\s*([-*+>|#]|\d+[.)])\s?|```)/m.test(p));
+  return plain && parts.length ? parts : [text];
 }
 
 /** Splits a reply into the text to show and the repeating jobs it asked for ("REPEAT: when :: title :: brief"). */

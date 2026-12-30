@@ -47,7 +47,7 @@ export function StorageSettings({ onSetup }: { onSetup: () => void }) {
             checked={st.on}
             onCheckedChange={async (on) => {
               const x = await save({ on, maxGB: st.maxGB, viewOnly: st.viewOnly });
-              toast.success(x.on ? "PC storage is on. On your other device, open Agent > Storage." : "PC storage is off.");
+              toast.success(x.on ? "PC storage is on. On your other device, open Cloud > Storage." : "PC storage is off.");
             }}
           />
         </div>

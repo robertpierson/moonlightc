@@ -244,7 +244,7 @@ html[data-clear] .agent-row[aria-pressed="true"] {
   font-size: 14px;
 }
 
-/* Midnight sun (light) for the Appearance previews, so it shows true even while another theme is on. */
+/* Pale sun (light) for the Appearance previews, so it shows true even while another theme is on. */
 [data-preview-theme="moonlight"] {
   --background: #fafcfd;
   --foreground: #1b2a3a;
@@ -503,7 +503,7 @@ html[data-clear] .agent-row[aria-pressed="true"] {
   --radius: 0.9rem;
 }
 
-/* Midnight sun (dark) for the Appearance previews in dark mode. */
+/* Pale sun (dark) for the Appearance previews in dark mode. */
 [data-preview-theme="moonlight-dark"] {
   --background: #152230;
   --foreground: #f5f2e8;

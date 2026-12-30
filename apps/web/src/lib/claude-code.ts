@@ -100,7 +100,7 @@ async function collect(projectId: string) {
   if (writes.length || deletes.length) await saveProject(applyChange(getProject(projectId) ?? cur, "Claude Code changes", writes, deletes));
 }
 
-export function claudeCodeStream(model: string, messages: UIMessage[], chatId: string, signal?: AbortSignal, effort?: string, projectId?: string): ReadableStream<UIMessageChunk> {
+export function claudeCodeStream(model: string, messages: UIMessage[], chatId: string, signal?: AbortSignal, effort?: string, projectId?: string, permission?: "ask" | "auto" | "plan" | "bypass"): ReadableStream<UIMessageChunk> {
   const b = desktop()!;
   // In a Code project (and an app new enough to have project folders) Claude Code works in the project's own folder.
   const project = projectId && b.code ? getProject(projectId) : undefined;
@@ -156,7 +156,7 @@ export function claudeCodeStream(model: string, messages: UIMessage[], chatId: s
         b.claude.stop(id);
         finish();
       });
-      const perm = getState().codePermission ?? "auto";
+      const perm = permission ?? getState().codePermission ?? "auto";
       if (!project) b.claude.run(id, prompt, sid, model, effort, perm);
       else
         b.code!

@@ -10,11 +10,11 @@ import { ensureEngineModel } from "./engine";
 export function routeLocal(net: ChatTransport<UIMessage>, body: () => unknown, browser: () => BrowserNow | undefined = () => undefined): ChatTransport<UIMessage> {
   return {
     sendMessages: (o) => {
-      const b = body() as { connection?: { providerId?: string }; modelId?: string; thinking?: string; projectId?: string } | undefined;
+      const b = body() as { connection?: { providerId?: string }; modelId?: string; thinking?: string; projectId?: string; permission?: "ask" | "auto" | "plan" | "bypass" } | undefined;
       const provider = b?.connection?.providerId;
       if (provider === "home-pc") return Promise.resolve(homeChatStream(b?.modelId ?? "", o.messages, o.abortSignal, o.chatId, b?.thinking, browser()));
       if (provider === ON_DEVICE_PROVIDER) return Promise.resolve(onDeviceStream(b?.modelId ?? "", o.messages, o.abortSignal));
-      if (provider === "claude-code") return Promise.resolve(claudeCodeStream(b?.modelId ?? "", o.messages, o.chatId, o.abortSignal, b?.thinking, b?.projectId));
+      if (provider === "claude-code") return Promise.resolve(claudeCodeStream(b?.modelId ?? "", o.messages, o.chatId, o.abortSignal, b?.thinking, b?.projectId, b?.permission));
       // Models on this PC: start Ollama's engine quietly first, so the Ollama window is never needed.
       if (provider === "ollama") return ensureOllama().then(() => net.sendMessages(o));
       // Stjarna's own engine: load the model first (it runs hidden on this PC).

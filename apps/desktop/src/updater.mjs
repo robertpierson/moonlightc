@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { newer } from "./updater-core.mjs";
 
-const LATEST = "https://api.github.com/repos/robertpierson/moonlightc/releases/latest";
+const LATEST = "https://api.github.com/repos/robertpierson/stjarna/releases/latest";
 
 let state = { status: "idle" }; // idle | checking | downloading | ready | error
 let file;

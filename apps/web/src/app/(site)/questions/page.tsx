@@ -13,7 +13,7 @@ export default function Questions() {
         <h1 className="text-[clamp(2.8rem,7vw,4.5rem)] leading-[1.02]">Questions</h1>
         <p className="mt-4 text-lg text-[var(--mist)]">
           Can&apos;t find yours?{" "}
-          <a href="https://github.com/robertpierson/moonlightc/issues/new" className="text-[var(--tide)] underline underline-offset-4">
+          <a href="https://github.com/robertpierson/stjarna/issues/new" className="text-[var(--tide)] underline underline-offset-4">
             Ask on GitHub
           </a>
           .

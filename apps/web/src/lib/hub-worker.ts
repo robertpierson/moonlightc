@@ -3,38 +3,79 @@
 import { agentLevel } from "./agent-level";
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { askModel, pickModel } from "./ask";
-import { getState } from "./store";
+import { getProvider } from "@moonc/core";
+import { askModel, pickModel, type ClaudePermission, type Picked } from "./ask";
+import { findModel, getState } from "./store";
 import { chatText } from "./summarize";
 import { relevantMemories } from "./context";
-import { postInbox } from "./inbox";
+import { postInbox, takeParts } from "./inbox";
 import { noToolSupport } from "./local-chat";
-import { OPEN_HUB_EVENT, readHubTasks, writeHubTasks, type HubTask } from "./hub-tasks";
+import { OPEN_HUB_EVENT, readHubTasks, writeHubTasks, type HubTask, type JobPart } from "./hub-tasks";
 
-// Background jobs never use Claude Code (it can change files and run commands) or your home PC.
+// Claude Code (it can change files and run commands) and your home PC only answer here when you pick them yourself.
 const SKIP = ["claude-code", "home-pc"];
-export const workerModel = () => pickModel(undefined, SKIP);
+/** The model picked in Everything, or the one you used last. */
+export function workerModel(): Picked | undefined {
+  const mine = findModel(getState().hubModel);
+  return mine ? { ...mine.model, conn: mine.conn } : pickModel(undefined, SKIP);
+}
+
+const yes = /^\s*(yes|yep|yeah|yup|ok|okay|sure|go|do it|approved?|sounds good|looks good|perfect)\b/i;
+/** Claude Code can't stop to ask here, so it only changes things on Auto or Bypass, or once you said yes to its plan. */
+export function claudePermission(t?: HubTask): ClaudePermission {
+  const level = agentLevel();
+  if (level === "auto" || level === "bypass") return "auto";
+  const said = t?.job?.log?.findLast((l) => l.from === "you")?.text ?? "";
+  return level === "plan" && yes.test(said) ? "auto" : "plan";
+}
 
 /** How many jobs run at once. More wait their turn. */
 const AT_ONCE = 2;
+/** How many helpers one job has at once. A model on this PC does one thing at a time. */
+const HELPERS = 3;
+/** ponytail: a job hands out work at most this many times, so a model that never settles can't spend forever. */
+const ROUNDS = 5;
+/** Waits before trying again when a model is busy or the connection drops. */
+const WAITS = [3_000, 15_000, 60_000];
 
-/** What the AI is asked for a job: do it now and come back with the finished result. */
+const LIMITS = "You can't send, buy, sign or delete anything, so prepare those and say what's left for them.";
+
+/** What the AI is asked for a job: do it now, or split it between helpers, then check their work and finish it. */
 export function workPrompt(t: HubTask) {
   const job = t.job;
   const log = (job?.log ?? []).map((l) => `${l.from === "you" ? "They said" : "You asked"}: ${l.text}`).join("\n");
+  const back = (job?.parts ?? []).filter((p) => p.result);
+  const last = (job?.rounds ?? 0) >= ROUNDS;
+  const split = `Reply with only 2 to 4 lines, each starting with PART: then a short title, then " :: ", then everything that helper needs to know. Helpers work at the same time and can't see this, the person or each other.`;
   return [
-    `You're doing a job for this person in the background while they do other things. The job: "${t.text}".`,
+    `You lead a job for this person while they do other things. The job: "${t.text}".`,
     job?.brief ? `What they asked: ${job.brief}` : "",
+    job?.files ? `Files they sent:\n${job.files}` : "",
     t.due ? `It's due ${t.due.replace("T", " ")}.` : "",
+    log && t.result ? `What you gave them last time:\n${t.result.slice(0, 20_000)}` : "",
     log ? `Since then:\n${log}` : "",
     memories(t),
     // Plan first: the job comes back as a plan to approve; their answer either approves it or changes it.
-    agentLevel() === "plan"
+    agentLevel() === "plan" && !back.length
       ? log
-        ? `The person's permission level is Plan first. If their latest answer approves your plan, do the work now and give the finished result. If it asks for changes, give the changed plan and end with one line that starts with QUESTION: Should I go ahead with this plan?`
+        ? `The person's permission level is Plan first. If their latest answer approves your plan, do the work now and give the finished result. If the plan has parts that can be done at the same time, split it between helpers. ${split} If their answer asks for changes, give the changed plan and end with one line that starts with QUESTION: Should I go ahead with this plan?`
         : `The person's permission level is Plan first, so don't do the job yet. Give a short numbered plan of how you'd do it, and end with one line that starts with QUESTION: Should I go ahead with this plan?`
-      : `Do the work now and give the finished result, ready to use: the answer, the draft, the plan or the comparison, with the facts it rests on. Read web pages and search when you have the tools. Keep it as short as the job allows. You can't send, buy, sign or delete anything, so prepare those and say what's left for them. Only if you truly can't go on without their answer, end with one line that starts with QUESTION: and the question.`,
+      : back.length
+        ? `You split this between helpers. Here is what came back:\n\n${back.map((p) => `### ${p.title}${p.state === "failed" ? " (this helper couldn't finish)" : ""}\n${p.result!.slice(0, 20_000)}`).join("\n\n")}\n\nCheck it against what they asked. ${last ? "Write the finished result now from what you have, and say plainly what's missing." : `If something is missing, wrong or thin, hand out more work. ${split} Otherwise write the finished result`}, complete and ready to use, as one piece. Leave the helpers out of it. ${LIMITS} Only if you truly can't go on without their answer, end with one line that starts with QUESTION: and the question.`
+        : `If it's small, do it now and give the finished result, ready to use: the answer, the draft, the code, the plan or the comparison, with the facts it rests on. If it has separate parts that can be done at the same time, split it between helpers. ${split} You get their work back, check it and finish the job. Read web pages and search when you have the tools. Keep the result as short as the job allows. ${LIMITS} Only if you truly can't go on without their answer, end with one line that starts with QUESTION: and the question.`,
     linked(t),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/** What one helper is asked: its own piece, finished. */
+export function partPrompt(t: HubTask, p: JobPart) {
+  return [
+    `You're one of several helpers on a job: "${t.text}". Do only your piece of it: "${p.title}".`,
+    p.brief,
+    t.job?.files ? `Files that came with the job:\n${t.job.files}` : "",
+    `Do it now and give the finished piece, with the facts and links it rests on. Read web pages and search when you have the tools. Don't ask questions: if something is unclear, go with the most likely meaning and say which. ${LIMITS}`,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -122,6 +163,73 @@ const gist = (s: string) => {
   return one.trim() + (one.length < plain.length && !/[.!?]$/.test(one.trim()) ? "…" : "");
 };
 
+/** Worth another try: the model is busy, over its per-minute limit, or the connection dropped. */
+export const passing = (msg: string) => /\b(429|5\d\d)\b|rate.?limit|too many|overload|capacity|busy|timed? ?out|network|failed to fetch|connection|temporar|try again/i.test(msg);
+
+const rest = (ms: number, stop: AbortSignal) =>
+  new Promise<void>((done) => {
+    const t = setTimeout(done, ms);
+    stop.addEventListener("abort", () => (clearTimeout(t), done()), { once: true });
+  });
+
+/** One answer for a job. A busy model is asked again after a wait; one that can't take tools answers from what it knows. */
+async function askFor(m: Picked, t: HubTask, text: string, chatId: string, stop: AbortSignal, onText?: (d: string) => void, restart?: () => void) {
+  let web = true;
+  for (let tries = 0; ; ) {
+    try {
+      return await askModel(m, [{ role: "user", text }], chatId, stop, onText, web, claudePermission(t));
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (stop.aborted) throw e;
+      if (web && noToolSupport(msg)) web = false;
+      else if (tries < WAITS.length && passing(msg)) await rest(WAITS[tries++], stop);
+      else throw e;
+      if (stop.aborted) throw e;
+      restart?.();
+    }
+  }
+}
+
+const job = (id: string) => readHubTasks().find((t) => t.id === id);
+const open = (p: JobPart) => p.state === "waiting" || p.state === "working";
+const patchPart = (id: string, n: number, p: Partial<JobPart>) => patchJob(id, { parts: job(id)?.job?.parts?.map((x, i) => (i === n ? { ...x, ...p } : x)) });
+
+/** The helpers do every piece that isn't done yet, a few at a time. */
+async function runParts(m: Picked, id: string, stop: AbortSignal) {
+  const todo = (job(id)?.job?.parts ?? []).flatMap((p, n) => (open(p) ? [{ p, n }] : []));
+  const helper = async () => {
+    for (let next = todo.shift(); next && !stop.aborted; next = todo.shift()) {
+      const { p, n } = next;
+      const t = job(id);
+      if (!t) return;
+      patchPart(id, n, { state: "working" });
+      try {
+        const result = await askFor(m, t, partPrompt(t, p), `job-${id}-${n}`, stop);
+        patchPart(id, n, { state: "done", result: result.trim().slice(0, 40_000) || "(nothing)" });
+      } catch (e) {
+        if (stop.aborted) return patchPart(id, n, { state: "waiting" });
+        patchPart(id, n, { state: "failed", result: e instanceof Error ? e.message : String(e) });
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: getProvider(m.conn.providerId).local ? 1 : HELPERS }, helper));
+}
+
+/** Keeps going until the lead has a finished result (or needs an answer): split, do the pieces, check, repeat. */
+async function lead(m: Picked, id: string, stop: AbortSignal, onText: (d: string) => void, restart: () => void): Promise<string> {
+  for (;;) {
+    await runParts(m, id, stop);
+    const t = job(id);
+    if (stop.aborted || !t) throw new Error("Stopped.");
+    restart();
+    const out = await askFor(m, t, workPrompt(t), `job-${id}`, stop, onText, restart);
+    const { text, parts } = takeParts(out);
+    const rounds = t.job?.rounds ?? 0;
+    if (!parts.length || rounds >= ROUNDS) return text || out;
+    patchJob(id, { rounds: rounds + 1, parts: [...(t.job?.parts ?? []), ...parts.slice(0, 4).map((p) => ({ ...p, brief: p.brief.slice(0, 4000), state: "waiting" as const }))] });
+  }
+}
+
 async function run(t: HubTask) {
   const m = workerModel();
   if (!m) {
@@ -139,29 +247,26 @@ async function run(t: HubTask) {
     if (r) r.text += d;
     changed();
   };
+  const restart = () => {
+    const r = running.get(t.id);
+    if (r) r.text = "";
+    changed();
+  };
   try {
-    let out: string;
-    try {
-      out = await askModel(m, [{ role: "user", text: workPrompt(t) }], `job-${t.id}`, stop.signal, onText, true);
-    } catch (e) {
-      // A model that can't take tools still does the job from what it knows.
-      if (!(e instanceof Error) || !noToolSupport(e.message)) throw e;
-      running.set(t.id, { text: "", stop });
-      out = await askModel(m, [{ role: "user", text: workPrompt(t) }], `job-${t.id}`, stop.signal, onText, false);
-    }
-    const { result, question } = splitQuestion(out);
+    const { result, question } = splitQuestion(await lead(m, t.id, stop.signal, onText, restart));
     patch(t.id, () => ({ result: result || undefined, resultAt: Date.now(), by: m.name }));
     if (question) {
-      patchJob(t.id, { state: "needs_you", question, log: [...(readHubTasks().find((x) => x.id === t.id)?.job?.log ?? []), { from: "moonc", text: question, at: Date.now() }] });
+      patchJob(t.id, { state: "needs_you", question, log: [...(job(t.id)?.job?.log ?? []), { from: "moonc", text: question, at: Date.now() }] });
       postInbox({ from: "moonc", text: question, taskId: t.id, kind: "question", channel: t.job?.channel });
     } else {
-      patchJob(t.id, { state: "done" });
-      postInbox({ from: "moonc", text: result ? `Done: ${t.text}. ${gist(result)}` : `Done: ${t.text}.`, taskId: t.id, kind: "done", channel: t.job?.channel });
+      // The result has what the helpers found, so their own copies go.
+      patchJob(t.id, { state: "done", parts: job(t.id)?.job?.parts?.map((p) => ({ ...p, result: undefined })) });
+      postInbox({ from: "moonc", text: !result ? `Done: ${t.text}.` : result.length <= 500 ? `Done: ${t.text}.\n\n${result}` : `Done: ${t.text}. ${gist(result)}`, taskId: t.id, kind: "done", channel: t.job?.channel });
     }
-    notify(`Done: ${t.text}`);
+    notify(question ? `Needs your answer: ${t.text}` : `Done: ${t.text}`);
   } catch (e) {
     const stopped = stop.signal.aborted;
-    const kept = running.get(t.id)?.text.trim();
+    const kept = takeParts(running.get(t.id)?.text ?? "").text;
     if (stopped) {
       patchJob(t.id, { state: "done" });
       patch(t.id, () => ({ result: kept ? `${kept}\n\n(Stopped.)` : "Stopped before it wrote anything.", resultAt: Date.now() }));
@@ -179,7 +284,7 @@ async function run(t: HubTask) {
 
 function notify(msg: string) {
   if (typeof document === "undefined" || !document.hidden) return;
-  toast.success(msg, { action: { label: "Open Agent", onClick: () => dispatchEvent(new Event(OPEN_HUB_EVENT)) } });
+  toast.success(msg, { action: { label: "Open Everything", onClick: () => dispatchEvent(new Event(OPEN_HUB_EVENT)) } });
   if (typeof Notification !== "undefined" && Notification.permission === "granted") {
     try {
       new Notification("Stjarna", { body: msg, tag: "agent-job" });
@@ -196,9 +301,9 @@ export function pump() {
 }
 
 /** A new job from the conversation: it starts now, or as soon as one finishes. Returns its id. */
-export function startJob(title: string, brief: string, channel?: string) {
+export function startJob(title: string, brief: string, channel?: string, files?: string) {
   const id = crypto.randomUUID();
-  writeHubTasks([...readHubTasks(), { id, text: title.slice(0, 120), createdAt: Date.now(), job: { brief: brief.slice(0, 4000), state: "waiting", ...(channel ? { channel } : {}) } }]);
+  writeHubTasks([...readHubTasks(), { id, text: title.slice(0, 120), createdAt: Date.now(), job: { brief: brief.slice(0, 4000), state: "waiting", ...(channel ? { channel } : {}), ...(files ? { files: files.slice(0, 60_000) } : {}) } }]);
   pump();
   return id;
 }
@@ -208,7 +313,8 @@ export function workOn(id: string, reply?: string) {
   if (running.has(id)) return;
   patch(id, (t) => ({
     done: false,
-    job: { brief: t.job?.brief ?? t.text, ...t.job, state: "waiting", question: undefined, log: reply ? [...(t.job?.log ?? []), { from: "you" as const, text: reply.slice(0, 4000), at: Date.now() }] : t.job?.log },
+    // Finished pieces of a job that broke off stay; failed ones get another go. A finished job starts fresh.
+    job: { brief: t.job?.brief ?? t.text, ...t.job, state: "waiting", question: undefined, rounds: 0, parts: t.job?.state === "done" ? undefined : t.job?.parts?.map((p) => (p.state === "done" ? p : { ...p, state: "waiting" as const })), log: reply ? [...(t.job?.log ?? []), { from: "you" as const, text: reply.slice(0, 4000), at: Date.now() }] : t.job?.log },
   }));
   pump();
 }

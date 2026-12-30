@@ -32,7 +32,7 @@ export function AppPreview({ look, theme, className = "", inherit }: { look: Par
   return (
     <div
       aria-hidden
-      // The current theme inherits the page's own tokens (so Midnight sun follows light or dark); others carry their own.
+      // The current theme inherits the page's own tokens (so Pale sun follows light or dark); others carry their own.
       data-preview-theme={inherit ? undefined : t}
       style={{ ...vars, fontFamily: FONT[look.font ?? "default"], fontSize: `${10 * (look.textScale ?? 1)}px` } as React.CSSProperties}
       className={`pointer-events-none flex aspect-[16/10] w-full overflow-hidden rounded-[calc(var(--radius)*1.1)] border bg-background text-foreground select-none ${right ? "flex-row-reverse" : ""} ${className}`}

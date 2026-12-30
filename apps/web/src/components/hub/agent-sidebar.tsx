@@ -37,7 +37,7 @@ export const addTask = (raw: string) => {
 
 const row = "agent-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm aria-pressed:font-medium";
 
-/** The Agent tab's sidebar: its conversations, then everything it's doing or waiting on. */
+/** Everything's sidebar: its conversations, then everything it's doing or waiting on. */
 export function AgentSidebar({ onPick, onMemory }: { onPick?: () => void; onMemory?: () => void }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto p-2 pb-4">

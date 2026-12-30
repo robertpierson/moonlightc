@@ -4,8 +4,11 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
   {
     version: "0.7.4",
     date: "December 30, 2026",
-    title: "New logo and colors",
+    title: "Everything, a new logo and new colors",
     items: [
+      "The third tab is now Everything. Text it what you want done, like you would text a friend.",
+      "Bigger work gets planned, split between helpers, checked and sent back if it is not good enough. It keeps going until the job is done.",
+      "You can pick any model for it, send it pictures and files, and answer its questions by texting back.",
       "The new logo is a pointed star in the colors of the sun.",
       "The default look is now fjord blue with pale sun yellow. Other themes stay the same.",
       "Highlights, menus and messages move faster and stop smearing across the list.",

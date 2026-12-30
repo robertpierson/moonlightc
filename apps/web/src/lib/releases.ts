@@ -1,6 +1,6 @@
 import { cacheLife } from "next/cache";
 
-export const REPO = "robertpierson/moonlightc";
+export const REPO = "robertpierson/stjarna";
 
 export type Platform = "windows" | "mac" | "linux";
 export type Arch = "x64" | "arm64";

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./store", () => ({ getState: () => ({ connections: [], chats: [], projects: [] }), findModel: () => undefined }));
 const level = vi.hoisted(() => ({ now: "risky" }));
 vi.mock("./agent-level", () => ({ agentLevel: () => level.now }));
-const { splitQuestion, workPrompt } = await import("./hub-worker");
+const { claudePermission, passing, splitQuestion, workPrompt } = await import("./hub-worker");
 
 describe("a background job", () => {
   it("keeps a question it ends on apart from its result", () => {
@@ -24,6 +24,29 @@ describe("a background job", () => {
     expect(first).toMatch(/QUESTION: Should I go ahead with this plan\?/);
     const answered = workPrompt({ id: "1", text: "Car search", createdAt: 0, job: { brief: "3 cars", state: "waiting", log: [{ from: "you", text: "Yes go ahead", at: 1 }] } });
     expect(answered).toMatch(/If their latest answer approves your plan, do the work now/);
+    level.now = "risky";
+  });
+  it("shows the lead what the helpers brought back, and stops handing out work after the last round", () => {
+    const job = { brief: "3 cars", state: "working" as const, parts: [{ title: "Prices", brief: "b", state: "done" as const, result: "around $14k" }] };
+    const p = workPrompt({ id: "1", text: "Car search", createdAt: 0, job });
+    expect(p).toMatch(/### Prices\naround \$14k/);
+    expect(p).toMatch(/hand out more work/);
+    expect(workPrompt({ id: "1", text: "Car search", createdAt: 0, job: { ...job, rounds: 5 } })).not.toMatch(/hand out more work/);
+  });
+  it("tries again only when waiting can help", () => {
+    expect(passing("Rate limit exceeded: free-models-per-min")).toBe(true);
+    expect(passing("Failed to fetch")).toBe(true);
+    expect(passing("Incorrect API key provided")).toBe(false);
+  });
+  it("lets Claude Code change things only on Auto, or after a yes to its plan", () => {
+    const t = (text?: string) => ({ id: "1", text: "x", createdAt: 0, job: { brief: "b", state: "waiting" as const, log: text ? [{ from: "you" as const, text, at: 0 }] : [] } });
+    expect(claudePermission(t("yes"))).toBe("plan"); // Ask before risky steps: it can't ask here, so it only looks
+    level.now = "plan";
+    expect(claudePermission(t())).toBe("plan");
+    expect(claudePermission(t("no, change step 2"))).toBe("plan");
+    expect(claudePermission(t("Yes, go ahead"))).toBe("auto");
+    level.now = "auto";
+    expect(claudePermission()).toBe("auto");
     level.now = "risky";
   });
 });

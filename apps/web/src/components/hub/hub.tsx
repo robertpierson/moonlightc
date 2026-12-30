@@ -6,19 +6,22 @@ import { isPast, readHubTasks, taskState, useHubTasks, writeHubTasks as write, t
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowUp, AudioLines, Video } from "lucide-react";
-import { MoonLoader } from "@/components/chat/moon-loader";
-import { findModel, getState, useStore } from "@/lib/store";
+import { ArrowUp, AudioLines, Paperclip, Video, X } from "lucide-react";
+import { toast } from "sonner";
+import { ModelPicker } from "@/components/chat/model-picker";
+import { composeText, isSupported, MAX_TOTAL_BYTES, readAttachment, type Attachment } from "@/lib/attachments";
+import { findModel, getState, updateNow, useStore } from "@/lib/store";
 import { desktop } from "@/lib/desktop";
 import { askModel, type Turn } from "@/lib/ask";
-import { startJob, stopWork, useJobText, useRunning, workerModel, workOn } from "@/lib/hub-worker";
-import { agentPrompt, postInbox, readInbox, takeJobs, takeRemember, takeRepeats, takeTasks, useInbox, type InboxMessage } from "@/lib/inbox";
+import { claudePermission, startJob, stopWork, useJobText, useRunning, workerModel, workOn } from "@/lib/hub-worker";
+import { agentPrompt, bubbles, postInbox, readInbox, takeJobs, takeParts, takeRemember, takeRepeats, takeTasks, useInbox, type InboxMessage } from "@/lib/inbox";
 import { openInAgent, removeChannel, useAgentPlace, useChannels } from "@/lib/agent-channels";
 import { relevantMemories } from "@/lib/context";
 import { addMemory } from "@/lib/store";
 import { addRepeat, describeRepeat } from "@/lib/agent-schedule";
 import Markdown from "@/components/chat/markdown";
 import { addTask, Channels, dueLabel, planPrompt, TaskList } from "./agent-sidebar";
+import { Says, Team, Typing } from "./bubbles";
 import { Call } from "./call";
 
 function greeting(h: number) {
@@ -31,19 +34,23 @@ const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: "numer
 
 const STATE_WORDS = { needs_you: "Ready for you", working: "Working", waiting: "Starting soon", todo: "To do", done: "Done" } as const;
 
-/** A message from Stjarna, in its own bubble. */
-function FromMoonC({ at, children, label }: { at?: number; children: React.ReactNode; label?: string }) {
-  return (
-    <article aria-label={label ?? "From Stjarna"} title={at ? clock(at) : undefined} className="grid max-w-[92%] gap-3 agent-says justify-self-start rounded-3xl px-5 py-4 text-[15px] leading-relaxed sm:max-w-[85%]">
-      {children}
-    </article>
-  );
-}
+/** Texts this far apart get the time between them. */
+const PAUSE = 30 * 60_000;
+const stamp = (at: number) => {
+  const d = new Date(at);
+  return d.toDateString() === new Date().toDateString() ? clock(at) : `${d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}, ${clock(at)}`;
+};
+
+/** The words to show from a reply, without the lines meant for the app. */
+const wordsOf = (reply: string) => takeTasks(takeRemember(takeRepeats(takeJobs(reply).text).text).text).text;
+
+// What was sent with a message, so follow-up questions still have it. Kept until the app closes; the names stay for good.
+const sent = new Map<string, { text: string; images: string[] }>();
 
 /**
- * Agent: one ongoing conversation with Stjarna, and the jobs it's doing beside it. Ask for something that takes work
- * and it starts a job in the background and keeps talking; when the job finishes, it says so here and the result waits
- * in Tasks. Jobs, reminders and the brief run while Stjarna is open.
+ * Everything: one conversation that feels like texting a friend who gets things done. Quick things get a quick answer.
+ * Real work becomes a job: it's planned, split between helpers, checked and finished in the background while you keep
+ * talking, and the result is texted back here. Jobs, reminders and the brief run while Stjarna is open.
  */
 export function Hub({
   onChat,
@@ -67,13 +74,17 @@ export function Hub({
   const inChannel = here ? here.id : undefined;
   const thread = useMemo(() => all.filter((m) => (m.channel ?? undefined) === inChannel), [all, inChannel]);
   const hasModel = useStore((s) => s.connections.some((c) => c.models.length > 0));
-  // Re-read when connections change: the agent needs a chat model (never Claude Code or your home PC).
-  const canWork = useStore((s) => s.connections) && !!workerModel();
+  // Re-read when connections change. Claude Code and your home PC only answer here once you pick them.
+  const picked = useStore((s) => s.hubModel);
+  const using = useStore((s) => s.connections) && workerModel();
+  const canWork = !!using;
   useRunning();
   const pane = place.pane ?? "talk";
   const openTask = tasks.find((t) => t.id === place.task);
   const [now] = useState(() => new Date());
   const [draft, setDraft] = useState("");
+  const [attached, setAttached] = useState<Attachment[]>([]);
+  const files = useRef<HTMLInputElement>(null);
   const [reply, setReply] = useState<{ text: string; stop: AbortController }>();
   const busy = useRef(false);
   const [call, setCall] = useState<"voice" | "video">();
@@ -91,17 +102,39 @@ export function Hub({
 
   const show = (id: string) => openInAgent({ task: id, pane: "tasks" });
 
+  const attach = async (list: File[]) => {
+    const good = list.filter(isSupported);
+    if (good.length < list.length) toast.error("Pictures, PDFs and text files work here. The rest were left out.");
+    const all = [...attached, ...(await Promise.all(good.map(readAttachment)))];
+    if (all.reduce((n, a) => n + a.size, 0) > MAX_TOTAL_BYTES) return void toast.error("That's too much for one message. Keep it under 3 MB.");
+    setAttached(all);
+  };
+
   /** One turn with the agent, kept in the conversation. Resolves with what it said (or why it couldn't). */
   const send = async (
     shown: string,
-    { full = shown, images, onText, stop = new AbortController() }: { full?: string; images?: string[]; onText?: (delta: string) => void; stop?: AbortController } = {},
+    { full = shown, images, files, onText, stop = new AbortController() }: { full?: string; images?: string[]; files?: Attachment[]; onText?: (delta: string) => void; stop?: AbortController } = {},
   ): Promise<string> => {
     const said = shown.trim();
     if (!said || busy.current) return "";
     setDraft("");
-    postInbox({ from: "you", text: said, channel: inChannel });
-    // On a video call, the model you picked for pictures answers if you picked one.
-    const eyes = images && findModel(getState().autoPicks?.vision);
+    setAttached([]);
+    const pics = images ?? files?.flatMap((a) => (a.kind === "file" ? [a.part.url] : [])) ?? [];
+    const names = files?.map((a) => (a.kind === "file" ? (a.part.filename ?? "picture") : a.name));
+    const fileText = composeText("", files ?? []).trim();
+    const asked = fileText ? `${fileText}\n\n${full}` : full;
+    const before = readInbox().findLast((x) => (x.channel ?? undefined) === inChannel);
+    const mine = postInbox({ from: "you", text: said, files: names?.length ? names : undefined, channel: inChannel });
+    if (files?.length) sent.set(mine, { text: asked, images: pics });
+    // It just asked you something for a job, so what you text back is the answer.
+    const waiting = before?.kind === "question" ? readHubTasks().find((t) => t.id === before.taskId && t.job?.state === "needs_you" && t.job.question) : undefined;
+    if (waiting && !onText) {
+      workOn(waiting.id, asked);
+      postInbox({ from: "moonc", text: "Got it, back on it.", taskId: waiting.id, kind: "started", channel: inChannel });
+      return "";
+    }
+    // Pictures go to the model you picked for pictures, unless you picked one for this conversation.
+    const eyes = pics.length > 0 && !(getState().hubModel && !images) && findModel(getState().autoPicks?.vision);
     const m = eyes ? { ...eyes.model, conn: eyes.conn } : workerModel();
     const say = (text: string, extra: Partial<InboxMessage> = {}) => (postInbox({ from: "moonc", text, channel: inChannel, ...extra }), text);
     if (!m) {
@@ -112,18 +145,18 @@ export function Hub({
     setReply({ text: "", stop });
     const history: Turn[] = readInbox()
       .filter((x) => (x.channel ?? undefined) === inChannel)
-      .slice(-14, -1)
-      .map((x) => ({ role: x.from === "you" ? "user" : "assistant", text: x.text }));
+      .slice(-30, -1)
+      .map((x) => ({ role: x.from === "you" ? "user" : "assistant", text: sent.get(x.id)?.text ?? x.text, images: sent.get(x.id)?.images }));
     while (history[0]?.role === "assistant") history.shift();
     const mem = getState().memory;
     const memories = mem?.enabled ? relevantMemories(mem.items, full).map((x) => x.text) : [];
-    const turns: Turn[] = [...history, { role: "user", images, text: `${agentPrompt(readHubTasks(), new Date(), onText && { seeing: !!images }, { memories, channel: here?.name, memoryOn: !!mem?.enabled })}\n\nThey said:\n${full}` }];
+    const turns: Turn[] = [...history, { role: "user", images: pics, text: `${agentPrompt(readHubTasks(), new Date(), onText && { seeing: !!images }, { memories, channel: here?.name, memoryOn: !!mem?.enabled })}\n\nThey said:\n${asked}` }];
     let written = "";
     try {
       const out = await askModel(
         m,
         turns,
-        "inbox",
+        inChannel ? `inbox-${inChannel}` : "inbox",
         stop.signal,
         (d) => {
           written += d;
@@ -131,6 +164,7 @@ export function Hub({
           setReply((r) => (r ? { ...r, text: r.text + d } : r));
         },
         true,
+        claudePermission(),
       );
       const { text: noJobs, jobs } = takeJobs(out);
       const { text: noRepeats, repeats } = takeRepeats(noJobs);
@@ -141,22 +175,24 @@ export function Hub({
       const added = asked.map((a) => addTask(a)).filter((a): a is string => !!a);
       const scheduled = onText ? [] : repeats.slice(0, 3).flatMap((r) => addRepeat(r.title, r.brief, r.when) ?? []);
       if (scheduled.length) added.push(...scheduled.map((r) => `${r.title} (${describeRepeat(r).toLowerCase()})`));
-      const started = onText ? [] : jobs.slice(0, 3).map((j) => ({ ...j, id: startJob(j.title, j.brief, inChannel) }));
+      const started = onText ? [] : jobs.slice(0, 3).map((j) => ({ ...j, id: startJob(j.title, j.brief, inChannel, fileText || undefined) }));
       const words = text || (started.length ? `On it: ${started.map((j) => j.title).join(", ")}.` : added.length ? "Done." : "I don't have an answer for that.");
       return say(words || (remembered.length ? "Got it." : ""), { added: added.length ? added : undefined, remembered: remembered.length ? remembered : undefined, ...(started.length === 1 ? { taskId: started[0].id, kind: "started" as const } : {}) });
     } catch (e) {
       // Cut off on purpose: keep what it had said so far.
       if (stop.signal.aborted) {
-        const { text } = takeTasks(takeRemember(takeRepeats(takeJobs(written).text).text).text);
+        const text = wordsOf(written);
         return text ? say(text) : "";
       }
-      const blind = images ? " If this model can't see pictures, pick one that can under Settings, Auto model, Pictures, or turn the camera off." : "";
+      const blind = pics.length ? " If this model can't see pictures, pick one that can below, or leave the picture out." : "";
       return say(`I couldn't answer: ${e instanceof Error ? e.message : String(e)}${blind}`);
     } finally {
       busy.current = false;
       setReply(undefined);
     }
   };
+
+  const submit = () => send(draft.trim() || (attached.length ? "Take a look at this." : ""), { files: attached });
 
   const startCall = (kind: "voice" | "video") => {
     if (!canWork) return onConnect();
@@ -192,9 +228,9 @@ export function Hub({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <h1 className="sr-only">Agent</h1>
+      <h1 className="sr-only">Everything</h1>
       {/* Phones: the tasks sit behind their own tab. Wider screens have them in the sidebar. */}
-      <div role="tablist" aria-label="In Agent" className="flex shrink-0 gap-4 border-b px-4 pt-3 md:hidden">
+      <div role="tablist" aria-label="In Everything" className="flex shrink-0 gap-4 border-b px-4 pt-3 md:hidden">
         {paneBtn("talk", "Conversation")}
         {paneBtn("tasks", taskCount ? `Tasks ${taskCount}` : "Tasks")}
       </div>
@@ -208,19 +244,21 @@ export function Hub({
               <div className="shrink-0 border-b md:hidden">
                 <Channels inline />
               </div>
-              {/* The moon over the conversation says what it's busy with, and opens it. */}
+              {/* What it's busy with, over the conversation. Pressing it opens the job. */}
               {working.length > 0 && (
                 <button onClick={() => show(working[0].id)} className="absolute top-14 left-1/2 z-10 flex max-w-[80%] -translate-x-1/2 items-center gap-2.5 rounded-full border bg-popover py-2 pr-4 pl-3 text-sm shadow-sm hover:bg-accent md:top-4">
-                  <span className="moon-loader" aria-hidden>
+                  <span className="typing" aria-hidden>
+                    <i />
+                    <i />
                     <i />
                   </span>
                   <span className="truncate">{working.length > 1 ? `Working on ${working.length} things` : working[0].text}</span>
                 </button>
               )}
               <div className="min-h-0 flex-1 overflow-y-auto">
-                <div role="log" aria-label="Messages" className="mx-auto grid min-h-full w-full max-w-3xl content-end gap-5 px-4 py-6 sm:px-8 md:pt-20">
+                <div role="log" aria-label="Messages" className="mx-auto grid min-h-full w-full max-w-3xl content-end gap-1.5 px-4 py-6 sm:px-8 md:pt-20">
                   {!inChannel && (
-                  <FromMoonC label="Your brief">
+                  <Says label="Your brief">
                     <p className="text-muted-foreground">{now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</p>
                     <p>{brief}</p>
                     {open.some((t) => !t.job) && (
@@ -230,11 +268,11 @@ export function Hub({
                         </Button>
                       </div>
                     )}
-                  </FromMoonC>
+                  </Says>
                   )}
 
                   {inChannel && thread.length === 0 && (
-                    <FromMoonC label="New channel">
+                    <Says label="New channel">
                       <p>This is the {here?.name} channel. What you say here stays here, and jobs you start here report back here.</p>
                       <div>
                         <Button
@@ -250,56 +288,92 @@ export function Hub({
                           Remove this channel
                         </Button>
                       </div>
-                    </FromMoonC>
+                    </Says>
                   )}
 
                   {thread.length === 0 && !inChannel && canWork && (
-                    <FromMoonC label="What I can do">
-                      <p>Text me like you would a person. Give me a job and I do it in the background while we keep talking. I tell you here when it&apos;s done, and the result waits in Tasks.</p>
+                    <Says label="What I can do">
+                      <p>Text me what you want done, like you&apos;d text a friend. I plan it, split it between helpers, check their work and don&apos;t stop until it&apos;s finished. You can keep talking to me the whole time.</p>
                       <div className="flex flex-wrap gap-2">
-                        {["Find me a good used car under $15k near me", "Draft a polite email asking for an extension", "Remind me to call mom tomorrow 5pm"].map((s) => (
+                        {["Plan and write a one page site for my car wash", "Find me a good used car under $15k near me", "Remind me to call mom tomorrow 5pm"].map((s) => (
                           <Button key={s} size="sm" variant="outline" onClick={() => setDraft(s)}>
                             {s}
                           </Button>
                         ))}
                       </div>
-                    </FromMoonC>
+                    </Says>
                   )}
 
-                  {thread.map((m) =>
-                    m.from === "you" ? (
-                      <p key={m.id} title={clock(m.at)} className="agent-said max-w-[85%] justify-self-end rounded-3xl px-5 py-3 text-[15px] leading-relaxed break-words whitespace-pre-wrap">
-                        {m.text}
-                      </p>
-                    ) : (
-                      <FromMoonC key={m.id} at={m.at} label={m.kind === "question" ? "Needs your answer" : m.kind === "brief" ? "Morning brief" : m.kind === "reminder" ? "Reminder" : undefined}>
-                        <Markdown text={m.text} streaming={false} />
-                        {m.added && <p className="text-sm text-muted-foreground">Added to Tasks: {m.added.join(", ")}</p>}
-                        {m.remembered && (
-                          <p className="text-sm text-muted-foreground">
-                            Remembered: {m.remembered.join("; ")}
-                            {onMemory && (
-                              <>
-                                {" "}
-                                <button onClick={onMemory} className="underline underline-offset-4 hover:text-foreground">
-                                  See memory
-                                </button>
-                              </>
-                            )}
-                          </p>
-                        )}
-                        {m.taskId && tasks.some((t) => t.id === m.taskId) && (
-                          <div>
-                            <Button size="sm" variant="outline" onClick={() => show(m.taskId!)}>
-                              {m.kind === "question" ? "Answer" : m.kind === "started" ? "Follow it" : m.kind === "reminder" ? "Open" : "Open the result"}
-                            </Button>
+                  {thread.map((m, i) => {
+                    const prev = thread[i - 1];
+                    const next = thread[i + 1];
+                    const paused = !prev || m.at - prev.at > PAUSE;
+                    const last = !next || next.from !== m.from || next.at - m.at > PAUSE;
+                    const time = paused && <p className="mt-4 mb-1 justify-self-center text-xs text-muted-foreground">{stamp(m.at)}</p>;
+                    const space = !paused && prev.from !== m.from ? "mt-2.5" : "";
+                    if (m.from === "you")
+                      return (
+                        <div key={m.id} className={`grid ${space}`}>
+                          {time}
+                          <div className="grid max-w-[85%] justify-items-end gap-1 justify-self-end sm:max-w-[75%]">
+                            {sent
+                              .get(m.id)
+                              ?.images.filter((u) => u.startsWith("data:image/"))
+                              // eslint-disable-next-line @next/next/no-img-element -- a picture from this device
+                              .map((u, n) => <img key={n} src={u} alt={m.files?.[n] ?? "Picture you sent"} className="max-h-56 rounded-[1.35rem]" />)}
+                            {m.files && <p className="text-xs text-muted-foreground">{m.files.join(", ")}</p>}
+                            <p title={clock(m.at)} className={`agent-said rounded-[1.35rem] px-4 py-2.5 text-[15px] leading-relaxed break-words whitespace-pre-wrap ${last ? "rounded-br-md" : ""}`}>
+                              {m.text}
+                            </p>
                           </div>
-                        )}
-                      </FromMoonC>
-                    ),
-                  )}
+                        </div>
+                      );
+                    const texts = bubbles(m.text);
+                    const about = m.taskId ? tasks.find((t) => t.id === m.taskId) : undefined;
+                    return (
+                      <div key={m.id} className={`grid ${space}`}>
+                        {time}
+                        <Says
+                          title={clock(m.at)}
+                          last={last}
+                          label={m.kind === "question" ? "Needs your answer" : m.kind === "brief" ? "Morning brief" : m.kind === "reminder" ? "Reminder" : undefined}
+                          before={texts.slice(0, -1).map((t, n) => (
+                            <Markdown key={n} text={t} streaming={false} />
+                          ))}
+                        >
+                          <Markdown text={texts.at(-1)!} streaming={false} />
+                          {m.kind === "started" && about && <Team task={about} />}
+                          {m.added && <p className="text-sm text-foreground/75">Added to Tasks: {m.added.join(", ")}</p>}
+                          {m.remembered && (
+                            <p className="text-sm text-foreground/75">
+                              Remembered: {m.remembered.join("; ")}
+                              {onMemory && (
+                                <>
+                                  {" "}
+                                  <button onClick={onMemory} className="underline underline-offset-4 hover:text-foreground">
+                                    See memory
+                                  </button>
+                                </>
+                              )}
+                            </p>
+                          )}
+                          {about && (
+                            <div>
+                              <Button size="sm" variant="outline" onClick={() => show(about.id)}>
+                                {m.kind === "question" ? "Answer" : m.kind === "started" ? "Follow it" : m.kind === "reminder" ? "Open" : "Open the result"}
+                              </Button>
+                            </div>
+                          )}
+                        </Says>
+                      </div>
+                    );
+                  })}
 
-                  {reply && <FromMoonC label="Replying">{reply.text ? <Markdown text={takeTasks(takeRemember(takeRepeats(takeJobs(reply.text).text).text).text).text} streaming /> : <MoonLoader />}</FromMoonC>}
+                  {reply && (
+                    <div className="mt-2.5 grid">
+                      <Says label="Replying">{wordsOf(reply.text) ? <Markdown text={wordsOf(reply.text)} streaming /> : <Typing />}</Says>
+                    </div>
+                  )}
                   <div ref={end} />
                 </div>
               </div>
@@ -314,32 +388,66 @@ export function Hub({
                       </Button>
                     </p>
                   )}
+                  {attached.length > 0 && (
+                    <ul aria-label="Files to send" className="flex flex-wrap gap-2">
+                      {attached.map((a, i) => {
+                        const name = a.kind === "file" ? (a.part.filename ?? "picture") : a.name;
+                        return (
+                          <li key={i} className="flex max-w-60 items-center gap-1 rounded-full border bg-card py-1 pr-1 pl-3 text-sm">
+                            <span className="truncate">{name}</span>
+                            <Button type="button" size="icon" variant="ghost" aria-label={`Remove ${name}`} onClick={() => setAttached(attached.filter((_, n) => n !== i))} className="size-6 rounded-full">
+                              <X />
+                            </Button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  <input
+                    ref={files}
+                    type="file"
+                    multiple
+                    aria-label="Files to add"
+                    className="hidden"
+                    onChange={(e) => {
+                      void attach([...(e.target.files ?? [])]);
+                      e.target.value = "";
+                    }}
+                  />
                   <form
                     className="flex items-end gap-1 rounded-[1.75rem] border bg-card p-2 focus-within:ring-2 focus-within:ring-ring/40"
                     onSubmit={(e) => {
                       e.preventDefault();
-                      void send(draft);
+                      void submit();
+                    }}
+                    onPaste={(e) => {
+                      if (!e.clipboardData.files.length) return;
+                      e.preventDefault();
+                      void attach([...e.clipboardData.files]);
                     }}
                   >
+                    <Button type="button" variant="ghost" size="icon" aria-label="Add a picture or file" title="Add a picture or file" onClick={() => files.current?.click()} className="size-10 rounded-full">
+                      <Paperclip />
+                    </Button>
                     <Textarea
                       aria-label="Message Stjarna"
-                      placeholder="Message Stjarna"
+                      placeholder="Text me what you need"
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                           e.preventDefault();
-                          void send(draft);
+                          void submit();
                         }
                       }}
                       rows={1}
-                      className="max-h-52 min-h-10 flex-1 resize-none border-0 bg-transparent px-3 py-2 text-base shadow-none focus-visible:ring-0 dark:bg-transparent"
+                      className="max-h-52 min-h-10 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-base shadow-none focus-visible:ring-0 dark:bg-transparent"
                     />
                     {reply ? (
                       <Button type="button" variant="outline" onClick={() => reply.stop.abort()} className="h-10 rounded-full px-4">
                         Stop
                       </Button>
-                    ) : draft.trim() ? (
+                    ) : draft.trim() || attached.length ? (
                       <Button type="submit" size="icon" aria-label="Send" title="Send" className="size-10 rounded-full">
                         <ArrowUp />
                       </Button>
@@ -354,7 +462,8 @@ export function Hub({
                       </>
                     )}
                   </form>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    {hasModel && <ModelPicker plain compact label="Model for Everything" value={picked && findModel(picked) ? picked : using ? { connectionId: using.conn.id, modelId: using.id } : undefined} onChange={(r) => updateNow((s) => ({ ...s, hubModel: r }))} />}
                     {/* The same permission level as everywhere the AI acts; jobs follow it too (Plan first: a plan to approve). */}
                     <AgentLevelPicker className="border-0 bg-transparent px-2 text-xs shadow-none dark:bg-transparent" />
                     <span className="ml-auto text-right">Works while Stjarna is open</span>
@@ -410,8 +519,9 @@ function TaskPage({ task: t, now, onBack, onChat, onAgent }: { task: HubTask; no
               <p>{t.job.question}</p>
             </div>
           )}
+          {(running || t.job?.parts) && <Team task={t} />}
           {running ? (
-            <div className="grid gap-2">{live ? <Markdown text={live} streaming /> : <MoonLoader label="Working on it" />}</div>
+            live && takeParts(live).text && <Markdown text={takeParts(live).text} streaming />
           ) : (
             t.result && (
               <div className="grid gap-2 text-sm">

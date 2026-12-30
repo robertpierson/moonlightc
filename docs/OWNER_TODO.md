@@ -29,7 +29,6 @@ It goes on your own PC first. Publishing gives it to everyone else.
 ## New name: places only you can change (whenever, nothing breaks meanwhile)
 1. Google sign-in screen: open https://console.cloud.google.com/auth/branding, change App name to Stjarna, press Save.
 2. Web address: stjarna.com is taken. stjarna.app and stjarna.dev were free on Dec 29, 2026. Buying one costs money, so only if you want it.
-3. GitHub project name: say "rename the repo" and I do it.
 
 ## Chat in the Chrome extension (Dec 24, 2026, 2 minutes)
 1. In Chrome, type chrome://extensions in the address bar and press Enter. On the old MoonlightC card press Remove.
@@ -129,7 +128,7 @@ round's features. Draft 0.6.68 (missing Linux x64) stays unpublished; it can be 
 ## Launched (Nov 9, 2026): try the download yourself (2 minutes)
 1. Open https://moonlightc.vercel.app on any computer. The main button now says **Download for Windows** (or Mac/Linux, matching the computer).
 2. Click it: the installer downloads straight from GitHub. The Download page lists every installer plus the Chrome extension zip.
-3. All files are also at https://github.com/robertpierson/moonlightc/releases/latest
+3. All files are also at https://github.com/robertpierson/stjarna/releases/latest
 
 ## Later, if you want: Chrome Web Store
 You chose to skip it for launch; people install the extension from the zip. If you change your mind (one-time $5 fee to Google, paid by you):
@@ -246,7 +245,7 @@ For each one, after step 3 add the two values in Vercel exactly like step 6 of s
 
 ## Try this yourself: Phase 0 (setup)
 1. Open https://moonlightc.vercel.app on your PC and phone. You should see "MoonlightC" and one line about it.
-2. Open https://github.com/robertpierson/moonlightc. That is the code. The green check next to the latest commit means all tests passed.
+2. Open https://github.com/robertpierson/stjarna. That is the code. The green check next to the latest commit means all tests passed.
 
 ---
 ## Try this yourself (live now at https://moonlightc.vercel.app)

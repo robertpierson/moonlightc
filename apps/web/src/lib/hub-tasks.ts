@@ -5,6 +5,15 @@ import { toast } from "sonner";
 import { desktop } from "./desktop";
 import { onOtherWindow } from "./other-windows";
 
+/** One piece of a job, done by its own helper. */
+export interface JobPart {
+  title: string;
+  brief: string;
+  state: "waiting" | "working" | "done" | "failed";
+  /** What the helper came back with, or why it couldn't. Dropped once the job is finished. */
+  result?: string;
+}
+
 /** One thing to do. Kept on this device only. */
 export interface HubTask {
   id: string;
@@ -34,6 +43,12 @@ export interface HubTask {
     /** What it needs from the person before it can go on. */
     question?: string;
     startedAt?: number;
+    /** The pieces it was split into, one helper each. Finished ones are kept, so a restart doesn't do them twice. */
+    parts?: JobPart[];
+    /** How many times work was handed out for this job. */
+    rounds?: number;
+    /** Text of the files sent along with the ask. */
+    files?: string;
     /** The channel it was asked for in, where its messages go. */
     channel?: string;
   };
@@ -124,7 +139,7 @@ export function useHubReminders(onReminder?: (t: HubTask) => void) {
       writeHubTasks(tasks.map((t) => (ids.has(t.id) ? { ...t, reminded: true } : t)));
       for (const t of due) {
         onReminder?.(t);
-        toast(`Reminder: ${t.text}`, { duration: 20_000, action: { label: "Open Agent", onClick: () => dispatchEvent(new Event(OPEN_HUB_EVENT)) } });
+        toast(`Reminder: ${t.text}`, { duration: 20_000, action: { label: "Open Everything", onClick: () => dispatchEvent(new Event(OPEN_HUB_EVENT)) } });
         void systemNotice(t);
       }
     };
