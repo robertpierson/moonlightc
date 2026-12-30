@@ -1,6 +1,6 @@
 "use client";
 
-import { MoonLoader } from "./moon-loader";
+import { MoonLoader, StillWorking } from "./moon-loader";
 import { imageConnection, makeChatImage } from "@/lib/chat-image";
 import { Crescent } from "@/components/ui/crescent";
 import { countFirstMessage } from "@/lib/first-message";
@@ -1661,6 +1661,9 @@ export function ChatView({
               </div>
             )}
           {waiting && <MoonLoader label={cowork ? "Planning" : "Thinking"} />}
+          {status === "streaming" && !waiting && tailMsg?.role === "assistant" && (
+            <StillWorking key={tailMsg.parts.map((p) => (p.type === "text" || p.type === "reasoning" ? p.text.length : p.type)).join(",")} />
+          )}
           {error && (
             <div
               role="alert"
