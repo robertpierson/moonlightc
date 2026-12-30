@@ -225,7 +225,7 @@ test("computer use through chat: the model takes a screenshot after the PC appro
     await page.reload();
     // Screen control lives in Agent.
     await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Cloud" }).click();
-    await page.getByRole("button", { name: "New task" }).click();
+    await page.getByRole("button", { name: "New", exact: true }).click();
     await page.getByRole("button", { name: "Use this PC" }).click();
     await page.getByLabel("Message", { exact: true }).fill("please use the computer");
     await page.getByRole("button", { name: "Send message" }).click();
@@ -257,7 +257,7 @@ test("files: the AI reads shared folders and asks before writing", async () => {
     });
     await page.reload();
     await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Cloud" }).click();
-    await page.getByRole("button", { name: "New task" }).click();
+    await page.getByRole("button", { name: "New", exact: true }).click();
     await page.getByLabel("Message", { exact: true }).fill("list my files");
     await page.getByRole("button", { name: "Send message" }).click();
     await expect(page.locator('[data-role="assistant"]').last()).toContainText("moonc-share-", { timeout: 20000 });

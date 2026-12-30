@@ -17,7 +17,7 @@ import { Places, Superpowers } from "./showcase";
 
 const EVERYTHING = [
   { shot: "chat", title: "Chat", body: "Every model your keys unlock, in one conversation." },
-  { shot: "effort", title: "One effort bar", body: "Slide from Very low to Max. It works the same on every model." },
+  { shot: "effort", title: "Ultra", body: "One effort bar for every model. At the top, the AI checks its own work before it answers." },
   { shot: "orbit", title: "Orbit", body: "Give it a job. It goes to the best of your models, now or every Monday at 8." },
   { shot: "calendar", title: "A calendar that does the work", body: "Jobs and reminders on any day, on repeat, in any time zone." },
   { shot: "folder", title: "Your own project folder", body: "Claude Code edits your files. You read every change and commit it." },
@@ -32,7 +32,7 @@ const EVERYTHING = [
 
 /** Newest real features, newest first (keep in step with lib/whats-new.ts). */
 const LATEST = [
-  { date: "December 30, 2026", title: "One effort bar", body: "Slide from Very low to Max on any model. Quick answers stay quick, hard ones get more thought.", href: "/models", action: "See how models work" },
+  { date: "December 30, 2026", title: "Ultra", body: "Slide the effort bar all the way up. The AI drafts, checks its own work, then answers.", href: "/models", action: "See how models work" },
   { date: "December 30, 2026", title: "Your own project folder", body: "Point Claude Code at a folder. See your branch, read every change and commit from the chat.", href: "/code", action: "See Code" },
   { date: "December 30, 2026", title: "Orbit", body: "Hand over a job and it goes to the best of your models. Put it on the calendar and it repeats.", href: "/#powers", action: "See Orbit" },
 ];
