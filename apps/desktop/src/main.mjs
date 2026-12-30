@@ -21,6 +21,7 @@ import * as terminals from "./terminals.mjs";
 import { installCommand, startCliHost } from "./cli-host.mjs";
 import * as updater from "./updater.mjs";
 import { startBrowserMcp } from "./browser-mcp.mjs";
+import { repoBringBack, repoCommit, repoDiff, repoPutAside, repoStatus } from "./repo.mjs";
 import { extensionFolder, extensionLink, linkExtension, syncExtension } from "./extension.mjs";
 import { gel, gelOf, isBlur, setGel } from "./glass.mjs";
 
@@ -542,8 +543,49 @@ handle("files:grant", async (e) => {
 handle("files:revoke", (_e, folder) => {
   const list = readGrants().filter((g) => g !== String(folder));
   fs.writeFileSync(fileGrants(), JSON.stringify(list));
+  fs.writeFileSync(trustedFile(), JSON.stringify(readTrusted().filter((g) => g !== String(folder))));
   return list;
 });
+// The folder a chat with Claude Code works in. A project can bring its own programs (Git filters and hooks, Claude Code
+// hooks and connectors), and in this mode Claude Code doesn't ask about that itself. So neither git nor Claude Code
+// starts in a folder until the person said they trust it, in a window the page can't press.
+const trustedFile = () => path.join(app.getPath("userData"), "trusted-folders.json");
+const readTrusted = () => {
+  try {
+    return JSON.parse(fs.readFileSync(trustedFile(), "utf8"));
+  } catch {
+    return [];
+  }
+};
+const picked = (folder) => {
+  if (!readGrants().includes(String(folder)) || !readTrusted().includes(String(folder))) throw new Error("Pick this folder again first.");
+  return String(folder);
+};
+handle("repo:trust", async (e, folder) => {
+  folder = String(folder);
+  if (!readGrants().includes(folder)) throw new Error("Pick this folder again first.");
+  if (readTrusted().includes(folder)) return true;
+  // Tests can't press a native window.
+  if (app.isPackaged || process.env.MOONC_E2E_AUTO_APPROVE !== "1") {
+    const { response } = await dialog.showMessageBox(windowOf(e), {
+      type: "warning",
+      buttons: ["Trust this folder", "Cancel"],
+      defaultId: 1,
+      cancelId: 1,
+      title: "Trust this folder?",
+      message: "Do you trust the project in this folder?",
+      detail: `${folder}\n\nClaude Code will read and change files here. A project can also bring its own programs that start by themselves. Only trust your own projects or ones from people you know.`,
+    });
+    if (response !== 0) return false;
+  }
+  fs.writeFileSync(trustedFile(), JSON.stringify([...readTrusted(), folder]));
+  return true;
+});
+handle("repo:status", (_e, folder) => repoStatus(picked(folder)));
+handle("repo:diff", (_e, folder, file) => repoDiff(picked(folder), file));
+handle("repo:commit", (_e, folder, files, message) => repoCommit(picked(folder), files, message));
+handle("repo:putAside", (_e, folder, files) => repoPutAside(picked(folder), files));
+handle("repo:bringBack", (_e, folder) => repoBringBack(picked(folder)));
 // Chat exports (ChatGPT, Claude) already in the usual download places. The page can only read one this just found.
 const exportFolders = () => [app.getPath("downloads"), app.getPath("desktop"), app.getPath("documents")];
 handle("exports:find", () => findExports(exportFolders()).map(({ id, name }) => ({ id, name })));
@@ -839,7 +881,7 @@ const askBrowser = (sender, runId) => (name, args) =>
     if (sender.isDestroyed()) return finish({ error: "The Stjarna window was closed." });
     sender.send("claude:tool", runId, callId, name, args);
   });
-handle("claude:run", async (e, id, prompt, sessionId, model, effort, permission, project, browser) => {
+handle("claude:run", async (e, id, prompt, sessionId, model, effort, permission, project, browser, folder) => {
   // Web pages can hold hostile text, so a reply that reads them never runs without Claude Code's own safety checks.
   if (browser === true && permission === "bypass") permission = "auto";
   const args = ["--print", "--output-format", "stream-json", "--verbose", "--permission-mode", CLAUDE_PERMISSION[permission] ?? "auto", ...(typeof model === "string" && /^(sonnet|opus|haiku|claude-[a-z0-9-]{3,60})$/.test(model) ? ["--model", model] : []), ...(typeof effort === "string" && /^(low|medium|high|xhigh|max)$/.test(effort) ? ["--effort", effort] : []), ...(typeof sessionId === "string" && /^[\w-]{1,80}$/.test(sessionId) ? ["--resume", sessionId] : [])];
@@ -848,11 +890,16 @@ handle("claude:run", async (e, id, prompt, sessionId, model, effort, permission,
   // Sites it builds show in Stjarna's own preview panel, not in another browser: dev servers that open a browser
   // by themselves (Vite, Create React App and others) read BROWSER=none, and Claude Code is told the same.
   env.BROWSER = "none";
+  // Windows looks for programs in the working folder first, and a downloaded project could hold its own claude.cmd or node.exe.
+  env.NoDefaultCurrentDirectoryInExePath = "1";
   let cwd = app.getPath("home");
   let note = "You are running inside the Stjarna app, not the Claude app or a terminal, so never point to their menus or slash commands. Lead with the answer and skip filler. Stjarna shows web previews itself in a panel next to the chat. When you start a dev server or a local web page, run it in the background and print its full address, for example http://localhost:5173. Never open a web browser: do not run start, open, xdg-open, explorer or a browser yourself, and do not pass --open to dev servers.";
   if (project && typeof project === "object") {
     cwd = folderFor(PROJECTS, project.id, project.name);
     note += ` ${PROJECT_NOTE[project.template] ?? PROJECT_NOTE.static}`;
+  } else if (folder) {
+    cwd = picked(folder);
+    note += " Your working folder is the person's own project. They look at the changes and commit them in Stjarna, so do not commit or push unless they ask.";
   }
   args.push("--append-system-prompt", process.platform === "win32" ? `"${note}"` : note);
   let bridge, bridgeFile;

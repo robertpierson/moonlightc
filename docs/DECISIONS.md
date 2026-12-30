@@ -375,3 +375,8 @@ Why: in a see-through window a backdrop blur is drawn over the sharp letters wit
 ## 2026-12-30 The PC app and the Chrome extension talk over 127.0.0.1
 What: the extension asks the app for work over plain HTTP on this PC. The app writes its port and a new key into the extension's folder at each start, and has to prove it knows the key before the extension sends it. One browser at a time. The page in the app uses the same messages as in Chrome.
 Why: Cloud and Claude Code on the PC can use a shared tab without the website in between. The rules on what may be touched stay in the extension. Alternatives: Chrome native messaging (needs registry entries and a second program), a WebSocket (a new dependency for the same result).
+
+## 2026-12-30 Claude Code in your own folder
+What: a chat can be tied to a folder picked in the Windows folder window. The app runs git itself (never through a shell) for looking, committing and putting aside, and only on files git lists as changed. It never pushes and never throws work away: "Put aside" is a git stash. The folder belongs to this PC and does not sync.
+Why: developers work in projects they already have. Programs are never looked up inside the project folder, because a downloaded project could hold its own git.exe or claude.cmd. Before anything runs there, a Windows dialog asks whether you trust the project: its own Git settings and Claude Code hooks can start programs, and `claude --print` skips its own trust question.
+Alternatives: a discard button (loses work), a full git client (much more to learn).

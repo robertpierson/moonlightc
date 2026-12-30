@@ -2,6 +2,18 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.7.6",
+    date: "December 30, 2026",
+    title: "Your own projects",
+    items: [
+      "Claude Code can work in your own project folder. Pick Claude Code in a chat, then press Folder.",
+      "Your branch and the number of changed files sit under the message box. Press them to see every change.",
+      "Commit the files you want. Write it for me writes the message.",
+      "Put aside takes changes out of the folder and keeps them, and Bring back returns them.",
+      "Nothing runs in a folder until you say you trust it.",
+    ],
+  },
+  {
     version: "0.7.5",
     date: "December 30, 2026",
     title: "Orbit",

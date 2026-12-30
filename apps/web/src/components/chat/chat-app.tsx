@@ -76,6 +76,7 @@ import type { LaunchRequest } from "@/components/desktop/terminals";
 import { ChatView } from "./chat-view";
 import { KeysDialog } from "./keys-dialog";
 import { ThinkingSelect } from "@/components/chat/thinking-select";
+import { WorkFolder } from "@/components/chat/work-folder";
 import { useDevices } from "@/components/remote/your-computers";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { isOnline } from "@/lib/remote";
@@ -708,6 +709,7 @@ ${summary}
           <>
             <ModelPicker compact id="composer-model" value={model} onChange={(r) => (panel ? pickModel(r) : saved ? patchChat(chat.id, { model: r }) : setDraftModel(r))} />
             <ThinkingSelect model={model} />
+            {!panel && <WorkFolder chatId={chat.id} model={model} />}
           </>
         )}
         </>
