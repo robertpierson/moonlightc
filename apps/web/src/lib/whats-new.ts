@@ -12,6 +12,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
       "The ring next to Send shows how full the chat is, your plan limits and what you paid this month. Compact is one click away.",
       "Cleaner chat. No top bar, no suggestions, no presets, no Compare. The message box is slim and its buttons are liquid glass.",
       "Private chat lives in the arrow next to New.",
+      "The taskbar menu says Stjarna.",
     ],
   },
   {

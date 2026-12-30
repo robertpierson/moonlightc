@@ -399,3 +399,8 @@ Alternatives: fixing it with Ollama settings (still another program), or convert
 What: `.github/workflows/site.yml` takes the app pages out of apps/web, builds with `output: "export"` and puts it on GitHub Pages. The share picture is drawn beforehand (`scripts/site/opengraph-image.png`). `scripts/site/check.mjs` opens every built page on a computer and a phone.
 Why: Vercel is off until 2027-01-25, and the owner wants the original site back. One source, so the site and the app never drift apart.
 Alternatives: the hand-made page in `site/` (the owner did not like it), Netlify (the owner said not to).
+
+## 2026-12-30 One Windows ID, repaired at start
+What: the app sets its Windows ID to `app.moonlightc.desktop`, the same as its Start menu shortcut. At start it gives older taskbar pins that ID, the current icon and the name Stjarna (`apps/desktop/src/shortcuts.mjs`).
+Why: with different IDs Windows showed the name it remembered for MoonlightC.exe, on new pins too. The installer step that renamed pins only helped pins made before an update.
+Alternatives: renaming MoonlightC.exe (breaks updates and links), or clearing the name Windows remembers (it can come back).

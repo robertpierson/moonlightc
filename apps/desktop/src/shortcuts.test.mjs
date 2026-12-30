@@ -3,12 +3,21 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 
 registerHooks({ resolve: (s, c, next) => (s === "electron" ? { url: "data:text/javascript,export const shell = {}", shortCircuit: true } : next(s, c)) });
-const { outdated } = await import("./shortcuts.mjs");
+const { APP_ID, outdated } = await import("./shortcuts.mjs");
 
-test("only this app's shortcuts with another picture are changed", () => {
+test("only this app's shortcuts with another picture, ID or name are changed", () => {
   const exe = "C:\\Programs\\moonlightc\\MoonlightC.exe";
   const icon = "C:\\Programs\\moonlightc\\resources\\stjarna.ico";
-  const link = (target, i) => ({ file: "x", target, icon: i });
-  const old = link("C:\\Programs\\MoonlightC\\MoonlightC.exe", "");
-  assert.deepEqual(outdated([old, link(exe, icon), link("C:\\Games\\other.exe", "")], icon, exe), [old]);
+  const good = { file: "C:\\Pins\\Stjarna.lnk", target: exe, icon, appUserModelId: APP_ID };
+  const old = [
+    { ...good, target: "C:\\Programs\\MoonlightC\\MoonlightC.exe", icon: "" },
+    { ...good, appUserModelId: "electron.app.Stjarna" },
+    { ...good, file: "C:\\Pins\\MoonlightC.lnk" },
+  ];
+  assert.deepEqual(outdated([...old, good, { ...good, target: "C:\\Games\\other.exe", icon: "" }], icon, exe), old);
+});
+
+test("the ID is the one the installer uses", async () => {
+  const { default: pkg } = await import("../package.json", { with: { type: "json" } });
+  assert.equal(APP_ID, pkg.build.appId);
 });

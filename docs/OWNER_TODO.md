@@ -36,9 +36,6 @@ Your reenvision-test site used up the allowance: about 28,600 of its requests fa
 4. Ask: how many contributions do I have this year. The page glows blue while it reads.
 5. If Home PC isn't in the menu, open https://moonlightc.vercel.app/app in the same Chrome, sign in with your two-step code, then open the panel again.
 
-## Desktop 0.7.8 (Stjarna): say "publish 0.7.8"
-It goes on your own PC first. Publishing gives it to everyone else. Until then the website shows 0.7.8 but its Download button gives 0.6.95.
-
 ## New name: places only you can change (whenever, nothing breaks meanwhile)
 1. Google sign-in screen: open https://console.cloud.google.com/auth/branding, change App name to Stjarna, press Save.
 2. Web address: stjarna.com is taken. stjarna.app and stjarna.dev were free on Dec 29, 2026. Buying one costs money, so only if you want it.

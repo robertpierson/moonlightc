@@ -22,7 +22,7 @@ import { installCommand, startCliHost } from "./cli-host.mjs";
 import * as updater from "./updater.mjs";
 import { startBrowserMcp } from "./browser-mcp.mjs";
 import { repoBringBack, repoCommit, repoDiff, repoPutAside, repoStatus } from "./repo.mjs";
-import { freshIcons } from "./shortcuts.mjs";
+import { APP_ID, fixShortcuts } from "./shortcuts.mjs";
 import { extensionFolder, extensionLink, linkExtension, syncExtension } from "./extension.mjs";
 import { gel, gelOf, isBlur, setGel } from "./glass.mjs";
 
@@ -44,6 +44,8 @@ let quitting = false;
 // They also run without a visible window or tray icon, so they never look like a second Stjarna on the screen.
 const testRun = !app.isPackaged && !!process.env.MOONC_E2E_USER_DATA;
 // The app was called MoonlightC first. Your chats, keys and settings stay in that folder.
+// Has to be set before any window opens (see shortcuts.mjs).
+if (process.platform === "win32" && app.isPackaged) app.setAppUserModelId(APP_ID);
 app.setPath("userData", testRun ? String(process.env.MOONC_E2E_USER_DATA) : path.join(app.getPath("appData"), "MoonlightC"));
 // Admin mode: Windows doesn't pass the usual "already running" message from a normal program to Stjarna running as
 // administrator, so that copy also listens on this PC (random port + secret, in a file in your own app folder).
@@ -1143,13 +1145,13 @@ app.whenReady().then(async () => {
       return;
     }
   }
+  if (process.platform === "win32" && app.isPackaged && !testRun) fixShortcuts(path.join(process.resourcesPath, "stjarna.ico"), process.execPath);
   createWindow();
   // `moonlightc` in a terminal (src/cli.mjs) asks this window, so it uses the same models and keys.
   const cli = startCliHost({ file: path.join(app.getPath("userData"), "cli.json"), send: (...a) => win && !win.isDestroyed() && win.webContents.send(...a) });
   handle("cli:reply", (_e, id, chunk) => cli.reply(id, chunk));
   if (app.isPackaged && !testRun) installCommand();
   if (!testRun) createTray();
-  if (process.platform === "win32" && app.isPackaged && !testRun) freshIcons(path.join(process.resourcesPath, "stjarna.ico"), process.execPath);
   // Right-click Stjarna on the taskbar: New window.
   if (process.platform === "win32" && app.isPackaged && !testRun) app.setUserTasks([{ program: process.execPath, arguments: "--new-window", iconPath: process.execPath, iconIndex: 0, title: "New window", description: "Open another Stjarna window" }]);
   if (app.isPackaged && !testRun) health.keeperReady();
