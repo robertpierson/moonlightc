@@ -2,6 +2,16 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.7.4",
+    date: "December 30, 2026",
+    title: "New logo and colors",
+    items: [
+      "The new logo is two panes of glass folded into an S.",
+      "The default look is now fjord blue with pale sun yellow. Other themes stay the same.",
+      "Highlights, menus and messages move faster and stop smearing across the list.",
+    ],
+  },
+  {
     version: "0.7.3",
     date: "December 29, 2026",
     title: "New name: Stjarna",

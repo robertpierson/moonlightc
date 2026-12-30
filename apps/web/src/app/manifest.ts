@@ -18,8 +18,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/app",
     scope: "/",
     display: "standalone",
-    background_color: "#0f1736",
-    theme_color: "#0f1736",
+    background_color: "#152230",
+    theme_color: "#152230",
     // Installed on Android, Stjarna shows in the Share menu of other apps: what's shared lands in the message box.
     share_target: { action: "/app", method: "GET", params: { title: "title", text: "text", url: "url" } },
     icons: [

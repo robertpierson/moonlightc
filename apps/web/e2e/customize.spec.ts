@@ -116,7 +116,7 @@ test("profile name and picture, and saving your own theme", async ({ page }) => 
   await page.getByLabel("primary color", { exact: true }).fill("#123456");
   await page.getByLabel("Theme name").fill("Night ink");
   await page.getByRole("button", { name: "Save as my theme" }).click();
-  await page.getByRole("radio", { name: /Moonlight/ }).first().click();
+  await page.getByRole("radio", { name: /Midnight sun/ }).first().click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
   await page.getByRole("radiogroup", { name: "My themes" }).getByRole("radio", { name: "Night ink" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "paper");

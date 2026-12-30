@@ -14,14 +14,14 @@
   z-index: -1;
   border-radius: 8px;
   pointer-events: none;
-  --lead: 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-  --trail: 0.6s var(--spring);
+  --lead: 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+  --trail: 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   transition:
     top var(--lead),
     bottom var(--trail),
     left var(--lead),
     right var(--trail),
-    opacity 0.18s ease;
+    opacity 0.1s ease;
 }
 [data-dy="down"]::before {
   transition:
@@ -29,7 +29,7 @@
     bottom var(--lead),
     left var(--lead),
     right var(--trail),
-    opacity 0.18s ease;
+    opacity 0.1s ease;
 }
 [data-dx="right"]::before,
 .glass-drop[data-dx="right"] {
@@ -38,7 +38,7 @@
     bottom var(--trail),
     left var(--trail),
     right var(--lead),
-    opacity 0.18s ease;
+    opacity 0.1s ease;
 }
 [data-dx="right"][data-dy="down"]::before {
   transition:
@@ -46,7 +46,7 @@
     bottom var(--lead),
     left var(--trail),
     right var(--lead),
-    opacity 0.18s ease;
+    opacity 0.1s ease;
 }
 
 /* The highlight under the mouse flows from row to row. */
@@ -84,7 +84,7 @@
   background: radial-gradient(180px circle at var(--mx, 0) var(--my, 0), color-mix(in srgb, var(--foreground) 55%, transparent), transparent);
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   opacity: var(--rim, 0);
-  transition: opacity 0.35s ease;
+  transition: opacity 0.2s ease;
   pointer-events: none;
 }
 
@@ -124,10 +124,10 @@ html:not([data-clear]) aside.glass-rim::after {
   }
 }
 :is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="popover-content"], [data-slot="select-content"]:not([data-align-trigger="true"]))[data-state="open"] {
-  animation: glass-open 0.5s var(--spring);
+  animation: glass-open 0.26s var(--spring);
 }
 [data-slot="dialog-content"][data-state="open"] {
-  animation: glass-window 0.5s var(--spring);
+  animation: glass-window 0.28s var(--spring);
 }
 :is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dialog-content"])[data-state="closed"] {
   animation: glass-close 0.13s ease-in forwards;
@@ -159,14 +159,14 @@ html:not([data-clear]) aside.glass-rim::after {
 }
 .glass-rise {
   transform-origin: bottom right;
-  animation: glass-rise 0.6s var(--spring) backwards;
+  animation: glass-rise 0.32s var(--spring) backwards;
 }
 .glass-settle {
-  animation: glass-settle 0.55s var(--spring) backwards;
-  animation-delay: calc(var(--i, 0) * 35ms);
+  animation: glass-settle 0.3s var(--spring) backwards;
+  animation-delay: calc(var(--i, 0) * 20ms);
 }
 .glass-pop {
-  animation: glass-open 0.5s var(--spring-bouncy);
+  animation: glass-open 0.32s var(--spring-bouncy);
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {

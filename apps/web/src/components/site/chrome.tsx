@@ -1,6 +1,7 @@
 import type { Viewport } from "next";
 import Link from "next/link";
 import { REPO } from "@/lib/releases";
+import { Logo } from "@/components/ui/logo";
 import { Moon } from "./moon";
 import { MenuButton, NavLinks } from "./nav";
 import { PAGES } from "./pages";
@@ -9,37 +10,13 @@ import "./site.css";
 /** Marketing pages are always light, so the browser bar matches. */
 export const SITE_VIEWPORT: Viewport = { themeColor: "#ffffff" };
 
-export function MoonMark({ className = "size-6" }: { className?: string }) {
-  // The app icon's crescent, on a deeper, quieter navy.
-  return (
-    <svg viewBox="0 0 512 512" aria-hidden className={className}>
-      <defs>
-        <linearGradient id="mm-bg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#25324f" />
-          <stop offset="1" stopColor="#0f1626" />
-        </linearGradient>
-        <radialGradient id="mm-g" cx="0.42" cy="0.4" r="0.7">
-          <stop offset="0" stopColor="#eef2f7" />
-          <stop offset="1" stopColor="#b9c0cf" />
-        </radialGradient>
-        <mask id="mm-m">
-          <rect width="512" height="512" fill="#fff" />
-          <circle cx="318" cy="214" r="150" fill="#000" />
-        </mask>
-      </defs>
-      <rect width="512" height="512" rx="112" fill="url(#mm-bg)" />
-      <circle cx="256" cy="256" r="168" fill="url(#mm-g)" mask="url(#mm-m)" />
-    </svg>
-  );
-}
-
 export function SiteHeader() {
   return (
     <header className="site-header sticky top-0 z-50">
       <div aria-hidden className="scroll-bar" />
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2 text-[17px] font-semibold tracking-tight">
-          <MoonMark />
+          <Logo />
           Stjarna
         </Link>
         <NavLinks />
@@ -60,7 +37,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 text-sm text-[var(--mist)] sm:px-6 md:grid-cols-[1fr_auto]">
         <div>
           <span className="flex items-center gap-2 font-medium text-[var(--ink)]">
-            <MoonMark className="size-5" />
+            <Logo className="size-5" />
             Stjarna
           </span>
           <p className="mt-2">Every AI in one place, with your own keys. Free and open source (MIT).</p>

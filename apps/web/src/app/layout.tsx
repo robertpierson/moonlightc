@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 // "cover" lets the app reach the screen's edges on phones with a notch; globals.css keeps buttons clear of them.
-export const viewport: Viewport = { themeColor: "#0f1736", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#152230", viewportFit: "cover" };
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://moonlightc.vercel.app"),

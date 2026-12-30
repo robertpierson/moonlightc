@@ -22,17 +22,17 @@ export default function OpenGraphImage() {
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 64, fontSize: 30, fontWeight: 600, color: "#0e1628" }}>
-          <div style={{ width: 40, height: 40, borderRadius: 10, background: "linear-gradient(180deg,#25324f,#0f1626)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <div style={{ width: 26, height: 26, borderRadius: 13, background: "#e9ecf2", boxShadow: "inset -9px -4px 0 0 #1a2440" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 64, fontSize: 30, fontWeight: 600, color: "#1b2a3a" }}>
+          <div style={{ width: 40, height: 40, borderRadius: 10, background: "linear-gradient(180deg,#2f4c65,#1b2a3a)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div style={{ width: 26, height: 26, borderRadius: 13, background: "#e9ecf2", boxShadow: "inset -9px -4px 0 0 #1b2a3a" }} />
           </div>
           Stjarna
         </div>
-        <div style={{ marginTop: 44, fontSize: 104, fontWeight: 600, letterSpacing: -5, lineHeight: 1, color: "#0e1628", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center" }}>
+        <div style={{ marginTop: 44, fontSize: 104, fontWeight: 600, letterSpacing: -5, lineHeight: 1, color: "#1b2a3a", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center" }}>
           <span>Free AI,</span>
           <span>in your browser.</span>
         </div>
-        <div style={{ marginTop: 28, fontSize: 30, color: "#4a5368" }}>No key. No account. Open source.</div>
+        <div style={{ marginTop: 28, fontSize: 30, color: "#4a5c6c" }}>No key. No account. Open source.</div>
         {/* The moon's edge, with a soft halo. */}
         <svg width="1200" height="630" viewBox="0 0 1200 630" style={{ position: "absolute", left: 0, top: 0 }}>
           <defs>

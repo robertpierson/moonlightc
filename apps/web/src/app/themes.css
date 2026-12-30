@@ -244,45 +244,45 @@ html[data-clear] .agent-row[aria-pressed="true"] {
   font-size: 14px;
 }
 
-/* Moonlight (light) for the Appearance previews, so it shows true even while another theme is on. */
+/* Midnight sun (light) for the Appearance previews, so it shows true even while another theme is on. */
 [data-preview-theme="moonlight"] {
-  --background: oklch(1 0.014 265);
-  --foreground: oklch(0.145 0.014 265);
-  --card: oklch(1 0.014 265);
-  --card-foreground: oklch(0.145 0.014 265);
-  --popover: oklch(1 0.014 265);
-  --popover-foreground: oklch(0.145 0.014 265);
-  /* Buttons and highlights are near-black navy; links get their own token so they stay readable. */
-  --primary: oklch(0.21 0.035 268);
-  --primary-foreground: oklch(0.985 0.005 265);
+  --background: #fafcfd;
+  --foreground: #1b2a3a;
+  --card: #ffffff;
+  --card-foreground: #1b2a3a;
+  --popover: #ffffff;
+  --popover-foreground: #1b2a3a;
+  /* Buttons are deep fjord blue, chosen things pale sun yellow; links get their own token so they stay readable. */
+  --primary: #27425b;
+  --primary-foreground: #fdfaf1;
   /* A chosen option (toggle, tab, tile): always high contrast, whatever the theme. */
-  --selected: oklch(0.21 0.035 268);
-  --selected-foreground: oklch(0.985 0.005 265);
-  --link: oklch(0.38 0.09 268);
-  --secondary: oklch(0.97 0.014 265);
-  --secondary-foreground: oklch(0.205 0.014 265);
-  --muted: oklch(0.97 0.014 265);
-  --muted-foreground: oklch(0.53 0.014 265);
-  --accent: oklch(0.97 0.014 265);
-  --accent-foreground: oklch(0.205 0.014 265);
+  --selected: #f9dd93;
+  --selected-foreground: #22344a;
+  --link: #2b5c84;
+  --secondary: #ebf2f7;
+  --secondary-foreground: #22344a;
+  --muted: #edf3f7;
+  --muted-foreground: #52667a;
+  --accent: #fcf0d3;
+  --accent-foreground: #22344a;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.014 265);
-  --input: oklch(0.922 0.014 265);
-  --ring: oklch(0.45 0.03 268);
-  --chart-1: oklch(0.87 0.014 265);
-  --chart-2: oklch(0.556 0.014 265);
-  --chart-3: oklch(0.439 0.014 265);
-  --chart-4: oklch(0.371 0.014 265);
-  --chart-5: oklch(0.269 0.014 265);
+  --border: #dbe5ed;
+  --input: #d2dee8;
+  --ring: #d9a441;
+  --chart-1: #f5c766;
+  --chart-2: #6fa9cb;
+  --chart-3: #f0a184;
+  --chart-4: #3f6785;
+  --chart-5: #d98ea6;
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0.014 265);
-  --sidebar-foreground: oklch(0.145 0.014 265);
-  --sidebar-primary: oklch(0.205 0.014 265);
-  --sidebar-primary-foreground: oklch(0.985 0.014 265);
-  --sidebar-accent: oklch(0.97 0.014 265);
-  --sidebar-accent-foreground: oklch(0.205 0.014 265);
-  --sidebar-border: oklch(0.922 0.014 265);
-  --sidebar-ring: oklch(0.708 0.014 265);
+  --sidebar: #e9f1f6;
+  --sidebar-foreground: #1b2a3a;
+  --sidebar-primary: #27425b;
+  --sidebar-primary-foreground: #fdfaf1;
+  --sidebar-accent: #fcf0d3;
+  --sidebar-accent-foreground: #22344a;
+  --sidebar-border: #d8e3eb;
+  --sidebar-ring: #d9a441;
 }
 
 /* More themes. Every pair passes WCAG AA (text, muted text, links and buttons). */
@@ -503,43 +503,43 @@ html[data-clear] .agent-row[aria-pressed="true"] {
   --radius: 0.9rem;
 }
 
-/* Moonlight (dark) for the Appearance previews in dark mode. */
+/* Midnight sun (dark) for the Appearance previews in dark mode. */
 [data-preview-theme="moonlight-dark"] {
-  --background: oklch(0.16 0.025 268);
-  --foreground: oklch(0.985 0.014 265);
-  --card: oklch(0.2 0.028 268);
-  --card-foreground: oklch(0.985 0.014 265);
-  --popover: oklch(0.2 0.028 268);
-  --popover-foreground: oklch(0.985 0.014 265);
-  /* Dark blue page, black accents (no light blue). */
-  --primary: oklch(0.1 0.018 268);
-  --primary-foreground: oklch(0.97 0.01 265);
-  --selected: oklch(0.93 0.02 265);
-  --selected-foreground: oklch(0.17 0.035 268);
-  --link: oklch(0.9 0.02 268);
-  --secondary: oklch(0.12 0.022 268);
-  --secondary-foreground: oklch(0.985 0.014 265);
-  --muted: oklch(0.12 0.022 268);
-  --muted-foreground: oklch(0.72 0.016 265);
-  --accent: oklch(0.115 0.02 268);
-  --accent-foreground: oklch(0.985 0.014 265);
+  --background: #152230;
+  --foreground: #f5f2e8;
+  --card: #1c2c3c;
+  --card-foreground: #f5f2e8;
+  --popover: #1c2c3c;
+  --popover-foreground: #f5f2e8;
+  /* Fjord at night, lit by a low pale sun. */
+  --primary: #f9dd93;
+  --primary-foreground: #22344a;
+  --selected: #f9dd93;
+  --selected-foreground: #22344a;
+  --link: #f7cfae;
+  --secondary: #22364a;
+  --secondary-foreground: #f5f2e8;
+  --muted: #111c28;
+  --muted-foreground: #a9bccb;
+  --accent: #263b50;
+  --accent-foreground: #f5f2e8;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0.014 265 / 10%);
-  --input: oklch(1 0.014 265 / 15%);
-  --ring: oklch(0.72 0.02 268);
-  --chart-1: oklch(0.87 0.014 265);
-  --chart-2: oklch(0.556 0.014 265);
-  --chart-3: oklch(0.439 0.014 265);
-  --chart-4: oklch(0.371 0.014 265);
-  --chart-5: oklch(0.269 0.014 265);
-  --sidebar: oklch(0.18 0.026 268);
-  --sidebar-foreground: oklch(0.985 0.014 265);
-  --sidebar-primary: oklch(0.1 0.018 268);
-  --sidebar-primary-foreground: oklch(0.985 0.014 265);
-  --sidebar-accent: oklch(0.115 0.02 268);
-  --sidebar-accent-foreground: oklch(0.985 0.014 265);
-  --sidebar-border: oklch(1 0.014 265 / 10%);
-  --sidebar-ring: oklch(0.556 0.014 265);
+  --border: rgb(255 243 214 / 0.11);
+  --input: rgb(255 243 214 / 0.17);
+  --ring: #e3bd67;
+  --chart-1: #f9dd93;
+  --chart-2: #8fc3e0;
+  --chart-3: #f3b296;
+  --chart-4: #5f8dab;
+  --chart-5: #e6a5b8;
+  --sidebar: #182736;
+  --sidebar-foreground: #f5f2e8;
+  --sidebar-primary: #f9dd93;
+  --sidebar-primary-foreground: #22344a;
+  --sidebar-accent: #263b50;
+  --sidebar-accent-foreground: #f5f2e8;
+  --sidebar-border: rgb(255 243 214 / 0.11);
+  --sidebar-ring: #e3bd67;
   --radius: 0.625rem;
 }
 

@@ -22,7 +22,7 @@ export function TermPane({ tab, active, onExit }: { tab: Tab; active: boolean; o
   const fitRef = useRef<FitAddon>(undefined);
   useEffect(() => {
     const bridge = desktop()!;
-    const term = new XTerm({ fontFamily: "'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace", fontSize: 13, cursorBlink: true, theme: { background: "#0f1736", foreground: "#dfe4f0" } });
+    const term = new XTerm({ fontFamily: "'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace", fontSize: 13, cursorBlink: true, theme: { background: "#152230", foreground: "#dfe4f0" } });
     const fit = new FitAddon();
     fitRef.current = fit;
     term.loadAddon(fit);
@@ -94,7 +94,7 @@ export function TermPane({ tab, active, onExit }: { tab: Tab; active: boolean; o
   useEffect(() => {
     if (active) requestAnimationFrame(() => fitRef.current?.fit());
   }, [active]);
-  return <div ref={el} className={`min-h-0 flex-1 bg-[#0f1736] p-2 ${active ? "" : "hidden"}`} data-testid="terminal" />;
+  return <div ref={el} className={`min-h-0 flex-1 bg-[#152230] p-2 ${active ? "" : "hidden"}`} data-testid="terminal" />;
 }
 
 let nextKey = 1;

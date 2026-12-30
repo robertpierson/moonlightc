@@ -70,7 +70,7 @@ export const LESSONS: { id: string; title: string; intro: string; steps: LessonS
     steps: [
       { t: 0, title: "Open Appearance", body: "Settings, then Appearance." },
       { t: 2.46, title: "Try a theme", body: "Click one to preview it. Click Save changes to keep it." },
-      { t: 6.57, title: "Or follow your device", body: "Moonlight switches between light and dark with your device. Click Save changes." },
+      { t: 6.57, title: "Or follow your device", body: "Midnight sun switches between light and dark with your device. Click Save changes." },
     ],
   },
 ];

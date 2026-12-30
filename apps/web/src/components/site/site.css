@@ -2,24 +2,24 @@
    (the web app has its own themes; this site doesn't follow them). */
 .site {
   color-scheme: light;
-  --paper: #e2e7ee; /* page: silver-white, never pure white */
-  --silver-0: #eef2f7; /* raised surfaces: cards, buttons, fields, menus */
+  --paper: #eaf2f6; /* page: silver-white, never pure white */
+  --silver-0: #f7fafb; /* raised surfaces: cards, buttons, fields, menus */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.14 0 0 0 0 0.32 0 0 0 0.17 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='120'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.002 0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.75 -0.16'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
   --brush-night: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='120'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.002 0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.09 -0.015'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E"); /* fainter streaks for dark panels */
-  --silver-1: #eef2f7; /* panels */
-  --silver-2: #e6e9ef;
+  --silver-1: #f7fafb; /* panels */
+  --silver-2: #e8f0f4;
   --silver-3: #c9cfd9;
-  --ink: #0e1628; /* headings */
-  --mist: #4a5368; /* body text */
-  --faint: #626b80;
-  --tide: #24365f; /* links, accents: a deep, quiet navy */
-  --line: rgb(14 22 40 / 0.09);
-  --moon-lit: #ffffff;
-  --moon-dark: #7f899c;
+  --ink: #1b2a3a; /* headings */
+  --mist: #4a5c6c; /* body text */
+  --faint: #5a6b7a;
+  --tide: #2b5676; /* links, accents: a deep fjord blue */
+  --line: rgb(27 42 58 / 0.09);
+  --moon-lit: #fff6dc;
+  --moon-dark: #d9a688;
   --chrome: #ffffff;
-  --g-brand: #1b2744;
-  --g-night: linear-gradient(165deg, #1e2a46 0%, #141d33 55%, #0e1527 100%);
+  --g-brand: #27425b;
+  --g-night: linear-gradient(165deg, #23394e 0%, #1a2b3b 55%, #132230 100%);
   --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
   background: var(--grain), var(--paper);
   color: var(--ink);
@@ -103,28 +103,28 @@ html[data-night] .site-header {
     box-shadow 0.25s;
 }
 .btn-primary {
-  background: #1b2744;
+  background: #27425b;
   color: #fff;
   transition:
     transform 0.25s var(--ease),
     background-color 0.2s;
 }
 .btn-primary:hover {
-  background: #24365f;
+  background: #2b5676;
 }
 .btn-silver {
   background: var(--brush), var(--silver-0);
   color: var(--ink);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.9),
-    0 1px 2px rgb(14 22 40 / 0.08),
-    0 0 0 1px rgb(14 22 40 / 0.14);
+    0 1px 2px rgb(27 42 58 / 0.08),
+    0 0 0 1px rgb(27 42 58 / 0.14);
 }
 .btn-silver:hover {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.9),
-    0 2px 6px rgb(14 22 40 / 0.1),
-    0 0 0 1px rgb(14 22 40 / 0.28);
+    0 2px 6px rgb(27 42 58 / 0.1),
+    0 0 0 1px rgb(27 42 58 / 0.28);
 }
 .btn-primary:hover,
 .btn-silver:hover {
@@ -139,7 +139,7 @@ html[data-night] .site-header {
 @media (max-width: 639px) {
   .hero-ctas .cta-web {
     order: -1;
-    background: #1b2744;
+    background: #27425b;
     color: #fff;
     box-shadow: none;
   }
@@ -148,14 +148,14 @@ html[data-night] .site-header {
     color: var(--ink);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.9),
-      0 1px 2px rgb(14 22 40 / 0.08),
-      0 0 0 1px rgb(14 22 40 / 0.14);
+      0 1px 2px rgb(27 42 58 / 0.08),
+      0 0 0 1px rgb(27 42 58 / 0.14);
   }
 }
 
-/* Hero: a pale silver sky, and a moon wider than the screen rising over its bottom half. */
+/* Hero: a pale fjord sky warming toward the horizon, and a moon wider than the screen rising over its bottom half. */
 .sky {
-  background: var(--grain), linear-gradient(180deg, #c6d0de 0%, #d6dde8 45%, #e2e7ee 100%);
+  background: var(--grain), linear-gradient(180deg, #b9d3e2 0%, #dfe9ec 48%, #fbecd0 100%);
 }
 .hero {
   height: 100svh;
@@ -374,7 +374,7 @@ html[data-night] .site-header {
   inset: 0;
   transform-origin: top;
   border-radius: inherit;
-  background: #24365f;
+  background: #2b5676;
   transition: transform 0.8s var(--ease);
 }
 .step-dot {
@@ -391,7 +391,7 @@ html[data-night] .site-header {
 }
 .step[data-active] .step-dot,
 .step[data-done] .step-dot {
-  box-shadow: inset 0 0 0 6px #24365f;
+  box-shadow: inset 0 0 0 6px #2b5676;
 }
 .step[data-active] .step-dot {
   transform: scale(1.25);
@@ -401,17 +401,17 @@ html[data-night] .site-header {
 .device-phone {
   border-radius: 3.25rem;
   padding: 0.7rem;
-  background: linear-gradient(160deg, #2a3756, #0e1628 60%);
+  background: linear-gradient(160deg, #2f4c65, #1b2a3a 60%);
   box-shadow:
-    0 60px 100px -40px rgb(7 23 48 / 0.55),
-    inset 0 0 0 2px #3b4a6c,
-    inset 0 0 0 4px #0e1628;
+    0 60px 100px -40px rgb(27 42 58 / 0.55),
+    inset 0 0 0 2px #456680,
+    inset 0 0 0 4px #1b2a3a;
 }
 .device-phone .screen {
   position: relative;
   border-radius: 2.6rem;
   overflow: hidden;
-  background: linear-gradient(180deg, #eef2f7, #e9ecf2);
+  background: linear-gradient(180deg, #f7fafb, #e9ecf2);
 }
 .device-phone .screen::before {
   content: "";
@@ -423,7 +423,7 @@ html[data-night] .site-header {
   height: 1.7rem;
   translate: -50% 0;
   border-radius: 1rem;
-  background: #0e1628;
+  background: #1b2a3a;
 }
 .device-phone .screen::after {
   content: "";
@@ -434,28 +434,28 @@ html[data-night] .site-header {
   height: 0.3rem;
   translate: -50% 0;
   border-radius: 1rem;
-  background: #0e1628;
+  background: #1b2a3a;
   opacity: 0.3;
 }
 .device-laptop .lid {
   border-radius: 1.4rem 1.4rem 0.4rem 0.4rem;
   padding: 0.75rem;
-  background: linear-gradient(180deg, #2a3756, #0e1628);
-  box-shadow: 0 50px 90px -40px rgb(7 23 48 / 0.55), inset 0 0 0 2px #3b4a6c;
+  background: linear-gradient(180deg, #2f4c65, #1b2a3a);
+  box-shadow: 0 50px 90px -40px rgb(27 42 58 / 0.55), inset 0 0 0 2px #456680;
 }
 .device-laptop .screen {
   position: relative;
   aspect-ratio: 16 / 10;
   border-radius: 0.6rem;
   overflow: hidden;
-  background: radial-gradient(90% 90% at 75% 15%, #5a6f99, #1e2a46 60%, #0e1527);
+  background: radial-gradient(90% 90% at 75% 15%, #7ba3be, #23394e 60%, #132230);
 }
 .device-laptop .base {
   height: 0.9rem;
   margin-inline: -6%;
   border-radius: 0 0 1.2rem 1.2rem;
   background: linear-gradient(180deg, #d5dbe5, #9aa4b4);
-  box-shadow: 0 30px 40px -24px rgb(7 23 48 / 0.5);
+  box-shadow: 0 30px 40px -24px rgb(27 42 58 / 0.5);
 }
 .device-laptop .base::before {
   content: "";
@@ -475,7 +475,7 @@ html[data-night] .site-header {
   height: 2px;
   transform: scaleX(0);
   transform-origin: 0 50%;
-  background: #24365f;
+  background: #2b5676;
 }
 html[data-night] .scroll-bar {
   background: #fff;
@@ -522,11 +522,11 @@ html[data-night] .scroll-bar {
     var(--silver-0);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.85),
-    0 1px 2px rgb(14 22 40 / 0.05),
+    0 1px 2px rgb(27 42 58 / 0.05),
     0 0 0 1px var(--line);
 }
 .card-night {
-  background: var(--brush-night), #141d33;
+  background: var(--brush-night), #1a2b3b;
   color: #eef1f6;
 }
 .card-link {
@@ -536,7 +536,7 @@ html[data-night] .scroll-bar {
 }
 .card-link:hover {
   transform: translateY(-4px);
-  box-shadow: 0 0 0 1px rgb(14 22 40 / 0.2);
+  box-shadow: 0 0 0 1px rgb(27 42 58 / 0.2);
 }
 .card-link .arrow {
   transition: transform 0.4s var(--ease);
@@ -552,7 +552,7 @@ html[data-night] .scroll-bar {
 /* Night: the page darkens around the film of the app (which is dark), then brightens again after it. The words
    change color in step, so they're readable at every moment. Browsers without scroll animations just get the night. */
 .night {
-  background: var(--grain), #0a0f1c;
+  background: var(--grain), #101d29;
   view-timeline-name: --scene, --night;
   view-timeline-axis: block, block;
 }
@@ -580,14 +580,14 @@ html[data-night] .scroll-bar {
 }
 @keyframes night {
   0% {
-    background-color: #e2e7ee;
+    background-color: #eaf2f6;
   }
   22%,
   80% {
-    background-color: #0a0f1c;
+    background-color: #101d29;
   }
   100% {
-    background-color: #e2e7ee;
+    background-color: #eaf2f6;
   }
 }
 @keyframes on-night {
@@ -665,7 +665,7 @@ html[data-night] .scroll-bar {
 /* Dark app pieces inside the pictures (the app itself defaults to dark). */
 .app-dark {
   color-scheme: dark;
-  background: #0d121d;
+  background: #14212e;
   color: #e8ebf2;
 }
 
