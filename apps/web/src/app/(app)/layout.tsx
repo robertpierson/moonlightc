@@ -12,7 +12,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <ThemeProvider>
       {children}
-      <Toaster position="top-center" />
+      {/* On phones, under the top bar: a note there would cover the menu button for as long as it stays. */}
+      <Toaster position="top-center" mobileOffset={{ top: 60 }} />
       <UpdateNotice />
     </ThemeProvider>
   );
