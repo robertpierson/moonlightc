@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stjarna: every AI in one app</title>
+<meta name="description" content="Ask once and the right AI answers. Stjarna keeps every AI you use in one free, open source app for Windows, Mac and Linux.">
+<meta property="og:title" content="Stjarna: every AI in one app">
+<meta property="og:description" content="Ask once and the right AI answers. Free and open source.">
+<meta property="og:image" content="https://robertpierson.github.io/stjarna/img/orbit.webp">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root {
+  --sky: #fafcfd; --mist: #e4eef5; --fjord: #1b2a3a; --slate: #4f6377; --line: #d3dfe8;
+  --deep: #27425b; --on-deep: #fff; --sun: #fcdf9b; --peach: #fbbd86;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sky: #152230; --mist: #1c2e40; --fjord: #f5f2e8; --slate: #a9bccb; --line: #2d4257;
+    --deep: #f9dd93; --on-deep: #1b2a3a; --sun: #6b5a33; --peach: #fbbd86;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--sky); color: var(--fjord); font: 1.125rem/1.55 "Familjen Grotesk", system-ui, sans-serif; }
+.wrap { width: min(100% - 2.5rem, 72rem); margin-inline: auto; }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 2px solid var(--deep); outline-offset: 3px; border-radius: .4rem; }
+h1, h2 { margin: 0; font-weight: 500; text-wrap: balance; letter-spacing: -.03em; }
+h1 { font-size: clamp(2.75rem, 6.4vw, 5rem); line-height: 1; }
+h2 { font-size: clamp(2rem, 4vw, 3.1rem); line-height: 1.06; }
+p { margin: 0; text-wrap: pretty; }
+.soft { color: var(--slate); }
+
+header { display: flex; align-items: center; gap: 1.75rem; padding-block: 1.1rem; font-size: 1rem; }
+header .name { display: flex; align-items: center; gap: .5rem; margin-right: auto; font-weight: 600; font-size: 1.15rem; text-decoration: none; }
+header .name img { width: 1.75rem; height: 1.75rem; }
+header a:not(.name) { text-decoration: none; }
+header a:not(.name):hover { text-decoration: underline; }
+.button { display: inline-block; padding: .8rem 1.5rem; border-radius: .8rem; background: var(--deep); color: var(--on-deep); font-weight: 600; text-decoration: none; }
+.button:active { transform: scale(.98); }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 2rem 3.5rem; align-items: center; padding-block: clamp(2rem, 6vw, 4.5rem); }
+.hero .soft { max-width: 34ch; margin-block: 1.4rem 2rem; font-size: 1.25rem; }
+.get { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.4rem; }
+.note, .hero .note { margin: 1rem 0 0; font-size: 1rem; }
+
+/* The router: a star with four kinds of work around it. Its beam turns to the one that takes the job. */
+.router { padding: 1.25rem 1.25rem 1.5rem; border-radius: 1.75rem; background: var(--mist); }
+.router svg { display: block; width: 100%; height: auto; }
+.router .ring { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.router .beam { transform-origin: 260px 170px; transform: rotate(var(--turn, 0deg)) scaleX(var(--reach, 1)); transition: transform .7s cubic-bezier(.3, 1.25, .5, 1); }
+.router .beam path { fill: var(--sun); }
+.router .place circle { fill: var(--sky); stroke: var(--line); stroke-width: 1.5; transition: fill .3s, stroke .3s; }
+.router .place text { fill: var(--slate); font-size: 17px; font-weight: 500; text-anchor: middle; }
+.router .place.on circle { fill: var(--peach); stroke: var(--peach); }
+.router .place.on text { fill: var(--fjord); font-weight: 600; }
+.router label { display: block; margin-bottom: .45rem; font-weight: 600; font-size: 1rem; }
+.router input { width: 100%; padding: .85rem 1rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--sky); color: inherit; font: inherit; }
+.router input::placeholder { color: var(--slate); opacity: 1; }
+.tries { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin-top: .7rem; }
+.tries button { padding: .25rem 0; border: 0; background: none; color: var(--slate); font: inherit; font-size: 1rem; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.tries button:hover { color: var(--fjord); }
+.router output { display: block; min-height: 3.1em; margin-top: .9rem; }
+
+.frame { display: block; width: 100%; height: auto; border-radius: 1rem; border: 1px solid var(--line); }
+figure { margin: 0; }
+figcaption { margin-top: .75rem; font-size: .95rem; color: var(--slate); }
+section { padding-block: clamp(3rem, 8vw, 6.5rem); }
+.intro { display: grid; gap: 1rem; max-width: 42rem; margin-bottom: 2.5rem; }
+.intro .soft { font-size: 1.2rem; max-width: 58ch; }
+
+dl { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); margin: 0; border-top: 1px solid var(--line); }
+dt, dd { margin: 0; padding-block: 1.35rem; border-bottom: 1px solid var(--line); }
+dt { font-weight: 600; font-size: 1.25rem; padding-right: 1.5rem; }
+dd { color: var(--slate); }
+dd p { max-width: 60ch; }
+
+.band { background: var(--mist); }
+.systems { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin-top: 1.5rem; }
+footer { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; padding-block: 2rem 3rem; font-size: 1rem; color: var(--slate); }
+footer span { margin-right: auto; }
+
+@media (max-width: 58rem) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  header a.mid { display: none; }
+}
+@media (max-width: 40rem) {
+  dl { grid-template-columns: minmax(0, 1fr); }
+  dt { border: 0; padding-bottom: 0; }
+  dd { padding-top: .35rem; }
+  .scroll { overflow-x: auto; }
+  .scroll .frame { width: 46rem; max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .router .beam, .router .place circle { transition: none; } }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a class="name" href="./"><img src="img/star.webp" alt="" width="256" height="256">Stjarna</a>
+  <a class="mid" href="#orbit">Orbit</a>
+  <a class="mid" href="#calendar">Calendar</a>
+  <a href="https://github.com/robertpierson/stjarna">GitHub</a>
+  <a href="#download">Download</a>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>Ask once. The right AI answers.</h1>
+      <p class="soft">Stjarna puts every AI you use in one app. Orbit reads each job and gives it to the best one you have.</p>
+      <div class="get">
+        <a class="button" data-get href="https://github.com/robertpierson/stjarna/releases/latest">Download</a>
+        <span class="soft" style="margin:0;font-size:1rem">Free and open source</span>
+      </div>
+      <p class="note soft" data-version hidden></p>
+    </div>
+
+    <div class="router">
+      <svg viewBox="0 0 520 340" role="img" aria-label="A star that points to the kind of work your job is">
+        <ellipse class="ring" cx="260" cy="170" rx="176" ry="112"/>
+        <g class="beam"><path d="M260 158 L432 164 Q440 170 432 176 L260 182 Z"/></g>
+        <g class="place" data-kind="everyday"><circle cx="84" cy="170" r="13"/><text x="84" y="210">Everyday</text></g>
+        <g class="place" data-kind="coding"><circle cx="260" cy="58" r="13"/><text x="260" y="32">Coding</text></g>
+        <g class="place" data-kind="thinking"><circle cx="436" cy="170" r="13"/><text x="436" y="210">Deep thinking</text></g>
+        <g class="place" data-kind="vision"><circle cx="260" cy="282" r="13"/><text x="260" y="322">Pictures</text></g>
+        <image href="img/star.webp" x="215" y="125" width="90" height="90"/>
+      </svg>
+      <label for="job">What do you need?</label>
+      <input id="job" autocomplete="off" placeholder="Type a job">
+      <div class="tries">
+        <button type="button">Fix the bug in my login script</button>
+        <button type="button">Compare the pros and cons of leasing</button>
+        <button type="button" data-picture>What plant is in this photo?</button>
+        <button type="button">Write a birthday text to my aunt</button>
+      </div>
+      <output for="job"></output>
+    </div>
+  </div>
+
+  <section id="orbit" class="wrap">
+    <div class="intro">
+      <h2>Text it like a friend. It gets the work done.</h2>
+      <p class="soft">Say what you want in your own words. Orbit plans it, splits big jobs between helpers and checks the result before it comes back to you.</p>
+    </div>
+    <figure>
+      <div class="scroll" tabindex="0" role="group" aria-label="Orbit, a wide picture">
+        <picture>
+          <source srcset="img/orbit-dark.webp" media="(prefers-color-scheme: dark)">
+          <img class="frame" src="img/orbit.webp" width="1600" height="1000" alt="Orbit fixing a login bug with Claude and writing a post with Gemini, in one conversation">
+        </picture>
+      </div>
+      <figcaption>The real app with a sample conversation. Under each answer you see which model wrote it.</figcaption>
+    </figure>
+  </section>
+
+  <section class="wrap" style="padding-top:0">
+    <dl>
+      <dt>Spends fewer tokens</dt>
+      <dd><p>Old messages turn into a short note, so long chats stop costing more each time. Packs for front end, back end, business and more keep answers short and good.</p></dd>
+      <dt>Doesn't get stuck</dt>
+      <dd><p>When one AI is busy or down, the job moves to another one you have.</p></dd>
+      <dt>Works with what you pay for</dt>
+      <dd><p>Claude, GPT, Gemini, Grok, Mistral, DeepSeek, Groq, OpenRouter and more, with your own keys. Claude Code runs on your plan. Models on your own PC cost nothing.</p></dd>
+      <dt>Can use your browser</dt>
+      <dd><p>Share a tab through the Chrome extension and it reads, clicks and types there. Buying, sending and deleting wait for your yes.</p></dd>
+      <dt>Stays yours</dt>
+      <dd><p>Chats and keys are kept on your device. A private chat is never saved at all. The code is open, under the MIT license.</p></dd>
+    </dl>
+  </section>
+
+  <section id="calendar" class="band">
+    <div class="wrap">
+      <div class="intro">
+        <h2>Give it a time and it shows up on time.</h2>
+        <p class="soft">Press a day and add a job or a reminder. Once, every day, on weekdays, every week or every month, in any time zone.</p>
+      </div>
+      <figure>
+        <div class="scroll" tabindex="0" role="group" aria-label="The calendar, a wide picture">
+          <img class="frame" src="img/calendar.webp" width="1600" height="1000" loading="lazy" alt="Orbit's calendar for January with daily, weekday and weekly jobs">
+        </div>
+        <figcaption>Jobs run while Stjarna is open, or as soon as you open it.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="download" class="wrap">
+    <h2>Get Stjarna</h2>
+    <p class="soft" style="margin-block:1rem 1.6rem;max-width:52ch">Free on Windows, Mac and Linux. It asks for no account and no card.</p>
+    <a class="button" data-get href="https://github.com/robertpierson/stjarna/releases/latest">Download</a>
+    <p class="note soft" data-version hidden></p>
+    <div class="systems">
+      <a data-system="windows" href="https://github.com/robertpierson/stjarna/releases/latest">Windows</a>
+      <a data-system="mac" href="https://github.com/robertpierson/stjarna/releases/latest">Mac with Apple chip</a>
+      <a data-system="intel" href="https://github.com/robertpierson/stjarna/releases/latest">Mac with Intel chip</a>
+      <a data-system="linux" href="https://github.com/robertpierson/stjarna/releases/latest">Linux</a>
+      <a href="https://github.com/robertpierson/stjarna/releases">All versions</a>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span>Stjarna is Old Norse for star. You say it STYAR-na.</span>
+  <a href="https://github.com/robertpierson/stjarna">Source code</a>
+  <a href="https://github.com/robertpierson/stjarna/issues/new">Report a problem</a>
+</footer>
+
+<script>
+// The same rules the app sorts work with (apps/web/src/lib/auto-model.ts). Nothing you type here is sent anywhere.
+const CODE = /```|\b(function|const|let|def|class|import|npm|pnpm|pip|git|bug|stack ?trace|exception|compile|typescript|javascript|python|rust|golang|java|c\+\+|c#|sql|regex|json|html|css|react|node|api|endpoint|script|code|debug|refactor)\b|[{};]\s*$/im;
+const THINK = /\b(prove|proof|step[- ]by[- ]step|analy[sz]e|analysis|derive|calculate|solve|equation|optimi[sz]e|trade-?offs?|pros and cons|strategy|plan out|in depth|thoroughly)\b/i;
+const PLACES = {
+  thinking: [0, "Deep thinking. Goes to your strongest model, with time to think."],
+  vision: [90, "Pictures. Goes to a model that can see."],
+  everyday: [180, "Everyday. Goes to a good all-round model."],
+  coding: [270, "Coding. Goes to the best coder among your models."],
+};
+const job = document.getElementById("job");
+const says = document.querySelector("output");
+const beam = document.querySelector(".beam");
+let at = 180;
+function route(text, picture) {
+  const kind = picture ? "vision" : CODE.test(text) ? "coding" : THINK.test(text) || text.length > 600 ? "thinking" : "everyday";
+  const [angle, words] = PLACES[kind];
+  at += ((angle - at) % 360 + 540) % 360 - 180; // the short way round
+  beam.style.setProperty("--turn", at + "deg");
+  beam.style.setProperty("--reach", angle % 180 ? 0.62 : 1);
+  for (const p of document.querySelectorAll(".place")) p.classList.toggle("on", p.dataset.kind === kind);
+  says.textContent = words;
+}
+job.addEventListener("input", () => route(job.value));
+for (const b of document.querySelectorAll(".tries button"))
+  b.addEventListener("click", () => { job.value = b.textContent; route(b.textContent, "picture" in b.dataset); });
+job.value = "Fix the bug in my login script";
+route(job.value);
+
+// The newest release, straight from GitHub. Without it every button still opens the downloads page.
+const os = /Android|iPhone|iPad/.test(navigator.userAgent) ? "" : /Windows/.test(navigator.userAgent) ? "windows" : /Mac/.test(navigator.userAgent) ? "mac" : /Linux/.test(navigator.userAgent) ? "linux" : "";
+const FILES = { windows: /Setup-[\d.]+-x64\.exe$/, mac: /mac-arm64\.dmg$/, intel: /mac-x64\.dmg$/, linux: /linux-x86_64\.AppImage$/ };
+const NAMES = { windows: "Windows", mac: "Mac", linux: "Linux" };
+fetch("https://api.github.com/repos/robertpierson/stjarna/releases/latest").then((r) => r.json()).then((r) => {
+  const link = (key) => r.assets.find((a) => FILES[key]?.test(a.name))?.browser_download_url;
+  for (const a of document.querySelectorAll("[data-system]")) if (link(a.dataset.system)) a.href = link(a.dataset.system);
+  if (link(os)) for (const a of document.querySelectorAll("[data-get]")) (a.href = link(os)), (a.textContent = `Download for ${NAMES[os]}`);
+  const version = r.tag_name.replace(/^v/, "");
+  const [, minor, patch] = version.split(".").map(Number);
+  const old = version.startsWith("0.") && (minor < 7 || (minor === 7 && patch < 5));
+  for (const p of document.querySelectorAll("[data-version]")) {
+    p.textContent = old ? `The download is version ${version} for now. Orbit and the calendar come with 0.7.5, and the app updates itself.` : `Version ${version}`;
+    p.hidden = false;
+  }
+}).catch(() => {});
+</script>
+</body>
+</html>
