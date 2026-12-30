@@ -14,7 +14,9 @@ Website (old design, pastels, plain files): code pushed; `site.yml` builds it (d
 # MoonlightC progress
 - [x] Errors name no company and no longer suggest a random model ("Choose another model" opens the menu and retries)
 - [x] A private chat with messages can't be turned into a saved one from the + menu
-- [ ] CI green, re-film, site live, 0.7.8 built and installed
+- [x] CI green, films redone, PR 184 merged, site live at robertpierson.github.io/stjarna, 0.7.8 on the owner's PC and published (2026-12-30, owner said "publish everything"). The earlier 0.7.x drafts are superseded.
+- [x] Taskbar menu said MoonlightC: one Windows ID, old pins repaired at start (shortcuts.mjs). Not seen on the owner's PC yet, the pin was gone when 0.7.8 arrived (OWNER_TODO has the step).
+- [ ] Next: more plugins, developer features, the extension's side panel while the web app is down
 
 ## Live problems (2026-12-29)
 - [ ] Site down until Vercel unblocks the account (2027-01-25). It ran on Netlify for a few hours. The owner said not yet and to wait for Vercel, so the Netlify site is private (team login only) and nothing may be deployed there. On Jan 25: check moonlightc.vercel.app answers, then promote main.
