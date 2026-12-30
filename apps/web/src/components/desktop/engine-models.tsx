@@ -8,9 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { desktop, type EngineFit, type EngineModel, type EngineStatus } from "@/lib/desktop";
 import { ABLITERATED_CATALOG, ENGINE_CATALOG, type CatalogModel } from "@/lib/engine-catalog";
-import { engineDownload, syncEngineConnection } from "@/lib/engine";
+import { ENGINE_CONN, engineDownload, syncEngineConnection } from "@/lib/engine";
 import { removeFromOllama } from "@/lib/ollama";
 import { formatSize } from "@/lib/ollama-name";
+import { updateNow } from "@/lib/store";
 
 const ADULT = "moonc:abliterated-on";
 
@@ -99,8 +100,17 @@ export function EngineModels({ onChat }: { onChat: () => void }) {
   const get = async (name: string, label = name, size?: number) => {
     setJob({ name: label, text: size ? `Starting (${formatSize(size)})` : "Starting" });
     try {
-      await engineDownload(name, (text, pct) => setJob({ name: label, text: pct !== undefined ? `${text}: ${pct}%` : text }));
-      toast.success(`${label} is ready in the model menu.`, { action: { label: "Chat", onClick: onChat } });
+      const id = await engineDownload(name, (text, pct) => setJob({ name: label, text: pct !== undefined ? `${text}: ${pct}%` : text }));
+      toast.success(`${label} is ready in the model menu.`, {
+        action: {
+          label: "Chat",
+          onClick: () => {
+            // Chat with the model that was just downloaded, not the one from before.
+            updateNow((s) => ({ ...s, lastModel: { connectionId: ENGINE_CONN, modelId: id } }));
+            onChat();
+          },
+        },
+      });
     } catch (e) {
       const msg = clean(e);
       if (/abort/i.test(msg)) toast.message(`Paused ${label}. Download it again to pick up where it stopped.`);

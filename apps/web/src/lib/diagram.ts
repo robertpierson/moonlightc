@@ -1,16 +1,17 @@
+// Letters, numbers, emoji and the signs diagrams are drawn with. Not in here: backslashes, percent signs, @, backticks,
+// invisible characters, and the marks Mermaid keeps character codes under.
+const PLAIN = /^[\p{L}\p{N}\p{M}\p{Pd}\p{Extended_Pictographic}\uFE0F \t\r\n.,:;'"’“”()[\]{}<>|=+*?!_~$&#/→]*$/u;
+
 /**
- * Whether drawing this Mermaid diagram could fetch something from another site. A diagram draws by itself only when
- * it has nothing that can load (a picture shape, an HTML tag, a style with a file in it) and also no address. A leak
- * needs both, so getting around one check isn't enough. Anything Mermaid rewrites before it reads the rest (comments,
- * settings, character codes) counts too, because that could put either one together. Other diagrams wait for a press.
+ * Whether drawing this Mermaid diagram could fetch something from another site. It doesn't look for bad diagrams,
+ * because Mermaid rewrites its text in too many ways to follow. It only lets through text that can't spell the address
+ * of another site however pieces of it are cut out or decoded: that takes two slashes, a character code, or "https:".
+ * Other diagrams, most of them harmless, wait for a press.
  */
 export function reachesOut(chart: string) {
-  // Comments, settings, HTML and Mermaid character codes, and the marks Mermaid keeps those codes under.
-  if (/%%|^\s*---|&#?\w|#(?!quot;)(?:\d+|[a-z]+);|\uFB02\u00B0|\u00B6\u00DF/i.test(chart)) return true;
-  // Things that can load. <br> and class diagrams' <<interface>> can't.
-  if (/@\s*\{|<(?!br\s*\/?>)[a-z!?/]|!\[|@import|(?:url|image|image-set|src)\s*\(/i.test(chart.replace(/<<\w+>>/g, " "))) return true;
-  // Addresses need two slashes (browsers read a backslash as one) or "https:", and may have line breaks inside. "\n"
-  // is a line break in some places and two letters in others, so both readings are checked.
-  const packed = chart.replace(/\s/g, "");
-  return /[\\/]{2}|\\(?!n)/.test(packed) || /[\\/]{2}|https?:/i.test(packed.replaceAll("\\n", ""));
+  const text = chart.replace(/<br\s*\/?>/gi, " ");
+  if (!PLAIN.test(text) || text.split("/").length > 2) return true;
+  // Character codes are &name; &#47 and #47; so these signs can't be in the same diagram.
+  if ([";", "&", "#"].filter((c) => text.includes(c)).length > 1) return true;
+  return /https?:/i.test(text.replace(/[^a-z:]/gi, ""));
 }

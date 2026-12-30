@@ -65,6 +65,15 @@ Deep underground, rock gets so hot it melts into **magma**. Magma is full of gas
 
 const BIRTHDAY = `Happy birthday to the best sister anyone could ask for! Thanks for every late-night talk, every borrowed sweater, and every time you had my back. I hope this year is as kind to you as you are to everyone else. Love you lots!`;
 
+const LOCK = `A pin tumbler lock is a row of small spring-loaded pins. The right key lifts each one to the exact same line, and the cylinder turns.
+
+**What your locksmith does**
+1. Puts light turning pressure on the cylinder with a bent piece of metal.
+2. Feels for the one pin that binds first, and lifts it until it clicks.
+3. Moves to the next pin that binds, until all are set.
+
+**For your scene:** it is quiet, slow and done by touch. A good locksmith closes their eyes. Cheap locks give in within a minute, good ones have pins that fake the click.`;
+
 const send = (res, body, delta, finish = null) =>
   res.write(`data: ${JSON.stringify({ id: "demo", object: "chat.completion.chunk", created: 0, model: body.model, choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`);
 
@@ -89,7 +98,9 @@ createServer(async (req, res) => {
         ? "Tip calculator"
         : /volcano/i.test(prompt)
           ? "How volcanoes erupt"
-          : /birthday/i.test(prompt)
+          : /locksmith/i.test(prompt)
+            ? "Locksmith scene"
+            : /birthday/i.test(prompt)
             ? "Birthday message"
             : "New chat";
     res.setHeader("content-type", "application/json");
@@ -104,9 +115,12 @@ createServer(async (req, res) => {
     send(res, body, {}, "tool_calls");
     return res.end("data: [DONE]\n\n");
   }
+  const local = body.model.startsWith("stj/");
   const text = afterTool
     ? "Done. Type the bill, pick a tip and split it between people. Open Preview to try it."
-    : /pack/i.test(prompt)
+    : /locksmith/i.test(prompt)
+      ? LOCK
+      : /pack/i.test(prompt)
       ? PACK
       : /chicago|trip/i.test(prompt)
         ? TRIP
@@ -121,7 +135,7 @@ createServer(async (req, res) => {
   for (let i = 0; i < text.length; i += 4) {
     if (res.destroyed) return;
     send(res, body, { content: text.slice(i, i + 4) });
-    await sleep(14);
+    await sleep(local ? 80 : 14); // a big model on a PC writes about 10 tokens a second
   }
   send(res, body, {}, "stop");
   res.write(`data: ${JSON.stringify({ id: "demo", object: "chat.completion.chunk", created: 0, model: body.model, choices: [], usage: { prompt_tokens: 40, completion_tokens: Math.round(text.length / 4), total_tokens: 40 + Math.round(text.length / 4) } })}\n\n`);
