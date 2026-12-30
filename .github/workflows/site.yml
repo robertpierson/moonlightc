@@ -30,6 +30,8 @@ jobs:
         run: |
           find src -name "*.test.ts*" -delete
           rm -r "src/app/(app)" src/app/api "src/app/(site)/goodbye" src/app/manifest.ts src/app/robots.ts src/app/sitemap.ts src/proxy.ts public/sw.js
+          # A plain-files build can't draw the share picture, so it gets one drawn before (by opengraph-image.tsx, with NEXT_PUBLIC_STATIC_SITE=1).
+          rm src/app/opengraph-image.tsx && cp scripts/site/opengraph-image.png src/app/ && echo "Stjarna: every AI in one app." > src/app/opengraph-image.alt.txt
       - name: Build
         working-directory: apps/web
         env:
@@ -37,11 +39,6 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           pnpm exec next build
-          # GitHub Pages goes by file endings, and the share picture has none.
-          if [ -f out/opengraph-image ]; then
-            mv out/opengraph-image out/opengraph-image.png
-            grep -rlE 'opengraph-image\?' out --include='*.html' --include='*.txt' | xargs -r sed -i -E 's#/opengraph-image\?#/opengraph-image.png?#g'
-          fi
           touch out/.nojekyll
           grep -q 'MoonlightC-Setup\|Stjarna-Setup' out/download/index.html
       - uses: actions/upload-pages-artifact@v3

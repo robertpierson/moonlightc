@@ -294,8 +294,11 @@ if (want("effort"))
     await page.mouse.move(b.x + b.width - 4, b.y + b.height / 2, { steps: 60 });
     await pause(700);
     await page.mouse.move(b.x + b.width * 0.6, b.y + b.height / 2, { steps: 24 });
+    await pause(500);
+    // Rests on Ultra, so the message below shows its lights.
+    await page.mouse.move(b.x + b.width - 4, b.y + b.height / 2, { steps: 24 });
     await page.mouse.up();
-    await pause(1000);
+    await pause(1800);
     await shot("effort");
     step(2);
     await page.keyboard.press("Escape");

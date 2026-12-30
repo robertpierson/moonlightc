@@ -11,15 +11,19 @@ describe("demo camera", () => {
     expect(cameraAt(99).s).toBe(1);
   });
   it("zooms on the message box while typing, never past the frame's edge", () => {
-    const c = cameraAt(2); // between two identical points: holding still
-    expect(c.s).toBeCloseTo(1.6);
-    expect(c.tx).toBeCloseTo(-16); // focus x 0.6 pulled to the middle
-    expect(c.ty).toBeCloseTo(-30); // focus y 0.88 would need -60.8%, clamped to the edge
+    const i = DEMO_CAMERA.findIndex(([, s], k) => s > 1 && DEMO_CAMERA[k + 1]?.[1] === s); // holding still between two points
+    const [t, s, x] = DEMO_CAMERA[i];
+    const edge = ((s - 1) / 2) * 100;
+    const c = cameraAt((t + DEMO_CAMERA[i + 1][0]) / 2);
+    expect(c.s).toBeCloseTo(s);
+    expect(c.tx).toBeCloseTo(Math.max(-edge, (0.5 - x) * s * 100)); // the focus pulled to the middle
+    expect(c.ty).toBeCloseTo(-edge); // the message box is at the bottom, so this stops at the frame's edge
   });
   it("eases between points", () => {
-    const mid = cameraAt((0.6 + 1.3) / 2);
+    const i = DEMO_CAMERA.findIndex(([, s]) => s > 1);
+    const mid = cameraAt((DEMO_CAMERA[i - 1][0] + DEMO_CAMERA[i][0]) / 2);
     expect(mid.s).toBeGreaterThan(1);
-    expect(mid.s).toBeLessThan(1.6);
+    expect(mid.s).toBeLessThan(DEMO_CAMERA[i][1]);
   });
   it("points are in time order", () => {
     for (let i = 1; i < DEMO_CAMERA.length; i++) expect(DEMO_CAMERA[i][0]).toBeGreaterThan(DEMO_CAMERA[i - 1][0]);
