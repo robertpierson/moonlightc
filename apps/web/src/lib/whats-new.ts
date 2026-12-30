@@ -6,7 +6,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
     date: "December 30, 2026",
     title: "New logo and colors",
     items: [
-      "The new logo is two panes of glass folded into an S.",
+      "The new logo is a pointed star in the colors of the sun.",
       "The default look is now fjord blue with pale sun yellow. Other themes stay the same.",
       "Highlights, menus and messages move faster and stop smearing across the list.",
     ],
