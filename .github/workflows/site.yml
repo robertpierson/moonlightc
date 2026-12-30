@@ -41,8 +41,6 @@ jobs:
         run: |
           find src -name "*.test.ts*" -delete
           rm -r "src/app/(app)" src/app/api "src/app/(site)/goodbye" src/app/manifest.ts src/app/robots.ts src/app/sitemap.ts src/proxy.ts public/sw.js
-          # A plain-files build can't draw the share picture, so it gets one drawn before (by opengraph-image.tsx, with NEXT_PUBLIC_STATIC_SITE=1).
-          rm src/app/opengraph-image.tsx && cp scripts/site/opengraph-image.png src/app/ && echo "Stjarna: every AI in one app." > src/app/opengraph-image.alt.txt
       - name: Build
         working-directory: apps/web
         env:
@@ -50,6 +48,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           pnpm exec next build
+          node scripts/site/finish.mjs
           touch out/.nojekyll
           grep -q 'MoonlightC-Setup\|Stjarna-Setup' out/download/index.html
       - uses: actions/upload-pages-artifact@v3
@@ -69,3 +68,9 @@ jobs:
       - uses: actions/configure-pages@v5
       - id: deploy
         uses: actions/deploy-pages@v4
+      # Tells Bing, DuckDuckGo, Yandex and others which pages exist (indexnow.org). The key only proves the site is ours; it isn't a secret.
+      - continue-on-error: true
+        run: |
+          curl -sf "https://robertpierson.github.io/stjarna/sitemap.xml" | grep -o '<loc>[^<]*' | cut -c6- |
+            jq -Rn --arg k 7d1f0c5e9b6a4c2f8e3d1a0b9c8f7e6d '{host: "robertpierson.github.io", key: $k, keyLocation: "https://robertpierson.github.io/stjarna/\($k).txt", urlList: [inputs]}' |
+            curl -sS -X POST -H 'content-type: application/json; charset=utf-8' --data-binary @- -w '%{http_code}\n' https://api.indexnow.org/indexnow

@@ -22,6 +22,10 @@ export interface Release {
   builds: Build[];
 }
 
+/** A release carries one installer twice, the second under the app's first name, for apps from before the new name. */
+export const withoutOldNames = <T extends { name: string }>(files: T[]) =>
+  files.some((f) => /^Stjarna-/.test(f.name)) ? files.filter((f) => !/^MoonlightC-/i.test(f.name)) : files;
+
 export function classify(name: string): Omit<Build, "name" | "url" | "size"> | undefined {
   const arm = /arm64|aarch64/i.test(name);
   const arch: Arch = arm ? "arm64" : "x64";
@@ -44,7 +48,7 @@ export async function getLatestRelease(): Promise<Release | null> {
   }).catch(() => null);
   if (!res?.ok) return null;
   const r = (await res.json()) as { tag_name: string; published_at: string; html_url: string; body?: string; assets: { name: string; browser_download_url: string; size: number }[] };
-  const builds = r.assets.flatMap((a) => {
+  const builds = withoutOldNames(r.assets).flatMap((a) => {
     const c = classify(a.name);
     return c ? [{ ...c, name: a.name, url: a.browser_download_url, size: a.size }] : [];
   });

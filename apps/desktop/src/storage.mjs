@@ -8,10 +8,11 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { homeFolder } from "./home-folder.mjs";
 import { allowed, audit } from "./remote.mjs";
 import { cleanName, freeName, inside, PART, usedBytes } from "./storage-core.mjs";
 
-const DIR = path.join(os.homedir(), "MoonlightC Storage");
+const DIR = homeFolder(os.homedir(), "Storage");
 const CONFIG = () => path.join(app.getPath("userData"), "storage.json");
 // The most this feature will ever use, even if someone raised the setting: the owner wants a hard ceiling.
 export const MAX_GB = 100;

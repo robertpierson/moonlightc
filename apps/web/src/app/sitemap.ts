@@ -1,11 +1,9 @@
-import { LESSONS_FLAT } from "@/components/site/course";
 import type { MetadataRoute } from "next";
-import { PAGES } from "@/components/site/pages";
 import { KITS } from "@/lib/kit-data";
 
 const SITE = "https://moonlightc.vercel.app";
 
-/** The public pages, for search engines. The app itself (/app) is not listed. */
+/** Pages only the web app has. The website lists its own (scripts/site/finish.mjs), at the address search engines should use. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [...PAGES.map(([path]) => path), "/learn", ...LESSONS_FLAT.map((l) => `/course/${l.slug}`), "/questions", "/kits", ...KITS.map((k) => `/kits/${k.id}`), "/class", "/news", "/privacy", "/terms"].map((path) => ({ url: SITE + (path === "/" ? "" : path) }));
+  return ["/kits", ...KITS.map((k) => `/kits/${k.id}`), "/class"].map((path) => ({ url: SITE + path }));
 }

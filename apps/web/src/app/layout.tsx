@@ -20,6 +20,7 @@ const geistMono = Geist_Mono({
 export const viewport: Viewport = { themeColor: "#152230", viewportFit: "cover" };
 
 const SITE_ONLY = process.env.NEXT_PUBLIC_STATIC_SITE === "1";
+const SHARE = { url: "https://robertpierson.github.io/stjarna/share.png", width: 1200, height: 630 };
 const TITLE = SITE_ONLY ? "Stjarna: every AI in one app" : "Stjarna: free AI in your browser";
 
 export const metadata: Metadata = {
@@ -35,11 +36,13 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "Stjarna",
     url: SITE_ONLY ? "/stjarna/" : "/",
+    images: [SHARE],
     title: TITLE,
     description: SITE_ONLY ? "Claude, GPT, Gemini and more in one place, with your own keys. Free and open source." : "No key, no account. Start chatting in seconds, then add any model you like. Open source.",
   },
   twitter: {
     card: "summary_large_image",
+    images: [SHARE],
     title: TITLE,
     description: SITE_ONLY ? "Claude, GPT, Gemini and more in one place, with your own keys. Free and open source." : "No key, no account. Start chatting in seconds, then add any model you like. Open source.",
   },

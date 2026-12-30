@@ -30,7 +30,7 @@ export async function check() {
     const rel = await r.json();
     const version = String(rel.tag_name ?? "").replace(/^v/, "");
     if (!newer(version, app.getVersion())) return set({ status: "idle", latest: version }), state;
-    const asset = (rel.assets ?? []).find((a) => /^MoonlightC-Setup-.*-x64\.exe$/.test(a.name));
+    const asset = (rel.assets ?? []).find((a) => /^(Stjarna|MoonlightC)-Setup-.*-x64\.exe$/.test(a.name));
     if (!asset) return set({ status: "idle", latest: version }), state;
     set({ status: "downloading", version });
     const bin = await fetch(asset.browser_download_url, { signal: AbortSignal.timeout(600_000) });
@@ -39,7 +39,7 @@ export async function check() {
     const want = typeof asset.digest === "string" && asset.digest.startsWith("sha256:") ? asset.digest.slice(7) : undefined;
     if (!want) throw new Error("GitHub didn't list a checksum for the installer, so it wasn't used.");
     if (crypto.createHash("sha256").update(buf).digest("hex") !== want) throw new Error("The download didn't match its checksum, so it was thrown away.");
-    file = path.join(os.tmpdir(), `MoonlightC-update-${version}.exe`);
+    file = path.join(os.tmpdir(), `Stjarna-update-${version}.exe`);
     fs.writeFileSync(file, buf);
     set({ status: "ready", version, notes: String(rel.body ?? "").slice(0, 2000) });
   } catch (e) {

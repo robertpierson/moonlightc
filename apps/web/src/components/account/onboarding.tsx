@@ -30,15 +30,6 @@ export function Onboarding() {
   return mounted ? <Steps /> : null;
 }
 
-/** Remembers where a visitor came from (first visit only), for the sign-up record. */
-export function readArrival() {
-  try {
-    return JSON.parse(localStorage.getItem("moonc:arrival") ?? "{}") as { utm?: Record<string, string>; referrer?: string };
-  } catch {
-    return {};
-  }
-}
-
 function Chips({ options, value, onChange, label }: { options: string[]; value: string[]; onChange: (v: string[]) => void; label: string }) {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-2">
@@ -112,8 +103,7 @@ function Steps() {
   };
   const finish = () =>
     run(async () => {
-      const arrival = readArrival();
-      await save({ onboarding: answers(), phone: phone.trim() || null, utm: arrival.utm ?? {}, referrer: arrival.referrer ?? null, onboarded_at: new Date().toISOString() });
+      await save({ onboarding: answers(), phone: phone.trim() || null, onboarded_at: new Date().toISOString() });
       location.assign(next);
     });
 

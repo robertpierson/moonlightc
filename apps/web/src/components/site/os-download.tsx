@@ -1,8 +1,8 @@
 "use client";
 
-import { AppLink, STATIC_SITE } from "./app-link";
+import { useState, useSyncExternalStore } from "react";
+import { pageUrl } from "../../lib/site";
 import { track } from "../../lib/analytics";
-import { useSyncExternalStore } from "react";
 import type { Build, Platform, Release } from "@/lib/releases";
 
 export interface Detected {
@@ -61,11 +61,12 @@ export function pickBuild(builds: Build[], d: Detected): Build | undefined {
   return forOS.sort((a, b) => pref(a) - pref(b))[0];
 }
 
-/** The one primary button: the right desktop build for this visitor, or the web app when there is none. */
+/** The one primary button: the right build for this visitor. A phone can't run it, so there it sends the link to a computer. */
 export function PrimaryDownload({ release, className }: { release: Release | null; className?: string }) {
   const d = useDetected();
+  const [copied, setCopied] = useState(false);
   const build = release && d ? pickBuild(release.builds, d) : undefined;
-  if (build) {
+  if (build)
     return (
       <a
         href={build.url}
@@ -76,17 +77,25 @@ export function PrimaryDownload({ release, className }: { release: Release | nul
         Download for {NAMES[d!.platform === "chromeos" ? "linux" : d!.platform]}
       </a>
     );
-  }
-  if (STATIC_SITE)
+  if (d?.platform === "ios" || d?.platform === "android")
     return (
-      <a href="https://github.com/robertpierson/stjarna/releases/latest" className={className}>
-        See every download
-      </a>
+      <button
+        className={className}
+        onClick={async () => {
+          const url = pageUrl("/download");
+          try {
+            if (navigator.share) return await navigator.share({ title: "Download Stjarna", url });
+            await navigator.clipboard.writeText(url);
+            setCopied(true);
+          } catch {} // closed the share sheet
+        }}
+      >
+        {copied ? "Link copied" : "Send the link to my computer"}
+      </button>
     );
   return (
-    <AppLink className={className}>
-      Open the web app
-      {d && d.platform !== "unknown" ? ` on ${NAMES[d.platform]}` : ""}
-    </AppLink>
+    <a href="#desktop" className={className}>
+      Pick your download
+    </a>
   );
 }

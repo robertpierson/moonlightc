@@ -1,4 +1,3 @@
-import { SiteMotion } from "@/components/site/motion";
 import { SiteLight } from "@/components/site/site-light";
 import { VisitPing } from "@/components/site/visit-ping";
 
@@ -7,7 +6,6 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <SiteLight />
-      <SiteMotion />
       <VisitPing />
       {children}
     </>

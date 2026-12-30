@@ -1,42 +1,63 @@
 import { expect, test } from "@playwright/test";
 import { nav } from "./helpers";
 
-test("home page: hero, links and footer all work", async ({ page, request }) => {
+const PAGES = [
+  ["/", /Every AI,\s*in one app\./],
+  ["/features", "What Stjarna does"],
+  ["/download", "Get Stjarna"],
+  ["/blog", "Blog"],
+  ["/blog/abliterated-qwen4", "How to run abliterated Qwen4 35B on your own PC"],
+  ["/contact", "Contact"],
+  ["/privacy", "Privacy"],
+  ["/terms", "Terms"],
+] as const;
+
+test("every website page loads, names itself for search engines, fits the screen, and its links work", async ({ page, request }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
-  await expect(page).toHaveTitle("Stjarna: free AI in your browser");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(/Free AI,\s*in your browser\./);
-
-  // Every internal link on the page resolves.
-  const hrefs = await page.locator("a[href^='/']").evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")!))]);
-  for (const h of hrefs) expect((await request.get(h)).status(), h).toBe(200);
-
-  await page.getByRole("link", { name: "Start chatting free" }).first().click();
-  await expect(page).toHaveURL(/\/app$/);
+  const links = new Set<string>();
+  const titles = new Set<string>();
+  for (const [path, title] of PAGES) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(title);
+    await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", `https://robertpierson.github.io/stjarna${path === "/" ? "/" : `${path}/`}`);
+    await expect(page.locator("meta[name=description]")).toHaveAttribute("content", /.{40,}/);
+    titles.add(await page.title());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${path} is too wide`).toBeLessThanOrEqual(0);
+    expect(await page.locator("body").innerText(), path).not.toMatch(/moonlightc/i);
+    for (const h of await page.locator("a[href^='/'], img[src^='/']").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? a.getAttribute("src")!))) links.add(h);
+    for (const id of await page.locator("a[href^='#']").evaluateAll((as) => as.map((a) => a.getAttribute("href")!.slice(1)))) await expect(page.locator(`[id="${id}"]`), `${path}#${id}`).toHaveCount(1);
+  }
+  expect(titles.size).toBe(PAGES.length);
+  for (const f of [...links, "/share.png", "/demo/stjarna-demo.mp4", "/demo/poster.jpg"]) expect((await request.get(f)).status(), f).toBe(200);
   expect(errors).toEqual([]);
+});
+
+test("the menu reaches every page, and old addresses lead to the new ones", async ({ page, isMobile }) => {
+  await page.goto("/");
+  for (const [name, path] of [["Features", "/features"], ["Blog", "/blog"], ["Contact", "/contact"], ["Download", "/download"]]) {
+    if (isMobile) await page.getByLabel("Menu", { exact: true }).filter({ visible: true }).click();
+    await page.getByRole("navigation", { name: isMobile ? "Pages" : "Main" }).getByRole("link", { name }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+  }
+  for (const [old, now] of [["/learn", "/blog"], ["/extension", "/download"], ["/models", "/features"]]) {
+    await page.goto(old);
+    await expect(page).toHaveURL(new RegExp(`${now}$`));
+  }
+});
+
+test("a film button jumps to its part and plays it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Plan the week" }).click();
+  await expect.poll(() => page.locator("video").evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(16);
+  await expect(page.getByRole("button", { name: "Plan the week" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("download page offers the right next step for this device", async ({ page, isMobile }) => {
   await page.goto("/download");
-  await expect(page.getByRole("heading", { name: "Get Stjarna" })).toBeVisible();
-  const primary = page.getByRole("link", { name: /Download for|Open the web app/ }).first();
-  await expect(primary).toBeVisible();
-  if (isMobile) await expect(primary).toContainText("Android");
-  await expect(page.getByText("Safari on iPhone or iPad")).toBeVisible();
-});
-
-test("learn: clicking a lesson step jumps the film there; the More menu reaches Learn and Questions", async ({ page, isMobile }) => {
-  await page.goto("/learn");
-  await expect(page.getByRole("heading", { name: "Learn Stjarna" })).toBeVisible();
-  const lesson = page.locator("#connect");
-  await lesson.getByRole("button", { name: /Ask anything/ }).click();
-  await expect.poll(() => lesson.locator("video").evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(8);
-  await expect(lesson.getByRole("button", { name: /Ask anything/ })).toHaveAttribute("aria-current", "step");
-  if (isMobile) await page.getByLabel("Menu").click();
-  else await page.getByText("More", { exact: true }).click();
-  await page.getByRole("link", { name: "Questions", exact: true }).first().click();
-  await expect(page.getByRole("heading", { level: 1, name: "Questions" })).toBeVisible();
+  if (isMobile) return expect(page.getByRole("button", { name: "Send the link to my computer" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Download for|Pick your download/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download the extension" })).toHaveAttribute("href", "/downloads/stjarna-chrome-extension.zip");
 });
 
 test("PWA: manifest and service worker are served", async ({ request }) => {
@@ -45,13 +66,6 @@ test("PWA: manifest and service worker are served", async ({ request }) => {
   expect(m.icons.length).toBeGreaterThanOrEqual(3);
   for (const i of m.icons) expect((await request.get(i.src)).status()).toBe(200);
   expect((await request.get("/sw.js")).status()).toBe(200);
-});
-
-test("privacy and terms pages load", async ({ page }) => {
-  await page.goto("/privacy");
-  await expect(page.getByRole("heading", { name: "Privacy", level: 1 })).toBeVisible();
-  await page.goto("/terms");
-  await expect(page.getByRole("heading", { name: "Terms", level: 1 })).toBeVisible();
 });
 
 test("account pages stay hidden until accounts are set up", async ({ page, request }) => {
@@ -75,59 +89,4 @@ test("the website stays light; the app starts light and keeps the person's choic
   await page.evaluate(() => localStorage.setItem("theme", "dark"));
   await page.goto("/download");
   await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
-});
-
-test("every website page loads, links to the others, and the demo video is served", async ({ page, request }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  for (const [path, title] of [
-    ["/models", /Every model\.\s*Your keys\./],
-    ["/remote", /Your PC, from anywhere\./],
-    ["/code", /Build with AI, on any device\./],
-    ["/extension", /Let the AI use your browser\./],
-  ] as const) {
-    await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(title);
-    const hrefs = await page.locator("a[href^='/']").evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")!))]);
-    for (const h of hrefs) expect((await request.get(h)).status(), `${path} -> ${h}`).toBe(200);
-  }
-  for (const f of ["/demo/moonlightc-demo.mp4", "/demo/poster.jpg"]) expect((await request.get(f)).status(), f).toBe(200);
-  expect(errors).toEqual([]);
-});
-
-test("Try it now: a question typed on the website waits in the app's message box, unsent", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Ask Stjarna anything").fill("What's a good name for a cat?");
-  await page.getByRole("button", { name: "Ask", exact: true }).click();
-  await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByLabel("Message", { exact: true })).toHaveValue("What's a good name for a cat?");
-  // Nothing was sent: there's still no chat, and the address no longer carries the question.
-  await page.reload();
-  await expect(page.getByLabel("Message", { exact: true })).not.toHaveValue("What's a good name for a cat?");
-});
-
-test("the header gets its frosted backdrop once you scroll, and turns lavender over night sections", async ({ page }) => {
-  await page.goto("/remote");
-  const bg = () => page.locator(".site-header").evaluate((h) => getComputedStyle(h).backgroundColor);
-  await page.evaluate(() => scrollTo(0, 400));
-  await expect.poll(bg).toMatch(/rgba\(241, 243, 251, 0\.82\)/);
-  await page.evaluate(() => scrollTo(0, document.querySelector(".night")!.getBoundingClientRect().top + scrollY + innerHeight));
-  await expect.poll(bg).toMatch(/rgba\(223, 227, 248/);
-});
-
-test("home page tabs switch what the panel shows, by click and by arrow key", async ({ page }) => {
-  await page.goto("/");
-  const powers = page.getByRole("tablist", { name: "Parts of the app" });
-  await expect(powers.getByRole("tab", { name: "Chat" })).toHaveAttribute("aria-selected", "true");
-  await powers.getByRole("tab", { name: "Your PC" }).click();
-  const panel = page.getByRole("tabpanel", { name: "Your PC" });
-  await expect(panel.getByRole("heading", { name: "Your PC, from anywhere" })).toBeVisible();
-  await expect(panel.getByRole("link", { name: "Learn more" })).toHaveAttribute("href", "/remote");
-  await page.keyboard.press("ArrowRight");
-  await expect(powers.getByRole("tab", { name: "Browser" })).toBeFocused();
-  await expect(page.getByRole("tabpanel", { name: "Browser" }).getByRole("heading", { name: "AI in your browser" })).toBeVisible();
-
-  const places = page.getByRole("tablist", { name: "Ways to use Stjarna" });
-  await places.getByRole("tab", { name: "Chrome" }).click();
-  await expect(page.getByRole("tabpanel", { name: "Chrome" }).getByRole("link", { name: "Get the extension" })).toHaveAttribute("href", "/extension");
 });

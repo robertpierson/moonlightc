@@ -159,7 +159,7 @@ export interface MooncBridge {
   };
   device: { info(): Promise<{ id: string; name: string; os: string; version: string; mac?: string }> };
   clipboard: { readKey(): Promise<string | null>; readText(): Promise<string> };
-  /** A real folder per Code project (~/MoonlightC Projects), so Claude Code works on the project itself. Older apps lack it. */
+  /** A real folder per Code project (~/Stjarna Projects), so Claude Code works on the project itself. Older apps lack it. */
   code?: {
     prepare(id: string, name: string, files: Record<string, string>): Promise<string>;
     collect(id: string, name: string): Promise<{ files: Record<string, string>; skipped: string[] }>;
@@ -196,7 +196,7 @@ export interface MooncBridge {
   /** API keys already set up on this computer (standard environment variables). */
   keys: { scan(): Promise<{ provider: string; source: string; value: string; masked: string }[]> };
   /** Remote control of this PC from your other devices (every call is checked against what the person allowed). */
-  /** PC storage (desktop/src/storage.mjs). Paths are "/"-separated and relative to the MoonlightC Storage folder. */
+  /** PC storage (desktop/src/storage.mjs). Paths are "/"-separated and relative to the storage folder. */
   storage?: {
     /** viewOnly is missing in older PC apps. */
     settings(): Promise<{ on: boolean; maxGB: number; viewOnly?: boolean; dir: string; used: number; free: number }>;

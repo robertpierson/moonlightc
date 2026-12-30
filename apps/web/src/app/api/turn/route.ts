@@ -40,7 +40,7 @@ export async function GET(req: Request) {
   const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${key.id.trim()}/credentials/generate-ice-servers`, {
     method: "POST",
     // Cloudflare turns away requests without a browser-like user agent (error 1010).
-    headers: { authorization: `Bearer ${key.token.trim()}`, "content-type": "application/json", "user-agent": "Stjarna/1.0 (+https://moonlightc.vercel.app)" },
+    headers: { authorization: `Bearer ${key.token.trim()}`, "content-type": "application/json", "user-agent": "Stjarna/1.0 (+https://robertpierson.github.io/stjarna/)" },
     body: JSON.stringify({ ttl: 86_400 }),
   }).catch((e: unknown) => e as Error);
   if (r instanceof Error || !r.ok) {

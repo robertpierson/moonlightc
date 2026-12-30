@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import type { NextConfig } from "next";
+import moved from "./scripts/site/moved.json";
 
 // The desktop app runs this same app as a local server, so its build is self-contained ("standalone").
 const desktop = process.env.DESKTOP_BUILD === "1";
@@ -38,8 +39,8 @@ const nextConfig: NextConfig = {
   ...(process.env.NETLIFY ? { compiler: { defineServer: { "process.env.ATTEST_SECRET": randomBytes(32).toString("hex") } } } : {}),
   // Plain files are made once, whole: no pages in parts. "use cache" stays for the release list.
   ...(site ? { experimental: { useCache: true } } : { cacheComponents: true, partialPrefetching: true }),
-  // Stjarna has no prices of its own, so /pricing goes to the answer about cost instead of a 404.
-  ...(site ? {} : { redirects: async () => [{ source: "/pricing", destination: "/questions", permanent: false }], headers }),
+  // Old pages lead to the ones that replaced them. (On the plain-files site, scripts/site/finish.mjs does this.)
+  ...(site ? {} : { redirects: async () => Object.entries(moved).map(([source, destination]) => ({ source, destination, permanent: false })), headers }),
   turbopack: {
     rules: {
       "*.css": {

@@ -31,11 +31,11 @@
     "type": "git",
     "url": "https://github.com/robertpierson/stjarna.git"
   },
-  "homepage": "https://moonlightc.vercel.app",
+  "homepage": "https://robertpierson.github.io/stjarna/",
   "build": {
     "appId": "app.moonlightc.desktop",
     "productName": "Stjarna",
-    "artifactName": "MoonlightC-${version}-${os}-${arch}.${ext}",
+    "artifactName": "Stjarna-${version}-${os}-${arch}.${ext}",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -95,7 +95,7 @@
       "oneClick": true,
       "perMachine": false,
       "include": "build/installer.nsh",
-      "artifactName": "MoonlightC-Setup-${version}-${arch}.${ext}"
+      "artifactName": "Stjarna-Setup-${version}-${arch}.${ext}"
     },
     "mac": {
       "target": [
@@ -135,13 +135,13 @@
         }
       ],
       "category": "Utility",
-      "maintainer": "MoonlightC contributors"
+      "maintainer": "Stjarna contributors"
     },
     "publish": [
       {
         "provider": "github",
         "owner": "robertpierson",
-        "repo": "moonlightc",
+        "repo": "stjarna",
         "releaseType": "draft"
       }
     ],

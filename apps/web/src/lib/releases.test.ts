@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("next/cache", () => ({ cacheLife: () => {} }));
-import { classify } from "./releases";
+import { classify, withoutOldNames } from "./releases";
 
 describe("classify", () => {
   it.each([
@@ -19,4 +19,10 @@ describe("classify", () => {
     expect(classify("MoonlightC-Setup-0.1.0.exe")).toBeUndefined();
     expect(classify("MoonlightC-0.1.0-linux-aarch64.rpm")).toMatchObject({ platform: "linux", arch: "arm64" });
   });
+});
+
+it("lists the installer once when a release carries it under both names", () => {
+  const names = (...n: string[]) => withoutOldNames(n.map((name) => ({ name }))).map((f) => f.name);
+  expect(names("Stjarna-Setup-0.7.9-x64.exe", "MoonlightC-Setup-0.7.9-x64.exe")).toEqual(["Stjarna-Setup-0.7.9-x64.exe"]);
+  expect(names("MoonlightC-Setup-0.7.8-x64.exe")).toEqual(["MoonlightC-Setup-0.7.8-x64.exe"]);
 });

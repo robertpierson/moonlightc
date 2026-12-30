@@ -44,9 +44,9 @@ function CatalogRow({ m, busy, onGet }: { m: CatalogModel; busy: boolean; onGet:
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
       <div className="min-w-0 flex-1">
-        <p className="font-medium break-all">{m.title}</p>
+        <p className="font-medium wrap-anywhere">{m.title}</p>
         {m.about && <p className="text-sm text-muted-foreground">{m.about}</p>}
-        <p className="mt-1 break-all text-xs text-muted-foreground">
+        <p className="mt-1 wrap-anywhere text-xs text-muted-foreground">
           {m.name !== m.title ? `${m.name} · ` : ""}
           {m.license}
           {info?.size ? ` · ${formatSize(info.size)}` : ""}
@@ -150,7 +150,7 @@ export function EngineModels({ onChat }: { onChat: () => void }) {
           <ul className="grid gap-2">
             {list.map((m) => (
               <li key={m.id} className="flex items-center gap-3 rounded-lg border px-3 py-2 text-sm">
-                <span className="min-w-0 flex-1 break-all">{m.name}</span>
+                <span className="min-w-0 flex-1 wrap-anywhere">{m.name}</span>
                 <span className="text-xs text-muted-foreground">{formatSize(m.size)}</span>
                 <Button
                   size="icon-sm"
@@ -210,7 +210,7 @@ export function EngineModels({ onChat }: { onChat: () => void }) {
       {job && (
         <div className="flex items-center gap-2 text-sm" role="status">
           <Loader2 className="size-4 animate-spin" />
-          <span className="min-w-0 flex-1 break-all">
+          <span className="min-w-0 flex-1 wrap-anywhere">
             {job.name}: {job.text}
           </span>
           <Button size="sm" variant="ghost" onClick={() => void b.engine.cancel(job.name)}>

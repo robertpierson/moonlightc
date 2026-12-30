@@ -560,7 +560,7 @@ function BrowserExtension() {
       ) : (
         <ol className="grid list-decimal gap-2 pl-5 text-sm">
           <li>
-            <a className="text-link underline underline-offset-4" href="/downloads/moonlightc-chrome-extension.zip" download>
+            <a className="text-link underline underline-offset-4" href="/downloads/stjarna-chrome-extension.zip" download>
               Download the extension
             </a>{" "}
             and unzip it (right-click the file, then <strong>Extract all</strong>).
@@ -572,7 +572,7 @@ function BrowserExtension() {
             Turn on <strong>Developer mode</strong> (top right).
           </li>
           <li>
-            Click <strong>Load unpacked</strong> and pick the <strong>moonlightc-chrome-extension</strong> folder you unzipped (the one with manifest.json in it).
+            Click <strong>Load unpacked</strong> and pick the <strong>stjarna-chrome-extension</strong> folder you unzipped (the one with manifest.json in it).
           </li>
           <li>Come back here and reload this page.</li>
         </ol>

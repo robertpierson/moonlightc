@@ -10,7 +10,7 @@ function collect(page: Page) {
   return errors;
 }
 
-for (const path of ["/", "/app", "/app?open=settings", "/questions"]) {
+for (const path of ["/", "/app", "/app?open=settings", "/features"]) {
   test(`no errors in the console on a first visit to ${path}`, async ({ page }) => {
     const errors = collect(page);
     await page.goto(path);

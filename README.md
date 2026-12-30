@@ -3,7 +3,7 @@
 Every AI in one place: cloud models, local models, creative tools and your own computers.
 Free and open source (MIT). Bring your own keys; nothing is resold and there are no caps from us.
 
-![Stjarna home](docs/screenshots/home.png)
+![Stjarna: every AI, in one app](apps/web/public/share.png)
 
 ## What it does
 - **Chat with any model**: Anthropic, OpenAI, Google, xAI, Mistral, DeepSeek, Groq, Together, Perplexity, Cohere,
@@ -25,16 +25,18 @@ Free and open source (MIT). Bring your own keys; nothing is resold and there are
   The Chrome extension lets the AI read and act in tabs you share, and waits for your OK on risky steps.
 - **Make it yours**: Appearance in three levels (Simple, More, Full control) with live previews of every theme, fonts,
   text size, chat width, backgrounds, layouts and shortcuts. Nothing sticks until you click Save.
-- **Learn it**: a free course on the website, from your first chat to putting your own site online.
+- **Learn it**: [guides on the blog](https://robertpierson.github.io/stjarna/blog/), such as
+  [abliterated Qwen4](https://robertpierson.github.io/stjarna/blog/abliterated-qwen4/) and
+  [free AI keys](https://robertpierson.github.io/stjarna/blog/free-ai-api-keys/).
 
-| Chat | Local models | Customize |
+| Chat | Models on your PC | Orbit |
 |---|---|---|
-| ![Chat](docs/screenshots/chat.png) | ![Local models](docs/screenshots/local-models.png) | ![Customize](docs/screenshots/customize.png) |
+| ![Chat](apps/web/public/shots/models.webp) | ![Models on your PC](apps/web/public/shots/local.webp) | ![Orbit](apps/web/public/shots/orbit.webp) |
 
 ## Use it
-- Web: https://moonlightc.vercel.app
-- Desktop: https://moonlightc.vercel.app/download
-- Course: https://moonlightc.vercel.app/course
+- Website: https://robertpierson.github.io/stjarna/
+- Download: https://robertpierson.github.io/stjarna/download/
+- Every feature: https://robertpierson.github.io/stjarna/features/
 
 ## Develop
 ```bash

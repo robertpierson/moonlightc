@@ -5,8 +5,9 @@ import path from "node:path";
 import { copyExtension } from "./extension-core.mjs";
 import { startExtensionLink } from "./extension-link.mjs";
 import * as health from "./health.mjs";
+import { homeFolder } from "./home-folder.mjs";
 
-export const extensionFolder = () => path.join(app.getPath("home"), "MoonlightC Extension");
+export const extensionFolder = () => homeFolder(app.getPath("home"), "Extension");
 
 let link;
 /** Listens for the extension. Its key goes into the folder Chrome loaded it from, so only that extension can join. */

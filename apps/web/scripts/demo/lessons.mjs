@@ -352,7 +352,7 @@ if (want("orbit"))
   });
 
 // Screens only the PC app has. The page is the real one; the PC side (a sample folder, a sample export) is a stand-in.
-if (want("folder") || want("import")) {
+if (["folder", "import", "local"].some(want)) {
   const pc = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: SCALE, colorScheme: "light" });
   pc.setDefaultTimeout(10_000);
   await pc.addInitScript(() => {
@@ -367,9 +367,16 @@ if (want("folder") || want("import")) {
     const chats = [{ uuid: "55555555-5555-4555-8555-555555555555", name: "Bread for beginners", updated_at: "2026-10-01T10:00:00Z", chat_messages: [{ sender: "human", text: "How long to proof?" }] }];
     window.moonc = {
       platform: "win32",
-      version: "0.7.8",
-      hardware: async () => ({ ramGB: 16, cores: 8, gpus: [] }),
-      ...Object.fromEntries(["engine", "projects", "mini", "clipboard"].map((k) => [k, quiet()])),
+      version: "0.7.9",
+      hardware: async () => ({ ramGB: 32, cores: 8, gpus: [] }),
+      // A PC with a 12 GB graphics card and 32 GB of memory. Sizes are the real downloads (Dec 30, 2026).
+      engine: quiet({
+        status: async () => ({ installed: true, backend: "cuda", running: false, port: 39391 }),
+        models: async () => [{ id: "stj/qwen3.5-9b", name: "qwen3.5:9b", size: 6.6e9, source: "moonlightc" }],
+        size: async (name) => ({ name, size: { "qwen3.5:9b": 6.6e9, "muse-glimmer-1.5:30b": 17.4e9, "huihui_ai/qwen3.5-abliterated:9b": 6.6e9, "huihui_ai/qwen3-abliterated:14b": 9e9, "huihui_ai/gemma-4-abliterated:12b": 7.6e9, "huihui_ai/Qwen3.6-abliterated:35b": 23.9e9, "huihui_ai/Qwen4-abliterated:35b-a3b-UD-Q3_K_XL": 31.8e9 }[name] ?? 21.9e9 }),
+        fit: async (bytes) => ({ where: bytes < 9.6e9 ? "gpu" : "split", fits: true, vramGB: 12, ramGB: 32 }),
+      }),
+      ...Object.fromEntries(["projects", "mini", "clipboard"].map((k) => [k, quiet()])),
       computer: quiet({ status: async () => ({ active: false }) }),
       remote: quiet({ state: async () => [], grants: async () => [], audit: async () => [] }),
       device: { info: async () => ({ id: "d1", name: "Home PC" }) },
@@ -430,8 +437,40 @@ if (want("folder") || want("import")) {
     await pc.getByRole("button", { name: "Bring them in" }).waitFor();
     await pc.waitForTimeout(900);
     await save("import");
+    await pc.goto(`${BASE}/app?open=settings`);
+    await hide();
+    await pc.getByRole("navigation", { name: "Settings", exact: true }).getByRole("button", { name: "Privacy & data" }).click();
+    await pc.getByRole("button", { name: "Find on this PC" }).waitFor();
+    await pc.waitForTimeout(700);
+    await save("import-chats");
+  }
+  if (want("local")) {
+    await pc.evaluate(() => localStorage.setItem("moonc:abliterated-on", "1"));
+    await pc.goto(`${BASE}/app?open=settings`);
+    await hide();
+    await pc.getByRole("navigation", { name: "Settings", exact: true }).getByRole("button", { name: "Models" }).click();
+    await pc.getByRole("navigation", { name: "Models pages" }).getByRole("button", { name: "Local models" }).click();
+    await pc.getByText("17.4 GB").waitFor();
+    await pc.waitForTimeout(700);
+    await save("local");
+    await pc.getByRole("heading", { name: "Abliterated models" }).evaluate((e) => e.scrollIntoView({ block: "start" }));
+    await pc.waitForTimeout(400);
+    await save("abliterated-models");
   }
   await pc.close();
+}
+
+// The first screen, before any key is added.
+if (want("free-key")) {
+  const fresh = await (await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: SCALE, colorScheme: "light" })).newPage();
+  // A computer that can't run the built-in AI, as most can't.
+  await fresh.addInitScript(() => Object.defineProperty(Navigator.prototype, "gpu", { configurable: true, get: () => ({ requestAdapter: async () => null }) }));
+  await fresh.goto(`${BASE}/app`);
+  await fresh.addStyleTag({ content: "nextjs-portal{display:none}" });
+  await fresh.getByText("Get a free AI in about a minute").waitFor();
+  await fresh.waitForTimeout(900);
+  await fresh.screenshot({ path: path.join(out, "shots", "free-key.png") });
+  await fresh.context().close();
 }
 
 for (const [name, tab, title] of [["plugins", "Add-ons", "Plugins & mods"], ["connections", "Add-ons", "Connectors"]]) {

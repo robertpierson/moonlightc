@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { folderFor, readFiles, writeFiles } from "./code-folder.mjs";
+import { homeFolder } from "./home-folder.mjs";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "moonc-code-"));
 
@@ -40,4 +41,11 @@ test("text saved by Windows PowerShell (UTF-16) is read as text", () => {
   const dir = tmp();
   fs.writeFileSync(path.join(dir, "made.txt"), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("made here\r\n", "utf16le")]));
   assert.deepEqual(readFiles(dir).files, { "/made.txt": "made here\r\n" });
+});
+
+test("folders from before the new name are kept, new ones are called Stjarna", () => {
+  const home = tmp();
+  assert.equal(homeFolder(home, "Projects"), path.join(home, "Stjarna Projects"));
+  fs.mkdirSync(path.join(home, "MoonlightC Projects"));
+  assert.equal(homeFolder(home, "Projects"), path.join(home, "MoonlightC Projects"));
 });
