@@ -186,7 +186,8 @@ export async function POST(req: Request) {
     // Models passed over (at their limit, not on the plan, down), so the browser can leave them alone for a while.
     const skipped: { id: string; wait: number }[] = [];
     if (pool) providerName = "The free models";
-    const think = pool ? {} as ReturnType<typeof thinkingOptions> : thinkingOptions(c.providerId, body.modelId, typeof body.thinking === "string" ? body.thinking : undefined);
+    // The free pool can end up at any company, so there the level is only said in words.
+    const think = thinkingOptions(pool ? "" : c.providerId, pool ? "" : body.modelId, typeof body.thinking === "string" ? body.thinking : undefined);
     const result = streamText({
       model: pool
         ? (fallbackModel(
@@ -200,6 +201,7 @@ export async function POST(req: Request) {
       instructions:
         [
           typeof body.instructions === "string" ? body.instructions.slice(0, 80000) : "",
+          think.note ?? "",
           desktopComputer ? COMPUTER_INSTRUCTIONS : "",
           localScreen ? LOCAL_COMPUTER_NOTE : "",
           body.code === "plan" ? "Plan mode: don't change any files. Read the request and the current files, then reply with a short, numbered plan of the changes you would make and why." : "",

@@ -82,6 +82,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { isOnline } from "@/lib/remote";
 import { summarize } from "@/lib/summarize";
 import { syncClaudeCode } from "@/lib/claude-code";
+import { offerExports } from "@/lib/find-exports";
 import { serveCli } from "@/lib/cli-host";
 import { checkHomeLink, connectHomePc, findHomePc, homeScreenOn, linkHomePcModels } from "@/lib/home-pc";
 import { ModelPicker } from "./model-picker";
@@ -172,6 +173,8 @@ function Inner({ panel }: { panel: boolean }) {
     const b = desktop();
     return b ? serveCli(b) : undefined;
   }, []);
+  // Chats exported from another app and downloaded to this PC are offered once.
+  useEffect(() => (panel ? undefined : offerExports()), [panel]);
   // Other devices: your home PC's models (Claude Code, local ones) show up too, without a remote session.
   useEffect(() => {
     if (desktop()) {
@@ -708,7 +711,7 @@ ${summary}
         {chatConns.length > 0 && (
           <>
             <ModelPicker compact id="composer-model" value={model} onChange={(r) => (panel ? pickModel(r) : saved ? patchChat(chat.id, { model: r }) : setDraftModel(r))} />
-            <ThinkingSelect model={model} />
+            <ThinkingSelect />
             {!panel && <WorkFolder chatId={chat.id} model={model} />}
           </>
         )}

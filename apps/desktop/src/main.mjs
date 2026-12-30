@@ -22,6 +22,7 @@ import { installCommand, startCliHost } from "./cli-host.mjs";
 import * as updater from "./updater.mjs";
 import { startBrowserMcp } from "./browser-mcp.mjs";
 import { repoBringBack, repoCommit, repoDiff, repoPutAside, repoStatus } from "./repo.mjs";
+import { freshIcons } from "./shortcuts.mjs";
 import { extensionFolder, extensionLink, linkExtension, syncExtension } from "./extension.mjs";
 import { gel, gelOf, isBlur, setGel } from "./glass.mjs";
 
@@ -1148,6 +1149,7 @@ app.whenReady().then(async () => {
   handle("cli:reply", (_e, id, chunk) => cli.reply(id, chunk));
   if (app.isPackaged && !testRun) installCommand();
   if (!testRun) createTray();
+  if (process.platform === "win32" && app.isPackaged && !testRun) freshIcons(path.join(process.resourcesPath, "stjarna.ico"), process.execPath);
   // Right-click Stjarna on the taskbar: New window.
   if (process.platform === "win32" && app.isPackaged && !testRun) app.setUserTasks([{ program: process.execPath, arguments: "--new-window", iconPath: process.execPath, iconIndex: 0, title: "New window", description: "Open another Stjarna window" }]);
   if (app.isPackaged && !testRun) health.keeperReady();

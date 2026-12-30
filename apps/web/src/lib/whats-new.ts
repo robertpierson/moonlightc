@@ -2,6 +2,17 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.7.7",
+    date: "December 30, 2026",
+    title: "One effort scale",
+    items: [
+      "Effort is the same for every model now. Slide from Very low to Max.",
+      "Blur, How clear, text size and the other sliders in Customize are proper slide bars.",
+      "The taskbar and Start menu show the new star instead of the old moon.",
+      "Stjarna finds ChatGPT and Claude exports in your Downloads and offers to bring them in.",
+    ],
+  },
+  {
     version: "0.7.6",
     date: "December 30, 2026",
     title: "Your own projects",

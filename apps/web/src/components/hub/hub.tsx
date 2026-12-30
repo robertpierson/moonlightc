@@ -535,7 +535,7 @@ export function Hub({
                   </form>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     {hasModel && <ModelPicker plain auto compact label="Model for Orbit" value={picked && findModel(picked) ? picked : AUTO} onChange={(r) => updateNow((s) => ({ ...s, hubModel: r }))} />}
-                    {hasModel && <ThinkingSelect model={usingRef} />}
+                    {hasModel && <ThinkingSelect />}
                     {/* The same permission level as everywhere the AI acts; jobs follow it too (Plan first: a plan to approve). */}
                     <AgentLevelPicker className="border-0 bg-transparent px-2 text-xs shadow-none dark:bg-transparent" />
                     {thread.length > KEEP && (

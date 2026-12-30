@@ -1,34 +1,41 @@
 "use client";
 
-import { THINKING_LABELS, thinkingLevels, type ThinkingLevel } from "@moonc/core";
-import { Brain } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { isAuto } from "@/lib/auto-model";
-import { isFree } from "@/lib/free-models";
-import { findModel, update, useStore, type ModelRef } from "@/lib/store";
+import { EFFORTS, readEffort } from "@moonc/core";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { SlideBar } from "@/components/ui/slide-bar";
+import { update, useStore } from "@/lib/store";
 
-/** How hard the chosen model thinks. Only shown for models that have that setting; the levels follow the company. */
-export function ThinkingSelect({ model }: { model?: ModelRef }) {
-  const thinking = useStore((s) => s.thinking);
-  useStore((s) => s.connections); // re-render when models change
-  const found = isAuto(model) || isFree(model) ? undefined : findModel(model);
-  const levels = found ? thinkingLevels(found.conn.providerId, found.model.id) : [];
-  if (!levels.length) return null;
-  const value = thinking && levels.includes(thinking as ThinkingLevel) ? thinking : "default";
+/** How hard the AI thinks: the same six levels for every model (packages/core/src/thinking.ts turns them into each one's own setting). */
+export function ThinkingSelect() {
+  const chosen = readEffort(useStore((s) => s.thinking));
+  const at = EFFORTS.findIndex((e) => e.id === chosen);
+  const now = EFFORTS[at];
+  const set = (i?: number) => update((s) => ({ ...s, thinking: i === undefined ? undefined : EFFORTS[i].id }));
   return (
-    <Select value={value} onValueChange={(v) => update((s) => ({ ...s, thinking: v === "default" ? undefined : v }))}>
-      <SelectTrigger size="sm" aria-label="Effort" className="h-8 w-auto gap-1 border-0 bg-transparent shadow-none dark:bg-transparent">
-        <Brain className="size-3.5" />
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="default">Default effort</SelectItem>
-        {levels.map((l) => (
-          <SelectItem key={l} value={l}>
-            {THINKING_LABELS[l]} effort
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 font-normal" aria-label={`Effort: ${now?.name ?? "Auto"}`}>
+          <span aria-hidden className="flex h-3 items-end gap-0.5">
+            {EFFORTS.map((e, i) => (
+              <span key={e.id} className={`w-0.5 rounded-full ${i <= at ? "bg-current" : "bg-current/25"}`} style={{ height: `${35 + i * 13}%` }} />
+            ))}
+          </span>
+          {now?.name ?? "Effort"}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="start" className="w-80 gap-3 rounded-2xl p-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-lg font-medium">{now?.name ?? "Auto"}</p>
+          {now && (
+            <button type="button" onClick={() => set()} className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              Back to auto
+            </button>
+          )}
+        </div>
+        <SlideBar label="Effort" stops max={EFFORTS.length - 1} value={now ? at : 2} muted={!now} shown={now?.name ?? "Auto"} onChange={set} />
+        <p className="text-muted-foreground">{now?.hint ?? "The model decides how long to think."}</p>
+      </PopoverContent>
+    </Popover>
   );
 }

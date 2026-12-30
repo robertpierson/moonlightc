@@ -71,3 +71,31 @@ export async function nav(page: Page, name: string) {
   }
   await page.getByRole("button", { name, exact: true }).click();
 }
+
+/** A stand-in for the PC app around the page. Add the parts a test looks at to window.moonc in a second init script. */
+export const fakePc = (page: Page) =>
+  page.addInitScript(() => {
+    // Listeners never fire and questions get no answer.
+    const quiet = (known: object = {}) =>
+      new Proxy(known, { get: (t, k) => (k in t ? t[k as keyof typeof t] : String(k).startsWith("on") ? () => () => {} : async () => undefined) });
+    Object.assign(window, {
+      moonc: {
+        platform: "win32",
+        version: "9.9.9",
+        hardware: async () => ({ ramGB: 16, cores: 8, gpus: [] }),
+        ...Object.fromEntries(["engine", "projects", "mini", "clipboard"].map((k) => [k, quiet()])),
+        claude: quiet({ status: async () => ({ installed: false }) }),
+        computer: quiet({ status: async () => ({ active: false }) }),
+        remote: quiet({ state: async () => [], grants: async () => [], audit: async () => [] }),
+        device: { info: async () => ({ id: "d1", name: "testpc" }) },
+        secrets: { get: async () => null, set: async () => {} },
+        settings: quiet({ get: async () => ({ openAtLogin: false, keepRunning: false }) }),
+        keys: { scan: async () => [] },
+        files: { grants: async () => [], audit: async () => [] },
+        notify: async () => {},
+        onDeepLink: () => () => {},
+        ollama: { status: async () => ({ installed: false, running: false, models: [] }) },
+        terminals: quiet({ tools: async () => [] }),
+      },
+    });
+  });

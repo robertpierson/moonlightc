@@ -31,6 +31,7 @@ import { TASKS } from "@/lib/auto-model";
 import { useExtension } from "@/lib/browser-ext";
 import { desktop } from "@/lib/desktop";
 import { findModel, getState, resetState, update, updateNow, useStore } from "@/lib/store";
+import { bringIn } from "@/lib/find-exports";
 import { importChats } from "@/lib/import-chats";
 import { WHATS_NEW } from "@/lib/whats-new";
 import { sharedLinks, shareUrl, unshare, type SharedLink } from "@/lib/share";
@@ -693,20 +694,18 @@ function Privacy() {
     location.reload();
   };
   const [looking, setLooking] = useState(false);
-  const bringIn = async (files: File[], scanned = false) => {
+  const importFile = async (file: File) => {
     try {
-      toast.success(await importChats(files, scanned));
+      toast.success(await importChats([file]));
     } catch (err) {
       toast.error(err instanceof Error && !(err instanceof SyntaxError) ? err.message : "That file isn't a ChatGPT or Claude export.");
     }
   };
   const findOnPc = async () => {
-    const pc = desktop()!.exports!;
     setLooking(true);
     try {
-      const found = await pc.find();
-      const files = await Promise.all(found.map(async (f) => ((bytes) => (bytes ? [new File([bytes], f.name)] : []))(await pc.read(f.id))));
-      if (files.flat().length) await bringIn(files.flat(), true);
+      const found = await desktop()!.exports!.find();
+      if (found.length) await bringIn(found);
       else toast("No export in Downloads, Desktop or Documents yet.", { description: "In ChatGPT or Claude, open Settings, Data controls, Export data. They email you a .zip. Download it, then press this again." });
     } finally {
       setLooking(false);
@@ -737,7 +736,7 @@ function Privacy() {
                   const f = e.target.files?.[0];
                   e.target.value = "";
                   if (!f) return;
-                  await bringIn([f]);
+                  await importFile(f);
                 }}
               />
             </label>

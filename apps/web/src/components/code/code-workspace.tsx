@@ -229,7 +229,7 @@ Find the cause, explain it in one plain sentence, then fix it.` });
     <section aria-label="Code assistant" className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-1 border-b px-1 py-1">
         <ModelPicker compact value={model} onChange={setModel} />
-        <ThinkingSelect model={model} />
+        <ThinkingSelect />
         <span className="flex-1" />
         <PermissionMode />
       </div>

@@ -2,6 +2,12 @@
 
 Do them in order. When done, tell Claude "done, continue".
 
+## Connect Chrome to Stjarna (Dec 30, 2026, 20 seconds, once)
+The new extension files are already in place. Chrome has to load them once.
+1. In Chrome, type chrome://extensions in the address bar and press Enter.
+2. On the Stjarna (or MoonlightC) card press the round arrow. Do this in each Chrome profile that has it.
+3. Open Stjarna, press Cloud. It says Browser tabs within half a minute. After this it updates itself.
+
 ## The website comes back on Jan 25, 2027 (nothing to do now)
 Vercel turned every site on your account off until then. Skip the Supabase address steps I gave you before. MoonlightC is off Netlify.
 Your reenvision-test site used up the allowance: about 28,600 of its requests failed in 9 days. Say "fix reenvision-test" before Jan 25, or it can happen again.

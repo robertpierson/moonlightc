@@ -1,78 +1,70 @@
 import { expect, test } from "@playwright/test";
+import { fakePc } from "./helpers";
 
 // Working in your own folder with Claude Code. The PC app is a stand-in here: the real git part is tested in
 // apps/desktop/src/repo.test.mjs.
 const app = () => {
   const calls: unknown[][] = [];
-  const rec = (name: string, result?: unknown) => async (...a: unknown[]) => (calls.push([name, ...a]), result);
+  const rec =
+    (name: string, result?: unknown) =>
+    async (...a: unknown[]) => (calls.push([name, ...a]), result);
   const folder = "C:\\Code\\candle-shop";
   let files = [
     { path: "src/login.ts", state: "changed", added: 2, removed: 1 },
     { path: "src/login.test.ts", state: "new", added: 0, removed: 0 },
   ];
   let hear: (id: string, line: string) => void = () => {};
-  // Parts of the PC app this test doesn't look at: listeners never fire and questions get no answer.
-  const quiet = (known: object = {}) =>
-    new Proxy(known, { get: (t, k) => (k in t ? t[k as keyof typeof t] : String(k).startsWith("on") ? () => () => {} : async () => undefined) });
   Object.assign(window, {
     __calls: calls,
-    moonc: {
-      platform: "win32",
-      version: "9.9.9",
-      hardware: async () => ({ ramGB: 16, cores: 8, gpus: [] }),
-      ...Object.fromEntries(["engine", "projects", "mini", "clipboard"].map((k) => [k, quiet()])),
-      computer: quiet({ status: async () => ({ active: false }) }),
-      remote: quiet({ state: async () => [], grants: async () => [], audit: async () => [] }),
-      device: { info: async () => ({ id: "d1", name: "testpc" }) },
-      secrets: { get: async () => null, set: async () => {} },
-      settings: quiet({ get: async () => ({ openAtLogin: false, keepRunning: false }) }),
-      keys: { scan: async () => [] },
-      notify: async () => {},
-      onDeepLink: () => () => {},
-      ollama: { status: async () => ({ installed: false, running: false, models: [] }) },
-      terminals: quiet({ tools: async () => [] }),
-      files: { grants: async () => (calls.some((c) => c[0] === "grant") ? [folder] : []), grant: rec("grant", [folder]), audit: async () => [] },
-      claude: quiet({
-        status: async () => ({ installed: true, version: "2.1.0" }),
-        onEvent: (cb: typeof hear) => ((hear = cb), () => {}),
-        run: async (id: string, ...a: unknown[]) => {
-          calls.push(["run", ...a]);
-          const text = String(a[0]).startsWith("Write a git commit message") ? "Keep spaces in passwords" : "Fixed.";
-          setTimeout(() => {
-            hear(id, JSON.stringify({ type: "assistant", session_id: "s1", message: { content: [{ type: "text", text }] } }));
-            hear(id, JSON.stringify({ type: "result", subtype: "success", session_id: "s1" }));
-          }, 50);
-          return true;
-        },
-        stop: async () => true,
-      }),
-      repo: {
-        trust: async () => (calls.push(["trust"]), calls.filter((c) => c[0] === "trust").length > 1),
-        status: async () => ({ root: folder, branch: "main", files }),
-        diff: async (_f: string, p: string) => `diff --git a/${p} b/${p}\n--- a/${p}\n+++ b/${p}\n@@ -1,2 +1,3 @@\n const form = read();\n-login(form.password.trim());\n+login(form.password);\n+// changed ${p}`,
-        commit: async (_f: string, paths: string[], message: string) => {
-          calls.push(["commit", paths, message]);
-          files = files.filter((f) => !paths.includes(f.path));
-          return "abc1234";
-        },
-        putAside: async (_f: string, paths: string[]) => {
-          calls.push(["putAside", paths]);
-          files = [];
-        },
-        bringBack: rec("bringBack"),
+  });
+  Object.assign((window as unknown as { moonc: object }).moonc, {
+    files: { grants: async () => (calls.some((c) => c[0] === "grant") ? [folder] : []), grant: rec("grant", [folder]), audit: async () => [] },
+    claude: {
+      status: async () => ({ installed: true, version: "2.1.0" }),
+      onEvent: (cb: typeof hear) => ((hear = cb), () => {}),
+      run: async (id: string, ...a: unknown[]) => {
+        calls.push(["run", ...a]);
+        const text = String(a[0]).startsWith("Write a git commit message") ? "Keep spaces in passwords" : "Fixed.";
+        setTimeout(() => {
+          hear(id, JSON.stringify({ type: "assistant", session_id: "s1", message: { content: [{ type: "text", text }] } }));
+          hear(id, JSON.stringify({ type: "result", subtype: "success", session_id: "s1" }));
+        }, 50);
+        return true;
       },
+      stop: async () => true,
+      signIn: async () => true,
+      onTool: () => () => {},
+    },
+    repo: {
+      trust: async () => (calls.push(["trust"]), calls.filter((c) => c[0] === "trust").length > 1),
+      status: async () => ({ root: folder, branch: "main", files }),
+      diff: async (_f: string, p: string) => `diff --git a/${p} b/${p}\n--- a/${p}\n+++ b/${p}\n@@ -1,2 +1,3 @@\n const form = read();\n-login(form.password.trim());\n+login(form.password);\n+// changed ${p}`,
+      commit: async (_f: string, paths: string[], message: string) => {
+        calls.push(["commit", paths, message]);
+        files = files.filter((f) => !paths.includes(f.path));
+        return "abc1234";
+      },
+      putAside: async (_f: string, paths: string[]) => {
+        calls.push(["putAside", paths]);
+        files = [];
+      },
+      bringBack: rec("bringBack"),
     },
   });
 };
 
 test("Claude Code works in a folder you pick, and you commit what it changed", async ({ page }) => {
+  await fakePc(page);
   await page.addInitScript(app);
   page.setDefaultTimeout(8000);
   await page.goto("/app");
   const calls = () => page.evaluate(() => (window as unknown as { __calls: unknown[][] }).__calls);
   const main = page.getByRole("main");
   await page.getByRole("combobox", { name: "Choose model" }).click();
-  await page.getByRole("option", { name: /Claude|Sonnet|Opus/ }).first().click();
+  await page
+    .getByRole("option", { name: /Claude|Sonnet|Opus/ })
+    .first()
+    .click();
 
   await main.getByRole("button", { name: "Pick a folder to work in" }).click();
   await page.getByRole("menuitem", { name: "Open a folder" }).click();

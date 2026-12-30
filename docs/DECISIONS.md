@@ -380,3 +380,12 @@ Why: Cloud and Claude Code on the PC can use a shared tab without the website in
 What: a chat can be tied to a folder picked in the Windows folder window. The app runs git itself (never through a shell) for looking, committing and putting aside, and only on files git lists as changed. It never pushes and never throws work away: "Put aside" is a git stash. The folder belongs to this PC and does not sync.
 Why: developers work in projects they already have. Programs are never looked up inside the project folder, because a downloaded project could hold its own git.exe or claude.cmd. Before anything runs there, a Windows dialog asks whether you trust the project: its own Git settings and Claude Code hooks can start programs, and `claude --print` skips its own trust question.
 Alternatives: a discard button (loses work), a full git client (much more to learn).
+
+## 2026-12-30 Six effort levels for every model
+What: Very low, Low, Medium, High, Ultra and Max everywhere. Each becomes the nearest setting the model's API documents; where the model has fewer steps, or none, the level is also said in words in the instructions.
+Why: the owner wanted one simple scale. APIs refuse levels a model does not know (OpenAI refuses minimal, none, xhigh or max depending on the model), so only low, medium and high go to OpenAI and Gemini 3.
+Alternatives: a list per model (what it was, confusing), or greying out levels (still different for each model).
+
+## 2026-12-30 Blur keeps three strengths
+What: Blur is a slide bar that settles on Off, Light or Strong.
+Why: Windows has no strengths in between for a see-through window. A bar that seemed smooth but did nothing in between would be fake.
