@@ -859,7 +859,7 @@ test("Clear window lets the desktop show through", async () => {
     expect(blue[2] - red[2]).toBeGreaterThan(40);
     // GitHub's machines can't blur, so picking one says so and stays Off. Off itself always works.
     const blur = p.getByRole("slider", { name: "Blur" });
-    await blur.fill("2");
+    await blur.fill("1"); // a Clear window starts on Strong, so Light is a real change
     await expect(p.getByText("This PC can't blur behind windows.")).toBeVisible();
     await expect(blur).toHaveValue("0");
     expect((await p.evaluate(() => window.moonc.settings.get())).clearBlur).toBe("off");

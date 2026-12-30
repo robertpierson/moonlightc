@@ -491,7 +491,7 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
                   <Switch checked={!look.starStill} onCheckedChange={(on) => setLook({ starStill: on ? undefined : true })} />
                 </label>
                 <label className="flex items-center justify-between">
-                  Big message box
+                  Big text in the message box
                   <Switch checked={look.bigInput} onCheckedChange={(on) => setLook({ bigInput: on })} />
                 </label>
               </div>

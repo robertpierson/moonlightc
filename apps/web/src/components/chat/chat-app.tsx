@@ -399,10 +399,10 @@ function Inner({ panel }: { panel: boolean }) {
     setWorkspace(ws);
     setNavOpen(false);
   };
-  const privateChat = (on: boolean) => {
+  const privateChat = () => {
     if (blocked()) return;
     start(newChat(), "chat");
-    setDraftMode(on ? "private" : (distroDefaultMode() ?? "general"));
+    setDraftMode("private");
   };
   // "Continue in a new chat": the AI summarizes the old chat and the summary waits in a new chat's message box.
   const startRef = useRef(start);
@@ -671,7 +671,7 @@ ${summary}
   const chatView = (
     <ChatView
       key={chat.id}
-      actions={{ newChat: () => start(), privateChat: () => privateChat(true), pickModel }}
+      actions={{ newChat: () => start(), privateChat, pickModel }}
       cowork={view === "cowork" || view === "remote" || view === "storage"}
       panel={panel}
       chat={chat}
@@ -795,6 +795,7 @@ ${summary}
           }
           onNewCode={panel ? undefined : () => setCreatingCode(true)}
           onNew={() => start()}
+          onNewPrivate={privateChat}
           onAllChats={() => go("chats")}
           onOpenProject={(id) => {
             setLibraryProject(id);
@@ -1091,10 +1092,6 @@ ${summary}
                 </>
               ) : (
                 <>
-                  {/* Nothing in it is saved or remembered. On a chat with messages it opens a new one. */}
-                  <Button variant="ghost" size="sm" aria-pressed={!!mode.private} title={mode.private ? "Back to a normal chat" : "Private chat: not saved, no memory used"} className="aria-pressed:bg-accent aria-pressed:font-medium" onClick={() => privateChat(!mode.private)}>
-                    Private
-                  </Button>
                   <Button variant="ghost" size="icon" aria-label="Models and keys" onClick={() => setKeysOpen(true)}>
                     <KeyRound />
                   </Button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { AppWindow, ChevronDown, FolderCode, FolderPlus, Settings2, ChevronRight, Copy, Download, FolderInput, FolderOpen, History, Link2, Lock, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, SquarePen, Search, Trash2, Undo2 } from "lucide-react";
+import { AppWindow, ChevronDown, FolderCode, EyeOff, FolderPlus, Settings2, ChevronRight, Copy, Download, FolderInput, FolderOpen, History, Link2, Lock, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, SquarePen, Search, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
@@ -267,6 +267,7 @@ export function Sidebar({
   activeId,
   onSelect,
   onNew,
+  onNewPrivate,
   onAllChats,
   onOpenProject,
   workspace = "chat",
@@ -281,6 +282,7 @@ export function Sidebar({
   activeId?: string;
   onSelect: (id: string) => void;
   onNew: () => void;
+  onNewPrivate?: () => void;
   onAllChats: () => void;
   onOpenProject: (id: string) => void;
   workspace?: "chat" | "cowork";
@@ -327,6 +329,11 @@ export function Sidebar({
               <DropdownMenuItem onSelect={onNew}>
                 <MessageSquarePlus /> New session <span className="ml-auto text-xs text-muted-foreground">{keys}</span>
               </DropdownMenuItem>
+              {onNewPrivate && (
+                <DropdownMenuItem onSelect={onNewPrivate} title="Not saved, and no memories used">
+                  <EyeOff /> New private chat
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onSelect={() => setNaming(true)}>
                 <FolderPlus /> New folder <span className="ml-auto text-xs text-muted-foreground">{prettyShortcut("mod+shift+n", mac)}</span>
               </DropdownMenuItem>

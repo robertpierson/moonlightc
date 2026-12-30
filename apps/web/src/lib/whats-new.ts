@@ -2,6 +2,15 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.7.8",
+    date: "December 30, 2026",
+    title: "Slim message box",
+    items: [
+      "The message box is slim and grows as you write. Its buttons are liquid glass.",
+      "Private chat moved out of the top corner, into the arrow next to New session.",
+    ],
+  },
+  {
     version: "0.7.7",
     date: "December 30, 2026",
     title: "One effort scale",

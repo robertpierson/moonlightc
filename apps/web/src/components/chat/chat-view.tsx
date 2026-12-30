@@ -2153,10 +2153,10 @@ export function ChatView({
                 }
               }}
               rows={1}
-              className={`max-h-60 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent ${bigInput ? "min-h-20 text-[1.0625rem] md:text-[1.0625rem]" : "min-h-11"}`}
+              className={`max-h-60 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent ${bigInput ? "min-h-11 text-[1.0625rem] md:text-[1.0625rem]" : "min-h-9 py-1.5"}`}
             />
           <div className="flex items-end gap-1">
-          <div data-glass className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 [&_button]:text-[0.8125rem] [&_button]:font-normal">
+          <div data-glass className="glass-tools flex min-w-0 flex-1 flex-wrap items-center gap-1 [&_button]:text-[0.8125rem] [&_button]:font-normal">
             <input
               ref={fileInput}
               type="file"
@@ -2221,7 +2221,7 @@ export function ChatView({
             {modeSlot(messages.length > 0)}
             <ContextMeter messages={messages} model={model} chatId={chat.id} />
           </div>
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="glass-tools flex shrink-0 items-center gap-1">
             {/* Chrome can't ask for the microphone inside a side panel, so voice stays in the full app. */}
             {!panel && (<>
             <MicButton onText={(t) => setInput((v) => (v ? `${v} ${t}` : t))} />

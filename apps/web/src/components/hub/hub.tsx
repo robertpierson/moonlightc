@@ -84,7 +84,6 @@ export function Hub({
   const picked = useStore((s) => s.hubModel);
   const using = useStore((s) => s.connections) && workerModel();
   const canWork = !!using;
-  const usingRef = using ? { connectionId: using.conn.id, modelId: using.id } : undefined;
   useRunning();
   const pane = place.pane ?? "talk";
   const openTask = tasks.find((t) => t.id === place.task);
@@ -533,7 +532,7 @@ export function Hub({
                       </>
                     )}
                   </form>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <div className="glass-tools flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     {hasModel && <ModelPicker plain auto compact label="Model for Orbit" value={picked && findModel(picked) ? picked : AUTO} onChange={(r) => updateNow((s) => ({ ...s, hubModel: r }))} />}
                     {hasModel && <ThinkingSelect />}
                     {/* The same permission level as everywhere the AI acts; jobs follow it too (Plan first: a plan to approve). */}
