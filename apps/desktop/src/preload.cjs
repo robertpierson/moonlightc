@@ -144,7 +144,7 @@ contextBridge.exposeInMainWorld("moonc", {
     status: () => invoke("claude:status"),
     signIn: () => invoke("claude:signIn"),
     limits: () => invoke("claude:limits"),
-    run: (id, prompt, sessionId, model, effort, permission, project, browser) => invoke("claude:run", id, prompt, sessionId, model, effort, permission, project, browser),
+    run: (id, prompt, sessionId, model, effort, permission, project, browser, folder) => invoke("claude:run", id, prompt, sessionId, model, effort, permission, project, browser, folder),
     toolResult: (callId, result) => invoke("claude:toolResult", callId, result),
     onTool: (cb) => {
       const f = (_e, id, callId, name, args) => cb(id, callId, name, args);
@@ -238,6 +238,13 @@ contextBridge.exposeInMainWorld("moonc", {
     const fn = (_e, url) => typeof url === "string" && url.startsWith("moonlightc://") && cb(url);
     ipcRenderer.on("deep-link", fn);
     return () => ipcRenderer.removeListener("deep-link", fn);
+  },
+  repo: {
+    status: (folder) => invoke("repo:status", folder),
+    diff: (folder, file) => invoke("repo:diff", folder, file),
+    commit: (folder, files, message) => invoke("repo:commit", folder, files, message),
+    putAside: (folder, files) => invoke("repo:putAside", folder, files),
+    bringBack: (folder) => invoke("repo:bringBack", folder),
   },
   exports: { find: () => invoke("exports:find"), read: (id) => invoke("exports:read", id) },
   files: {

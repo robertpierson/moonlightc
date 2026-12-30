@@ -7,6 +7,7 @@ import { desktop } from "./desktop";
 import { findLocalUrl, showLocalPreview } from "./local-preview";
 import { fetchClaudeModels } from "./claude-code-models";
 import { getState, updateNow } from "./store";
+import { chatFolder, folderChanged } from "./chat-folder";
 import { tabStep } from "./tab-step";
 
 // Desktop app: the Claude Code CLI installed and signed in on this PC, offered as models in Chat, Cowork and Code.
@@ -113,7 +114,10 @@ export function claudeCodeStream(model: string, messages: UIMessage[], chatId: s
       const id = crypto.randomUUID();
       const tid = `cc-${id}`;
       const once = chatId.startsWith("once-");
-      const sid = once ? undefined : sessions()[chatId];
+      // Claude Code keeps its conversations per folder, so a chat that moves to another folder starts a new one there.
+      const folder = project || once ? undefined : chatFolder(chatId);
+      const key = folder ? `${chatId}@${folder}` : chatId;
+      const sid = once ? undefined : sessions()[key];
       const prompt = claudePrompt(messages, sid);
       let done = false;
       let wrote = false;
@@ -127,6 +131,7 @@ export function claudeCodeStream(model: string, messages: UIMessage[], chatId: s
         off();
         offTool?.();
         tabRuns.delete(id);
+        if (folder) folderChanged();
         ctl.enqueue({ type: "text-end", id: tid });
         (project ? collect(project.id) : Promise.resolve())
           .catch((err) => ctl.enqueue({ type: "error", errorText: `Couldn't bring Claude Code's changes into the project: ${err instanceof Error ? err.message : String(err)}` }))
@@ -151,7 +156,7 @@ export function claudeCodeStream(model: string, messages: UIMessage[], chatId: s
         } catch {
           return;
         }
-        if (e.session_id && !once) remember(chatId, e.session_id);
+        if (e.session_id && !once) remember(key, e.session_id);
         if (!previewed && (e.type === "assistant" || e.type === "user")) {
           const url = findLocalUrl(blockText(e.message?.content));
           if (url) previewed = showLocalPreview(url) ?? "";
@@ -172,7 +177,11 @@ export function claudeCodeStream(model: string, messages: UIMessage[], chatId: s
         finish();
       });
       const perm = permission ?? getState().codePermission ?? "auto";
-      if (!project) b.claude.run(id, prompt, sid, model, effort, perm, undefined, browser);
+      if (!project)
+        b.claude.run(id, prompt, sid, model, effort, perm, undefined, browser, folder).catch((err) => {
+          ctl.enqueue({ type: "error", errorText: friendly((err instanceof Error ? err.message : String(err)).replace(/^Error invoking remote method '[^']*': (Error: )?/, "")) });
+          finish();
+        });
       else
         b.code!
           .prepare(project.id, project.name, project.files)

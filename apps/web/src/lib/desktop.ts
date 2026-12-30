@@ -81,6 +81,8 @@ export type ComputerState = { active: false } | { active: true; task: string; st
 
 export type Places = { on: boolean; list: { kind: "ip" | "country"; value: string; label: string }[]; blocked: { ip: string; country: string; city: string; at: string; verified: boolean }[] };
 
+export type RepoStatus = { root: string; branch: string; files: { path: string; state: "new" | "changed" | "deleted"; added: number; removed: number }[] };
+
 export interface MooncBridge {
   platform: NodeJS.Platform;
   arch: string;
@@ -178,7 +180,7 @@ export interface MooncBridge {
     signIn?(): Promise<boolean>;
     /** Your Claude plan's limits, used percent (0-100) per window. null when it can't tell. Missing in older PC apps. */
     limits?(): Promise<ClaudeLimits | null>;
-    run(id: string, prompt: string, sessionId?: string, model?: string, effort?: string, permission?: string, project?: { id: string; name: string; template: string }, browser?: boolean): Promise<boolean>;
+    run(id: string, prompt: string, sessionId?: string, model?: string, effort?: string, permission?: string, project?: { id: string; name: string; template: string }, browser?: boolean, folder?: string): Promise<boolean>;
     /** Claude Code wants to use the shared browser tab: answer with toolResult. Missing in older PC apps. */
     onTool?(cb: (id: string, callId: string, name: string, args: Record<string, unknown>) => void): () => void;
     toolResult?(callId: string, result: unknown): Promise<void>;
@@ -265,6 +267,16 @@ export interface MooncBridge {
     grant(): Promise<string[]>;
     revoke(folder: string): Promise<string[]>;
     audit(): Promise<{ at: string; action: string; path: string }[]>;
+  };
+  /** Changes in a folder you picked (desktop/src/repo.mjs). Missing in older PC apps. */
+  repo?: {
+    /** null when it isn't a git project. */
+    status(folder: string): Promise<RepoStatus | null>;
+    diff(folder: string, file: string): Promise<string>;
+    /** Returns the new commit's short id. */
+    commit(folder: string, files: string[], message: string): Promise<string>;
+    putAside(folder: string, files: string[]): Promise<void>;
+    bringBack(folder: string): Promise<void>;
   };
   notify(title: string, body: string): Promise<void>;
   /** moonlightc:// links opened on this computer (for example, returning from a sign-in in the browser). */

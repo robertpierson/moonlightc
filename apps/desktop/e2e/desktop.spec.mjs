@@ -769,6 +769,19 @@ test("Opening Stjarna again while a window is up opens another one", async () =>
   await expect.poll(() => w.isClosed()).toBe(true);
 });
 
+test("a project folder: git only runs in a folder you picked", async () => {
+  const status = (folder) => page.evaluate((f) => window.moonc.repo.status(f).catch((e) => e.message), folder);
+  expect(await status(os.homedir())).toContain("Pick this folder again first.");
+  const folder = (await page.evaluate(() => window.moonc.files.grant())).at(-1);
+  expect(await status(folder)).toBeNull(); // a plain folder, not a git project
+  expect(spawnSync("git", ["init", "-b", "main", folder]).status).toBe(0);
+  const s = await status(folder);
+  expect(s.branch).toBe("main");
+  expect(s.files).toContainEqual({ path: "hello.txt", state: "new", added: 0, removed: 0 });
+  await page.evaluate((f) => window.moonc.files.revoke(f), folder);
+  expect(await status(folder)).toContain("Pick this folder again first.");
+});
+
 test("Cloud notices the Chrome extension by itself, and its answers reach the page", async () => {
   await openSection("chat");
   await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Cloud" }).click();
