@@ -55,8 +55,8 @@ async function talkPane(page: Page) {
 // With no model yet, what you tell the Agent still lands in Tasks, and one tap connects a model.
 test("Agent: with no model, messages become tasks and Connect a model opens the key form", async ({ page }) => {
   await page.goto("/app?open=hub");
-  await page.getByLabel("Message MoonlightC").fill("Call the dentist tomorrow 10am");
-  await page.getByLabel("Message MoonlightC").press("Enter");
+  await page.getByLabel("Message Stjarna").fill("Call the dentist tomorrow 10am");
+  await page.getByLabel("Message Stjarna").press("Enter");
   await expect(await talkPane(page)).toContainText('I put "Call the dentist" in your tasks');
   await expect((await tasksPane(page)).getByRole("list", { name: "To do" })).toContainText("Call the dentist");
   // The conversation is kept on this device.
@@ -98,9 +98,9 @@ test("Agent: you text it in the conversation, and Plan my day answers there too"
   await connectMock(page);
   await page.goto("/app?open=hub");
   const talk = await talkPane(page);
-  await page.getByLabel("Message MoonlightC").fill("what should I do first");
-  await page.getByLabel("Message MoonlightC").press("Enter");
-  await expect(talk.getByRole("article", { name: "From MoonlightC" }).last()).toContainText("Echo from", { timeout: 20_000 });
+  await page.getByLabel("Message Stjarna").fill("what should I do first");
+  await page.getByLabel("Message Stjarna").press("Enter");
+  await expect(talk.getByRole("article", { name: "From Stjarna" }).last()).toContainText("Echo from", { timeout: 20_000 });
   const pane = await tasksPane(page);
   await pane.getByLabel("New task").fill("Finish the essay");
   await pane.getByLabel("New task").press("Enter");
@@ -108,7 +108,7 @@ test("Agent: you text it in the conversation, and Plan my day answers there too"
   // Plan my day stays in the Agent: you see the ask and the answer in the conversation.
   await page.getByLabel("Your brief").getByRole("button", { name: "Plan my day" }).click();
   await expect(talk.locator("p", { hasText: /^Plan my day$/ })).toBeVisible();
-  await expect(talk.getByRole("article", { name: "From MoonlightC" }).last()).toContainText("Finish the essay", { timeout: 20_000 });
+  await expect(talk.getByRole("article", { name: "From Stjarna" }).last()).toContainText("Finish the essay", { timeout: 20_000 });
   await expect(page).toHaveTitle(/^Agent/);
 });
 
@@ -150,8 +150,8 @@ test("Agent: a job runs in the background and its result waits in Tasks", async 
   await page.goto("/app?open=hub");
   const talk = await talkPane(page);
   // The mock model repeats what it's sent, so this line comes back as the agent starting a job.
-  await page.getByLabel("Message MoonlightC").fill("JOB: Plan the trip :: plan a three day trip to Austin");
-  await page.getByLabel("Message MoonlightC").press("Enter");
+  await page.getByLabel("Message Stjarna").fill("JOB: Plan the trip :: plan a three day trip to Austin");
+  await page.getByLabel("Message Stjarna").press("Enter");
   await expect(talk.getByRole("button", { name: "Follow it" })).toBeVisible({ timeout: 20_000 });
   await expect(talk.getByText(/^Done: Plan the trip\./)).toBeVisible({ timeout: 30_000 });
   // You can keep talking while it works, and the result waits in Tasks.
@@ -180,8 +180,8 @@ test("Agent: a repeating job is set up from the conversation and can be stopped"
   await connectMock(page);
   await page.goto("/app?open=hub");
   await talkPane(page);
-  await page.getByLabel("Message MoonlightC").fill("REPEAT: every weekday at 8am :: AI news :: summarize the day's AI news");
-  await page.getByLabel("Message MoonlightC").press("Enter");
+  await page.getByLabel("Message Stjarna").fill("REPEAT: every weekday at 8am :: AI news :: summarize the day's AI news");
+  await page.getByLabel("Message Stjarna").press("Enter");
   await expect(page.getByText("Added to Tasks: AI news (weekdays at 08:00)")).toBeVisible({ timeout: 20_000 });
   const pane = await tasksPane(page);
   const repeats = pane.getByRole("list", { name: "Repeating jobs" });
@@ -205,8 +205,8 @@ test("Agent: a channel keeps its own conversation", async ({ page }) => {
   await page.getByLabel("Channel name").press("Enter");
   await expect(channels.getByRole("button", { name: "Move" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("New channel", { exact: true })).toContainText("This is the Move channel");
-  await page.getByLabel("Message MoonlightC").fill("Book movers for Jan 10");
-  await page.getByLabel("Message MoonlightC").press("Enter");
+  await page.getByLabel("Message Stjarna").fill("Book movers for Jan 10");
+  await page.getByLabel("Message Stjarna").press("Enter");
   const log = page.getByRole("log", { name: "Messages" });
   await expect(log).toContainText("Book movers for Jan 10");
   await channels.getByRole("button", { name: "Main" }).click();
@@ -270,7 +270,7 @@ test("Agent: on a call you talk, it answers out loud, and goodbye hangs up", asy
   await expect(page.getByRole("region", { name: "Call" })).toHaveCount(0, { timeout: 20_000 });
   const thread = page.getByRole("log", { name: "Messages" });
   await expect(thread.getByText("what is the moon", { exact: true })).toBeVisible();
-  await expect(thread.getByRole("article", { name: "From MoonlightC" }).filter({ hasText: "Echo from" })).toBeVisible();
+  await expect(thread.getByRole("article", { name: "From Stjarna" }).filter({ hasText: "Echo from" })).toBeVisible();
   await expect(thread.getByText("goodbye", { exact: true })).toHaveCount(0);
   const spoken = (await page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken)).join(" ");
   expect(spoken).toContain("Echo from");

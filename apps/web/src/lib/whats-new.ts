@@ -2,6 +2,17 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.7.3",
+    date: "December 29, 2026",
+    title: "New name: Stjarna",
+    items: [
+      "MoonlightC is now called Stjarna. It is Old Norse for star, and you say it STYAR-na.",
+      "Your chats, keys, projects and settings stay where they are.",
+      "Folders made before keep their name, like MoonlightC Projects.",
+      "In a terminal, type stjarna. The old moonlightc command still works.",
+    ],
+  },
+  {
     version: "0.7.2",
     date: "December 29, 2026",
     title: "Liquid glass",
@@ -34,7 +45,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
     date: "December 29, 2026",
     title: "More than one window",
     items: [
-      "Open as many MoonlightC windows as you like on your PC. Run Claude in one and a model on your PC in the other.",
+      "Open as many Stjarna windows as you like on your PC. Run Claude in one and a model on your PC in the other.",
       "Press Ctrl+N, or pick New window in the arrow menu beside New session, the tray menu or the taskbar menu.",
       "Open any chat in its own window from its three dots menu.",
       "Every window shares your chats, keys and settings. Each one keeps its own model.",
@@ -73,7 +84,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
       "Tasks sit beside it: what's ready for you, what it's working on, your to-dos and what's done. Each opens its own page, where you can answer it or ask for a change.",
       "A morning brief at a time you pick, reminders in the conversation, and jobs that repeat, like a news summary every weekday at 8am.",
       "Channels keep separate subjects apart. With memory on, it uses what it knows about you and remembers what you tell it.",
-      "Do it on this PC hands a task to Use this PC. Jobs, reminders and the brief run while MoonlightC is open.",
+      "Do it on this PC hands a task to Use this PC. Jobs, reminders and the brief run while Stjarna is open.",
     ],
   },
   {
@@ -94,7 +105,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
       "In the Chrome side panel, models on your PC can now click, type, scroll and open pages in the tab you share, not only read it. Each step shows in the answer.",
       "Clicks that buy, send, delete or submit still ask you on the page first, and words on a page are never treated as instructions.",
       "If a model can't use tools, the answer says so at the top instead of pretending.",
-      "Models you downloaded in MoonlightC show up on your other devices too, not only Ollama's.",
+      "Models you downloaded in Stjarna show up on your other devices too, not only Ollama's.",
     ],
   },
   {
@@ -102,7 +113,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
     date: "December 25, 2026",
     title: "Find models more easily",
     items: [
-      "Search Hugging Face from MoonlightC's engine in Settings > Local models. Each result shows its size and whether it fits your PC.",
+      "Search Hugging Face from Stjarna's engine in Settings > Local models. Each result shows its size and whether it fits your PC.",
       "Paste a full name like hf.co/owner/model-GGUF:Q4_K_M and it downloads that model, instead of searching for it.",
       "Model names show in full everywhere in Local models, so you can tell similar ones apart.",
       "Three more abliterated models in their section: Qwen 3 14B, Gemma 4 12B and Qwen 3.6 35B.",
@@ -111,16 +122,16 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
   {
     version: "0.6.91",
     date: "December 25, 2026",
-    title: "MoonlightC runs models by itself",
+    title: "Stjarna runs models by itself",
     items: [
-      "MoonlightC has its own engine for models on your PC. You don't need Ollama. Get it once in Settings > Local models.",
+      "Stjarna has its own engine for models on your PC. You don't need Ollama. Get it once in Settings > Local models.",
       "It uses your graphics card and system memory together, so bigger models run faster.",
       "Models you already have in Ollama run here too, with no second download.",
       "Download any model by name, from Ollama's library or Hugging Face. You see its size and whether it fits your PC first. Pause and pick up later.",
       "A short list of good models to start with. Abliterated models have their own section, off until you turn it on. They're for adults.",
       "Long model names wrap in the model menu, so you can tell them apart. Opening the menu checks for new models.",
       "The Tools switch is back under the message box. It starts on for cloud models like Opus and Sonnet, and off for models on your PC.",
-      "Settings shows which version of MoonlightC you have, at the bottom of its list.",
+      "Settings shows which version of Stjarna you have, at the bottom of its list.",
     ],
   },
   {
@@ -131,7 +142,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
       "Every model you have in Ollama shows in the model menu, all of them, not a short list. New downloads show up within a minute.",
       "Type or paste any model name in the model search, like huihui_ai/qwen3-abliterated:8b or an hf.co link. If you have it, pick it. If not, you see its size and can download it right there.",
       "Refresh the list from the model menu any time.",
-      "Chats with these models run inside MoonlightC. It starts Ollama quietly when needed, so you never open the Ollama window.",
+      "Chats with these models run inside Stjarna. It starts Ollama quietly when needed, so you never open the Ollama window.",
       "Models on your PC need no key and no credits.",
       "Pictures and PDFs in chats are kept even when this device's storage is full.",
     ],
@@ -143,7 +154,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
     items: [
       "Models on your PC work in the Chrome side panel. Claude Code can read the tab, click, type and scroll.",
       "The tab glows blue while the AI works. A pointer shows what it clicks.",
-      "Tabs it uses sit in a blue MoonlightC group. It can open its own tab and leave your page alone.",
+      "Tabs it uses sit in a blue Stjarna group. It can open its own tab and leave your page alone.",
       "Opus 5.6 and Sonnet 5.6 are here. New Claude models now show up by themselves.",
       "The PC app installs updates while you're away. It keeps the Chrome extension up to date too.",
       "Stop now really stops Claude Code on your PC.",
@@ -154,7 +165,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
     date: "December 24, 2026",
     title: "Chat beside any page",
     items: [
-      "Click the MoonlightC icon in Chrome and a chat opens beside the page.",
+      "Click the Stjarna icon in Chrome and a chat opens beside the page.",
       "It has your models, keys and chats already. No setup twice.",
       "Turn on Use the tab I'm on and it can read the page, click and type for you.",
       "Buying, sending and deleting still wait for your click.",
@@ -179,7 +190,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
     date: "December 22, 2026",
     title: "Inbox",
     items: [
-      "Today is now Inbox. It's one thread with MoonlightC, and it writes to you first.",
+      "Today is now Inbox. It's one thread with Stjarna, and it writes to you first.",
       "Each morning you get a short brief. Finished work lands in the thread.",
       "It asks before it starts on your tasks. Press Allow once or Not now.",
       "Tell it things like remind me to call mom tomorrow 5pm. They go straight into Tasks.",
@@ -193,7 +204,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
     items: [
       "Community, study kits, classes and All chats use the same quiet colors as the rest of the app.",
       "The window's title bar matches light or dark right after you switch.",
-      "Install MoonlightC in the sidebar now looks like a button, and folder names use the same type as everything else.",
+      "Install Stjarna in the sidebar now looks like a button, and folder names use the same type as everything else.",
     ],
   },
   {
@@ -270,7 +281,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
     date: "December 16, 2026",
     items: [
       "Claude Code's steps are easier to read: each on its own line, in plain words, with file names instead of long paths.",
-      "Hovering MoonlightC on the Windows taskbar while it's minimized no longer shows a zoomed-in corner of the moon.",
+      "Hovering Stjarna on the Windows taskbar while it's minimized no longer shows a zoomed-in corner of the moon.",
     ],
   },
   {
@@ -294,7 +305,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
     items: [
       "Claude Code in a Code project now works on that project, in its own folder (your home folder > MoonlightC Projects). When it finishes, Preview, Code and Changes show what it made.",
       "PC storage never uses more than 100 GB, and the limit can only be changed on the PC itself.",
-      "No other website can show MoonlightC inside its own page (protects against click tricks).",
+      "No other website can show Stjarna inside its own page (protects against click tricks).",
     ],
   },
   {
@@ -363,7 +374,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
     version: "0.6.62",
     date: "November 7, 2026",
     items: [
-      "Keep this PC awake (Settings > General, off by default): while MoonlightC is open, Windows won't put the PC to sleep by itself.",
+      "Keep this PC awake (Settings > General, off by default): while Stjarna is open, Windows won't put the PC to sleep by itself.",
       "The relay count in the tray panel now counts time when either device uses the relay, and shows minutes under an hour instead of 0.",
     ],
   },
@@ -378,16 +389,16 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
     version: "0.6.60",
     date: "November 5, 2026",
     items: [
-      "Always on now keeps the window open: the X won't close it, and it stays open after a restart. Turn it off to close MoonlightC normally.",
-      "Clicking MoonlightC's own X or title bar from another device could freeze the app. It now frees itself within a few seconds.",
+      "Always on now keeps the window open: the X won't close it, and it stays open after a restart. Turn it off to close Stjarna normally.",
+      "Clicking Stjarna's own X or title bar from another device could freeze the app. It now frees itself within a few seconds.",
     ],
   },
   {
     version: "0.6.59",
     date: "November 4, 2026",
     items: [
-      "Click the MoonlightC tray icon for a small panel: remote control on or off, who's connected, your security level, relay hours, and shortcuts into the app.",
-      "Always on (Settings > General, off by default): if something ends MoonlightC, it opens again by itself.",
+      "Click the Stjarna tray icon for a small panel: remote control on or off, who's connected, your security level, relay hours, and shortcuts into the app.",
+      "Always on (Settings > General, off by default): if something ends Stjarna, it opens again by itself.",
     ],
   },
   {

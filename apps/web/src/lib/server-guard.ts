@@ -29,7 +29,7 @@ export function assertPublicURL(c: Connection) {
   if (process.env.MOONC_DESKTOP === "1") return;
   if (!isPublicURL(c.baseURL ?? "")) {
     throw new ProviderError(
-      "The web app can only reach public https:// servers. For a server on your own computer (LM Studio, Ollama), use the MoonlightC desktop app.",
+      "The web app can only reach public https:// servers. For a server on your own computer (LM Studio, Ollama), use the Stjarna desktop app.",
     );
   }
 }
@@ -41,7 +41,7 @@ export function readConnection(body: unknown): Connection {
   }
   const c: Connection = { providerId: b.providerId, apiKey: b.apiKey.trim(), baseURL: b.baseURL?.trim() || undefined };
   if (getProvider(c.providerId).local && process.env.MOONC_DESKTOP !== "1") {
-    throw new ProviderError("Models on your own computer work in the MoonlightC desktop app.");
+    throw new ProviderError("Models on your own computer work in the Stjarna desktop app.");
   }
   assertPublicURL(c);
   return c;

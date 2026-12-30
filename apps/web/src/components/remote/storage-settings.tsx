@@ -22,7 +22,7 @@ export function StorageSettings({ onSetup }: { onSetup: () => void }) {
   useEffect(() => {
     s?.settings().then((x) => (setSt(x), setLimit(String(x.maxGB))));
   }, [s]);
-  if (!s) return <p className="text-sm">Update MoonlightC on this PC to use PC storage.</p>;
+  if (!s) return <p className="text-sm">Update Stjarna on this PC to use PC storage.</p>;
   if (!st) return <p className="text-sm text-muted-foreground">Loading…</p>;
   const save = async (next: { on: boolean; maxGB: number; viewOnly?: boolean }) => {
     const x = await s.setSettings(next);
@@ -112,7 +112,7 @@ export function StorageSettings({ onSetup }: { onSetup: () => void }) {
           </h3>
           <ul className="grid list-disc gap-1 pl-5 text-muted-foreground">
             <li>Only that one folder. Your other files, the screen, the keyboard and the terminal can&apos;t be reached through storage.</li>
-            <li>Nothing in it is ever opened or run by MoonlightC. Files are only saved and read back.</li>
+            <li>Nothing in it is ever opened or run by Stjarna. Files are only saved and read back.</li>
             <li>Every file is marked as downloaded from the internet, so Windows warns you before running one you double-click.</li>
             <li>Only your own devices, signed in with two-step sign-in, can connect. Removed files go to this PC&apos;s Recycle Bin.</li>
             <li>It never uses more than 100 GB, and the limit can only be changed here on this PC, never from another device. The space limit and 5 GB of free space are always kept. Every change is in Settings &gt; Remote control &gt; Activity.</li>

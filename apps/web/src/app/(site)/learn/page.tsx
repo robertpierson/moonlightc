@@ -6,7 +6,7 @@ import { LessonPlayer } from "@/components/site/lesson";
 import { LESSONS } from "@/components/site/lessons";
 import { POSTERS } from "@/components/site/media";
 
-export const metadata: Metadata = { title: "Learn · MoonlightC", description: "Short lessons filmed in the real MoonlightC app. Click any step to jump to it." };
+export const metadata: Metadata = { title: "Learn · Stjarna", description: "Short lessons filmed in the real Stjarna app. Click any step to jump to it." };
 export const viewport = SITE_VIEWPORT;
 
 const INSTALL = [
@@ -15,7 +15,7 @@ const INSTALL = [
     steps: [
       "Go to the Download page and click Download.",
       "Windows: open the installer. If Windows says it protected your PC, click More info, then Run anyway.",
-      "Mac: drag MoonlightC into Applications. If macOS stops it, open System Settings, then Privacy & Security, and click Open Anyway.",
+      "Mac: drag Stjarna into Applications. If macOS stops it, open System Settings, then Privacy & Security, and click Open Anyway.",
       "Linux: use the AppImage, or the .deb or .rpm for your system.",
     ],
     href: "/download",
@@ -38,7 +38,7 @@ const INSTALL = [
       "Download the extension and unzip it.",
       "In Chrome, go to chrome://extensions and turn on Developer mode.",
       "Click Load unpacked and pick the folder you unzipped.",
-      "Click the MoonlightC icon. A chat opens beside the page. Turn on Use the tab I'm on and ask.",
+      "Click the Stjarna icon. A chat opens beside the page. Turn on Use the tab I'm on and ask.",
     ],
     href: "/extension",
     action: "See how it works",
@@ -48,7 +48,7 @@ const INSTALL = [
 export default function Learn() {
   return (
     <SitePage>
-      <PageHero title="Learn MoonlightC" body="Short lessons filmed in the real app. Click any step to jump to it, then try it yourself.">
+      <PageHero title="Learn Stjarna" body="Short lessons filmed in the real app. Click any step to jump to it, then try it yourself.">
         <a href="#connect" className="btn-primary px-7 py-3">
           Start with lesson 1
         </a>
@@ -85,7 +85,7 @@ export default function Learn() {
       ))}
 
       <section className="pt-32">
-        <SectionTitle title="Get it on every device." body="Three short guides for installing MoonlightC." />
+        <SectionTitle title="Get it on every device." body="Three short guides for installing Stjarna." />
         <div className="mx-auto mt-14 grid max-w-6xl gap-12 px-4 sm:px-6 md:grid-cols-3">
           {INSTALL.map((g) => (
             <div key={g.title}>

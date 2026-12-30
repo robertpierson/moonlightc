@@ -42,7 +42,7 @@ export function readServers(v: unknown): McpServerConfig[] {
 
 export async function connect(s: McpServerConfig): Promise<MCPClient> {
   if (s.kind === "stdio") {
-    if (process.env.MOONC_DESKTOP !== "1") throw new ProviderError("Local command connectors only work in the MoonlightC desktop app.");
+    if (process.env.MOONC_DESKTOP !== "1") throw new ProviderError("Local command connectors only work in the Stjarna desktop app.");
     if (!s.command) throw new ProviderError("Enter the command that starts the MCP server.");
     if (!approvedCommand(s.command, s.args ?? [])) throw new ProviderError(`"${s.command}" hasn't been approved on this computer. Add the connector again to approve it.`);
     return createMCPClient({ transport: new StdioTransport({ command: s.command, args: s.args ?? [] }) });

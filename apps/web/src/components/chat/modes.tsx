@@ -187,7 +187,7 @@ export function ModesManager({ onDirtyChange }: { onDirtyChange?: (dirty: boolea
   const pinned = useStore((s) => s.pinnedModes) ?? DEFAULT_PINNED_MODES;
   const [editing, setEditing] = useState<Mode>();
   const sharing = useSharingOn();
-  // Share one of your modes as a study kit link: whoever opens it gets MoonlightC with it turned on.
+  // Share one of your modes as a study kit link: whoever opens it gets Stjarna with it turned on.
   const shareMode = async (m: Mode) => {
     try {
       const url = await shareKit({ name: m.name, instructions: m.instructions, temperature: m.temperature });

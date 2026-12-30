@@ -25,7 +25,7 @@ export async function check() {
   if (process.platform !== "win32" || !app.isPackaged || state.status === "downloading" || state.status === "ready") return state;
   set({ status: "checking" });
   try {
-    const r = await fetch(LATEST, { headers: { accept: "application/vnd.github+json", "user-agent": "MoonlightC" }, signal: AbortSignal.timeout(15_000) });
+    const r = await fetch(LATEST, { headers: { accept: "application/vnd.github+json", "user-agent": "Stjarna" }, signal: AbortSignal.timeout(15_000) });
     if (!r.ok) throw new Error(`GitHub said ${r.status}`);
     const rel = await r.json();
     const version = String(rel.tag_name ?? "").replace(/^v/, "");

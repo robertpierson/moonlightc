@@ -40,7 +40,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2 text-[17px] font-semibold tracking-tight">
           <MoonMark />
-          MoonlightC
+          Stjarna
         </Link>
         <NavLinks />
         <div className="ml-auto flex items-center gap-2">
@@ -61,7 +61,7 @@ export function SiteFooter() {
         <div>
           <span className="flex items-center gap-2 font-medium text-[var(--ink)]">
             <MoonMark className="size-5" />
-            MoonlightC
+            Stjarna
           </span>
           <p className="mt-2">Every AI in one place, with your own keys. Free and open source (MIT).</p>
         </div>
@@ -92,7 +92,7 @@ export function SiteFooter() {
         </nav>
       </div>
       <div aria-hidden className="wordmark mx-auto max-w-6xl overflow-hidden px-4 sm:px-6">
-        <span>MoonlightC</span>
+        <span>Stjarna</span>
       </div>
     </footer>
   );

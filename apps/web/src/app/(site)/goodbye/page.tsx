@@ -4,7 +4,7 @@ import { SITE_VIEWPORT } from "@/components/site/chrome";
 import { DocPage } from "@/components/site/doc-page";
 import { serverSupabase, accountsEnabled } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Sorry to see you go · MoonlightC", robots: { index: false } };
+export const metadata: Metadata = { title: "Sorry to see you go · Stjarna", robots: { index: false } };
 export const viewport = SITE_VIEWPORT;
 // Reads ?sent= per request, so it can't be prerendered.
 export const instant = false;
@@ -38,7 +38,7 @@ export default async function Goodbye({ searchParams }: { searchParams: Promise<
         <p>We read every answer. Your note shows us what to fix first.</p>
       ) : (
         <>
-          <p>MoonlightC is off your PC. Your chats and settings stay in AppData\Roaming\MoonlightC. Reinstall and they come back. Delete the folder to remove them.</p>
+          <p>Stjarna is off your PC. Your chats and settings stay in AppData\Roaming\Stjarna. Reinstall and they come back. Delete the folder to remove them.</p>
           <p>One question before you go: what made you leave?</p>
           <form action={send} className="not-prose grid gap-3">
             <fieldset className="grid gap-2">

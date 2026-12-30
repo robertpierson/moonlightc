@@ -57,7 +57,7 @@ test("a first-time visitor chats right away with no key, and nothing goes to the
   // It stays set up after a reload.
   await page.reload();
   await expect(page.getByRole("button", { name: "Chat now, free" })).toHaveCount(0);
-  await expect(page.getByLabel("Message", { exact: true })).toHaveAttribute("placeholder", "Message MoonlightC…");
+  await expect(page.getByLabel("Message", { exact: true })).toHaveAttribute("placeholder", "Message Stjarna…");
 });
 
 test("a browser with no usable graphics chip isn't offered it", async ({ page }) => {

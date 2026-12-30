@@ -15,7 +15,7 @@ export const HEADER = PAGES.filter(([href]) => ["/models", "/code", "/remote", "
 /** Pages that aren't in the header, listed first under More. */
 export const HEADER_REST = PAGES.filter(([href]) => href !== "/" && !HEADER.some(([h]) => h === href));
 
-/** AI companies MoonlightC connects to with a key. */
+/** AI companies Stjarna connects to with a key. */
 export const COMPANIES = ["Anthropic", "OpenAI", "Google Gemini", "xAI", "Mistral", "DeepSeek", "Groq", "Together AI", "Perplexity", "Cohere", "OpenRouter", "Azure OpenAI", "AWS Bedrock"];
 
 /** Everything else, in the header's "More" drop-down. */

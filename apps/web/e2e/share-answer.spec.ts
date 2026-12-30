@@ -69,7 +69,7 @@ test("share one answer at a link, open it, ask your own, and stop sharing", asyn
   expect(deleted?.token).toBe(sent?.token);
 
   await page.getByLabel("Ask your own question. Free, no account.").fill("how do stars die");
-  await page.getByRole("button", { name: "Ask MoonlightC" }).click();
+  await page.getByRole("button", { name: "Ask Stjarna" }).click();
   await page.waitForURL(/\/app/);
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue("how do stars die");
   expect(new URL(page.url()).searchParams.get("ref")).toBe("share");

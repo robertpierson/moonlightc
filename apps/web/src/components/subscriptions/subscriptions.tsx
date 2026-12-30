@@ -55,13 +55,13 @@ export function Subscriptions({ onConnectGoogle }: { onConnectGoogle: () => void
         <section aria-labelledby="subs-h" className="grid gap-3 rounded-xl border p-4">
           <h2 id="subs-h" className="text-lg font-semibold">Subscriptions</h2>
           <p className="text-sm text-muted-foreground">
-            Find what you&apos;re subscribed to from your email receipts, see what it costs each month, and get a reminder before each renewal. MoonlightC never
+            Find what you&apos;re subscribed to from your email receipts, see what it costs each month, and get a reminder before each renewal. Stjarna never
             pays, renews or cancels anything; you do that on each service&apos;s own page.
           </p>
           {google ? (
             <div className="grid gap-3">
               <p className="text-sm">
-                When you click scan, MoonlightC reads the sender, subject, date and a short preview of your receipt emails from the last year and sends them to the model you
+                When you click scan, Stjarna reads the sender, subject, date and a short preview of your receipt emails from the last year and sends them to the model you
                 pick below to find recurring charges. Nothing else from your mailbox is read, and nothing is stored on our servers.
               </p>
               <div className="flex flex-wrap items-center gap-2">

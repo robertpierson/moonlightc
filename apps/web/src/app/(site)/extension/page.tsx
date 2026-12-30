@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Cta, PageHero, SectionTitle, SITE_VIEWPORT, SitePage } from "@/components/site/chrome";
 import { BrowserTab } from "@/components/site/demos";
 
-export const metadata: Metadata = { title: "Chrome extension · MoonlightC", description: "Chat with MoonlightC beside any page. It can read and use the tab you're on when you let it." };
+export const metadata: Metadata = { title: "Chrome extension · Stjarna", description: "Chat with Stjarna beside any page. It can read and use the tab you're on when you let it." };
 export const viewport = SITE_VIEWPORT;
 
 const ZIP = "/downloads/moonlightc-chrome-extension.zip";
@@ -75,7 +75,7 @@ export default function Extension() {
             ["Download and unzip it.", "Right-click the file, then Extract all."],
             ["Open chrome://extensions.", "Turn on Developer mode, top right."],
             ["Click Load unpacked.", "Pick the moonlightc-chrome-extension folder (the one with manifest.json in it)."],
-            ["Click the MoonlightC icon.", "A chat opens beside the page, with the models you already connected. Turn on Use the tab I'm on and ask."],
+            ["Click the Stjarna icon.", "A chat opens beside the page, with the models you already connected. Turn on Use the tab I'm on and ask."],
           ].map(([t, b], i) => (
             <li key={t} className="grid grid-cols-[3rem_1fr] gap-4 bg-white p-7 sm:p-8">
               <span className="text-3xl font-medium tracking-tight text-[#aeb6c4]">{i + 1}</span>

@@ -37,7 +37,7 @@ export function InstallApp({ className, compact = false }: { className?: string;
       removeEventListener("appinstalled", onInstalled);
     };
   }, []);
-  if (installed) return compact ? null : <p className="mt-4 font-medium">Installed. Find MoonlightC with your other apps.</p>;
+  if (installed) return compact ? null : <p className="mt-4 font-medium">Installed. Find Stjarna with your other apps.</p>;
   if (!evt || dismissed) return null;
   const install = (
     <button
@@ -49,7 +49,7 @@ export function InstallApp({ className, compact = false }: { className?: string;
       }}
     >
       {compact && <Download className="size-4 shrink-0" aria-hidden />}
-      Install MoonlightC
+      Install Stjarna
     </button>
   );
   if (!compact) return install;
@@ -58,7 +58,7 @@ export function InstallApp({ className, compact = false }: { className?: string;
       <div className="min-w-0 flex-1 [&>button]:w-full">{install}</div>
       <button
         type="button"
-        aria-label="Hide Install MoonlightC"
+        aria-label="Hide Install Stjarna"
         title="Hide. You can still install from your browser's menu."
         className="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground"
         onClick={() => {

@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { accountsEnabled, serverSupabase } from "@/lib/supabase/server";
 import { Staff } from "./staff";
 
-export const metadata: Metadata = { title: "Staff · MoonlightC", robots: { index: false } };
+export const metadata: Metadata = { title: "Staff · Stjarna", robots: { index: false } };
 
 type Overview = {
   users: number;
@@ -31,7 +31,7 @@ export default function AdminPage({ searchParams }: { searchParams: Promise<{ q?
   return (
     <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8">
       <header className="flex items-center gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">MoonlightC staff panel</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Stjarna staff panel</h1>
         <Link href="/app" className="ml-auto text-sm text-link underline underline-offset-4">
           Back to the app
         </Link>
@@ -77,7 +77,7 @@ async function Numbers() {
       </section>
       <section aria-label="Retention" className="grid gap-2">
         <h2 className="font-semibold">Came back</h2>
-        <p className="text-sm text-muted-foreground">Share of people who used MoonlightC again 1, 7 and 30 days after signing up (activated = connected a model and sent a message).</p>
+        <p className="text-sm text-muted-foreground">Share of people who used Stjarna again 1, 7 and 30 days after signing up (activated = connected a model and sent a message).</p>
         <div className="grid grid-cols-3 gap-3">
           {(["d1", "d7", "d30"] as const).map((k) => (
             <div key={k} className="rounded-xl border p-4">

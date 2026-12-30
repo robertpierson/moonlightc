@@ -176,7 +176,7 @@ function Inner({ panel }: { panel: boolean }) {
       const sync = () => void syncClaudeCode().catch(() => {});
       sync();
       const t = setInterval(sync, 3 * 3_600_000); // new Claude models show up by themselves
-      // A model downloaded with Ollama itself (outside MoonlightC) shows up in the model menu within a minute,
+      // A model downloaded with Ollama itself (outside Stjarna) shows up in the model menu within a minute,
       // and at once when you come back to the window.
       const local = () => {
         if (document.hidden) return;
@@ -318,9 +318,9 @@ function Inner({ panel }: { panel: boolean }) {
     const on = (e: Event) => {
       const kind = (e as CustomEvent<StorageProblem>).detail;
       if (kind === "slimmed")
-        toast.warning("This device's storage is full, so pictures and PDFs in your chats aren't kept after you close MoonlightC. Your messages are still saved.", { id: "storage", duration: 15000 });
+        toast.warning("This device's storage is full, so pictures and PDFs in your chats aren't kept after you close Stjarna. Your messages are still saved.", { id: "storage", duration: 15000 });
       else
-        toast.error("This device's storage is full, so new changes won't be saved after you close MoonlightC. Empty the Trash or delete old chats to free space.", { id: "storage", duration: Infinity });
+        toast.error("This device's storage is full, so new changes won't be saved after you close Stjarna. Empty the Trash or delete old chats to free space.", { id: "storage", duration: Infinity });
     };
     addEventListener("moonc:storage", on);
     return () => removeEventListener("moonc:storage", on);
@@ -348,7 +348,7 @@ function Inner({ panel }: { panel: boolean }) {
   // The browser tab and history say which section is open, not always "Chat".
   // Next.js can write the page's own title after this on a slow load, so put ours back if anything changes it.
   useEffect(() => {
-    const want = `${VIEW_TITLES[view]} · MoonlightC`;
+    const want = `${VIEW_TITLES[view]} · Stjarna`;
     const set = () => document.title !== want && (document.title = want);
     set();
     const watch = new MutationObserver(set);
@@ -519,7 +519,7 @@ ${summary}
     if (query.get("open") === "remote") {
       history.replaceState(null, "", location.pathname);
       // Every outcome says something, so the shortcut never just opens a blank chat.
-      if (!accountsEnabled) toast("Remote control isn't available in this version of MoonlightC.");
+      if (!accountsEnabled) toast("Remote control isn't available in this version of Stjarna.");
       else
         supabase()
           .auth.getUser()
@@ -817,7 +817,7 @@ ${summary}
       {offer && (
         <div role="dialog" aria-label="Apply shared distro" className="fixed inset-x-0 top-0 z-50 flex flex-wrap items-center gap-3 border-b bg-popover p-3 text-sm shadow">
           <span className="flex-1">
-            Someone shared a setup with you: <strong>{offer.name}</strong>. It only changes how MoonlightC looks and which sections you see.
+            Someone shared a setup with you: <strong>{offer.name}</strong>. It only changes how Stjarna looks and which sections you see.
           </span>
           <Button size="sm" onClick={() => (applyDistro(offer), setOffer(undefined))}>
             Apply {offer.name}
@@ -1064,14 +1064,14 @@ ${summary}
             <Button variant="ghost" size="icon" className={panel ? "" : quick ? "hidden" : "md:hidden"} aria-label="Open menu" onClick={() => setNavOpen(true)}>
               <Menu />
             </Button>
-            <span className="min-w-0 truncate px-2 text-sm font-medium">{saved && chat.title ? chat.title : "MoonlightC"}</span>
+            <span className="min-w-0 truncate px-2 text-sm font-medium">{saved && chat.title ? chat.title : "Stjarna"}</span>
             <div className="ml-auto flex items-center">
               {panel ? (
                 <>
                   <Button variant="ghost" size="icon" aria-label="New chat" onClick={() => start()}>
                     <SquarePen />
                   </Button>
-                  <Button variant="ghost" size="icon" aria-label="Open MoonlightC in a tab" onClick={() => openTab("/app")}>
+                  <Button variant="ghost" size="icon" aria-label="Open Stjarna in a tab" onClick={() => openTab("/app")}>
                     <SquareArrowOutUpRight />
                   </Button>
                 </>

@@ -38,10 +38,11 @@ let tray;
 let quitting = false;
 
 // Test runs get their own data folder, so they never touch (or collide with) an installed copy that's running.
-// They also run without a visible window or tray icon, so they never look like a second MoonlightC on the screen.
+// They also run without a visible window or tray icon, so they never look like a second Stjarna on the screen.
 const testRun = !app.isPackaged && !!process.env.MOONC_E2E_USER_DATA;
-if (testRun) app.setPath("userData", process.env.MOONC_E2E_USER_DATA);
-// Admin mode: Windows doesn't pass the usual "already running" message from a normal program to MoonlightC running as
+// The app was called MoonlightC first. Your chats, keys and settings stay in that folder.
+app.setPath("userData", testRun ? String(process.env.MOONC_E2E_USER_DATA) : path.join(app.getPath("appData"), "MoonlightC"));
+// Admin mode: Windows doesn't pass the usual "already running" message from a normal program to Stjarna running as
 // administrator, so that copy also listens on this PC (random port + secret, in a file in your own app folder).
 const relayFile = () => path.join(app.getPath("userData"), "instance.json");
 const secondCopy = !app.requestSingleInstanceLock();
@@ -157,10 +158,10 @@ async function endLeftoverServer() {
   } catch {
     return;
   }
-  // Only if our port really is answering as MoonlightC (never touch an unrelated process that reused the ID).
+  // Only if our port really is answering as Stjarna (never touch an unrelated process that reused the ID).
   const ours = await fetch(`http://127.0.0.1:${port}/manifest.webmanifest`, { signal: AbortSignal.timeout(1500) })
     .then((r) => r.json())
-    .then((m) => m?.name === "MoonlightC")
+    .then((m) => ["Stjarna", "MoonlightC"].includes(m?.name)) // the old name, right after the update that renamed it
     .catch(() => false);
   if (!ours) return;
   let pid;
@@ -253,7 +254,7 @@ function lockDown(w) {
 const startHidden = process.argv.includes("--hidden") || updater.cameBackQuietly();
 const webPreferences = { preload: path.join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false };
 
-// Clear window (Settings > Appearance): your desktop shows through MoonlightC. Windows only lets a window be see-through
+// Clear window (Settings > Appearance): your desktop shows through Stjarna. Windows only lets a window be see-through
 // from the moment it's made, so a change opens a new window in the same place and closes the old one. The page tints itself so text stays readable.
 const clearFile = () => path.join(app.getPath("userData"), "clear-window.json");
 const clearOn = () => process.platform === "win32" && fs.existsSync(clearFile());
@@ -278,7 +279,7 @@ const CLEAR_WINDOW = { transparent: true, frame: false, titleBarStyle: "hidden",
 function createWindow(page = "/app", show = !testRun && !startHidden, extra = false) {
   const clear = clearOn();
   const w = new BrowserWindow({
-    width: 1280, height: 840, minWidth: 360, minHeight: 500, backgroundColor: "#0e1220", title: "MoonlightC", icon: windowIcon(), autoHideMenuBar: true, show,
+    width: 1280, height: 840, minWidth: 360, minHeight: 500, backgroundColor: "#0e1220", title: "Stjarna", icon: windowIcon(), autoHideMenuBar: true, show,
     ...(clear && CLEAR_WINDOW),
     webPreferences: { ...webPreferences, backgroundThrottling: false, additionalArguments: [clear && "--moonc-clear", extra && "--moonc-extra"].filter(Boolean) },
   });
@@ -333,7 +334,7 @@ function createWindow(page = "/app", show = !testRun && !startHidden, extra = fa
     return { w, loaded };
   }
   w.on("close", (e) => {
-    // Closing the window keeps MoonlightC in the tray (so the hotkey still works). Quit from the tray menu.
+    // Closing the window keeps Stjarna in the tray (so the hotkey still works). Quit from the tray menu.
     // With Always on, the X does nothing: the window stays open.
     if (!quitting) {
       e.preventDefault();
@@ -349,7 +350,7 @@ const lastUsed = () => (front && !front.isDestroyed() ? front : win);
 /** The window a page is asking from, so its questions show on top of it. */
 const windowOf = (e) => BrowserWindow.fromWebContents(e.sender) ?? win;
 
-/** Another MoonlightC window beside the ones open, on that chat if one is named. They share chats, keys and settings. */
+/** Another Stjarna window beside the ones open, on that chat if one is named. They share chats, keys and settings. */
 function newWindow(chatId) {
   if (!win) return;
   const from = lastUsed().getNormalBounds();
@@ -452,19 +453,19 @@ function windowIcon() {
 
 function createTray() {
   tray = new Tray(nativeImage.createFromPath(iconPath()).resize({ width: 16, height: 16 }));
-  tray.setToolTip("MoonlightC");
+  tray.setToolTip("Stjarna");
   trayMenu();
   tray.on("click", toggleMini);
 }
 function trayMenu() {
   tray?.setContextMenu(
     Menu.buildFromTemplate([
-      { label: "Open MoonlightC", click: () => (win.show(), win.focus()) },
+      { label: "Open Stjarna", click: () => (win.show(), win.focus()) },
       { label: "New window", click: () => newWindow() },
       { label: "Quick ask (Alt+Space)", click: toggleQuickAsk },
       { type: "separator" },
       // With "Always on", closing means it comes straight back.
-      { label: health.keepRunning() ? "Restart MoonlightC" : "Quit MoonlightC", click: () => app.quit() },
+      { label: health.keepRunning() ? "Restart Stjarna" : "Quit Stjarna", click: () => app.quit() },
     ]),
   );
 }
@@ -513,7 +514,7 @@ handle("mcp:approve", async (e, command, args) => {
     defaultId: 1,
     cancelId: 1,
     title: "Allow a local connector?",
-    message: "Let MoonlightC run this program on your computer?",
+    message: "Let Stjarna run this program on your computer?",
     detail: `${[command, ...args].join(" ")}
 
 Only allow programs you trust. The AI will be able to use the tools this program offers, and you choose per tool whether it must ask first.`,
@@ -553,7 +554,7 @@ handle("ollama:status", () => ollama.status());
 handle("ollama:install", (e) => ollama.install((pct, stage) => tell(e, "ollama:install-progress", pct, stage)));
 handle("ollama:start", () => ollama.start());
 handle("ollama:stop", () => ollama.stop());
-// MoonlightC's own engine for models on this PC (llama.cpp), so local models don't need Ollama.
+// Stjarna's own engine for models on this PC (llama.cpp), so local models don't need Ollama.
 handle("engine:status", () => engine.status());
 handle("engine:install", (e) => engine.install((pct, stage) => tell(e, "engine:install-progress", pct, stage)));
 handle("engine:models", () => engine.models().then((l) => l.map(({ id, name, size, source }) => ({ id, name, size, source }))));
@@ -667,7 +668,7 @@ Set-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings' -Name
 Set-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings' -Name ActiveHoursEnd -Value 0 -Type DWord`),
 );
 
-// Admin mode (opt-in): MoonlightC starts with administrator rights at sign-in (a scheduled task, no prompt), and Windows'
+// Admin mode (opt-in): Stjarna starts with administrator rights at sign-in (a scheduled task, no prompt), and Windows'
 // "Yes"/PIN prompts show on the normal screen instead of the locked-off secure one. Then a remote session can see those
 // prompts and answer them (you type your own PIN), and the terminal runs as administrator.
 const isAdmin = () => new Promise((done) => (process.platform !== "win32" ? done(false) : execFile("net.exe", ["session"], { windowsHide: true }, (err) => done(!err))));
@@ -706,7 +707,7 @@ Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile','-Co
 Set-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System' -Name PromptOnSecureDesktop -Value 1 -Type DWord`,
   );
   if (!r.ok) return r;
-  // The scheduled task starts MoonlightC instead (with admin rights); Windows' normal startup entry would start a second copy.
+  // The scheduled task starts Stjarna instead (with admin rights); Windows' normal startup entry would start a second copy.
   app.setLoginItemSettings({ openAtLogin: !on, args: ["--hidden"] });
   if (on) setTimeout(() => (quitting = true, app.quit()), 500);
   // Back to normal rights now: Explorer starts the new copy (as you, not as administrator) once this one has closed.
@@ -718,7 +719,7 @@ Set-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\
 });
 
 // Sign in to Windows by itself: allows password sign-in again, then opens Windows' own "User Accounts" box where the
-// person unticks "Users must enter a user name and password" and types their password there (never seen by MoonlightC).
+// person unticks "Users must enter a user name and password" and types their password there (never seen by Stjarna).
 handle("setup:autoSignIn", async () => {
   const r = await elevated(`New-Item 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\PasswordLess\\Device' -Force | Out-Null
 Set-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\PasswordLess\\Device' -Name DevicePasswordLessBuildVersion -Value 0 -Type DWord`);
@@ -763,15 +764,15 @@ handle("code:prepare", async (_e, id, name, files) => {
 });
 handle("code:collect", (_e, id, name) => readFiles(folderFor(PROJECTS, id, name)));
 const PROJECT_NOTE = {
-  react: "Your working folder is a MoonlightC React project. MoonlightC previews it itself next to the chat, straight from these files, with no dev server or npm install needed: /App.js is the entry component and /index.js mounts it. Keep the app in this folder and keep /App.js as the entry. Do not start a dev server for it.",
-  static: "Your working folder is a MoonlightC web page project. MoonlightC previews /index.html (with the CSS and JS it links) itself next to the chat, with no dev server needed. Keep everything in this folder with /index.html as the page. Do not start a server for it.",
+  react: "Your working folder is a Stjarna React project. Stjarna previews it itself next to the chat, straight from these files, with no dev server or npm install needed: /App.js is the entry component and /index.js mounts it. Keep the app in this folder and keep /App.js as the entry. Do not start a dev server for it.",
+  static: "Your working folder is a Stjarna web page project. Stjarna previews /index.html (with the CSS and JS it links) itself next to the chat, with no dev server needed. Keep everything in this folder with /index.html as the page. Do not start a server for it.",
 };
-// A clean environment: settings from another Claude Code session (if MoonlightC was started from one) break its login.
+// A clean environment: settings from another Claude Code session (if Stjarna was started from one) break its login.
 const claudeEnv = () => {
   const inherited = !!(process.env.CLAUDECODE || process.env.CLAUDE_CODE_SESSION_ID);
   return Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE_|CLAUDECODE$)/.test(k) && !(inherited && k === "ANTHROPIC_BASE_URL")));
 };
-// Claude Code's own sign-in: it opens Anthropic's page in the browser and saves the login itself. MoonlightC never sees it.
+// Claude Code's own sign-in: it opens Anthropic's page in the browser and saves the login itself. Stjarna never sees it.
 let claudeSignIn;
 // Your Claude plan's 5-hour and weekly limits, read with Claude Code's own sign-in (the same call its /usage makes).
 // The token stays in this process; only the percentages and reset times go to the window.
@@ -821,7 +822,7 @@ const askBrowser = (sender, runId) => (name, args) =>
     const finish = (r) => (clearTimeout(timer), browserCalls.delete(callId), done(r));
     const timer = setTimeout(() => finish({ error: "The browser didn't answer in time." }), 180_000);
     browserCalls.set(callId, finish);
-    if (sender.isDestroyed()) return finish({ error: "The MoonlightC window was closed." });
+    if (sender.isDestroyed()) return finish({ error: "The Stjarna window was closed." });
     sender.send("claude:tool", runId, callId, name, args);
   });
 handle("claude:run", async (e, id, prompt, sessionId, model, effort, permission, project, browser) => {
@@ -830,11 +831,11 @@ handle("claude:run", async (e, id, prompt, sessionId, model, effort, permission,
   const args = ["--print", "--output-format", "stream-json", "--verbose", "--permission-mode", CLAUDE_PERMISSION[permission] ?? "auto", ...(typeof model === "string" && /^(sonnet|opus|haiku|claude-[a-z0-9-]{3,60})$/.test(model) ? ["--model", model] : []), ...(typeof effort === "string" && /^(low|medium|high|xhigh|max)$/.test(effort) ? ["--effort", effort] : []), ...(typeof sessionId === "string" && /^[\w-]{1,80}$/.test(sessionId) ? ["--resume", sessionId] : [])];
   // The message goes in on stdin, never on the command line.
   const env = claudeEnv();
-  // Sites it builds show in MoonlightC's own preview panel, not in another browser: dev servers that open a browser
+  // Sites it builds show in Stjarna's own preview panel, not in another browser: dev servers that open a browser
   // by themselves (Vite, Create React App and others) read BROWSER=none, and Claude Code is told the same.
   env.BROWSER = "none";
   let cwd = app.getPath("home");
-  let note = "You are running inside the MoonlightC app, which shows web previews itself in a panel next to the chat. When you start a dev server or a local web page, run it in the background and print its full address, for example http://localhost:5173. Never open a web browser: do not run start, open, xdg-open, explorer or a browser yourself, and do not pass --open to dev servers.";
+  let note = "You are running inside the Stjarna app, which shows web previews itself in a panel next to the chat. When you start a dev server or a local web page, run it in the background and print its full address, for example http://localhost:5173. Never open a web browser: do not run start, open, xdg-open, explorer or a browser yourself, and do not pass --open to dev servers.";
   if (project && typeof project === "object") {
     cwd = folderFor(PROJECTS, project.id, project.name);
     note += ` ${PROJECT_NOTE[project.template] ?? PROJECT_NOTE.static}`;
@@ -960,7 +961,7 @@ handle("mini:quickAsk", () => {
 });
 handle("mini:hide", () => mini?.hide());
 handle("mini:quit", () => app.quit());
-// In admin mode a scheduled task starts MoonlightC; the normal startup entry would start a second copy without admin rights.
+// In admin mode a scheduled task starts Stjarna; the normal startup entry would start a second copy without admin rights.
 handle("settings:openAtLogin", async (_e, on) => (on && (await isAdmin()) ? undefined : app.setLoginItemSettings({ openAtLogin: !!on, args: ["--hidden"] })));
 handle("open-external", (_e, url) => {
   if (!/^https:\/\//.test(url)) throw new Error("Only https links can be opened.");
@@ -1024,7 +1025,7 @@ async function listenForSecondCopy() {
   srv.listen(0, "127.0.0.1", () => fs.writeFileSync(relayFile(), JSON.stringify({ port: /** @type {import("node:net").AddressInfo} */ (srv.address()).port, token }), { mode: 0o600 }));
 }
 
-// Your work on this PC comes first: MoonlightC runs below normal priority, except while it streams the screen.
+// Your work on this PC comes first: Stjarna runs below normal priority, except while it streams the screen.
 const yieldCpu = () => {
   const streaming = remote.state().some((s) => s.tiers.includes("view"));
   const p = streaming ? os.constants.priority.PRIORITY_NORMAL : os.constants.priority.PRIORITY_BELOW_NORMAL;
@@ -1072,7 +1073,7 @@ app.whenReady().then(async () => {
         await new Promise((r) => setTimeout(r, 10_000));
         continue;
       }
-      if (!startHidden) dialog.showErrorBox("MoonlightC couldn't start", String(err?.message ?? err));
+      if (!startHidden) dialog.showErrorBox("Stjarna couldn't start", String(err?.message ?? err));
       app.quit();
       return;
     }
@@ -1083,8 +1084,8 @@ app.whenReady().then(async () => {
   handle("cli:reply", (_e, id, chunk) => cli.reply(id, chunk));
   if (app.isPackaged && !testRun) installCommand();
   if (!testRun) createTray();
-  // Right-click MoonlightC on the taskbar: New window.
-  if (process.platform === "win32" && app.isPackaged && !testRun) app.setUserTasks([{ program: process.execPath, arguments: "--new-window", iconPath: process.execPath, iconIndex: 0, title: "New window", description: "Open another MoonlightC window" }]);
+  // Right-click Stjarna on the taskbar: New window.
+  if (process.platform === "win32" && app.isPackaged && !testRun) app.setUserTasks([{ program: process.execPath, arguments: "--new-window", iconPath: process.execPath, iconIndex: 0, title: "New window", description: "Open another Stjarna window" }]);
   if (app.isPackaged && !testRun) health.keeperReady();
   if (pendingLink) win.webContents.once("did-finish-load", () => setTimeout(() => win.webContents.send("deep-link", pendingLink), 1500));
   if (!globalShortcut.register("Alt+Space", toggleQuickAsk)) console.warn("Alt+Space is taken by another app.");

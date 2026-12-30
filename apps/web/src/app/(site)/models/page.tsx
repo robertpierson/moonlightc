@@ -8,13 +8,13 @@ import { COMPANIES, DEMO_CHAPTERS } from "@/components/site/pages";
 import { FeatureList, TopicQuestions, WatchLesson } from "@/components/site/more-sections";
 import { DemoVideo, StickySteps } from "@/components/site/scenes";
 
-export const metadata: Metadata = { title: "Models · MoonlightC", description: "Claude, GPT, Gemini, Grok and more in one app, with your own keys." };
+export const metadata: Metadata = { title: "Models · Stjarna", description: "Claude, GPT, Gemini, Grok and more in one app, with your own keys." };
 export const viewport = SITE_VIEWPORT;
 
 export default function Models() {
   return (
     <SitePage>
-      <PageHero title="Every model. Your keys." body="Bring a key from any AI company. MoonlightC lists everything it unlocks, live, and lets you switch whenever you like.">
+      <PageHero title="Every model. Your keys." body="Bring a key from any AI company. Stjarna lists everything it unlocks, live, and lets you switch whenever you like.">
         <Link prefetch={false} href="/app" className="btn-primary px-7 py-3">
           Open web app
         </Link>
@@ -25,12 +25,12 @@ export default function Models() {
         steps={[
           {
             title: "Add a key once.",
-            body: "Pick a company and copy a key on its site. MoonlightC notices the copied key, checks that it works, and connects. Keys stay on your device, and sync encrypted if you sign in.",
+            body: "Pick a company and copy a key on its site. Stjarna notices the copied key, checks that it works, and connects. Keys stay on your device, and sync encrypted if you sign in.",
             visual: <QuickConnect />,
           },
           {
             title: "Every model shows up.",
-            body: "MoonlightC asks each company what your key unlocks, so the list is always current. New models appear on their own.",
+            body: "Stjarna asks each company what your key unlocks, so the list is always current. New models appear on their own.",
             visual: <ModelMenu />,
           },
           {
@@ -75,7 +75,7 @@ export default function Models() {
       <FeatureList
         id="free"
         title="Start for free."
-        body="Eleven companies have free plans with no card. Add a key from one or more and pick Free in the model menu. MoonlightC handles the rest."
+        body="Eleven companies have free plans with no card. Add a key from one or more and pick Free in the model menu. Stjarna handles the rest."
         columns={4}
         items={[
           { icon: Gift, title: "Free plans, together", body: "Google Gemini, Groq, Cerebras, NVIDIA, Mistral, Cohere, Ollama Cloud, Z.ai, SEA-LION, LongCat, and the free models on OpenRouter." },

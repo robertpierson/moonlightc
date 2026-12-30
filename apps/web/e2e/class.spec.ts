@@ -86,6 +86,6 @@ test("a student sees the kits but no count, and opening is noted once", async ({
 test("a server that can't make links says where to make one", async ({ page }) => {
   await page.route("**/api/share", (route) => route.fulfill({ json: { on: false } }));
   await page.goto("/class");
-  await expect(page.getByText("Class links are made on the MoonlightC website.")).toBeVisible();
+  await expect(page.getByText("Class links are made on the Stjarna website.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Make class link" })).toHaveCount(0);
 });

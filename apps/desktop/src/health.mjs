@@ -1,4 +1,4 @@
-// Keeps MoonlightC answering while you're away: nothing may freeze it, and if something does, it heals itself.
+// Keeps Stjarna answering while you're away: nothing may freeze it, and if something does, it heals itself.
 // Everything that happens is written to app-health.log in the app's folder (no message content, no keys).
 import { app, powerSaveBlocker } from "electron";
 import { spawn } from "node:child_process";
@@ -61,7 +61,7 @@ export function watchWindow(win) {
   wc.on("responsive", () => clearTimeout(hung));
 }
 
-// "Keep this PC awake" (Settings > General, off by default): Windows won't put the PC to sleep while MoonlightC is open.
+// "Keep this PC awake" (Settings > General, off by default): Windows won't put the PC to sleep while Stjarna is open.
 // Runs from here, not the page, so it holds even if the page hasn't loaded. The screen can still turn off, and you can
 // still sleep or shut down the PC yourself.
 const awakeFile = () => path.join(app.getPath("userData"), "stay-awake.json");
@@ -87,7 +87,7 @@ export function setStayAwake(on) {
   return stayAwakeOn();
 }
 
-// "Always on" (Settings > General, off by default): if MoonlightC is closed, for any reason, it comes back. A small
+// "Always on" (Settings > General, off by default): if Stjarna is closed, for any reason, it comes back. A small
 // hidden helper waits for this copy to end and starts a new one. Windows' process service (WMI) starts the helper, or
 // it would end together with the app. Turning the setting off, an update or a Windows shutdown stops the comeback.
 const keepFile = () => path.join(app.getPath("userData"), "keep-running.json");

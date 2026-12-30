@@ -1,12 +1,12 @@
 // Local preview: a site running on this computer (a dev server Claude Code or a terminal started, like
-// http://localhost:5173) shown in a panel inside MoonlightC, instead of popping open another browser.
+// http://localhost:5173) shown in a panel inside Stjarna, instead of popping open another browser.
 
 /** Only this computer's own addresses (never the internet). */
 const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d{2,5})?(\/[^\s]*)?$/i;
-// Ports that aren't websites you made: the local AI models (Ollama) and MoonlightC's own helpers.
+// Ports that aren't websites you made: the local AI models (Ollama) and Stjarna's own helpers.
 const NOT_SITES = new Set(["11434"]);
 
-/** A local address made safe to show: 0.0.0.0 becomes localhost; anything else (or MoonlightC itself) is refused. */
+/** A local address made safe to show: 0.0.0.0 becomes localhost; anything else (or Stjarna itself) is refused. */
 export function localUrl(raw: string, own = typeof location === "undefined" ? "" : location.origin): string | undefined {
   let s = raw.trim().replace(/[.,;:)\]'"`>]+$/, "");
   if (/^\d{2,5}$/.test(s)) s = `http://localhost:${s}`;

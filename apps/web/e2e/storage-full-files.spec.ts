@@ -30,7 +30,7 @@ test("a picture survives a reload when storage is full", async ({ page, isMobile
   await page.getByRole("button", { name: "Options for Old notes" }).locator("visible=true").click();
   await page.getByRole("menuitem", { name: "Move to Trash" }).click();
   await expect(page.getByRole("button", { name: "Options for Old notes" }).locator("visible=true")).toHaveCount(0);
-  await expect(page.getByText(/aren't kept after you close MoonlightC/)).toHaveCount(0);
+  await expect(page.getByText(/aren't kept after you close Stjarna/)).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("moonc:v1") ?? "{}")._full ?? 0)).toBeGreaterThan(0);
 
   await page.reload();

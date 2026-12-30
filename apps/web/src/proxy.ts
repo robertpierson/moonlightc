@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const SB_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 
-// API calls must come from MoonlightC's own pages. Browsers always send Origin on cross-site requests, so other websites
+// API calls must come from Stjarna's own pages. Browsers always send Origin on cross-site requests, so other websites
 // can't use these endpoints from a visitor's browser. In the desktop app the server listens on 127.0.0.1, and the Host
 // check also stops DNS-rebinding tricks.
 export async function proxy(req: NextRequest) {
@@ -16,10 +16,10 @@ export async function proxy(req: NextRequest) {
       try {
         originHost = new URL(origin).host;
       } catch {}
-      if (originHost !== host) return NextResponse.json({ error: "Requests must come from MoonlightC itself." }, { status: 403 });
+      if (originHost !== host) return NextResponse.json({ error: "Requests must come from Stjarna itself." }, { status: 403 });
     }
     if (process.env.MOONC_DESKTOP === "1" && !/^(127\.0\.0\.1|localhost):\d+$/.test(host)) {
-      return NextResponse.json({ error: "Requests must come from MoonlightC itself." }, { status: 403 });
+      return NextResponse.json({ error: "Requests must come from Stjarna itself." }, { status: 403 });
     }
   }
   return refreshSession(req);

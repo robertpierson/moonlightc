@@ -6,7 +6,7 @@ import { attest, claimsOf } from "@/lib/attest";
 export async function GET(req: Request) {
   // Only this site and the PC app (its own server on this computer) may ask from a browser.
   const origin = req.headers.get("origin");
-  if (origin && origin !== `https://${req.headers.get("host")}` && !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin)) return Response.json({ error: "Requests must come from MoonlightC itself." }, { status: 403 });
+  if (origin && origin !== `https://${req.headers.get("host")}` && !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin)) return Response.json({ error: "Requests must come from Stjarna itself." }, { status: 403 });
   const token = /^Bearer (\S+)$/.exec(req.headers.get("authorization") ?? "")?.[1];
   let who: ReturnType<typeof claimsOf>;
   if (token && process.env.NEXT_PUBLIC_SUPABASE_URL) {

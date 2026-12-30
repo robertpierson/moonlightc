@@ -5,7 +5,7 @@ export const QUESTIONS: { topic: string; items: [q: string, a: string][] }[] = [
   {
     topic: "The basics",
     items: [
-      ["Is MoonlightC free?", "Yes. It's free and open source under the MIT license. You pay the AI companies directly for what you use, at their prices. We don't add a markup or limits."],
+      ["Is Stjarna free?", "Yes. It's free and open source under the MIT license. You pay the AI companies directly for what you use, at their prices. We don't add a markup or limits."],
       [
         "Can I use AI without paying anything?",
         "Yes. Google Gemini, Groq, Cerebras, NVIDIA, Mistral, Cohere, Ollama Cloud, Z.ai, SEA-LION, LongCat and OpenRouter have free plans. Add keys from as many as you like and pick Free in the model menu: when one is at its limit, the next one answers, and Free remembers to skip it for a while.",
@@ -16,7 +16,7 @@ export const QUESTIONS: { topic: string; items: [q: string, a: string][] }[] = [
       ],
       [
         "Can I use my Claude Pro or ChatGPT Plus subscription?",
-        "Not directly: those companies don't let other apps use subscription sign-ins. Use an API key, or one OpenRouter key for hundreds of models. If you use Claude Code on your PC, MoonlightC can run it for you with your own sign-in.",
+        "Not directly: those companies don't let other apps use subscription sign-ins. Use an API key, or one OpenRouter key for hundreds of models. If you use Claude Code on your PC, Stjarna can run it for you with your own sign-in.",
       ],
       ["Does it work on my phone?", "Yes. Open the web app in your phone's browser and add it to your home screen. It works like an app, with your chats synced when you sign in."],
       ["Can I change it?", "Yes. The code is on GitHub. Fork it, change it, run your own copy."],
@@ -29,7 +29,7 @@ export const QUESTIONS: { topic: string; items: [q: string, a: string][] }[] = [
         "Where are my keys stored?",
         "On your device. If you sign in, they also sync to your account, stored encrypted. When you send a message, the key goes with that one request to the AI company and is never logged.",
       ],
-      ["How much will I pay?", "Whatever the AI company charges for what you use, billed by them. MoonlightC adds nothing on top. Settings, then Usage, shows how much you've used."],
+      ["How much will I pay?", "Whatever the AI company charges for what you use, billed by them. Stjarna adds nothing on top. Settings, then Usage, shows how much you've used."],
       ["Which companies work?", `${COMPANIES.join(", ")}. Also models running on your own PC, and any server that speaks the OpenAI API.`],
       ["What is Auto?", "Pick one model for coding, one for deep thinking and a fast one for quick questions. Auto sends each message to the right one. Set it up in Settings, then Auto model."],
     ],

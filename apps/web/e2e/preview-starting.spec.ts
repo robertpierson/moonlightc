@@ -12,6 +12,6 @@ test("the preview says it's starting, then shows the app", async ({ page }) => {
 
   await page.getByRole("tab", { name: "Preview" }).click();
   const preview = page.getByTestId("code-preview");
-  await expect(preview.frameLocator("iframe").first().getByRole("heading", { name: "Hello from MoonlightC" })).toBeVisible({ timeout: 45_000 });
+  await expect(preview.frameLocator("iframe").first().getByRole("heading", { name: "Hello from Stjarna" })).toBeVisible({ timeout: 45_000 });
   await expect(preview.getByText("Starting your app…")).toHaveCount(0);
 });

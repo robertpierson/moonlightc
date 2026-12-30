@@ -61,7 +61,7 @@ function CatalogRow({ m, busy, onGet }: { m: CatalogModel; busy: boolean; onGet:
   );
 }
 
-/** MoonlightC's own engine: run models on this PC without Ollama, and download good ones. */
+/** Stjarna's own engine: run models on this PC without Ollama, and download good ones. */
 export function EngineModels({ onChat }: { onChat: () => void }) {
   const b = desktop()!;
   const [st, setSt] = useState<EngineStatus>();
@@ -87,7 +87,7 @@ export function EngineModels({ onChat }: { onChat: () => void }) {
     setSetup({ pct: 0, stage: "Starting" });
     try {
       await b.engine.install((pct, stage) => setSetup({ pct, stage }));
-      toast.success("MoonlightC's engine is ready. Models on this PC now run inside MoonlightC.");
+      toast.success("Stjarna's engine is ready. Models on this PC now run inside Stjarna.");
     } catch (e) {
       toast.error(clean(e));
     } finally {
@@ -121,8 +121,8 @@ export function EngineModels({ onChat }: { onChat: () => void }) {
             {!st
               ? "Checking…"
               : st.installed
-                ? `MoonlightC's engine runs models on this PC, no Ollama needed. ${st.backend === "cuda" ? "Uses your NVIDIA graphics card." : st.backend === "vulkan" ? "Uses your graphics card." : st.backend === "metal" ? "Uses your Mac's graphics." : "Uses your processor."}${st.model ? " A model is loaded now." : ""}`
-                : "MoonlightC's engine runs models on this PC, no Ollama needed. It's free and open source (llama.cpp), and downloads once from its official GitHub page."}
+                ? `Stjarna's engine runs models on this PC, no Ollama needed. ${st.backend === "cuda" ? "Uses your NVIDIA graphics card." : st.backend === "vulkan" ? "Uses your graphics card." : st.backend === "metal" ? "Uses your Mac's graphics." : "Uses your processor."}${st.model ? " A model is loaded now." : ""}`
+                : "Stjarna's engine runs models on this PC, no Ollama needed. It's free and open source (llama.cpp), and downloads once from its official GitHub page."}
           </p>
         </div>
         {setup ? (

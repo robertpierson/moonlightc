@@ -49,7 +49,7 @@ export function readSearchKey(v: unknown): SearchKey | undefined {
 
 /** Validates a search key with one real query. */
 export async function testSearchKey(k: SearchKey) {
-  await search(k, "MoonlightC");
+  await search(k, "Stjarna");
 }
 
 const MAX_PAGE_CHARS = 20000;
@@ -59,7 +59,7 @@ export async function fetchPage(url: string): Promise<{ url: string; title: stri
   let current = url;
   for (let hop = 0; hop < 4; hop++) {
     if (!isPublicURL(current)) throw new Error("Only public https:// pages can be fetched.");
-    const res = await fetch(current, { redirect: "manual", headers: { "user-agent": "MoonlightC/1.0 (+https://moonlightc.vercel.app)" }, signal: AbortSignal.timeout(15000) });
+    const res = await fetch(current, { redirect: "manual", headers: { "user-agent": "Stjarna/1.0 (+https://moonlightc.vercel.app)" }, signal: AbortSignal.timeout(15000) });
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
       current = new URL(res.headers.get("location")!, current).toString();
       continue;

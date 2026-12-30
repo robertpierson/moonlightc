@@ -118,7 +118,7 @@ function Steps() {
   const first = (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^[a-z0-9_]{3,24}$/.test(username)) return setError("Usernames are 3 to 24 lowercase letters, numbers or underscores.");
-    if (!age) return setError("You need to be 13 or older to use MoonlightC.");
+    if (!age) return setError("You need to be 13 or older to use Stjarna.");
     run(async () => {
       await save({ display_name: name.trim(), username, age_confirmed: true });
       update((s) => ({ ...s, profile: { ...s.profile, name: name.trim() } }));
@@ -199,7 +199,7 @@ function Steps() {
         )}
         {step === 4 && (
           <section className="grid gap-4">
-            <h1 className="text-2xl font-semibold tracking-tight">How did you hear about MoonlightC?</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">How did you hear about Stjarna?</h1>
             <Chips label="Heard from" options={HEARD} value={heard ? [heard] : []} onChange={(v) => setHeard(v.filter((x) => x !== heard)[0] ?? "")} />
             <Button onClick={() => go(5)}>Continue</Button>
           </section>

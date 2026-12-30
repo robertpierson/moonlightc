@@ -182,7 +182,7 @@ export function ClaudePlugins() {
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{preview?.displayName ?? preview?.name}</DialogTitle>
-            <DialogDescription>What this plugin adds to MoonlightC.</DialogDescription>
+            <DialogDescription>What this plugin adds to Stjarna.</DialogDescription>
           </DialogHeader>
           {preview && <Preview plugin={preview} existing={installed.some((x) => x.name === preview.name)} onInstall={() => install(preview)} onCancel={() => setPreview(undefined)} />}
         </DialogContent>
@@ -278,7 +278,7 @@ function Preview({ plugin: p, existing, onInstall, onCancel }: { plugin: Draft; 
         {p.commands.length > 0 && <Item label="Slash commands (type them in the message box)" items={p.commands.map((c) => `/${c.name}${c.argumentHint ? ` ${c.argumentHint}` : ""}${c.description ? `: ${c.description}` : ""}`)} />}
         {p.agents.length > 0 && <Item label="Modes (from the plugin's agents)" items={p.agents.map((a) => `${a.name}${a.description ? `: ${a.description}` : ""}`)} />}
         {p.mcp.length > 0 && <Item label="Connectors (you connect each one after installing)" items={p.mcp.map((m) => (m.kind === "http" ? `${m.name}: ${m.url}` : `${m.name}: runs "${[m.command, ...(m.args ?? [])].join(" ")}" (desktop app only)`))} />}
-        {p.unsupported.length > 0 && <Item label="Not supported in MoonlightC" items={p.unsupported} />}
+        {p.unsupported.length > 0 && <Item label="Not supported in Stjarna" items={p.unsupported} />}
       </dl>
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onCancel}>
@@ -352,7 +352,7 @@ function Installed({ plugin: p, busy, onUpdate, onRemove }: { plugin: ClaudePlug
             {on ? (
               <span className="text-muted-foreground">Connected (manage it in Connectors)</span>
             ) : blocked ? (
-              <span className="text-muted-foreground">Needs the MoonlightC desktop app</span>
+              <span className="text-muted-foreground">Needs the Stjarna desktop app</span>
             ) : (
               <Button size="xs" variant="outline" disabled={connecting === m.name} onClick={() => connect(m)}>
                 {connecting === m.name && <Loader2 className="animate-spin" />} Connect

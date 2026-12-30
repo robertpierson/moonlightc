@@ -25,7 +25,7 @@ async function onPath(bin) {
   }
 }
 
-/** Which coding CLIs are installed. MoonlightC only hosts the terminal; each CLI uses its own login. */
+/** Which coding CLIs are installed. Stjarna only hosts the terminal; each CLI uses its own login. */
 export async function tools() {
   return Promise.all(TOOLS.map(async ({ bin, ...t }) => ({ ...t, installed: await onPath(bin) })));
 }

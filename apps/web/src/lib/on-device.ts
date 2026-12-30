@@ -42,7 +42,7 @@ export function starterModel() {
 export const tooBig = (m: string) => /device.*lost|out of memory|OOM|allocate/i.test(m);
 
 const SYSTEM =
-  "You are MoonlightC's on-device assistant: a small AI model running privately in the user's web browser. " +
+  "You are Stjarna's on-device assistant: a small AI model running privately in the user's web browser. " +
   "Answer clearly and briefly. If a question needs current events, long code, or careful multi-step reasoning, " +
   "give your best short answer and mention that a stronger free cloud model (Connect a model) will do better.";
 

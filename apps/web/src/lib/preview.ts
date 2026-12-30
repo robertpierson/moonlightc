@@ -1,12 +1,12 @@
 import type { CodeProject } from "./code";
 
 // The Code tab's preview, built in the browser: no outside service (school and home filters often block those).
-// The page runs in a sandboxed iframe with no access to MoonlightC or your keys.
+// The page runs in a sandboxed iframe with no access to Stjarna or your keys.
 
 const safe = (s: string) => s.replace(/<\/script/gi, "<\/script");
 const rel = (p: string) => "/" + p.replace(/^\.?\//, "");
 
-/** Reports the app's errors to MoonlightC (the page can only send a message; it can't reach anything else). */
+/** Reports the app's errors to Stjarna (the page can only send a message; it can't reach anything else). */
 const ERROR_REPORTER = `<script>(function(){var last="";function send(m){m=String(m||"").slice(0,600);if(!m||m===last)return;last=m;try{parent.postMessage({mooncPreviewError:m},"*")}catch(e){}}addEventListener("error",function(e){send((e.message||"Error")+(e.lineno?" (line "+e.lineno+")":""))});addEventListener("unhandledrejection",function(e){var r=e.reason;send(r&&r.message?r.message:r)});new MutationObserver(function(){var b=document.getElementById("__moonc_error");if(b)send(b.textContent)}).observe(document.documentElement,{childList:true,subtree:true,characterData:true})})()</script>`;
 /**
  * Runs inside the preview: passes console lines on (in small batches, so a game logging every frame can't flood the

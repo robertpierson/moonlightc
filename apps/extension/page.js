@@ -12,7 +12,7 @@ export function pageAgent(cmd) {
   ];
   const kindOf = (label) => KINDS.find(([, re]) => re.test(label))?.[0];
   const CONTROLS = "a[href], button, input, textarea, select, summary, [role=button], [role=link], [role=tab], [role=menuitem], [role=option], [role=checkbox], [role=radio], [role=switch], [role=combobox], [contenteditable=true]";
-  const IDLE = "MoonlightC can see and use this tab";
+  const IDLE = "Stjarna can see and use this tab";
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
@@ -60,7 +60,7 @@ export function pageAgent(cmd) {
     clearTimeout(o.timer);
     o.all.classList.toggle("on", on);
     o.host.dataset.working = String(on);
-    o.label.textContent = on ? doing || "MoonlightC is working in this tab" : IDLE;
+    o.label.textContent = on ? doing || "Stjarna is working in this tab" : IDLE;
     if (on) o.timer = setTimeout(() => working(false), 120_000);
     else for (const el of [o.dot, o.ring]) el.classList.remove("seen");
   }
@@ -125,7 +125,7 @@ export function pageAgent(cmd) {
       return;
     }
     if (cmd.type === "read") {
-      working(true, "MoonlightC is reading this page");
+      working(true, "Stjarna is reading this page");
       let n = 0;
       const items = controls()
         .slice(0, 300)
@@ -136,7 +136,7 @@ export function pageAgent(cmd) {
       return { title: document.title, url: location.href, text: document.body.innerText.slice(0, 30000), controls: items };
     }
     if (cmd.type === "scroll") {
-      working(true, "MoonlightC is scrolling");
+      working(true, "Stjarna is scrolling");
       // The page itself, or the biggest box in it that scrolls (many apps scroll a panel, not the page).
       const page = document.scrollingElement;
       const area = (el) => el.clientWidth * el.clientHeight;

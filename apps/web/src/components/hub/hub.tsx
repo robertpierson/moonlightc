@@ -31,19 +31,19 @@ const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: "numer
 
 const STATE_WORDS = { needs_you: "Ready for you", working: "Working", waiting: "Starting soon", todo: "To do", done: "Done" } as const;
 
-/** A message from MoonlightC, in its own bubble. */
+/** A message from Stjarna, in its own bubble. */
 function FromMoonC({ at, children, label }: { at?: number; children: React.ReactNode; label?: string }) {
   return (
-    <article aria-label={label ?? "From MoonlightC"} title={at ? clock(at) : undefined} className="grid max-w-[92%] gap-3 agent-says justify-self-start rounded-3xl px-5 py-4 text-[15px] leading-relaxed sm:max-w-[85%]">
+    <article aria-label={label ?? "From Stjarna"} title={at ? clock(at) : undefined} className="grid max-w-[92%] gap-3 agent-says justify-self-start rounded-3xl px-5 py-4 text-[15px] leading-relaxed sm:max-w-[85%]">
       {children}
     </article>
   );
 }
 
 /**
- * Agent: one ongoing conversation with MoonlightC, and the jobs it's doing beside it. Ask for something that takes work
+ * Agent: one ongoing conversation with Stjarna, and the jobs it's doing beside it. Ask for something that takes work
  * and it starts a job in the background and keeps talking; when the job finishes, it says so here and the result waits
- * in Tasks. Jobs, reminders and the brief run while MoonlightC is open.
+ * in Tasks. Jobs, reminders and the brief run while Stjarna is open.
  */
 export function Hub({
   onChat,
@@ -308,7 +308,7 @@ export function Hub({
                 <div className="mx-auto grid w-full max-w-3xl gap-2 px-4 pb-3 sm:px-8">
                   {!canWork && (
                     <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                      Connect a model so MoonlightC can answer here and do jobs for you.
+                      Connect a model so Stjarna can answer here and do jobs for you.
                       <Button size="sm" variant="outline" onClick={onConnect}>
                         Connect a model
                       </Button>
@@ -322,8 +322,8 @@ export function Hub({
                     }}
                   >
                     <Textarea
-                      aria-label="Message MoonlightC"
-                      placeholder="Message MoonlightC"
+                      aria-label="Message Stjarna"
+                      placeholder="Message Stjarna"
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
                       onKeyDown={(e) => {
@@ -357,7 +357,7 @@ export function Hub({
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     {/* The same permission level as everywhere the AI acts; jobs follow it too (Plan first: a plan to approve). */}
                     <AgentLevelPicker className="border-0 bg-transparent px-2 text-xs shadow-none dark:bg-transparent" />
-                    <span className="ml-auto text-right">Works while MoonlightC is open</span>
+                    <span className="ml-auto text-right">Works while Stjarna is open</span>
                   </div>
                 </div>
               </div>
@@ -426,7 +426,7 @@ function TaskPage({ task: t, now, onBack, onChat, onAgent }: { task: HubTask; no
               <ul className="mt-2 grid gap-1">
                 {t.job.log.map((l, i) => (
                   <li key={i}>
-                    <span className="text-muted-foreground">{l.from === "you" ? "You" : "MoonlightC"}:</span> {l.text}
+                    <span className="text-muted-foreground">{l.from === "you" ? "You" : "Stjarna"}:</span> {l.text}
                   </li>
                 ))}
               </ul>

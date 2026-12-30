@@ -122,7 +122,7 @@ const connectOnce = () =>
 async function open() {
   if (socket) return true;
   for (let i = 0; i < 40; i++) {
-    // The helper exits when MoonlightC hangs up, so it's started again here; asked again in case it was still closing.
+    // The helper exits when Stjarna hangs up, so it's started again here; asked again in case it was still closing.
     if (i % 15 === 0) execFile("schtasks.exe", ["/run", "/tn", TASK], { windowsHide: true }, () => {});
     const s = await connectOnce();
     if (s) {

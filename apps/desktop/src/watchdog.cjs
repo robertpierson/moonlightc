@@ -1,5 +1,5 @@
-// Runs on its own thread inside MoonlightC (see health.mjs). The main thread ticks a shared counter every 2 seconds;
-// if it stops ticking for `after` ms, MoonlightC is frozen: start a fresh copy in the tray (after a short wait) and
+// Runs on its own thread inside Stjarna (see health.mjs). The main thread ticks a shared counter every 2 seconds;
+// if it stops ticking for `after` ms, Stjarna is frozen: start a fresh copy in the tray (after a short wait) and
 // end this one with a hard kill (a frozen app ignores a polite one).
 const { workerData } = require("node:worker_threads");
 const fs = require("node:fs");
@@ -12,7 +12,7 @@ const note = (t) => {
 };
 const ticks = new Int32Array(workerData.shared);
 
-// A remote press that lands on MoonlightC's own X or title bar: Windows keeps the main thread inside that click until
+// A remote press that lands on Stjarna's own X or title bar: Windows keeps the main thread inside that click until
 // the button is let go, but the remote release has to come through the main thread. Only this thread can let go.
 let letGo;
 try {
@@ -46,12 +46,12 @@ const timer = setInterval(() => {
   }
   if (letGo && Atomics.load(ticks, 1) && Date.now() - since >= 3000) {
     Atomics.store(ticks, 1, 0);
-    note("a remote press was stuck on MoonlightC's own window: letting go");
+    note("a remote press was stuck on Stjarna's own window: letting go");
     letGo();
   }
   if (Date.now() - since < workerData.after) return;
   clearInterval(timer);
-  note(`frozen for ${Math.round((Date.now() - since) / 1000)} s: restarting MoonlightC`);
+  note(`frozen for ${Math.round((Date.now() - since) / 1000)} s: restarting Stjarna`);
   // Windows' own process service (WMI) starts the new copy, so it isn't ended along with this one. Encoded commands
   // avoid any quoting trouble with the app's path; nothing shows on screen.
   const enc = (cmd) => Buffer.from(cmd, "utf16le").toString("base64");

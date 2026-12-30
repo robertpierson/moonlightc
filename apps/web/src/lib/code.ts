@@ -40,7 +40,7 @@ export const TEMPLATES: Record<Template, { label: string; files: Record<string, 
   react: {
     label: "React app",
     files: {
-      "/App.js": `export default function App() {\n  return (\n    <main style={{ fontFamily: "system-ui", padding: 24 }}>\n      <h1>Hello from MoonlightC</h1>\n      <p>Describe what you want and the AI will build it.</p>\n    </main>\n  );\n}\n`,
+      "/App.js": `export default function App() {\n  return (\n    <main style={{ fontFamily: "system-ui", padding: 24 }}>\n      <h1>Hello from Stjarna</h1>\n      <p>Describe what you want and the AI will build it.</p>\n    </main>\n  );\n}\n`,
       "/index.js": `import { createRoot } from "react-dom/client";\nimport App from "./App";\n\ncreateRoot(document.getElementById("root")).render(<App />);\n`,
       "/public/index.html": `<!doctype html>\n<html>\n  <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>App</title></head>\n  <body><div id="root"></div></body>\n</html>\n`,
       "/package.json": `{\n  "dependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" },\n  "main": "/index.js"\n}\n`,
@@ -49,7 +49,7 @@ export const TEMPLATES: Record<Template, { label: string; files: Record<string, 
   static: {
     label: "Web page (HTML, CSS, JS)",
     files: {
-      "/index.html": `<!doctype html>\n<html>\n  <head>\n    <meta charset="utf-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\n    <link rel="stylesheet" href="styles.css" />\n    <title>My page</title>\n  </head>\n  <body>\n    <h1>Hello from MoonlightC</h1>\n    <script src="script.js"></script>\n  </body>\n</html>\n`,
+      "/index.html": `<!doctype html>\n<html>\n  <head>\n    <meta charset="utf-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\n    <link rel="stylesheet" href="styles.css" />\n    <title>My page</title>\n  </head>\n  <body>\n    <h1>Hello from Stjarna</h1>\n    <script src="script.js"></script>\n  </body>\n</html>\n`,
       "/styles.css": `body { font-family: system-ui, sans-serif; padding: 24px; }\n`,
       "/script.js": `console.log("ready");\n`,
     },
@@ -120,7 +120,7 @@ export function zipProject(project: CodeProject): Uint8Array {
   const entries: Record<string, Uint8Array> = {};
   for (const [p, c] of Object.entries(project.files)) entries[p.replace(/^\//, "")] = strToU8(c);
   if (project.template === "react" && !entries["README.md"]) {
-    entries["README.md"] = strToU8(`# ${project.name}\n\nMade with MoonlightC. Run it with any React setup (for example Vite): copy these files into a new project.\n`);
+    entries["README.md"] = strToU8(`# ${project.name}\n\nMade with Stjarna. Run it with any React setup (for example Vite): copy these files into a new project.\n`);
   }
   return zipSync(entries);
 }
@@ -143,8 +143,8 @@ export async function pushToGitHub(project: CodeProject, token: string, fetchFn:
   };
   let repo = project.repo;
   if (!repo) {
-    const name = project.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "moonlightc-app";
-    const created = await gh<{ full_name: string }>("/user/repos", { method: "POST", body: JSON.stringify({ name, description: "Made with MoonlightC", private: true, auto_init: false }) });
+    const name = project.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "stjarna-app";
+    const created = await gh<{ full_name: string }>("/user/repos", { method: "POST", body: JSON.stringify({ name, description: "Made with Stjarna", private: true, auto_init: false }) });
     if (!created) throw new Error("Couldn't create the repository.");
     repo = created.full_name;
   }
@@ -153,7 +153,7 @@ export async function pushToGitHub(project: CodeProject, token: string, fetchFn:
     const existing = await gh<{ sha: string } | null>(`/repos/${repo}/contents/${encodeURI(rel)}`);
     await gh(`/repos/${repo}/contents/${encodeURI(rel)}`, {
       method: "PUT",
-      body: JSON.stringify({ message: `Update ${rel} from MoonlightC`, content: toBase64(content), sha: existing?.sha }),
+      body: JSON.stringify({ message: `Update ${rel} from Stjarna`, content: toBase64(content), sha: existing?.sha }),
     });
   }
   return repo;

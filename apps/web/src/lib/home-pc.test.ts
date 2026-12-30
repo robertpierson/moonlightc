@@ -209,7 +209,7 @@ describe("a model on the PC, in this browser's tab", () => {
     const { text, chats } = await run("qwen3:8b", "0.6.92");
     expect(chats[0].tools).toBeUndefined();
     expect((chats[0].messages as { content: string }[])[0].content).toMatch(/cannot click, type or scroll/);
-    expect(text).toMatch(/^\*Update MoonlightC on your PC to let this model click and type in the tab\./);
+    expect(text).toMatch(/^\*Update Stjarna on your PC to let this model click and type in the tab\./);
     expect(text).toMatch(/The page has a search box\.$/);
   });
 

@@ -44,7 +44,7 @@ function fromClaude(c: ClaudeChat): Chat | undefined {
   return messages.length ? { id, title: (c.name || "Imported chat").slice(0, 200), messages, updatedAt: time(c.updated_at ?? c.created_at), titled: true } : undefined;
 }
 
-/** Chats in MoonlightC's own export (Settings > Privacy & data > Export), so they can move to another device. */
+/** Chats in Stjarna's own export (Settings > Privacy & data > Export), so they can move to another device. */
 function fromMoonlightC(json: { chats: unknown[] }): Chat[] {
   return json.chats.flatMap((c) => {
     if (!c || typeof c !== "object") return [];
@@ -56,10 +56,10 @@ function fromMoonlightC(json: { chats: unknown[] }): Chat[] {
   });
 }
 
-/** Chats in an export's conversations.json (ChatGPT or Claude), or in a MoonlightC export. */
-export function parseExport(json: unknown): { from: "ChatGPT" | "Claude" | "MoonlightC"; chats: Chat[] } {
+/** Chats in an export's conversations.json (ChatGPT or Claude), or in a Stjarna export. */
+export function parseExport(json: unknown): { from: "ChatGPT" | "Claude" | "Stjarna"; chats: Chat[] } {
   if (json && typeof json === "object" && !Array.isArray(json) && Array.isArray((json as { chats?: unknown }).chats)) {
-    return { from: "MoonlightC", chats: fromMoonlightC(json as { chats: unknown[] }) };
+    return { from: "Stjarna", chats: fromMoonlightC(json as { chats: unknown[] }) };
   }
   const list = Array.isArray(json) ? json : [];
   const claude = list.some((c) => c && typeof c === "object" && "chat_messages" in c);

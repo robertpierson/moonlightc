@@ -24,6 +24,6 @@ describe("mediaFileName", () => {
     expect(mediaFileName({ ...base, prompt: "Café à Paris" })).toBe("cafe-a-paris.png");
   });
   it("falls back when the prompt has no words", () => {
-    expect(mediaFileName({ ...base, kind: "speech", mediaType: "audio/mpeg", prompt: "!!!" })).toBe("moonlightc-speech-abcdef12.mp3");
+    expect(mediaFileName({ ...base, kind: "speech", mediaType: "audio/mpeg", prompt: "!!!" })).toBe("stjarna-speech-abcdef12.mp3");
   });
 });

@@ -54,7 +54,7 @@ export function RemoteSettings({ onSetup }: { onSetup: () => void }) {
           <div className="grid gap-0.5">
             <span className="font-medium">Set up this PC for when I&apos;m away {done.away && <span className="text-sm font-normal text-emerald-600">(done)</span>}</span>
             <span className="text-sm text-muted-foreground">
-              One click: remote control on, this is your home PC, your devices connect without asking, MoonlightC starts with Windows and the PC stays awake. Windows then asks &quot;Yes&quot; once to let a router or Wi-Fi plug wake it and to stop Windows Update from restarting the PC by itself.
+              One click: remote control on, this is your home PC, your devices connect without asking, Stjarna starts with Windows and the PC stays awake. Windows then asks &quot;Yes&quot; once to let a router or Wi-Fi plug wake it and to stop Windows Update from restarting the PC by itself.
             </span>
           </div>
           <Button
@@ -127,7 +127,7 @@ export function RemoteSettings({ onSetup }: { onSetup: () => void }) {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/50 p-4">
             <div className="grid gap-0.5">
               <span className="font-medium">Admin mode is on, and it stops remote video</span>
-              <span className="text-sm text-muted-foreground">Windows doesn&apos;t let an app running as administrator capture the screen, so remote control only gets slow pictures. Turn it off: Windows asks &quot;Yes&quot; once, then MoonlightC restarts normally.</span>
+              <span className="text-sm text-muted-foreground">Windows doesn&apos;t let an app running as administrator capture the screen, so remote control only gets slow pictures. Turn it off: Windows asks &quot;Yes&quot; once, then Stjarna restarts normally.</span>
             </div>
             <Button
               onClick={async () => {
@@ -144,7 +144,7 @@ export function RemoteSettings({ onSetup }: { onSetup: () => void }) {
           <div className="grid gap-0.5">
             <span className="font-medium">Let my other devices control this PC</span>
             <span className="text-sm text-muted-foreground">
-              This PC shows up as <strong>{name || "…"}</strong> under Agent &gt; Your computers on your phone or other computers. Each new device has to be allowed here first. While this is on, the PC stays awake (screen on, no auto-lock) and MoonlightC starts with Windows.
+              This PC shows up as <strong>{name || "…"}</strong> under Agent &gt; Your computers on your phone or other computers. Each new device has to be allowed here first. While this is on, the PC stays awake (screen on, no auto-lock) and Stjarna starts with Windows.
             </span>
           </div>
           <Switch aria-label="Let my other devices control this PC" checked={enabled} onCheckedChange={(v) => update((s) => ({ ...s, remoteEnabled: v }))} />
@@ -192,7 +192,7 @@ export function RemoteSettings({ onSetup }: { onSetup: () => void }) {
               <li>Or: set the BIOS to &quot;power on after power loss&quot; and plug the PC into a smart plug you can switch from your phone.</li>
               <li>Or: a Wi-Fi &quot;PC power switch&quot; module (plugs onto the motherboard&apos;s power-button pins, works with a phone app) presses the power button for you from anywhere.</li>
             </ol>
-            <p>Then open MoonlightC on start (Settings &gt; General) so it&apos;s ready to connect.</p>
+            <p>Then open Stjarna on start (Settings &gt; General) so it&apos;s ready to connect.</p>
           </div>
         </details>
 

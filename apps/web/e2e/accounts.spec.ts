@@ -6,7 +6,7 @@ test.skip(!process.env.BASE_URL, "accounts are only switched on for the deployed
 
 test("sign-in page works and explains a wrong password", async ({ page }) => {
   await page.goto("/signin");
-  await expect(page.getByRole("heading", { name: "Sign in to MoonlightC" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in to Stjarna" })).toBeVisible();
   await page.getByLabel("Email").fill(`nobody-${Date.now()}@example.com`);
   await page.getByLabel("Password").fill("not-the-right-password");
   await page.getByRole("button", { name: "Show", exact: true }).click();

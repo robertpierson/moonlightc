@@ -18,8 +18,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     if (d?.name) name = d.name;
     if (d?.about) about = d.about;
   }
-  const description = `${about ? `${about} ` : ""}A study kit for MoonlightC. Open it free, no account.`;
-  return { title: `${name} · Study kit · MoonlightC`, description, openGraph: { title: name, description, siteName: "MoonlightC" }, robots: ready ? undefined : { index: false, follow: false } };
+  const description = `${about ? `${about} ` : ""}A study kit for Stjarna. Open it free, no account.`;
+  return { title: `${name} · Study kit · Stjarna`, description, openGraph: { title: name, description, siteName: "Stjarna" }, robots: ready ? undefined : { index: false, follow: false } };
 }
 
 export default function Page() {

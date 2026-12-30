@@ -8,7 +8,7 @@ test("the command palette jumps to any section", async ({ page, isMobile }) => {
   await page.getByPlaceholder("Type a command, chat or model…").fill("studio");
   await expect(page.getByRole("option", { name: "Studio" })).toBeVisible();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveTitle(/Studio|MoonlightC/);
+  await expect(page).toHaveTitle(/Studio|Stjarna/);
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Studio" })).toHaveAttribute("aria-current", "page");
 
   await page.keyboard.press("Control+k");

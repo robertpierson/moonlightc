@@ -94,6 +94,6 @@ test("no kit sharing when this server can't share", async ({ page }) => {
   await page.route("**/api/share", (route) => route.fulfill({ json: { on: false } }));
   await page.goto("/kits");
   await expect(page.getByRole("link", { name: /^Use / })).toHaveCount(10);
-  await expect(page.getByText("You can make your own in MoonlightC under Modes")).toBeVisible();
+  await expect(page.getByText("You can make your own in Stjarna under Modes")).toBeVisible();
   await expect(page.getByRole("button", { name: "Make a link" })).toHaveCount(0);
 });

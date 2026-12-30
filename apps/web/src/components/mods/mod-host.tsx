@@ -17,7 +17,7 @@ function Sandbox({ mod }: { mod: InstalledMod }) {
       off();
     };
   }, [mod.manifest.id]);
-  // No allow-same-origin: the mod runs in an opaque origin, cut off from MoonlightC's storage and pages.
+  // No allow-same-origin: the mod runs in an opaque origin, cut off from Stjarna's storage and pages.
   return <iframe ref={ref} title={`${mod.manifest.name} (mod)`} sandbox="allow-scripts" srcDoc={sandboxDocument(mod.code ?? "", false)} className="hidden" />;
 }
 

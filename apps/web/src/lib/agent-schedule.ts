@@ -7,7 +7,7 @@ import { postInbox, readInbox } from "./inbox";
 import { startJob } from "./hub-worker";
 import { onOtherWindow } from "./other-windows";
 
-// What the Agent does on its own, while MoonlightC is open: jobs that repeat, and a brief each morning.
+// What the Agent does on its own, while Stjarna is open: jobs that repeat, and a brief each morning.
 
 export interface Repeat {
   id: string;

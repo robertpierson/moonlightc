@@ -5,8 +5,8 @@ import { COURSE, LESSONS_FLAT, totalMinutes } from "@/components/site/course";
 import { CourseProgress, LessonLink } from "@/components/site/course-progress";
 
 export const metadata: Metadata = {
-  title: "Course · MoonlightC",
-  description: "A free course on everything in MoonlightC: models and free AI, commands, projects, building and shipping apps with Vercel and Supabase, Claude Code, remote control and themes.",
+  title: "Course · Stjarna",
+  description: "A free course on everything in Stjarna: models and free AI, commands, projects, building and shipping apps with Vercel and Supabase, Claude Code, remote control and themes.",
 };
 export const viewport = SITE_VIEWPORT;
 
@@ -14,7 +14,7 @@ export default function CoursePage() {
   return (
     <SitePage>
       <PageHero
-        title="The MoonlightC course"
+        title="The Stjarna course"
         body={`Everything in the app, from your first chat to shipping a real website. ${LESSONS_FLAT.length} short lessons, about ${Math.round(totalMinutes / 5) * 5} minutes in all. Free.`}
       >
         <Link href={`/course/${LESSONS_FLAT[0].slug}`} className="btn-primary px-7 py-3">

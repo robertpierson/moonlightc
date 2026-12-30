@@ -9,5 +9,5 @@ test("an empty key gets a plain message instead of the browser's bubble", async 
 
 test("a missing page says so in its title", async ({ page }) => {
   await page.goto("/no-such-page");
-  await expect(page).toHaveTitle("Page not found · MoonlightC");
+  await expect(page).toHaveTitle("Page not found · Stjarna");
 });

@@ -4,7 +4,7 @@ export const VIEWS = ["chat", "code", "library", "subscriptions", "studio", "com
 export type ViewId = (typeof VIEWS)[number];
 
 export const THEMES = [
-  { id: "moonlight", name: "Moonlight", note: "MoonlightC's own blue" },
+  { id: "moonlight", name: "Moonlight", note: "Stjarna's own blue" },
   { id: "silver", name: "Silver", note: "Metallic glass" },
   { id: "graphite", name: "Graphite", note: "Neutral gray" },
   { id: "midnight", name: "Midnight", note: "Deep blue" },

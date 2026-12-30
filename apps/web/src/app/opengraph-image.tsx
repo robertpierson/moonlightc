@@ -1,8 +1,8 @@
 import { ImageResponse } from "next/og";
 
-// The picture shown when someone shares a MoonlightC link (Discord, iMessage, X...): the headline over a silver sky,
+// The picture shown when someone shares a Stjarna link (Discord, iMessage, X...): the headline over a silver sky,
 // with the moon's edge rising along the bottom, like the website.
-export const alt = "MoonlightC: free AI in your browser. No key, no account.";
+export const alt = "Stjarna: free AI in your browser. No key, no account.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -26,7 +26,7 @@ export default function OpenGraphImage() {
           <div style={{ width: 40, height: 40, borderRadius: 10, background: "linear-gradient(180deg,#25324f,#0f1626)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <div style={{ width: 26, height: 26, borderRadius: 13, background: "#e9ecf2", boxShadow: "inset -9px -4px 0 0 #1a2440" }} />
           </div>
-          MoonlightC
+          Stjarna
         </div>
         <div style={{ marginTop: 44, fontSize: 104, fontWeight: 600, letterSpacing: -5, lineHeight: 1, color: "#0e1628", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center" }}>
           <span>Free AI,</span>

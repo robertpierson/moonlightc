@@ -18,13 +18,13 @@ const nextConfig: NextConfig = {
   ...(process.env.NETLIFY ? { compiler: { defineServer: { "process.env.ATTEST_SECRET": randomBytes(32).toString("hex") } } } : {}),
   cacheComponents: true,
   partialPrefetching: true,
-  // MoonlightC has no prices of its own, so /pricing goes to the answer about cost instead of a 404.
+  // Stjarna has no prices of its own, so /pricing goes to the answer about cost instead of a 404.
   redirects: async () => [{ source: "/pricing", destination: "/questions", permanent: false }],
   // The Code preview loads its runtime with CORS so the app's real error messages reach "Fix it" (not "Script error.").
   headers: async () => [
     { source: "/preview-runtime.js", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
     {
-      // No other site can frame MoonlightC (clickjacking), guess file types, or read full page addresses.
+      // No other site can frame Stjarna (clickjacking), guess file types, or read full page addresses.
       source: "/:path*",
       headers: [
         { key: "X-Frame-Options", value: "SAMEORIGIN" },

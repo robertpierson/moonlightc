@@ -1,4 +1,4 @@
-// Runs only on MoonlightC's own pages. Passes the app's requests to the extension and the answers back.
+// Runs only on Stjarna's own pages. Passes the app's requests to the extension and the answers back.
 // Other websites never get this script, so they can't reach the extension.
 // In a frame it works only when that frame is this extension's own side panel.
 const PANEL = chrome.runtime.getURL("").slice(0, -1);

@@ -37,7 +37,7 @@ export function startCliHost({ file, send }) {
       }
       const id = `c${++seq}`;
       res.writeHead(200, { "content-type": "application/x-ndjson" });
-      const timer = setTimeout(() => reply(id, { error: "MoonlightC isn't ready yet. Try again in a moment.", done: true }), 20_000);
+      const timer = setTimeout(() => reply(id, { error: "Stjarna isn't ready yet. Try again in a moment.", done: true }), 20_000);
       waiting.set(id, { res, timer });
       // Ctrl+C in the terminal stops the answer.
       res.on("close", () => waiting.delete(id) && (clearTimeout(timer), send("cli:stop", id)));
@@ -48,16 +48,17 @@ export function startCliHost({ file, send }) {
   return { reply, close: () => srv.close() };
 }
 
-/** Puts `moonlightc` on the PATH: Windows already lists this folder for every user, so no settings change. */
+/** Puts `stjarna` (and `moonlightc`, its first name) on the PATH: Windows already lists this folder for every user, so no settings change. */
 export function installCommand() {
   if (process.platform !== "win32" || !process.env.LOCALAPPDATA) return;
   const dir = path.join(process.env.LOCALAPPDATA, "Microsoft", "WindowsApps");
-  const target = path.join(dir, "moonlightc.cmd");
   const cli = path.join(process.resourcesPath, "app.asar.unpacked", "src", "cli.mjs");
   const text = `@echo off\r\nsetlocal\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${process.execPath}" "${cli}" %*\r\n`;
   try {
     if (!fs.existsSync(dir)) return;
-    if (fs.existsSync(target) && fs.readFileSync(target, "utf8") === text) return;
-    fs.writeFileSync(target, text);
+    for (const name of ["stjarna.cmd", "moonlightc.cmd"]) {
+      const target = path.join(dir, name);
+      if (!fs.existsSync(target) || fs.readFileSync(target, "utf8") !== text) fs.writeFileSync(target, text);
+    }
   } catch {}
 }

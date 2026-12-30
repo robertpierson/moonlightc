@@ -214,7 +214,7 @@ export function Call({
               </p>
             )}
             {said && (
-              <p aria-label="MoonlightC said" className="text-xl leading-relaxed text-balance">
+              <p aria-label="Stjarna said" className="text-xl leading-relaxed text-balance">
                 {said}
               </p>
             )}

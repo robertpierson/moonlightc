@@ -1,5 +1,5 @@
 // Permission levels for the AI in your tabs (the same table as the web app's lib/agent-level.ts and the desktop
-// app's safety.mjs). The person picks the level in MoonlightC; a web page can't reach this, and Bypass counts only
+// app's safety.mjs). The person picks the level in Stjarna; a web page can't reach this, and Bypass counts only
 // after this extension's own window allowed it.
 export const LEVELS = ["ask", "risky", "plan", "auto", "safe", "bypass"];
 export const RISKS = ["money", "delete", "install", "secret", "send"];

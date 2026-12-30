@@ -7,7 +7,7 @@ import { CodeModes, CodeTerminal, LocalModels } from "@/components/site/demos";
 import { DEMO_CHAPTERS } from "@/components/site/pages";
 import { DemoVideo, StickySteps } from "@/components/site/scenes";
 
-export const metadata: Metadata = { title: "Code · MoonlightC", description: "Describe an app and watch it run, or run Claude Code in your own projects." };
+export const metadata: Metadata = { title: "Code · Stjarna", description: "Describe an app and watch it run, or run Claude Code in your own projects." };
 export const viewport = SITE_VIEWPORT;
 
 export default function Code() {
@@ -40,7 +40,7 @@ export default function Code() {
         steps={[
           {
             title: "Claude Code, on your PC.",
-            body: "With the desktop app, MoonlightC runs Claude Code and terminals in your real projects, with your own sign-in. Reach them from any device.",
+            body: "With the desktop app, Stjarna runs Claude Code and terminals in your real projects, with your own sign-in. Reach them from any device.",
             visual: (
               <div className="h-64 w-full max-w-md">
                 <CodeTerminal />

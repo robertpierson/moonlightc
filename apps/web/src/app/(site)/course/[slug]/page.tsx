@@ -14,7 +14,7 @@ export const generateStaticParams = () => LESSONS_FLAT.map((l) => ({ slug: l.slu
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const at = lessonAt((await params).slug);
-  return at ? { title: `${at.lesson.title} · MoonlightC course`, description: at.lesson.goal } : {};
+  return at ? { title: `${at.lesson.title} · Stjarna course`, description: at.lesson.goal } : {};
 }
 
 export default async function LessonPage({ params }: Props) {

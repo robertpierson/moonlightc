@@ -75,7 +75,7 @@ function Form() {
       if (error) throw error;
       if (b && data.url) {
         await b.openExternal(data.url);
-        setNotice("Finish signing in in your browser. MoonlightC opens again when you're done.");
+        setNotice("Finish signing in in your browser. Stjarna opens again when you're done.");
       }
     });
 
@@ -113,7 +113,7 @@ function Form() {
       setNotice(`Sent a new confirmation link to ${email}.`);
     });
 
-  const title = { signin: "Sign in to MoonlightC", signup: "Create your account", forgot: "Reset your password", magic: "Email me a sign-in link" }[step];
+  const title = { signin: "Sign in to Stjarna", signup: "Create your account", forgot: "Reset your password", magic: "Email me a sign-in link" }[step];
   const action = { signin: "Sign in", signup: "Create account", forgot: "Send reset link", magic: "Send link" }[step];
 
   return (
@@ -121,7 +121,7 @@ function Form() {
       <div className="grid w-full max-w-sm gap-5">
         <div className="grid gap-1 text-center">
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          <p className="text-sm text-muted-foreground">An account keeps your chats and settings in sync across your devices. MoonlightC also works without one.</p>
+          <p className="text-sm text-muted-foreground">An account keeps your chats and settings in sync across your devices. Stjarna also works without one.</p>
         </div>
 
         {(step === "signin" || step === "signup") && enabled.length > 0 && (
@@ -216,7 +216,7 @@ function Form() {
             </button>
           )}
           <Link href="/app" className="mt-2 text-muted-foreground underline underline-offset-4">
-            Keep using MoonlightC without an account
+            Keep using Stjarna without an account
           </Link>
           <p className="mt-2 text-xs text-muted-foreground">
             By continuing you agree to the{" "}

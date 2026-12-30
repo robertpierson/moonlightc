@@ -70,7 +70,7 @@ export function StorageView({ onSetup }: { onSetup: () => void }) {
             <section className="grid justify-items-start gap-3 rounded-xl border p-5">
               <p className="font-medium">No PC is sharing storage yet</p>
               <ol className="grid list-decimal gap-1 pl-5 text-sm text-muted-foreground">
-                <li>On your PC, install MoonlightC and sign in with this account.</li>
+                <li>On your PC, install Stjarna and sign in with this account.</li>
                 <li>
                   Open <span className="text-foreground">Agent &gt; Storage</span> there and switch on <span className="text-foreground">Let my other devices store files on this PC</span>.
                 </li>
@@ -78,7 +78,7 @@ export function StorageView({ onSetup }: { onSetup: () => void }) {
               </ol>
               <Button asChild>
                 <a href="/download">
-                  <Download /> Get MoonlightC for your PC
+                  <Download /> Get Stjarna for your PC
                 </a>
               </Button>
             </section>

@@ -39,5 +39,5 @@ export function mediaFileName(item: { kind: string; prompt: string; mediaType: s
     .join("-")
     .slice(0, 60)
     .replace(/-+$/, "");
-  return `${words || `moonlightc-${item.kind}-${item.id.slice(0, 8)}`}.${extensionFor(item.mediaType)}`;
+  return `${words || `stjarna-${item.kind}-${item.id.slice(0, 8)}`}.${extensionFor(item.mediaType)}`;
 }

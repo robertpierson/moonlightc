@@ -47,7 +47,7 @@ const PLACES: Tab[] = [
     body: "Windows, Mac and Linux. Adds remote control, models on your own PC, and Claude Code.",
     href: "/download",
     action: "Download",
-    visual: shot(SHOTS.chat, "MoonlightC desktop app with a chat open"),
+    visual: shot(SHOTS.chat, "Stjarna desktop app with a chat open"),
   },
   {
     label: "Web",
@@ -56,7 +56,7 @@ const PLACES: Tab[] = [
     body: "Nothing to install. Works on any computer, phone or Chromebook, and installs like an app.",
     href: "/app",
     action: "Open web app",
-    visual: shot(SHOTS.models, "MoonlightC web app with the model menu open"),
+    visual: shot(SHOTS.models, "Stjarna web app with the model menu open"),
   },
   {
     label: "Chrome",
@@ -65,7 +65,7 @@ const PLACES: Tab[] = [
     body: "The extension lets the AI read and use the tabs you share with it. Nothing else.",
     href: "/extension",
     action: "Get the extension",
-    visual: shot("/extension/1-shared-tab.webp", "The MoonlightC extension working in a shared Chrome tab"),
+    visual: shot("/extension/1-shared-tab.webp", "The Stjarna extension working in a shared Chrome tab"),
   },
 ];
 
@@ -135,4 +135,4 @@ function Tabbed({ tabs, label, demo }: { tabs: Tab[]; label: string; demo?: bool
 export const Superpowers = () => <Tabbed tabs={POWERS} label="Parts of the app" demo />;
 
 /** Where you can use it: desktop, browser, Chrome. */
-export const Places = () => <Tabbed tabs={PLACES} label="Ways to use MoonlightC" />;
+export const Places = () => <Tabbed tabs={PLACES} label="Ways to use Stjarna" />;

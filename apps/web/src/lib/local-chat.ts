@@ -1,4 +1,4 @@
-// Chat with a model on this PC through its OpenAI-style address (Ollama's /v1 or MoonlightC's engine), streaming the
+// Chat with a model on this PC through its OpenAI-style address (Ollama's /v1 or Stjarna's engine), streaming the
 // words as they come and collecting any tool calls the model makes. Runs on the PC side of the home link.
 
 export type LocalToolCall = { id: string; name: string; args: Record<string, unknown> };

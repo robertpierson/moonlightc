@@ -21,7 +21,7 @@ import { Maker } from "./maker";
 const err = (e: unknown) => toast.error(e instanceof Error ? e.message : String(e));
 const one = (k: Kind) => KINDS.find((x) => x.id === k)!.one;
 
-/** Community: things people made for MoonlightC. Add one in a click, or make and share your own. */
+/** Community: things people made for Stjarna. Add one in a click, or make and share your own. */
 export function Community({ onSignIn }: { onSignIn: () => void }) {
   const user = useUser();
   const [kind, setKind] = useState<Kind>();
@@ -71,7 +71,7 @@ export function Community({ onSignIn }: { onSignIn: () => void }) {
             <h2 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
               <Blocks className="size-6 text-primary" /> Community
             </h2>
-            <p className="max-w-xl text-sm text-muted-foreground">Themes, modes, commands, setups and mods made by people using MoonlightC. Add one in a click, make your own, and see what your friends are up to.</p>
+            <p className="max-w-xl text-sm text-muted-foreground">Themes, modes, commands, setups and mods made by people using Stjarna. Add one in a click, make your own, and see what your friends are up to.</p>
           </div>
           <Button onClick={() => setMaking(true)}>
             <Plus /> Make something

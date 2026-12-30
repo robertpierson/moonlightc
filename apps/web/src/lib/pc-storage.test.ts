@@ -98,7 +98,7 @@ describe("PC storage", () => {
   it("refuses storage requests from a device that isn't connected", async () => {
     const { client } = await connected();
     await expect(new StorageLink(client).call("list", { path: "" })).rejects.toThrow(/allowed/);
-    await expect(client.call("storage.open", {})).rejects.toThrow(/Update MoonlightC/);
+    await expect(client.call("storage.open", {})).rejects.toThrow(/Update Stjarna/);
   });
 
   it("refuses storage requests that aren't end-to-end encrypted", async () => {

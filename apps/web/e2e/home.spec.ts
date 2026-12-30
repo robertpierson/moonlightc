@@ -5,7 +5,7 @@ test("home page: hero, links and footer all work", async ({ page, request }) => 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await expect(page).toHaveTitle("MoonlightC: free AI in your browser");
+  await expect(page).toHaveTitle("Stjarna: free AI in your browser");
   await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(/Free AI,\s*in your browser\./);
 
   // Every internal link on the page resolves.
@@ -19,7 +19,7 @@ test("home page: hero, links and footer all work", async ({ page, request }) => 
 
 test("download page offers the right next step for this device", async ({ page, isMobile }) => {
   await page.goto("/download");
-  await expect(page.getByRole("heading", { name: "Get MoonlightC" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Get Stjarna" })).toBeVisible();
   const primary = page.getByRole("link", { name: /Download for|Open the web app/ }).first();
   await expect(primary).toBeVisible();
   if (isMobile) await expect(primary).toContainText("Android");
@@ -28,7 +28,7 @@ test("download page offers the right next step for this device", async ({ page, 
 
 test("learn: clicking a lesson step jumps the film there; the More menu reaches Learn and Questions", async ({ page, isMobile }) => {
   await page.goto("/learn");
-  await expect(page.getByRole("heading", { name: "Learn MoonlightC" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Learn Stjarna" })).toBeVisible();
   const lesson = page.locator("#connect");
   await lesson.getByRole("button", { name: /Ask anything/ }).click();
   await expect.poll(() => lesson.locator("video").evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(8);
@@ -41,7 +41,7 @@ test("learn: clicking a lesson step jumps the film there; the More menu reaches 
 
 test("PWA: manifest and service worker are served", async ({ request }) => {
   const m = await (await request.get("/manifest.webmanifest")).json();
-  expect(m.name).toBe("MoonlightC");
+  expect(m.name).toBe("Stjarna");
   expect(m.icons.length).toBeGreaterThanOrEqual(3);
   for (const i of m.icons) expect((await request.get(i.src)).status()).toBe(200);
   expect((await request.get("/sw.js")).status()).toBe(200);
@@ -97,7 +97,7 @@ test("every website page loads, links to the others, and the demo video is serve
 
 test("Try it now: a question typed on the website waits in the app's message box, unsent", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Ask MoonlightC anything").fill("What's a good name for a cat?");
+  await page.getByLabel("Ask Stjarna anything").fill("What's a good name for a cat?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue("What's a good name for a cat?");
@@ -127,7 +127,7 @@ test("home page tabs switch what the panel shows, by click and by arrow key", as
   await expect(powers.getByRole("tab", { name: "Browser" })).toBeFocused();
   await expect(page.getByRole("tabpanel", { name: "Browser" }).getByRole("heading", { name: "AI in your browser" })).toBeVisible();
 
-  const places = page.getByRole("tablist", { name: "Ways to use MoonlightC" });
+  const places = page.getByRole("tablist", { name: "Ways to use Stjarna" });
   await places.getByRole("tab", { name: "Chrome" }).click();
   await expect(page.getByRole("tabpanel", { name: "Chrome" }).getByRole("link", { name: "Get the extension" })).toHaveAttribute("href", "/extension");
 });
