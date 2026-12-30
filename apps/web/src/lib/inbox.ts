@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { taskState, type HubTask } from "./hub-tasks";
 import { onOtherWindow } from "./other-windows";
 
-/** One message in the Everything conversation. Kept on this device only. */
+/** One message in the Orbit conversation. Kept on this device only. */
 export interface InboxMessage {
   id: string;
   from: "you" | "moonc";
@@ -19,6 +19,10 @@ export interface InboxMessage {
   channel?: string;
   /** Names of the files sent with it. */
   files?: string[];
+  /** The model that wrote it, when Orbit picked one by itself. */
+  by?: string;
+  /** What it did to answer (commands, files, pages), when Claude Code or your home PC answered. */
+  steps?: string[];
   /** What this reply saved to memory, shown under it. */
   remembered?: string[];
 }
@@ -87,14 +91,15 @@ export function takeTasks(reply: string): { text: string; tasks: string[] } {
 }
 
 /** What the agent is told before each reply: who it is, the date, its jobs and the person's list. */
-export function agentPrompt(tasks: HubTask[], now: Date, call?: { seeing: boolean }, extra: { memories?: string[]; channel?: string; memoryOn?: boolean } = {}) {
+export function agentPrompt(tasks: HubTask[], now: Date, call?: { seeing: boolean }, extra: { memories?: string[]; channel?: string; memoryOn?: boolean; note?: string } = {}) {
   const open = tasks.filter((t) => !t.done);
   const jobs = open.filter((t) => t.job);
   const todo = open.filter((t) => !t.job);
   const state = { needs_you: "ready for them to look at", working: "working on it", waiting: "about to start", todo: "on their list", done: "done" } as const;
   return [
-    `You are Stjarna, texting with this person. Think of a CEO texting their CTO, who is also a good friend: they say what they want, you work out how and see it through. It's ${now.toLocaleString([], { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })}.`,
-    extra.channel ? `This conversation is their "${extra.channel}" channel. Keep to that subject.` : "",
+    `You are Stjarna, texting with this person in the Stjarna app (not ChatGPT, Gemini or Claude, so never point to their menus or features). Think of a CEO texting their CTO, who is also a good friend: they say what they want, you work out how and see it through. It's ${now.toLocaleString([], { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })}.`,
+    extra.channel ? `This chat is called "${extra.channel}".` : "",
+    extra.note ? `Earlier in this chat, as notes: ${extra.note}` : "",
     extra.memories?.length ? `What you know about them (from their memory, which they can see and edit): ${extra.memories.join("; ")}.` : "",
     jobs.length ? `Your jobs: ${jobs.map((t) => `"${t.text}" (${state[taskState(t)]}${t.job?.question ? `, waiting on their answer to: ${t.job.question}` : ""})`).join("; ")}.` : "",
     todo.length ? `Their list: ${todo.map((t) => `${t.text}${t.due ? ` (due ${t.due.replace("T", " ")})` : ""}`).join("; ")}.` : "",
@@ -109,6 +114,12 @@ export function agentPrompt(tasks: HubTask[], now: Date, call?: { seeing: boolea
     .filter(Boolean)
     .join("\n\n");
 }
+
+/** A reply that says work is under way, for checking that some really is. */
+export const promises = (text: string) => /\bon it\b|\bi(?:'|’)?ll (?:get|start|work|look|find|put|make|build|draft|write|check|handle|take care|list|research)\b|\bworking on (?:it|that|this)\b|\blet(?:'|’)?s get (?:this|that|it)\b/i.test(text);
+
+/** Asked when a reply promised work without the line that starts it. */
+export const KEEP_PROMISE = `You told them you're on it, but work only starts with a JOB: line and you didn't write one. If this conversation has work to do, reply with only that JOB: line, with everything the job needs. If there is nothing to do, or you need something from them first, reply with only NONE.`;
 
 /** Takes lines like "JOB: title :: brief" out of a reply. */
 function takeWork(reply: string, word: "JOB" | "PART") {

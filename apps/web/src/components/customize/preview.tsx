@@ -4,8 +4,9 @@ import { useTheme } from "next-themes";
 import { cssTheme, type Look, type ThemeId } from "@/lib/customize";
 
 /** The CSS theme a preview shows: the side of the theme that matches your light/dark mode now. */
-function usePreviewTheme(t: ThemeId) {
-  const dark = useTheme().resolvedTheme !== "light";
+function usePreviewTheme(t: ThemeId, mode?: "dark" | "light") {
+  const { resolvedTheme } = useTheme();
+  const dark = (mode ?? resolvedTheme) !== "light";
   return cssTheme(t, dark) ?? (dark ? "moonlight-dark" : "moonlight");
 }
 
@@ -20,8 +21,8 @@ const FONT: Record<Look["font"], string | undefined> = {
  * A small, true-to-life picture of the chat screen drawn with a look's own colors and layout, so you can see a theme,
  * setup or font before you choose it. It's decoration: screen readers skip it (the option's name says what it is).
  */
-export function AppPreview({ look, theme, className = "", inherit }: { look: Partial<Look>; theme?: ThemeId; className?: string; inherit?: boolean }) {
-  const t = usePreviewTheme(theme ?? look.theme ?? "moonlight");
+export function AppPreview({ look, theme, className = "", inherit, mode }: { look: Partial<Look>; theme?: ThemeId; className?: string; inherit?: boolean; mode?: "dark" | "light" }) {
+  const t = usePreviewTheme(theme ?? look.theme ?? "moonlight", mode);
   const vars: Record<string, string> = {};
   for (const [k, v] of Object.entries(look.overrides ?? {})) vars[`--${k}`] = v;
   if (look.radius !== undefined) vars["--radius"] = `${look.radius}rem`;

@@ -1,6 +1,6 @@
 import type { UIMessage } from "ai";
 import { unzipSync, strFromU8 } from "fflate";
-import type { Chat } from "./store";
+import { getState, updateNow, type Chat } from "./store";
 
 // Chats from ChatGPT or Claude data exports (Settings > Data controls > Export, in either app). Read in the browser;
 // nothing is uploaded. Re-importing the same export doesn't make duplicates (each chat keeps its original id).
@@ -77,4 +77,27 @@ export async function readExport(file: File) {
     return parseExport(JSON.parse(strFromU8(files[name])));
   }
   return parseExport(JSON.parse(strFromU8(bytes)));
+}
+
+/**
+ * Reads exports and adds their chats, newest first, as many as this browser's storage holds (about 5 MB in all).
+ * Says in words what happened.
+ */
+export async function importChats(files: File[]) {
+  const names = new Set<string>();
+  const found = new Map<string, Chat>();
+  for (const f of files) {
+    const { from, chats } = await readExport(f);
+    names.add(from);
+    for (const c of chats) if (!found.has(c.id)) found.set(c.id, c);
+  }
+  const have = new Set(getState().chats.map((c) => c.id));
+  const fresh = [...found.values()].filter((c) => !have.has(c.id)).sort((a, b) => b.updatedAt - a.updatedAt);
+  let room = 4_500_000 - JSON.stringify(getState()).length;
+  const add = fresh.filter((c) => (room -= JSON.stringify(c).length) > 0);
+  const from = [...names].join(" and ");
+  if (add.length) updateNow((st) => ({ ...st, chats: [...st.chats, ...add].sort((a, b) => b.updatedAt - a.updatedAt) }));
+  if (!fresh.length) return `Those ${from} chats are already here.`;
+  const left = fresh.length - add.length;
+  return `Imported ${add.length} chat${add.length === 1 ? "" : "s"} from ${from}.${left ? ` ${left} older ones didn't fit in this browser's storage.` : ""}`;
 }

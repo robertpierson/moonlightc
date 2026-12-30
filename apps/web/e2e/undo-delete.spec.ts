@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { nav } from "./helpers";
+import { settingsPage, nav } from "./helpers";
 
 test("deleting your own command can be undone", async ({ page }) => {
   await page.goto("/app");
   await expect(page.getByRole("combobox", { name: "Message" })).toBeVisible();
   await nav(page, "Settings");
-  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Commands", exact: true }).click();
+  await settingsPage(page, "Memory", "Commands");
   await page.getByLabel("Name").fill("shout");
   await page.getByLabel("What it sends").fill("Say this loudly: {input}");
   await page.getByRole("button", { name: "Add command" }).click();

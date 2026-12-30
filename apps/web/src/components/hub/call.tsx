@@ -132,7 +132,8 @@ export function Call({
           clearInterval(camera);
         }
         if (over) return;
-        if (!said) {
+        // Silence sometimes comes back as "..." and that went out as a message.
+        if (!/[\p{L}\p{N}]/u.test(said)) {
           await rest(200); // nothing said yet: keep listening
           continue;
         }
@@ -193,7 +194,7 @@ export function Call({
 
   const answering = phase !== "listening";
   const status = answering ? (phase === "thinking" ? "Thinking" : "Talking") : muted ? "You're muted" : "Listening";
-  const said = answer.replace(/^\s*[-*]?\s*TASK:.*$/gim, "").trim();
+  const said = answer.replace(/^\s*[-*]?\s*(?:TASK|JOB|REPEAT|REMEMBER):.*$/gim, "").trim();
   return (
     <section aria-label="Call" className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 overflow-y-auto px-4 py-6">

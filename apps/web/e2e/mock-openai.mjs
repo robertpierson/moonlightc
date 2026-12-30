@@ -220,7 +220,9 @@ createServer(async (req, res) => {
 `);
     }
     const sys = body.messages.find((m) => m.role === "system");
-    const prefix = sys ? `[sys: ${sys.content}] ` : "";
+    // Every chat starts with the note that says it's in Stjarna; only the test that asks about it gets it echoed.
+    const rules = sys && !String(JSON.stringify(body.messages?.at(-1)?.content)).includes("which app") ? String(sys.content).replace(/^You are answering inside Stjarna[^\n]*\n*/, "") : sys?.content;
+    const prefix = rules ? `[sys: ${rules}] ` : "";
     if (toolMsg) prompt = "Tool says: " + String(toolMsg.content).slice(0, 300);
     const words = slow ? Array.from({ length: 100 }, (_, i) => `word${i} `) : [prefix + "Echo", " from ", body.model, ": ", prompt];
     if (!body.stream) {

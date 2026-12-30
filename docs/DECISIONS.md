@@ -359,3 +359,15 @@ Why: the owner turned down every flat drawing and picked this one, asking for su
 ## 2026-12-30 Everything: one lead, several helpers, bounded rounds
 What: a job is a loop. The lead either finishes it or hands out 2 to 4 pieces, helpers do them at the same time, the lead checks them and either sends out more or writes the result. At most 5 rounds, busy models are retried after 3, 15 and 60 seconds, finished pieces survive a restart.
 Why: the owner wants to text a goal and have it not stop until it is done. The round limit keeps a model that never settles from spending without end. Alternative: a framework with tool calls for planning, which the smaller free and local models can't follow.
+
+## 2026-12-30 The third tab is Orbit, an AI router
+What: each job goes to the best connected model for its kind of work, and to another company's model when one fails. Free stays on free models, and the on-this-PC setup never leaves the PC. Claude Code and the home PC are used only when picked by hand.
+Why: the owner's name and idea. Those two can change files, so they are never chosen automatically.
+
+## 2026-12-30 Old messages become a note
+What: past a size, everything but the last 8 messages is turned into a short note by the model, and only the note and the newest messages are sent. The full chat stays on screen and on disk. Claude requests also use prompt caching.
+Why: resending the whole chat every time costs the most tokens. Alternative: dropping old messages, which forgets them.
+
+## 2026-12-30 Dialogs in a Clear window blur the page, not the overlay
+What: the page behind a dialog gets a filter blur, and the overlay has no backdrop blur.
+Why: in a see-through window a backdrop blur is drawn over the sharp letters without hiding them, which looked like a glow.

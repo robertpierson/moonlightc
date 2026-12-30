@@ -43,7 +43,7 @@ export async function askModel(m: Picked, turns: Turn[], chatId: string, signal:
   // here too; elsewhere a model on this device can't be reached by the server, so it gets none.
   const local = getProvider(m.conn.providerId).local;
   const tools = web && (!local || !!desktop()) ? { search: getState().searchKey, serverOnly: true } : undefined;
-  const body = { tools, connection: { apiKey: m.conn.apiKey, providerId: m.conn.providerId, baseURL: m.conn.baseURL }, modelId: m.id, permission };
+  const body = { tools, connection: { apiKey: m.conn.apiKey, providerId: m.conn.providerId, baseURL: m.conn.baseURL }, modelId: m.id, permission, thinking: chatId === "compact" ? undefined : getState().thinking };
   let text = "";
   try {
     const stream = await routeLocal(new DefaultChatTransport({ api: "/api/chat" }), () => body).sendMessages({ trigger: "submit-message", chatId, messageId: undefined, messages, abortSignal: signal, body });

@@ -4,6 +4,7 @@
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useTheme } from "next-themes";
 import { applyDistro } from "@/components/customize/look";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,6 +73,7 @@ function Steps() {
   const [heard, setHeard] = useState("");
   const [phone, setPhone] = useState("");
   const [distro, setDistro] = useState<string>();
+  const { setTheme } = useTheme();
 
   useEffect(() => {
     supabase()
@@ -223,7 +225,7 @@ function Steps() {
                   aria-checked={distro === d.id}
                   onClick={() => {
                     setDistro(d.id);
-                    applyDistro(d);
+                    applyDistro(d, setTheme);
                   }}
                   className="rounded-xl border p-3 text-left aria-checked:ring-2 aria-checked:ring-ring/50"
                 >

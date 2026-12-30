@@ -2,6 +2,29 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.7.5",
+    date: "December 30, 2026",
+    title: "Orbit",
+    items: [
+      "The third tab is now Orbit. It sends each job to the best of your models for it, and to another one if the first can't answer.",
+      "Orbit has a calendar. Press a day to add a job or a reminder, once or on repeat, in any time zone.",
+      "Start as many Orbit chats as you like. They share your memory, tasks and jobs.",
+      "Long chats turn older messages into a short note, so each message uses less. Type /compact to do it now.",
+      "Six new packs make answers better and shorter: Front end, Back end, Development, Business, Writing and Research. Orbit picks one by itself.",
+      "Every model now knows it is in Stjarna.",
+      "You can set how hard a model thinks right in Orbit.",
+      "Commands and files it used fold into one line.",
+      "The Private button starts a chat that is never saved.",
+      "Find on this PC brings in your ChatGPT and Claude chats.",
+      "Settings went from 15 tabs to 8, with far less text.",
+      "New looks from the old stories: Rökkr, Mani, Sol, Bifrost, Sindri, Vidar and Odin.",
+      "Light and dark melt into each other.",
+      "Open Stjarna again, or Shift click it in the taskbar, for another window.",
+      "Menus in a Clear window are clear too, and letters behind them no longer glow.",
+      "Fixed: jobs you ask for on a call now start, Trash in Cloud stays in Cloud, and Appearance no longer slides the window up.",
+    ],
+  },
+  {
     version: "0.7.4",
     date: "December 30, 2026",
     title: "Everything, a new logo and new colors",

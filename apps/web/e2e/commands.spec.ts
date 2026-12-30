@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { nav, saveSettings } from "./helpers";
+import { settingsPage, nav, saveSettings } from "./helpers";
 
 test.skip(!!process.env.BASE_URL, "needs the local mock provider");
 
@@ -45,7 +45,7 @@ test("commands: / opens the menu, prompts fill in, /model switches, your own com
 
   // Your own command, made in Settings > Commands.
   await nav(page, "Settings");
-  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Commands", exact: true }).click();
+  await settingsPage(page, "Memory", "Commands");
   await page.getByLabel("Name").fill("shout");
   await page.getByLabel("What it sends").fill("Say this loudly: {input}");
   await page.getByRole("button", { name: "Add command" }).click();

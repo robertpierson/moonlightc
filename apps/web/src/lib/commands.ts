@@ -26,6 +26,8 @@ export const BUILT_IN: ChatCommand[] = [
   { name: "help", does: "Show every command", example: "/help", kind: "action", from: "Built in" },
   { name: "new", does: "Start a new session", example: "/new", kind: "action", from: "Built in" },
   { name: "clear", does: "Start a new session (same as /new)", example: "/clear", kind: "action", from: "Built in" },
+  { name: "private", does: "Start a private chat: not saved, no memory used", example: "/private", kind: "action", from: "Built in" },
+  { name: "compact", does: "Turn older messages into a short note, so each message uses less", example: "/compact", kind: "action", from: "Built in" },
   { name: "loop", args: "how often, then a message (or stop)", does: "Send a message again and again while this chat is open", example: "/loop 10m check the build and fix what broke", kind: "action", from: "Built in" },
   { name: "model", args: "a model's name", does: "Switch model", example: "/model claude", kind: "action", from: "Built in" },
   { name: "preview", args: "a port or localhost address", does: "Show a site running on this computer", example: "/preview 5173", kind: "action", from: "Built in" },

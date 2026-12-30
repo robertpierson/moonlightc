@@ -54,7 +54,7 @@ export function RemoteSettings({ onSetup }: { onSetup: () => void }) {
           <div className="grid gap-0.5">
             <span className="font-medium">Set up this PC for when I&apos;m away {done.away && <span className="text-sm font-normal text-emerald-600">(done)</span>}</span>
             <span className="text-sm text-muted-foreground">
-              One click: remote control on, this is your home PC, your devices connect without asking, Stjarna starts with Windows and the PC stays awake. Windows then asks &quot;Yes&quot; once to let a router or Wi-Fi plug wake it and to stop Windows Update from restarting the PC by itself.
+              Turns on everything below, starts Stjarna with Windows and keeps the PC awake. Windows asks &quot;Yes&quot; once.
             </span>
           </div>
           <Button
@@ -82,7 +82,7 @@ export function RemoteSettings({ onSetup }: { onSetup: () => void }) {
           <div className="grid gap-0.5">
             <span className="font-medium">Sign in to Windows by itself after a restart {done.autoSignIn && <span className="text-sm font-normal text-emerald-600">(on)</span>}</span>
             <span className="text-sm text-muted-foreground">
-              Windows&apos; sign-in screen is the one place no app can type, so after a restart nothing works until someone signs in. With this, it signs in by itself. Anyone who can touch this PC gets in too, so only do it if it&apos;s somewhere safe. Click, say Yes, then in the box that opens untick &quot;Users must enter a user name and password&quot;, click OK and type your Microsoft account password there.
+              So remote control works after a restart. Anyone who can touch this PC gets in too. In the box that opens, untick &quot;Users must enter a user name and password&quot;, click OK and type your Microsoft password.
             </span>
           </div>
           <Button
@@ -102,7 +102,7 @@ export function RemoteSettings({ onSetup }: { onSetup: () => void }) {
             <div className="grid gap-0.5">
               <span className="font-medium">Type my PIN from my other devices {done.pinHelper && <span className="text-sm font-normal text-emerald-600">(on)</span>}</span>
               <span className="text-sm text-muted-foreground">
-                Windows ignores remote typing in its own PIN and password boxes, like the one a website&apos;s passkey opens. This adds a small helper with administrator rights that can only type into those boxes. Anyone who gets into your remote control could then use them too, if they know your PIN. Do this at the PC: Windows asks &quot;Yes&quot;, and remote control can&apos;t see that question.
+                Adds a helper with administrator rights that types only into Windows&apos; PIN boxes. Anyone in your remote control who knows your PIN could use it. Turn it on at the PC.
               </span>
             </div>
             <Button
@@ -144,7 +144,7 @@ export function RemoteSettings({ onSetup }: { onSetup: () => void }) {
           <div className="grid gap-0.5">
             <span className="font-medium">Let my other devices control this PC</span>
             <span className="text-sm text-muted-foreground">
-              This PC shows up as <strong>{name || "…"}</strong> under Cloud &gt; Your computers on your phone or other computers. Each new device has to be allowed here first. While this is on, the PC stays awake (screen on, no auto-lock) and Stjarna starts with Windows.
+              Shows up as <strong>{name || "…"}</strong> in Cloud. You allow each new device here first. The PC stays awake while this is on.
             </span>
           </div>
           <Switch aria-label="Let my other devices control this PC" checked={enabled} onCheckedChange={(v) => update((s) => ({ ...s, remoteEnabled: v }))} />
@@ -154,7 +154,7 @@ export function RemoteSettings({ onSetup }: { onSetup: () => void }) {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
             <div className="grid gap-0.5">
               <span className="font-medium">Make this my home PC</span>
-              <span className="text-sm text-muted-foreground">On your phone or laptop, the agent can then work in this PC&apos;s folders and run commands here (you approve each change). Leave this PC on and signed in.</span>
+              <span className="text-sm text-muted-foreground">From your other devices, the agent can work in this PC&apos;s folders. You approve each change.</span>
             </div>
             <Switch
               aria-label="Make this my home PC"
@@ -173,7 +173,7 @@ export function RemoteSettings({ onSetup }: { onSetup: () => void }) {
             <div className="grid gap-0.5">
               <span className="font-medium">Allow my devices without asking</span>
               <span className="text-sm text-muted-foreground">
-                For when you&apos;re away from this PC: your own devices (signed in with two-step sign-in) connect without clicking Allow here. The orange frame, notification, activity log and Ctrl+Alt+Shift+M still work. Only turn this on if your account and authenticator are safe.
+                Your own devices, signed in with two-step sign-in, connect without a click here. Only turn this on if your account is safe. Ctrl+Alt+Shift+M always stops it.
               </span>
             </div>
             <Switch aria-label="Allow my devices without asking" checked={trust} onCheckedChange={(v) => b.remote.setTrusted(v).then(setTrust)} />

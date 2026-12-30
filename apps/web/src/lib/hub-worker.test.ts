@@ -1,13 +1,26 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("./store", () => ({ getState: () => ({ connections: [], chats: [], projects: [] }), findModel: () => undefined }));
+type Ref = { connectionId: string; modelId: string };
+type Conn = { id: string; providerId: string; models: { id: string; name: string }[] };
+const app = vi.hoisted(() => {
+  const start = () => ({ connections: [{ id: "c", providerId: "openai", models: [{ id: "m", name: "M" }] }] as Conn[], chats: [], projects: [] }) as Record<string, unknown> & { connections: Conn[] };
+  return { start, state: start() };
+});
+vi.mock("./store", () => ({
+  getState: () => app.state,
+  findModel: (r?: Ref) => {
+    const conn = app.state.connections.find((c) => c.id === r?.connectionId);
+    const model = conn?.models.find((m) => m.id === r?.modelId);
+    return conn && model ? { conn, model } : undefined;
+  },
+}));
 const level = vi.hoisted(() => ({ now: "risky" }));
 vi.mock("./agent-level", () => ({ agentLevel: () => level.now }));
-const asks = vi.hoisted(() => ({ seen: [] as { text: string; permission?: string }[], answers: [] as string[] }));
+const asks = vi.hoisted(() => ({ seen: [] as { text: string; permission?: string }[], answers: [] as string[], down: [] as string[] }));
 vi.mock("./ask", () => ({
-  pickModel: () => ({ id: "m", name: "M", conn: { id: "c", providerId: "openai" } }),
-  askModel: async (_m: unknown, turns: { text: string }[], _c: string, _s: unknown, _o: unknown, _w: boolean, permission?: string) => {
+  askModel: async (m: { conn: { id: string } }, turns: { text: string }[], _c: string, _s: unknown, _o: unknown, _w: boolean, permission?: string) => {
     asks.seen.push({ text: turns[0].text, permission });
+    if (asks.down.includes(m.conn.id)) throw new Error("Incorrect API key provided");
     return asks.answers.shift() ?? "Finished.";
   },
 }));
@@ -15,7 +28,7 @@ const mem = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) });
 for (const [k, v] of Object.entries({ window: globalThis, addEventListener: vi.fn(), dispatchEvent: vi.fn() })) vi.stubGlobal(k, v);
 const { readHubTasks, writeHubTasks } = await import("./hub-tasks");
-const { workOn, approves, claudePermission, passing, splitQuestion, workPrompt } = await import("./hub-worker");
+const { kindOf, workerModel, workOn, approves, claudePermission, passing, splitQuestion, workPrompt } = await import("./hub-worker");
 
 describe("a background job", () => {
   it("keeps a question it ends on apart from its result", () => {
@@ -89,5 +102,47 @@ describe("a background job", () => {
     await vi.waitFor(() => expect(asks.seen).toHaveLength(3));
     expect(asks.seen[2].permission).toBe("plan");
     level.now = "risky";
+  });
+});
+
+describe("Orbit's router", () => {
+  const anthropic = { id: "a", providerId: "anthropic", models: [{ id: "claude-opus-4-1", name: "Claude Opus 4.1" }, { id: "claude-haiku-4-5", name: "Claude Haiku 4.5" }] };
+  const openai = { id: "o", providerId: "openai", models: [{ id: "gpt-5", name: "GPT-5" }] };
+  const ollama = { id: "l", providerId: "ollama", models: [{ id: "llama3.2:3b", name: "llama3.2:3b" }] };
+  const code = { id: "cc", providerId: "claude-code", models: [{ id: "opus", name: "Opus" }] };
+  const set = (s: object) => (app.state = { ...app.start(), ...s });
+
+  it("sends each kind of work to the model that suits it", () => {
+    set({ connections: [anthropic] });
+    expect(workerModel("thinking")?.id).toBe("claude-opus-4-1");
+    expect(workerModel("quick")?.id).toBe("claude-haiku-4-5");
+    expect(kindOf("fix this python bug")).toBe("coding");
+    expect(kindOf("find me a car")).toBe("everyday"); // short, but not a small job
+    expect(kindOf("what is this", true)).toBe("vision");
+  });
+  it("follows your own picks, and a model you choose for Orbit wins over everything", () => {
+    set({ connections: [anthropic, openai], autoPicks: { coding: { connectionId: "o", modelId: "gpt-5" } } });
+    expect(workerModel("coding")?.id).toBe("gpt-5");
+    set({ connections: [anthropic, openai], hubModel: { connectionId: "a", modelId: "claude-haiku-4-5" } });
+    expect(workerModel("thinking")?.id).toBe("claude-haiku-4-5");
+    expect(workerModel("thinking", ["a"])).toBeUndefined();
+  });
+  it("never picks Claude Code by itself, and keeps to this PC when your setup says so", () => {
+    set({ connections: [code], autoPicks: { everyday: { connectionId: "cc", modelId: "opus" } } });
+    expect(workerModel()).toBeUndefined();
+    set({ connections: [anthropic, ollama], distroId: "offline" });
+    expect(workerModel("thinking")?.conn.id).toBe("l");
+    expect(workerModel("thinking", ["l"])).toBeUndefined();
+  });
+  it("lets another AI take over when one can't answer, and says who did the work", async () => {
+    set({ connections: [anthropic, openai] });
+    asks.down.push(workerModel()!.conn.id);
+    const other = asks.down[0] === "a" ? "o" : "a";
+    writeHubTasks([{ id: "r", text: "Write a poem", createdAt: 0, job: { brief: "short", state: "waiting" } }]);
+    workOn("r");
+    await vi.waitFor(() => expect(readHubTasks()[0].result).toBe("Finished."));
+    expect((other === "o" ? openai : anthropic).models.map((m) => m.name)).toContain(readHubTasks()[0].by);
+    asks.down.length = 0;
+    app.state = app.start();
   });
 });

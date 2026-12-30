@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { nav } from "./helpers";
+import { settingsPage, nav } from "./helpers";
 
 // A tiny PNG (1x1 purple pixel).
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
@@ -7,7 +7,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 test("the same profile picture can be chosen again after removing it", async ({ page }) => {
   await page.goto("/app");
   await nav(page, "Settings");
-  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Profile" }).click();
+  await settingsPage(page, "Account", "Profile");
   const input = page.locator('input[type="file"][accept="image/*"]');
   const file = { name: "me.png", mimeType: "image/png", buffer: PNG };
   await input.setInputFiles(file);

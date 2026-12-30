@@ -1,18 +1,25 @@
 import { expect, test } from "@playwright/test";
-import { nav, openMenu, saveSettings } from "./helpers";
+import { settingsPage, nav, openMenu, saveSettings } from "./helpers";
 
 const go = nav;
 
 test("distros restyle the app and change which sections show", async ({ page }) => {
   await page.goto("/app");
   await go(page, "Customize");
-  await page.getByRole("button", { name: /^Forge/ }).click();
-  // The app is light by default, so Forge's Graphite family shows its light side, Silver.
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "silver");
+  await page.getByRole("button", { name: /^Sindri/ }).click();
+  // The app is light by default, so the setup shows its light side.
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "hearth-light");
   await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
 
-  await page.getByRole("button", { name: /^Moon\b/ }).click();
-  await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
+  // Rökkr is a dark one, so picking it turns dark on.
+  await page.getByRole("button", { name: /^Rökkr/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dusk");
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  // The window itself never scrolls (it used to slide up when a setup was picked).
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+
+  await page.getByRole("button", { name: /^Mani\b/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", /^moonstone/);
   await go(page, "Chat");
   await expect(page.getByLabel("Message", { exact: true })).toHaveClass(/min-h-20/);
   await openMenu(page);
@@ -97,7 +104,7 @@ test("shortcuts can be rebound", async ({ page, isMobile }) => {
 test("profile name and picture, and saving your own theme", async ({ page }) => {
   await page.goto("/app");
   await nav(page, "Settings");
-  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Profile" }).click();
+  await settingsPage(page, "Account", "Profile");
   await page.getByLabel("Your name").fill("Shawn Moon");
   // A 1x1 PNG is enough to exercise the picture path.
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
@@ -126,7 +133,7 @@ test("profile name and picture, and saving your own theme", async ({ page }) => 
 test("Settings changes wait for Save; Cancel puts them back; leaving with unsaved changes is blocked", async ({ page }) => {
   await page.goto("/app");
   await go(page, "Settings");
-  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Profile" }).click();
+  await settingsPage(page, "Account", "Profile");
   const bar = page.getByRole("region", { name: "Unsaved changes" });
   await expect(bar).toHaveCount(0);
   await page.getByLabel("Your name").fill("Draft name");
@@ -184,23 +191,23 @@ test("appearance levels: Simple shows a few choices, Full control shows fonts, t
 test("ready-made modes: add one in a click and it joins your modes", async ({ page }) => {
   await page.goto("/app");
   await nav(page, "Settings");
-  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Modes" }).click();
+  await settingsPage(page, "Memory", "Modes");
   await page.getByRole("button", { name: "Add Interview coach" }).click();
   await expect(page.getByRole("button", { name: "Interview coach added" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Edit Interview coach" })).toBeVisible();
   await saveSettings(page);
   await page.reload();
   await nav(page, "Settings");
-  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Modes" }).click();
+  await settingsPage(page, "Memory", "Modes");
   await expect(page.getByRole("button", { name: "Edit Interview coach" })).toBeVisible();
 });
 
 test("trying a ready-made setup in Settings says it still needs Save", async ({ page }) => {
   await page.goto("/app");
   await go(page, "Customize");
-  await page.getByRole("button", { name: /^Studio.*For making/ }).click();
+  await page.getByRole("button", { name: /^Bifrost.*For making/ }).click();
   // Unsaved: the bar asks for Save, and no "applied" toast claims it's done.
   await expect(page.getByRole("region", { name: "Unsaved changes" })).toBeVisible();
-  await expect(page.getByText("Studio applied.")).toHaveCount(0);
+  await expect(page.getByText("Bifrost applied.")).toHaveCount(0);
   await page.getByRole("region", { name: "Unsaved changes" }).getByRole("button", { name: "Cancel" }).click();
 });

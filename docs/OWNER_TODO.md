@@ -23,7 +23,7 @@ Your reenvision-test site used up the allowance: about 28,600 of its requests fa
 4. Ask: how many contributions do I have this year. The page glows blue while it reads.
 5. If Home PC isn't in the menu, open https://moonlightc.vercel.app/app in the same Chrome, sign in with your two-step code, then open the panel again.
 
-## Desktop 0.7.4 (Stjarna): say "publish 0.7.4"
+## Desktop 0.7.5 (Stjarna): say "publish 0.7.5"
 It goes on your own PC first. Publishing gives it to everyone else.
 
 ## New name: places only you can change (whenever, nothing breaks meanwhile)

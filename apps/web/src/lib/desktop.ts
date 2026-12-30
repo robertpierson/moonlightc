@@ -256,6 +256,8 @@ export interface MooncBridge {
     /** Native "Allow this program?" dialog. Returns true if the user allowed it. */
     approve(command: string, args: string[]): Promise<boolean>;
   };
+  /** Chat exports from ChatGPT or Claude found in Downloads, Desktop and Documents. */
+  exports?: { find(): Promise<{ id: string; name: string }[]>; read(id: string): Promise<Uint8Array<ArrayBuffer> | null> };
   files: {
     /** Pick a folder and write the project there (in a new subfolder). Returns the folder, or null if cancelled. */
     saveProject(name: string, files: Record<string, string>): Promise<string | null>;

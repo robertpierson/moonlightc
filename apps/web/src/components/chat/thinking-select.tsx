@@ -17,15 +17,15 @@ export function ThinkingSelect({ model }: { model?: ModelRef }) {
   const value = thinking && levels.includes(thinking as ThinkingLevel) ? thinking : "default";
   return (
     <Select value={value} onValueChange={(v) => update((s) => ({ ...s, thinking: v === "default" ? undefined : v }))}>
-      <SelectTrigger size="sm" aria-label="Thinking" className="h-8 w-auto gap-1 border-0 bg-transparent shadow-none dark:bg-transparent">
+      <SelectTrigger size="sm" aria-label="Effort" className="h-8 w-auto gap-1 border-0 bg-transparent shadow-none dark:bg-transparent">
         <Brain className="size-3.5" />
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="default">Default thinking</SelectItem>
+        <SelectItem value="default">Default effort</SelectItem>
         {levels.map((l) => (
           <SelectItem key={l} value={l}>
-            {THINKING_LABELS[l]} thinking
+            {THINKING_LABELS[l]} effort
           </SelectItem>
         ))}
       </SelectContent>

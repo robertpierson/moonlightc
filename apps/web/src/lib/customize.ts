@@ -5,6 +5,12 @@ export type ViewId = (typeof VIEWS)[number];
 
 export const THEMES = [
   { id: "moonlight", name: "Pale sun", note: "Fjord blue and pale sun" },
+  { id: "dusk", name: "Twilight", note: "Soft pastel dusk" },
+  { id: "moonstone", name: "Moonstone", note: "Silver blue" },
+  { id: "aurora", name: "Aurora", note: "Northern lights" },
+  { id: "hearth", name: "Hearth", note: "Warm glow of a fire" },
+  { id: "pine", name: "Pine", note: "Quiet northern forest" },
+  { id: "raven", name: "Raven", note: "Feather gray and lavender" },
   { id: "silver", name: "Silver", note: "Metallic glass" },
   { id: "graphite", name: "Graphite", note: "Neutral gray" },
   { id: "midnight", name: "Midnight", note: "Deep blue" },
@@ -28,6 +34,12 @@ export type ThemeId = (typeof THEMES)[number]["id"];
 // Every theme has a dark and a light side and follows your light/dark mode. The light-only themes from before
 // became the light side of a family, so old saved choices still work.
 const PAIRS: Partial<Record<ThemeId, [dark: string, light: string]>> = {
+  dusk: ["dusk", "dusk-light"],
+  moonstone: ["moonstone", "moonstone-light"],
+  aurora: ["aurora", "aurora-light"],
+  hearth: ["hearth", "hearth-light"],
+  pine: ["pine", "pine-light"],
+  raven: ["raven", "raven-light"],
   graphite: ["graphite", "silver"],
   midnight: ["midnight", "frost"],
   cobalt: ["cobalt", "frost"],
@@ -81,6 +93,8 @@ export const LookSchema = z.object({
     })
     .default({ blur: 0, hue: 0, saturate: 1, brightness: 1, effect: "none", amount: 1 }),
   density: z.enum(["comfortable", "compact"]).default("comfortable"),
+  /** The star on the start screen turns slowly. */
+  starStill: z.boolean().optional(),
   bigInput: z.boolean().default(false),
   // New installs start focused: Subscriptions and Community are one switch away in Appearance.
   hidden: z.array(z.enum(VIEWS)).default(["subscriptions", "automations", "friends"]),
@@ -118,6 +132,8 @@ export const DistroSchema = z.object({
   name: z.string().min(1).max(40),
   description: z.string().max(200).default(""),
   look: LookSchema,
+  /** A setup made for the dark (or the light) switches to it. */
+  mode: z.enum(["dark", "light"]).optional(),
   defaultModeId: z.string().max(64).optional(),
   onlyLocal: z.boolean().default(false),
 });
@@ -128,17 +144,19 @@ export const DEFAULT_LOOK: Look = LookSchema.parse({ theme: "moonlight" });
 const all: ViewId[] = [...VIEWS];
 const except = (...keep: ViewId[]) => all.filter((v) => !keep.includes(v) && v !== "customize");
 
+// Named after Old Norse, where the ids are older. Each keeps its job and wears one of the soft themes.
 export const DISTROS: Distro[] = [
-  { id: "moon", name: "Moon", description: "Just chat, with a big input. Nothing else in the way.", look: { ...DEFAULT_LOOK, bigInput: true, hidden: except("chat") }, onlyLocal: false },
-  { id: "balanced", name: "Balanced", description: "The default: chat, models, studio and community, without the extras.", look: { ...DEFAULT_LOOK }, onlyLocal: false },
-  { id: "studio", name: "Studio", description: "For making images, video and voices.", look: { ...DEFAULT_LOOK, theme: "midnight", hidden: except("chat", "studio") }, onlyLocal: false },
-  { id: "forge", name: "Forge", description: "For coding: chat, terminals, projects and connections.", look: { ...DEFAULT_LOOK, theme: "graphite", hidden: except("chat", "terminal", "projects", "connections", "models") }, defaultModeId: "coder", onlyLocal: false },
-  { id: "offline", name: "Private", description: "Only models on this PC show in the model menu, so nothing you type leaves it.", look: { ...DEFAULT_LOOK, theme: "paper", hidden: except("chat", "models", "terminal") }, onlyLocal: true },
-  { id: "command", name: "Command", description: "Every section on, in a dense layout.", look: { ...DEFAULT_LOOK, density: "compact", hidden: [] }, onlyLocal: false },
+  { id: "rokkr", name: "Rökkr", description: "Twilight. Soft pastel dark that is easy on the eyes, with the usual sections.", look: { ...DEFAULT_LOOK, theme: "dusk" }, mode: "dark", onlyLocal: false },
+  { id: "moon", name: "Mani", description: "The moon. Just chat, with a big input. Nothing else in the way.", look: { ...DEFAULT_LOOK, theme: "moonstone", bigInput: true, hidden: except("chat") }, onlyLocal: false },
+  { id: "balanced", name: "Sol", description: "The sun, and the default: chat, models, studio and community, without the extras.", look: { ...DEFAULT_LOOK }, onlyLocal: false },
+  { id: "studio", name: "Bifrost", description: "The rainbow bridge. For making images, video and voices.", look: { ...DEFAULT_LOOK, theme: "aurora", hidden: except("chat", "studio") }, onlyLocal: false },
+  { id: "forge", name: "Sindri", description: "The master smith. For coding: chat, terminals, projects and connections.", look: { ...DEFAULT_LOOK, theme: "hearth", hidden: except("chat", "terminal", "projects", "connections", "models") }, defaultModeId: "coder", onlyLocal: false },
+  { id: "offline", name: "Vidar", description: "The silent god. Only models on this PC show in the model menu, so nothing you type leaves it.", look: { ...DEFAULT_LOOK, theme: "pine", hidden: except("chat", "models", "terminal") }, onlyLocal: true },
+  { id: "command", name: "Odin", description: "The one who sees everything. Every section on, in a dense layout.", look: { ...DEFAULT_LOOK, theme: "raven", density: "compact", hidden: [] }, onlyLocal: false },
 ];
 
 /** How much each ready-made setup shows, simplest first (shown on its card). */
-export const DISTRO_LEVEL: Record<string, [number, string]> = { moon: [1, "Simplest"], balanced: [2, "Balanced"], studio: [2, "Focused"], forge: [3, "Focused"], offline: [2, "Focused"], command: [4, "Everything"] };
+export const DISTRO_LEVEL: Record<string, [number, string]> = { rokkr: [2, "Basic"], moon: [1, "Simplest"], balanced: [2, "Balanced"], studio: [2, "Focused"], forge: [3, "Focused"], offline: [2, "Focused"], command: [4, "Everything"] };
 
 /** Shareable link payload (base64url JSON). Everything is validated before it's offered to the user. */
 export function encodeDistro(d: Distro) {

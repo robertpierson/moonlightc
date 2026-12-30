@@ -68,7 +68,7 @@ export const blockText = (content: Block[] = []) =>
   content
     .map((c) => `${c.text ?? ""}\n${typeof c.content === "string" ? c.content : (c.content ?? []).map((x) => x.text ?? "").join("\n")}`)
     .join("\n");
-const VERB: Record<string, string> = { Bash: "Ran", Edit: "Edited", MultiEdit: "Edited", Write: "Wrote", Read: "Read", Glob: "Looked for", Grep: "Searched for", WebFetch: "Opened", WebSearch: "Searched the web for", NotebookEdit: "Edited", Task: "Started a helper for", TodoWrite: "Updated its to-do list" };
+const VERB: Record<string, string> = { Bash: "Ran", PowerShell: "Ran", Edit: "Edited", MultiEdit: "Edited", Write: "Wrote", Read: "Read", Glob: "Looked for", Grep: "Searched for", WebFetch: "Opened", WebSearch: "Searched the web for", NotebookEdit: "Edited", Task: "Started a helper for", TodoWrite: "Updated its to-do list" };
 // Its steps in the shared browser tab.
 const TAB_STEP: Record<string, string> = { browser_tabs: "Looked at the shared tabs", browser_read: "Read the page", browser_click: "Clicked", browser_type: "Typed in", browser_scroll: "Scrolled", browser_open: "Opened" };
 /** What Claude Code said and did, as text: its words, plus one short line per step (ran a command, edited a file...). */
@@ -81,7 +81,7 @@ export function claudeText(content: Block[] = []) {
       const tab = c.name.startsWith("mcp__moonlightc__") ? TAB_STEP[c.name.slice(17)] : undefined;
       if (tab) return [`*${tab}*${i.url || i.text ? ` \`${String(i.url ?? i.text).slice(0, 160).replace(/`/g, "'")}\`` : ""}`];
       // A command's own plain-English description beats the raw command; a file shows by its name, not its full path.
-      if (c.name === "Bash" && typeof i.description === "string" && i.description.trim()) return [`*${i.description.trim().split("\n")[0].slice(0, 160)}*`];
+      if ((c.name === "Bash" || c.name === "PowerShell") && typeof i.description === "string" && i.description.trim()) return [`*${i.description.trim().split("\n")[0].slice(0, 160)}*`];
       const file = i.file_path ?? i.notebook_path;
       const what = String(file ? String(file).split(/[\\/]/).pop() : (i.command ?? i.pattern ?? i.url ?? i.query ?? i.description ?? "")).split("\n")[0].slice(0, 160);
       const verb = VERB[c.name] ?? `Used ${c.name}`;

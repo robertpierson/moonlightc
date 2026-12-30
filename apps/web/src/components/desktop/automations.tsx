@@ -46,7 +46,7 @@ function Editor({ onDone }: { onDone: () => void }) {
         <div className="grid gap-1.5">
           <Label htmlFor="auto-when">When</Label>
           <Select
-            value={a.schedule.kind === "hourly" ? `h${a.schedule.every}` : a.schedule.weekdaysOnly ? "weekdays" : "daily"}
+            value={a.schedule.kind === "hourly" ? `h${a.schedule.every}` : a.schedule.kind === "daily" && a.schedule.weekdaysOnly ? "weekdays" : "daily"}
             onValueChange={(v) => setA({ ...a, schedule: v.startsWith("h") ? { kind: "hourly", every: Number(v.slice(1)) } : { kind: "daily", time: a.schedule.kind === "daily" ? a.schedule.time : "08:00", weekdaysOnly: v === "weekdays" } })}
           >
             <SelectTrigger id="auto-when" className="w-40">

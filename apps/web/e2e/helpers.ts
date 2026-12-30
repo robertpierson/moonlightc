@@ -11,7 +11,24 @@ export async function openMenu(page: Page) {
 }
 
 // These live inside Settings now.
-const SETTINGS: Record<string, string> = { Connections: "Connectors", Customize: "Appearance", Mods: "Plugins & mods", "Local models": "Local models", Memory: "General", Usage: "Models & usage", Commands: "Commands" };
+const SETTINGS: Record<string, [tab: string, page: string]> = {
+  Connections: ["Add-ons", "Connectors"],
+  Customize: ["Appearance", "Appearance"],
+  Mods: ["Add-ons", "Plugins & mods"],
+  "Local models": ["Models", "Local models"],
+  Memory: ["Memory", "Memory"],
+  Usage: ["Models", "Models & usage"],
+  Commands: ["Memory", "Commands"],
+};
+
+/** Opens a page in Settings: its tab on the left, then the page (a tab with only one page is named after it). */
+export async function settingsPage(page: Page, tab: string, name: string) {
+  const button = page.getByRole("navigation", { name: "Settings", exact: true }).getByRole("button", { name: new RegExp(`^(${tab}|${name})$`) });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-current", "page");
+  const pages = page.getByRole("navigation", { name: `${tab} pages` });
+  if (await pages.count()) await pages.getByRole("button", { name, exact: true }).click();
+}
 
 /** Keep whatever was changed in Settings (the Save / Reset bar blocks leaving otherwise). */
 export async function saveSettings(page: Page) {
@@ -23,7 +40,7 @@ export async function saveSettings(page: Page) {
 }
 
 // These left the side menu: they open from the command palette (and from the chat sidebar / composer).
-const PALETTE: Record<string, string> = { Code: "Code", Projects: "Folders", Compare: "Compare", Subscriptions: "Subscriptions", Hub: "Everything" };
+const PALETTE: Record<string, string> = { Code: "Code", Projects: "Folders", Compare: "Compare", Subscriptions: "Subscriptions", Hub: "Orbit" };
 
 export async function nav(page: Page, name: string) {
   if (!SETTINGS[name] && name !== "Settings") await saveSettings(page);
@@ -47,9 +64,8 @@ export async function nav(page: Page, name: string) {
   await openMenu(page);
   if (SETTINGS[name]) {
     await page.getByRole("button", { name: "Settings", exact: true }).click();
-    await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: SETTINGS[name], exact: true }).click();
-    // Memory opens from its row in General; Usage by day is folded inside Models & usage.
-    if (name === "Memory") await page.getByRole("button", { name: "See what it remembers" }).click();
+    await settingsPage(page, ...SETTINGS[name]);
+    // Usage by day is folded inside Models & usage.
     if (name === "Usage") await page.getByText("Usage by day and by model").click();
     return;
   }

@@ -56,6 +56,7 @@ import { NewProject } from "@/components/code/new-project";
 import { useCodeProjects } from "@/lib/code-store";
 import { CoworkAccess } from "@/components/cowork/cowork-access";
 import type { SettingsSection } from "@/components/settings/settings";
+import { useTheme } from "next-themes";
 import { applyDistro, LookApplier, useLook } from "@/components/customize/look";
 import { decodeDistro, DISTROS, matchShortcut, type Distro } from "@/lib/customize";
 import { desktop } from "@/lib/desktop";
@@ -89,7 +90,7 @@ import { noteSource } from "@/lib/first-message";
 import { CommandPalette } from "./command-palette";
 import { AllChats, NEW_FOLDER_EVENT, Sidebar } from "./sidebar";
 
-const VIEW_TITLES: Record<View, string> = { chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All sessions", cowork: "Cloud", code: "Code", hub: "Everything", subscriptions: "Subscriptions", library: "Folders", studio: "Studio", compare: "Ask several models", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
+const VIEW_TITLES: Record<View, string> = { chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All sessions", cowork: "Cloud", code: "Code", hub: "Stjarna Orbit", subscriptions: "Subscriptions", library: "Folders", studio: "Studio", compare: "Ask several models", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
 
 function distroDefaultMode() {
   const s = getState();
@@ -228,6 +229,7 @@ function Inner({ panel }: { panel: boolean }) {
   const [draftModel, setDraftModel] = useState<ModelRef>();
   const [draftMode, setDraftMode] = useState(() => distroDefaultMode() ?? "general");
   const look = useLook();
+  const { setTheme } = useTheme();
   const [offer, setOffer] = useState<Distro | undefined>(() => {
     const raw = new URLSearchParams(location.search).get("distro");
     if (!raw) return undefined;
@@ -392,6 +394,11 @@ function Inner({ panel }: { panel: boolean }) {
     setView(ws);
     setWorkspace(ws);
     setNavOpen(false);
+  };
+  const privateChat = (on: boolean) => {
+    if (blocked()) return;
+    start(newChat(), "chat");
+    setDraftMode(on ? "private" : (distroDefaultMode() ?? "general"));
   };
   // "Continue in a new chat": the AI summarizes the old chat and the summary waits in a new chat's message box.
   const startRef = useRef(start);
@@ -660,7 +667,7 @@ ${summary}
   const chatView = (
     <ChatView
       key={chat.id}
-      actions={{ newChat: () => start(), pickModel }}
+      actions={{ newChat: () => start(), privateChat: () => privateChat(true), pickModel }}
       cowork={view === "cowork" || view === "remote" || view === "storage"}
       panel={panel}
       chat={chat}
@@ -731,8 +738,10 @@ ${summary}
           <SectionNav workspace={workspace} view={view} onChange={go} hidden={look.hidden} />
         </div>
       )}
-      {view === "hub" ? (
-        <AgentSidebar onPick={() => setNavOpen(false)} onMemory={() => openSettings("memory")} />
+      {/* Settings opened from Orbit keeps Orbit's own list, not the chat list. */}
+      {workspace === "hub" ? (
+        <AgentSidebar
+          onPick={() => go("hub")} onMemory={() => openSettings("memory")} />
       ) : (
         <Sidebar
           top={
@@ -819,7 +828,7 @@ ${summary}
           <span className="flex-1">
             Someone shared a setup with you: <strong>{offer.name}</strong>. It only changes how Stjarna looks and which sections you see.
           </span>
-          <Button size="sm" onClick={() => (applyDistro(offer), setOffer(undefined))}>
+          <Button size="sm" onClick={() => (applyDistro(offer, setTheme), setOffer(undefined))}>
             Apply {offer.name}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setOffer(undefined)}>
@@ -1077,6 +1086,10 @@ ${summary}
                 </>
               ) : (
                 <>
+                  {/* Nothing in it is saved or remembered. On a chat with messages it opens a new one. */}
+                  <Button variant="ghost" size="sm" aria-pressed={!!mode.private} title={mode.private ? "Back to a normal chat" : "Private chat: not saved, no memory used"} className="aria-pressed:bg-accent aria-pressed:font-medium" onClick={() => privateChat(!mode.private)}>
+                    Private
+                  </Button>
                   <Button variant="ghost" size="icon" aria-label="Models and keys" onClick={() => setKeysOpen(true)}>
                     <KeyRound />
                   </Button>

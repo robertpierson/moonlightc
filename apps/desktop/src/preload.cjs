@@ -219,6 +219,7 @@ contextBridge.exposeInMainWorld("moonc", {
     ipcRenderer.on("deep-link", fn);
     return () => ipcRenderer.removeListener("deep-link", fn);
   },
+  exports: { find: () => invoke("exports:find"), read: (id) => invoke("exports:read", id) },
   files: {
     saveProject: (name, files) => invoke("files:saveProject", name, files),
     grants: () => invoke("files:grants"),

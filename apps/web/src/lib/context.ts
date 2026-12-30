@@ -17,6 +17,10 @@ export function relevantMemories(items: MemoryItem[], query: string, projectId?:
     .map((x) => x.m);
 }
 
+/** Told to every model first. Without it they answer as if this were ChatGPT, Gemini or Claude's own app. */
+export const IN_STJARNA =
+  "You are answering inside Stjarna, an app where one person uses any AI model, from the cloud or their own PC. This is not ChatGPT, Gemini or the Claude app, so never point to those apps' menus, plans or features. Stjarna has Chat, Cloud (an agent with tools) and Orbit (hands jobs to the best model). Asked what you are, give your own model name and say you run in Stjarna. Otherwise don't bring it up. Lead with the answer and skip filler.";
+
 /** The system instructions for one request: mode + project (instructions and files) + remembered facts. */
 export function buildInstructions(opts: { mode?: string; project?: Project; memories?: MemoryItem[]; memoryOn: boolean }) {
   const parts: string[] = [];

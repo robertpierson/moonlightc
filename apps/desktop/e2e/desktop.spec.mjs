@@ -759,6 +759,16 @@ test("New window: a second Stjarna beside the first, sharing chats, and closing 
   await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
 });
 
+test("Opening Stjarna again while a window is up opens another one", async () => {
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("/app"))?.show());
+  const opened = app.waitForEvent("window");
+  await app.evaluate(({ app }) => app.emit("second-instance", {}, ["MoonlightC.exe"]));
+  const w = await opened;
+  await expect(w.getByLabel("Message", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await w.evaluate(() => window.close());
+  await expect.poll(() => w.isClosed()).toBe(true);
+});
+
 // Clear window: what's behind Stjarna really shows through it. Pictures of the real screen, so CI only.
 test("Clear window lets the desktop show through", async () => {
   test.skip(process.platform !== "win32" || !process.env.CI, "needs a Windows screen nobody is using");

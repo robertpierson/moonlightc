@@ -11,6 +11,7 @@ import { folderFor, readFiles, writeFiles } from "./code-folder.mjs";
 import * as storage from "./storage.mjs";
 import * as credentialBox from "./credential-box.mjs";
 import * as health from "./health.mjs";
+import { findExports } from "./exports.mjs";
 import { scanKeys } from "./keyscan.mjs";
 import { hardware } from "./hardware.mjs";
 import * as ollama from "./ollama.mjs";
@@ -543,6 +544,13 @@ handle("files:revoke", (_e, folder) => {
   fs.writeFileSync(fileGrants(), JSON.stringify(list));
   return list;
 });
+// Chat exports (ChatGPT, Claude) already in the usual download places. The page can only read one this just found.
+const exportFolders = () => [app.getPath("downloads"), app.getPath("desktop"), app.getPath("documents")];
+handle("exports:find", () => findExports(exportFolders()).map(({ id, name }) => ({ id, name })));
+handle("exports:read", (_e, id) => {
+  const f = findExports(exportFolders()).find((x) => x.id === id);
+  return f ? fs.promises.readFile(f.file) : null;
+});
 handle("files:audit", () => {
   try {
     return fs.readFileSync(fileAudit(), "utf8").trim().split("\n").slice(-100).reverse().map((l) => JSON.parse(l));
@@ -835,7 +843,7 @@ handle("claude:run", async (e, id, prompt, sessionId, model, effort, permission,
   // by themselves (Vite, Create React App and others) read BROWSER=none, and Claude Code is told the same.
   env.BROWSER = "none";
   let cwd = app.getPath("home");
-  let note = "You are running inside the Stjarna app, which shows web previews itself in a panel next to the chat. When you start a dev server or a local web page, run it in the background and print its full address, for example http://localhost:5173. Never open a web browser: do not run start, open, xdg-open, explorer or a browser yourself, and do not pass --open to dev servers.";
+  let note = "You are running inside the Stjarna app, not the Claude app or a terminal, so never point to their menus or slash commands. Lead with the answer and skip filler. Stjarna shows web previews itself in a panel next to the chat. When you start a dev server or a local web page, run it in the background and print its full address, for example http://localhost:5173. Never open a web browser: do not run start, open, xdg-open, explorer or a browser yourself, and do not pass --open to dev servers.";
   if (project && typeof project === "object") {
     cwd = folderFor(PROJECTS, project.id, project.name);
     note += ` ${PROJECT_NOTE[project.template] ?? PROJECT_NOTE.static}`;
@@ -1001,6 +1009,8 @@ function onSecondCopy(argv) {
   if (argv.includes("--new-window")) return newWindow();
   if (!win) return;
   const link = argv.find((a) => a.startsWith("moonlightc://"));
+  // Opened again while a window is already up (Shift+click on the taskbar, the shortcut once more): another window.
+  if (!link && lastUsed()?.isVisible() && !lastUsed().isMinimized()) return newWindow();
   // A sign-in coming back from the browser belongs to the window that started it.
   const w = link ? lastUsed() : win;
   w.show();

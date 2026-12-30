@@ -3,9 +3,15 @@
 import { agentLevel } from "./agent-level";
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { getProvider } from "@moonc/core";
-import { askModel, pickModel, type ClaudePermission, type Picked } from "./ask";
+import { featuredModels, getProvider } from "@moonc/core";
+import { classifyTask, type TaskKind } from "./auto-model";
+import { suggestPicks } from "./auto-survey";
+import { DISTROS } from "./customize";
+import { freePool, isFree } from "./free-models";
+import { askModel, type ClaudePermission, type Picked } from "./ask";
 import { findModel, getState } from "./store";
+import { packFor } from "./packs";
+import { takeSteps } from "./steps";
 import { chatText } from "./summarize";
 import { relevantMemories } from "./context";
 import { postInbox, takeParts } from "./inbox";
@@ -14,10 +20,36 @@ import { OPEN_HUB_EVENT, readHubTasks, writeHubTasks, type HubTask, type JobPart
 
 // Claude Code (it can change files and run commands) and your home PC only answer here when you pick them yourself.
 const SKIP = ["claude-code", "home-pc"];
-/** The model picked in Everything, or the one you used last. */
-export function workerModel(): Picked | undefined {
-  const mine = findModel(getState().hubModel);
-  return mine ? { ...mine.model, conn: mine.conn } : pickModel(undefined, SKIP);
+/** These write what they did (commands, files) between their words. */
+export const withSteps = (m: Picked) => SKIP.includes(m.conn.providerId);
+
+/** Which kind of work this is. Short asks still count as everyday work: they can be big jobs in a few words. */
+export const kindOf = (text: string, pictures = false): TaskKind => {
+  const kind = classifyTask(text, pictures);
+  return kind === "quick" ? "everyday" : kind;
+};
+
+/**
+ * Orbit's router. The model you picked for Orbit, or on Auto the best of your models for this kind of work: your own
+ * choice from Settings (Auto model) first, then a good match by name. `not` leaves out connections that just failed.
+ * Someone on Free stays on free models, and a setup that keeps everything on this PC only gets models on this PC.
+ */
+export function workerModel(kind: TaskKind = "everyday", not: string[] = []): Picked | undefined {
+  const s = getState();
+  const mine = findModel(s.hubModel);
+  if (mine) return not.includes(mine.conn.id) ? undefined : { ...mine.model, conn: mine.conn };
+  const onlyLocal = [...DISTROS, ...(s.customDistros ?? [])].find((d) => d.id === s.distroId)?.onlyLocal;
+  const usable = s.connections.filter((c) => !not.includes(c.id) && !SKIP.includes(c.providerId) && !getProvider(c.providerId).media && (!onlyLocal || getProvider(c.providerId).local));
+  const free = isFree(s.lastModel) ? freePool(usable, s.freePicks) : undefined;
+  const models = usable.flatMap((c) => {
+    const local = getProvider(c.providerId).local;
+    const main = local ? [] : featuredModels(c.providerId, c.models);
+    return (main.length ? main : c.models).filter((m) => !free || free.some((r) => r.connectionId === c.id && r.modelId === m.id)).map((m) => ({ id: m.id, name: m.name, connectionId: c.id, local }));
+  });
+  const own = s.autoPicks?.[kind] ?? s.autoPicks?.everyday;
+  const ref = own && models.some((m) => m.connectionId === own.connectionId) && !free ? own : (free && kind === "everyday" ? free[0] : undefined) ?? suggestPicks(models, "balanced", true)[kind] ?? (models[0] && { connectionId: models[0].connectionId, modelId: models[0].id });
+  const hit = findModel(ref);
+  return hit && { ...hit.model, conn: hit.conn };
 }
 
 // The whole reply has to be a yes. "Ok but don't touch my files" is not one.
@@ -176,18 +208,43 @@ const rest = (ms: number, stop: AbortSignal) =>
     stop.addEventListener("abort", () => (clearTimeout(t), done()), { once: true });
   });
 
-/** One answer for a job. A busy model is asked again after a wait; one that can't take tools answers from what it knows. */
-async function askFor(m: Picked, t: HubTask, text: string, chatId: string, stop: AbortSignal, onText?: (d: string) => void, restart?: () => void) {
+/**
+ * One answer for a job, from the best model for this kind of work. If it can't answer, the next company's model takes
+ * over. With nobody left, a busy one is asked again after a wait. One that can't take tools answers from what it knows.
+ */
+async function askFor(kind: TaskKind, t: HubTask, text: string, chatId: string, stop: AbortSignal, onText?: (d: string) => void, restart?: () => void) {
+  let m = workerModel(kind);
+  if (!m) throw new Error("Connect a model first (Models and keys).");
+  // How to do this kind of work well for fewer tokens.
+  const pack = packFor(`${t.text} ${t.job?.brief ?? ""}`);
+  if (pack) text = `${text}\n\nHow to work: ${pack.instructions}`;
   let web = true;
+  let failed: string[] = [];
+  let busy = false;
+  let first: unknown;
   for (let tries = 0; ; ) {
     try {
-      return await askModel(m, [{ role: "user", text }], chatId, stop, onText, web, claudePermission(t));
+      const said = await askModel(m, [{ role: "user", text }], chatId, stop, onText, web, claudePermission(t));
+      return { text: withSteps(m) ? takeSteps(said).text : said, by: m.name };
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       if (stop.aborted) throw e;
       if (web && noToolSupport(msg)) web = false;
-      else if (tries < WAITS.length && passing(msg)) await rest(WAITS[tries++], stop);
-      else throw e;
+      else {
+        first ??= e;
+        busy ||= passing(msg);
+        failed.push(m.conn.id);
+        web = true;
+        const next = workerModel(kind, failed);
+        if (next) m = next;
+        else if (tries < WAITS.length && busy) {
+          await rest(WAITS[tries++], stop);
+          failed = [];
+          busy = false;
+          first = undefined;
+          m = workerModel(kind) ?? m;
+        } else throw first;
+      }
       if (stop.aborted) throw e;
       restart?.();
     }
@@ -199,7 +256,7 @@ const open = (p: JobPart) => p.state === "waiting" || p.state === "working";
 const patchPart = (id: string, n: number, p: Partial<JobPart>) => patchJob(id, { parts: job(id)?.job?.parts?.map((x, i) => (i === n ? { ...x, ...p } : x)) });
 
 /** The helpers do every piece that isn't done yet, a few at a time. */
-async function runParts(m: Picked, id: string, stop: AbortSignal) {
+async function runParts(id: string, stop: AbortSignal) {
   const todo = (job(id)?.job?.parts ?? []).flatMap((p, n) => (open(p) ? [{ p, n }] : []));
   const helper = async () => {
     for (let next = todo.shift(); next && !stop.aborted; next = todo.shift()) {
@@ -208,38 +265,39 @@ async function runParts(m: Picked, id: string, stop: AbortSignal) {
       if (!t) return;
       patchPart(id, n, { state: "working" });
       try {
-        const result = await askFor(m, t, partPrompt(t, p), `job-${id}-${n}`, stop);
-        patchPart(id, n, { state: "done", result: result.trim().slice(0, 40_000) || "(nothing)" });
+        const kind = classifyTask(`${p.title}. ${p.brief}`);
+        patchPart(id, n, { by: workerModel(kind)?.name });
+        const { text: result, by } = await askFor(kind, t, partPrompt(t, p), `job-${id}-${n}`, stop);
+        patchPart(id, n, { state: "done", by, result: result.trim().slice(0, 40_000) || "(nothing)" });
       } catch (e) {
         if (stop.aborted) return patchPart(id, n, { state: "waiting" });
         patchPart(id, n, { state: "failed", result: e instanceof Error ? e.message : String(e) });
       }
     }
   };
-  await Promise.all(Array.from({ length: getProvider(m.conn.providerId).local ? 1 : HELPERS }, helper));
+  await Promise.all(Array.from({ length: getProvider(workerModel()?.conn.providerId ?? "").local ? 1 : HELPERS }, helper));
 }
 
 /** Keeps going until the lead has a finished result (or needs an answer): split, do the pieces, check, repeat. */
-async function lead(m: Picked, id: string, stop: AbortSignal, onText: (d: string) => void, restart: () => void): Promise<string> {
+async function lead(id: string, stop: AbortSignal, onText: (d: string) => void, restart: () => void): Promise<{ text: string; by: string }> {
   for (;;) {
-    await runParts(m, id, stop);
+    await runParts(id, stop);
     const t = job(id);
     if (stop.aborted || !t) throw new Error("Stopped.");
     restart();
-    const out = await askFor(m, t, workPrompt(t), `job-${id}`, stop, onText, restart);
+    const { text: out, by } = await askFor(kindOf(`${t.text}. ${t.job?.brief ?? ""}`), t, workPrompt(t), `job-${id}`, stop, onText, restart);
     const { text, parts } = takeParts(out);
     // Plan first hands out nothing before the yes: the split it wants is the plan to approve.
     if (parts.length && agentLevel() === "plan" && !t.job?.approved)
-      return `${text}\n\n${parts.map((p, i) => `${i + 1}. **${p.title}**: ${p.brief}`).join("\n")}\n\nQUESTION: Should I go ahead with this plan?`.trim();
+      return { by, text: `${text}\n\n${parts.map((p, i) => `${i + 1}. **${p.title}**: ${p.brief}`).join("\n")}\n\nQUESTION: Should I go ahead with this plan?`.trim() };
     const rounds = t.job?.rounds ?? 0;
-    if (!parts.length || rounds >= ROUNDS) return text || out;
+    if (!parts.length || rounds >= ROUNDS) return { text: text || out, by };
     patchJob(id, { rounds: rounds + 1, parts: [...(t.job?.parts ?? []), ...parts.slice(0, 4).map((p) => ({ ...p, brief: p.brief.slice(0, 4000), state: "waiting" as const }))] });
   }
 }
 
 async function run(t: HubTask) {
-  const m = workerModel();
-  if (!m) {
+  if (!workerModel()) {
     patchJob(t.id, { state: "failed" });
     patch(t.id, () => ({ failed: "Connect a model first (Models and keys)." }));
     return;
@@ -260,8 +318,9 @@ async function run(t: HubTask) {
     changed();
   };
   try {
-    const { result, question } = splitQuestion(await lead(m, t.id, stop.signal, onText, restart));
-    patch(t.id, () => ({ result: result || undefined, resultAt: Date.now(), by: m.name }));
+    const { text, by } = await lead(t.id, stop.signal, onText, restart);
+    const { result, question } = splitQuestion(text);
+    patch(t.id, () => ({ result: result || undefined, resultAt: Date.now(), by }));
     if (question) {
       patchJob(t.id, { state: "needs_you", question, log: [...(job(t.id)?.job?.log ?? []), { from: "moonc", text: question, at: Date.now() }] });
       postInbox({ from: "moonc", text: question, taskId: t.id, kind: "question", channel: t.job?.channel });
@@ -291,7 +350,7 @@ async function run(t: HubTask) {
 
 function notify(msg: string) {
   if (typeof document === "undefined" || !document.hidden) return;
-  toast.success(msg, { action: { label: "Open Everything", onClick: () => dispatchEvent(new Event(OPEN_HUB_EVENT)) } });
+  toast.success(msg, { action: { label: "Open Orbit", onClick: () => dispatchEvent(new Event(OPEN_HUB_EVENT)) } });
   if (typeof Notification !== "undefined" && Notification.permission === "granted") {
     try {
       new Notification("Stjarna", { body: msg, tag: "agent-job" });

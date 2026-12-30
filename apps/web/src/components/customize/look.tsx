@@ -2,6 +2,8 @@
 
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { sunPlace } from "@/lib/sun";
 import { desktop } from "@/lib/desktop";
 import { loadBackdrop } from "@/lib/backdrop-file";
 import { runEffect } from "./effects";
@@ -27,6 +29,7 @@ export function LookApplier() {
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.density = look.density;
+    root.toggleAttribute("data-star-still", !!look.starStill);
     for (const k of EDITABLE) root.style.removeProperty(`--${k}`);
     for (const [k, v] of Object.entries(look.overrides)) root.style.setProperty(`--${k}`, v);
     if (look.radius !== undefined) root.style.setProperty("--radius", `${look.radius}rem`);
@@ -104,21 +107,29 @@ function Backdrop() {
   );
 }
 
-export function applyDistro(d: Distro) {
-  update((s) => ({ ...s, look: d.look, distroId: d.id }));
+/** `setTheme`: a setup made for the dark (or the light) switches to it, unless you follow the sun. */
+export function applyDistro(d: Distro, setTheme: (mode: string) => void) {
+  fadeTheme(() => {
+    update((s) => ({ ...s, look: d.look, distroId: d.id }));
+    if (d.mode && !sunPlace()) setTheme(d.mode);
+  });
   // In Settings the save bar already says the change waits for Save, so no extra pop-up there.
   if (!hasUnsavedChanges()) toast.success(`${d.name} applied.`);
 }
 
-/** Change theme or light/dark with a soft fade instead of a sudden flash. */
+/** Change theme or light/dark by melting the old look into the new one, as one picture, so nothing lags behind. */
 export function fadeTheme(change: () => void) {
   const root = document.documentElement;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
-  root.classList.add("theme-fade");
-  requestAnimationFrame(() => {
-    change();
-    setTimeout(() => root.classList.remove("theme-fade"), 500);
+  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
+  root.classList.add("theme-switch");
+  const melt = document.startViewTransition(async () => {
+    flushSync(change);
+    // The theme's own colors follow in an effect. Drawing is on hold here, so wait on a timer, not a frame.
+    await new Promise((r) => setTimeout(r, 40));
   });
+  const done = () => root.classList.remove("theme-switch");
+  melt.ready.then(done, done);
+  melt.finished.catch(() => {});
 }
 
 export const currentLook = () => getState().look ?? DEFAULT_LOOK;

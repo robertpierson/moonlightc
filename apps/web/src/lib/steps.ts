@@ -19,3 +19,24 @@ export function groupSteps<P extends { type: string }>(parts: P[]) {
   for (const g of groups) g.steps = g.items.length > 1 && g.items.every(([q]) => isStep(q));
   return groups;
 }
+
+/** A line Claude Code (or the home PC) adds for something it did, like "*Ran* `npm test`". */
+const STEP = /^\*([^*\n]+)\*(?: `([^`\n]*)`)?$/;
+
+/** Splits a reply into its words and the steps it took, so the steps can sit in one quiet line. */
+export function takeSteps(reply: string): { text: string; steps: string[] } {
+  const steps: string[] = [];
+  let code = false;
+  const text = reply
+    .split("\n")
+    .filter((line) => {
+      if (/^\s*```/.test(line)) code = !code;
+      const m = code ? null : STEP.exec(line.trim());
+      if (m) steps.push(m[2] ? `${m[1]} ${m[2]}` : m[1]);
+      return !m;
+    })
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return { text, steps };
+}

@@ -1,7 +1,9 @@
+import { PACKS } from "./packs";
 import type { Mode } from "./store";
 
 // Ready-made modes anyone can add in one click (Settings > Modes). Each is plain instructions you can edit after.
 export const MODE_LIBRARY: (Omit<Mode, "id"> & { slug: string; about: string })[] = [
+  ...PACKS.map(({ slug, name, about, instructions }) => ({ slug, name, about, instructions, temperature: 0.4 })),
   {
     slug: "explain-simply",
     name: "Explain simply",

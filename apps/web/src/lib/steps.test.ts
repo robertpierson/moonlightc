@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupSteps } from "./steps";
+import { groupSteps, takeSteps } from "./steps";
 
 const t = (type: string) => ({ type });
 
@@ -25,4 +25,9 @@ describe("groupSteps", () => {
     expect(g[0].steps).toBe(true);
     expect(g[0].items).toHaveLength(3);
   });
+});
+
+it("takes the steps out of a reply and leaves its words", () => {
+  expect(takeSteps("*Ran* `ollama list`\n\n*Checked the graphics card*\n\nGo with **Qwen**.\n\nIt's *fast* enough.")).toEqual({ text: "Go with **Qwen**.\n\nIt's *fast* enough.", steps: ["Ran ollama list", "Checked the graphics card"] });
+  expect(takeSteps("```\n*not a step*\n```").steps).toEqual([]);
 });

@@ -10,17 +10,23 @@ import { ArrowUp, AudioLines, Paperclip, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import { ModelPicker } from "@/components/chat/model-picker";
 import { composeText, isSupported, MAX_TOTAL_BYTES, readAttachment, type Attachment } from "@/lib/attachments";
+import { AUTO } from "@/lib/auto-model";
 import { findModel, getState, updateNow, useStore } from "@/lib/store";
 import { desktop } from "@/lib/desktop";
 import { askModel, type Turn } from "@/lib/ask";
-import { claudePermission, startJob, stopWork, useJobText, useRunning, workerModel, workOn } from "@/lib/hub-worker";
-import { agentPrompt, bubbles, postInbox, readInbox, takeJobs, takeParts, takeRemember, takeRepeats, takeTasks, useInbox, type InboxMessage } from "@/lib/inbox";
-import { openInAgent, removeChannel, useAgentPlace, useChannels } from "@/lib/agent-channels";
+import { claudePermission, kindOf, startJob, stopWork, useJobText, useRunning, withSteps, workerModel, workOn } from "@/lib/hub-worker";
+import { afterNote, compact, KEEP, noteFor, tooLong, type Said } from "@/lib/compact";
+import { KEEP_PROMISE, promises, agentPrompt, bubbles, postInbox, readInbox, takeJobs, takeParts, takeRemember, takeRepeats, takeTasks, useInbox, type InboxMessage } from "@/lib/inbox";
+import { nameChannel, openInAgent, readNotes, useAgentPlace, writeNote, useChannels } from "@/lib/agent-channels";
 import { relevantMemories } from "@/lib/context";
 import { addMemory } from "@/lib/store";
 import { addRepeat, describeRepeat } from "@/lib/agent-schedule";
 import Markdown from "@/components/chat/markdown";
 import { addTask, Channels, dueLabel, planPrompt, TaskList } from "./agent-sidebar";
+import { Calendar } from "./calendar";
+import { takeSteps } from "@/lib/steps";
+import { ThinkingSelect } from "@/components/chat/thinking-select";
+import { NoteLine } from "@/components/chat/note-line";
 import { Says, Team, Typing } from "./bubbles";
 import { Call } from "./call";
 
@@ -48,7 +54,7 @@ const wordsOf = (reply: string) => takeTasks(takeRemember(takeRepeats(takeJobs(r
 const sent = new Map<string, { text: string; images: string[] }>();
 
 /**
- * Everything: one conversation that feels like texting a friend who gets things done. Quick things get a quick answer.
+ * Orbit: one conversation that feels like texting a friend who gets things done. Quick things get a quick answer.
  * Real work becomes a job: it's planned, split between helpers, checked and finished in the background while you keep
  * talking, and the result is texted back here. Jobs, reminders and the brief run while Stjarna is open.
  */
@@ -78,6 +84,7 @@ export function Hub({
   const picked = useStore((s) => s.hubModel);
   const using = useStore((s) => s.connections) && workerModel();
   const canWork = !!using;
+  const usingRef = using ? { connectionId: using.conn.id, modelId: using.id } : undefined;
   useRunning();
   const pane = place.pane ?? "talk";
   const openTask = tasks.find((t) => t.id === place.task);
@@ -87,6 +94,11 @@ export function Hub({
   const files = useRef<HTMLInputElement>(null);
   const [reply, setReply] = useState<{ text: string; stop: AbortController }>();
   const busy = useRef(false);
+  const squeezing = useRef(false);
+  const [squeezed, setSqueezed] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `squeezed` says the saved note changed
+  const noted = useMemo(() => noteFor(thread, readNotes()[inChannel ?? "main"]), [thread, inChannel, squeezed]);
+  const answeredBefore = (i: number) => thread.slice(0, i).findLast((x) => x.by)?.by;
   const [call, setCall] = useState<"voice" | "video">();
   const end = useRef<HTMLDivElement>(null);
 
@@ -124,6 +136,7 @@ export function Hub({
     const fileText = composeText("", files ?? []).trim();
     const asked = fileText ? `${fileText}\n\n${full}` : full;
     const before = readInbox().findLast((x) => (x.channel ?? undefined) === inChannel);
+    if (here?.fresh) nameChannel(here.id, said);
     const mine = postInbox({ from: "you", text: said, files: names?.length ? names : undefined, channel: inChannel });
     if (files?.length) sent.set(mine, { text: asked, images: pics });
     // It just asked you something for a job, so what you text back is the answer.
@@ -135,7 +148,9 @@ export function Hub({
     }
     // Pictures go to the model you picked for pictures, unless you picked one for this conversation.
     const eyes = pics.length > 0 && !(getState().hubModel && !images) && findModel(getState().autoPicks?.vision);
-    const m = eyes ? { ...eyes.model, conn: eyes.conn } : workerModel();
+    const kind = kindOf(asked, pics.length > 0);
+    let m = eyes ? { ...eyes.model, conn: eyes.conn } : workerModel(kind);
+    const routed = !findModel(getState().hubModel);
     const say = (text: string, extra: Partial<InboxMessage> = {}) => (postInbox({ from: "moonc", text, channel: inChannel, ...extra }), text);
     if (!m) {
       const added = addTask(said);
@@ -143,45 +158,65 @@ export function Hub({
     }
     busy.current = true;
     setReply({ text: "", stop });
-    const history: Turn[] = readInbox()
-      .filter((x) => (x.channel ?? undefined) === inChannel)
+    // Older texts go along as one short note, so a long chat doesn't cost more with every text.
+    const talk = readInbox().filter((x) => (x.channel ?? undefined) === inChannel);
+    const note = noteFor(talk, readNotes()[inChannel ?? "main"]);
+    const history: Turn[] = afterNote(talk, note)
       .slice(-30, -1)
       .map((x) => ({ role: x.from === "you" ? "user" : "assistant", text: sent.get(x.id)?.text ?? x.text, images: sent.get(x.id)?.images }));
     while (history[0]?.role === "assistant") history.shift();
     const mem = getState().memory;
     const memories = mem?.enabled ? relevantMemories(mem.items, full).map((x) => x.text) : [];
-    const turns: Turn[] = [...history, { role: "user", images: pics, text: `${agentPrompt(readHubTasks(), new Date(), onText && { seeing: !!images }, { memories, channel: here?.name, memoryOn: !!mem?.enabled })}\n\nThey said:\n${asked}` }];
+    const turns: Turn[] = [...history, { role: "user", images: pics, text: `${agentPrompt(readHubTasks(), new Date(), onText && { seeing: !!images }, { memories, channel: here?.fresh ? undefined : here?.name, note: note?.text, memoryOn: !!mem?.enabled })}\n\nThey said:\n${asked}` }];
     let written = "";
     try {
-      const out = await askModel(
-        m,
-        turns,
-        inChannel ? `inbox-${inChannel}` : "inbox",
-        stop.signal,
-        (d) => {
-          written += d;
-          onText?.(d);
-          setReply((r) => (r ? { ...r, text: r.text + d } : r));
-        },
-        true,
-        claudePermission(),
-      );
-      const { text: noJobs, jobs } = takeJobs(out);
+      let out = "";
+      for (const failed: string[] = []; ; ) {
+        try {
+          out = await askModel(
+            m,
+            turns,
+            inChannel ? `inbox-${inChannel}` : "inbox",
+            stop.signal,
+            (d) => {
+              written += d;
+              onText?.(d);
+              setReply((r) => (r ? { ...r, text: r.text + d } : r));
+            },
+            true,
+            claudePermission(),
+          );
+          break;
+        } catch (e) {
+          // On Auto, another of your AIs takes over when one can't answer.
+          failed.push(m.conn.id);
+          const next = routed && !written && !stop.signal.aborted ? workerModel(kind, failed) : undefined;
+          if (!next) throw e;
+          m = next;
+        }
+      }
+      const { text: spoken, steps } = withSteps(m) ? takeSteps(out) : { text: out, steps: [] };
+      const { text: noJobs, jobs } = takeJobs(spoken);
       const { text: noRepeats, repeats } = takeRepeats(noJobs);
       const { text: noFacts, facts } = takeRemember(noRepeats);
       const { text, tasks: asked } = takeTasks(noFacts);
+      // "I'm on it" has to be true. If nothing was started and nothing is running, it gets one chance to start it.
+      if (!jobs.length && !repeats.length && !asked.length && !facts.length && promises(text) && !readHubTasks().some((t) => ["working", "waiting"].includes(taskState(t)))) {
+        const more = await askModel(m, [...turns, { role: "assistant", text: out }, { role: "user", text: KEEP_PROMISE }], "inbox-promise", stop.signal, undefined, false, claudePermission()).catch(() => "");
+        jobs.push(...takeJobs(more).jobs);
+      }
       const remembered = getState().memory?.enabled ? facts.slice(0, 5) : [];
       remembered.forEach((f) => addMemory(f));
       const added = asked.map((a) => addTask(a)).filter((a): a is string => !!a);
-      const scheduled = onText ? [] : repeats.slice(0, 3).flatMap((r) => addRepeat(r.title, r.brief, r.when) ?? []);
+      const scheduled = repeats.slice(0, 3).flatMap((r) => addRepeat(r.title, r.brief, r.when) ?? []);
       if (scheduled.length) added.push(...scheduled.map((r) => `${r.title} (${describeRepeat(r).toLowerCase()})`));
-      const started = onText ? [] : jobs.slice(0, 3).map((j) => ({ ...j, id: startJob(j.title, j.brief, inChannel, fileText || undefined) }));
+      const started = jobs.slice(0, 3).map((j) => ({ ...j, id: startJob(j.title, j.brief, inChannel, fileText || undefined) }));
       const words = text || (started.length ? `On it: ${started.map((j) => j.title).join(", ")}.` : added.length ? "Done." : "I don't have an answer for that.");
-      return say(words || (remembered.length ? "Got it." : ""), { added: added.length ? added : undefined, remembered: remembered.length ? remembered : undefined, ...(started.length === 1 ? { taskId: started[0].id, kind: "started" as const } : {}) });
+      return say(words || (remembered.length ? "Got it." : ""), { by: routed ? m.name : undefined, steps: steps.length ? steps.slice(-40) : undefined, added: added.length ? added : undefined, remembered: remembered.length ? remembered : undefined, ...(started.length === 1 ? { taskId: started[0].id, kind: "started" as const } : {}) });
     } catch (e) {
       // Cut off on purpose: keep what it had said so far.
       if (stop.signal.aborted) {
-        const text = wordsOf(written);
+        const text = wordsOf(withSteps(m) ? takeSteps(written).text : written);
         return text ? say(text) : "";
       }
       const blind = pics.length ? " If this model can't see pictures, pick one that can below, or leave the picture out." : "";
@@ -189,10 +224,40 @@ export function Hub({
     } finally {
       busy.current = false;
       setReply(undefined);
+      void squeeze();
     }
   };
 
-  const submit = () => send(draft.trim() || (attached.length ? "Take a look at this." : ""), { files: attached });
+  /** Turns the older texts of this chat into a short note: by itself once they add up, or right away when asked. */
+  const squeeze = async (now = false) => {
+    const msgs: Said[] = readInbox()
+      .filter((x) => (x.channel ?? undefined) === inChannel)
+      .map((x) => ({ id: x.id, who: x.from === "you" ? "You" : "AI", text: sent.get(x.id)?.text ?? x.text }));
+    const note = noteFor(msgs, readNotes()[inChannel ?? "main"]);
+    if (squeezing.current || (!now && !tooLong(msgs, note, 6_000) && afterNote(msgs, note).length < 26)) return;
+    const m = workerModel("quick");
+    if (!m) return;
+    squeezing.current = true;
+    const id = now ? toast.loading("Compacting this chat…") : undefined;
+    try {
+      const next = await compact(m, msgs, note, new AbortController().signal);
+      if (next) writeNote(inChannel, next);
+      setSqueezed((n) => n + 1);
+      if (now) toast.success(next ? "Compacted. It still knows what was said, and each text costs less." : "This chat is already short.", { id });
+    } catch (e) {
+      if (now) toast.error(`Couldn't compact this chat: ${e instanceof Error ? e.message : String(e)}`, { id });
+    } finally {
+      squeezing.current = false;
+    }
+  };
+
+  const replying = takeSteps(reply?.text ?? "");
+  const replyWords = wordsOf(replying.text);
+
+  const submit = () => {
+    if (/^\/compact$/i.test(draft.trim())) return setDraft(""), void squeeze(true);
+    return send(draft.trim() || (attached.length ? "Take a look at this." : ""), { files: attached });
+  };
 
   const startCall = (kind: "voice" | "video") => {
     if (!canWork) return onConnect();
@@ -211,7 +276,7 @@ export function Hub({
     .filter(Boolean)
     .join(" ");
 
-  const paneBtn = (id: "talk" | "tasks", label: string) => (
+  const paneBtn = (id: "talk" | "tasks" | "calendar", label: string) => (
     <button
       role="tab"
       aria-selected={pane === id}
@@ -228,15 +293,17 @@ export function Hub({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <h1 className="sr-only">Everything</h1>
+      <h1 className="sr-only">Stjarna Orbit</h1>
       {/* Phones: the tasks sit behind their own tab. Wider screens have them in the sidebar. */}
-      <div role="tablist" aria-label="In Everything" className="flex shrink-0 gap-4 border-b px-4 pt-3 md:hidden">
+      <div role="tablist" aria-label="In Orbit" className="flex shrink-0 gap-4 border-b px-4 pt-3 md:hidden">
         {paneBtn("talk", "Conversation")}
+        {paneBtn("calendar", "Calendar")}
         {paneBtn("tasks", taskCount ? `Tasks ${taskCount}` : "Tasks")}
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <section aria-label="Conversation" className={`relative min-h-0 min-w-0 flex-1 flex-col ${pane === "talk" ? "flex" : "hidden"} md:flex`}>
+        {pane === "calendar" && <Calendar onBack={() => openInAgent({ pane: "talk" })} />}
+        <section aria-label="Conversation" className={`relative min-h-0 min-w-0 flex-1 flex-col ${pane === "talk" ? "flex" : "hidden"} ${pane === "calendar" ? "" : "md:flex"}`}>
           {call ? (
             <Call camera={call === "video"} onAsk={(said, images, onText, stop) => send(said, { images, onText, stop })} onEnd={() => setCall(undefined)} onConnect={onConnect} />
           ) : (
@@ -272,22 +339,8 @@ export function Hub({
                   )}
 
                   {inChannel && thread.length === 0 && (
-                    <Says label="New channel">
-                      <p>This is the {here?.name} channel. What you say here stays here, and jobs you start here report back here.</p>
-                      <div>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            if (confirm(`Remove the ${here?.name} channel and its messages? Its tasks stay in Tasks.`)) {
-                              removeChannel(inChannel);
-                              openInAgent({ channel: undefined });
-                            }
-                          }}
-                        >
-                          Remove this channel
-                        </Button>
-                      </div>
+                    <Says label="New chat">
+                      <p>Fresh start. I still know your memory, your tasks and my jobs, just not what we said in other chats. What do you need?</p>
                     </Says>
                   )}
 
@@ -309,7 +362,12 @@ export function Hub({
                     const next = thread[i + 1];
                     const paused = !prev || m.at - prev.at > PAUSE;
                     const last = !next || next.from !== m.from || next.at - m.at > PAUSE;
-                    const time = paused && <p className="mt-4 mb-1 justify-self-center text-xs text-muted-foreground">{stamp(m.at)}</p>;
+                    const time = (
+                      <>
+                        {prev && prev.id === noted?.upTo && <NoteLine count={noted.count} text={noted.text} />}
+                        {paused && <p className="mt-4 mb-1 justify-self-center text-xs text-muted-foreground">{stamp(m.at)}</p>}
+                      </>
+                    );
                     const space = !paused && prev.from !== m.from ? "mt-2.5" : "";
                     if (m.from === "you")
                       return (
@@ -342,6 +400,19 @@ export function Hub({
                           ))}
                         >
                           <Markdown text={texts.at(-1)!} streaming={false} />
+                          {m.steps && (
+                            <details className="text-xs text-foreground/75">
+                              <summary className="w-fit cursor-pointer hover:text-foreground">{m.steps.length === 1 ? "1 step" : `${m.steps.length} steps`}</summary>
+                              <ol className="mt-1.5 grid gap-1">
+                                {m.steps.map((s, n) => (
+                                  <li key={n} className="break-words">
+                                    {s}
+                                  </li>
+                                ))}
+                              </ol>
+                            </details>
+                          )}
+                          {m.by && m.by !== answeredBefore(i) && <p className="text-xs text-foreground/75">{m.by}</p>}
                           {m.kind === "started" && about && <Team task={about} />}
                           {m.added && <p className="text-sm text-foreground/75">Added to Tasks: {m.added.join(", ")}</p>}
                           {m.remembered && (
@@ -371,7 +442,7 @@ export function Hub({
 
                   {reply && (
                     <div className="mt-2.5 grid">
-                      <Says label="Replying">{wordsOf(reply.text) ? <Markdown text={wordsOf(reply.text)} streaming /> : <Typing />}</Says>
+                      <Says label="Replying">{replyWords ? <Markdown text={replyWords} streaming /> : <Typing label={replying.steps.at(-1)?.slice(0, 80)} />}</Says>
                     </div>
                   )}
                   <div ref={end} />
@@ -463,9 +534,15 @@ export function Hub({
                     )}
                   </form>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    {hasModel && <ModelPicker plain compact label="Model for Everything" value={picked && findModel(picked) ? picked : using ? { connectionId: using.conn.id, modelId: using.id } : undefined} onChange={(r) => updateNow((s) => ({ ...s, hubModel: r }))} />}
+                    {hasModel && <ModelPicker plain auto compact label="Model for Orbit" value={picked && findModel(picked) ? picked : AUTO} onChange={(r) => updateNow((s) => ({ ...s, hubModel: r }))} />}
+                    {hasModel && <ThinkingSelect model={usingRef} />}
                     {/* The same permission level as everywhere the AI acts; jobs follow it too (Plan first: a plan to approve). */}
                     <AgentLevelPicker className="border-0 bg-transparent px-2 text-xs shadow-none dark:bg-transparent" />
+                    {thread.length > KEEP && (
+                      <Button type="button" variant="ghost" size="sm" className="px-2 text-xs font-normal" title="Turn older texts into a short note, so each text uses less" onClick={() => void squeeze(true)}>
+                        Compact
+                      </Button>
+                    )}
                     <span className="ml-auto text-right">Works while Stjarna is open</span>
                   </div>
                 </div>
