@@ -24,7 +24,7 @@ test("Private starts a chat that isn't saved, and turns off again", async ({ pag
   await expect(page.getByRole("heading", { name: "Private chat" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Private", exact: true })).toHaveCount(0);
   await openMenu(page);
-  await page.getByRole("button", { name: /^New session/ }).click();
+  await page.getByRole("button", { name: "New", exact: true }).click();
   await expect(page.getByRole("heading", { name: /What can I help with/ })).toBeVisible();
 });
 

@@ -9,8 +9,8 @@ export const EFFORTS = [
   { id: "low", name: "Low", hint: "A quick look, then a short answer." },
   { id: "medium", name: "Medium", hint: "Good for most things." },
   { id: "high", name: "High", hint: "Thinks it through and checks itself." },
-  { id: "xhigh", name: "Ultra", hint: "For hard problems. Slower." },
-  { id: "max", name: "Max", hint: "Everything it has. Slowest, uses the most." },
+  { id: "xhigh", name: "Max", hint: "For hard problems. Slower." },
+  { id: "max", name: "Ultra", hint: "Drafts, checks its own work, then answers. Slowest, uses the most." },
 ] as const;
 export type Effort = (typeof EFFORTS)[number]["id"];
 
@@ -23,7 +23,7 @@ const SAY: Record<Effort, string> = {
   medium: "",
   high: "Effort: high. Think it through before you answer and check your answer.",
   xhigh: "Effort: very high. Think deeply first, weigh more than one approach and check every step.",
-  max: "Effort: maximum. Take all the time you need. Work through every part, compare approaches, then look for mistakes in your own answer and fix them before you reply.",
+  max: "Effort: maximum. Take all the time you need. Work through every part, compare approaches, draft an answer, then look for mistakes in it and fix them before you reply.",
 };
 
 const claudeAdaptive = (id: string) => /claude-(opus|sonnet|haiku|fable|mythos)-(4-[6-9]|[5-9])/.test(id);
@@ -53,7 +53,8 @@ export function thinkingOptions(providerId: string, modelId: string, chosen?: st
   const value = native(providerId, modelId, level);
   // The level next to it, toward the middle: when both send the same value, only the words tell them apart.
   const next = { min: "low", low: "medium", medium: "medium", high: "medium", xhigh: "high", max: "xhigh" } as const;
-  const note = value === undefined || value === native(providerId, modelId, next[level]) ? SAY[level] || undefined : undefined;
+  // Ultra always gets its words too: the draft and the check are what set it apart.
+  const note = level === "max" || value === undefined || value === native(providerId, modelId, next[level]) ? SAY[level] || undefined : undefined;
   if (value === undefined) return { noTemperature, note };
   if (providerId === "anthropic") return { noTemperature, note, effort: String(value), providerOptions: { anthropic: { thinking: { type: "adaptive" }, effort: value } } };
   if (providerId === "google") return { noTemperature, note, providerOptions: { google: { thinkingConfig: typeof value === "number" ? { thinkingBudget: value } : { thinkingLevel: value } } } };

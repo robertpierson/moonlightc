@@ -13,7 +13,7 @@ export async function hardware() {
     ramGB: Math.round((os.totalmem() / GB) * 10) / 10,
     gpus: graphics.controllers
       .filter((c) => c.model)
-      .map((c) => ({ model: c.model, vramGB: Math.round(((c.vram ?? 0) / 1024) * 10) / 10 })),
+      .map((c) => ({ model: c.model, vramGB: Math.round(((c.vram ?? 0) / 1024) * 10) / 10, ...(c.memoryFree ? { freeGB: c.memoryFree / 1024 } : {}) })),
     freeDiskGB: disk ? Math.round((disk.bavail * disk.bsize) / GB) : 0,
     os: `${os.type()} ${os.release()}`,
     arch: process.arch,

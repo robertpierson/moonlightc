@@ -114,10 +114,9 @@ test("private URLs are refused when not testing", async ({ request }) => {
 
 test("private mode never saves, custom modes send their instructions", async ({ page }) => {
   await connectMock(page);
-  await page.getByRole("button", { name: "Mode", exact: true }).click();
-  // Built-in modes say in a line what they do.
-  await expect(page.getByRole("menuitemradio", { name: "Private" })).toContainText("Not saved, and no memories used");
-  await page.getByRole("menuitemradio", { name: "Private" }).click();
+  await openMenu(page);
+  await page.getByRole("button", { name: "More ways to start" }).locator("visible=true").click();
+  await page.getByRole("menuitem", { name: "New private chat" }).click();
   await expect(page.getByRole("heading", { name: "Private chat" })).toBeVisible();
   await send(page, "secret thing");
   await expect(page.getByText("Echo from mock-fast: secret thing")).toBeVisible();
@@ -127,16 +126,17 @@ test("private mode never saves, custom modes send their instructions", async ({ 
   await page.keyboard.press("Escape");
 
   // Custom mode: the instructions reach the provider (the mock echoes "[sys]" when it sees a system message).
-  await page.getByRole("button", { name: "Mode", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Create or edit modes…" }).click();
+  await page.getByRole("button", { name: "Add files and more" }).click();
+  await page.getByRole("menuitem", { name: "Your modes" }).click();
+  await page.getByRole("menuitem", { name: "Make a mode…" }).click();
   await page.getByRole("button", { name: "New mode" }).click();
   await page.getByLabel("Name").fill("Pirate");
   await page.getByLabel("Instructions (system prompt)").fill("Talk like a pirate.");
   await page.getByRole("button", { name: "Save mode" }).click();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Mode", exact: true }).click();
-  await page.getByRole("menuitem", { name: "More options" }).click();
-  await page.getByRole("menuitemradio", { name: "Pirate" }).click();
+  await page.getByRole("button", { name: "Add files and more" }).click();
+  await page.getByRole("menuitem", { name: "Your modes" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Pirate" }).click();
   await send(page, "ahoy");
   await expect(page.getByText("[sys: Talk like a pirate.] Echo from mock-fast: ahoy")).toBeVisible();
 });
@@ -264,8 +264,8 @@ test("code interpreter runs Python in the browser and the model sees the output"
 
 test("deep research asks for a search key first", async ({ page }) => {
   await connectMock(page);
-  await page.getByRole("button", { name: "Mode", exact: true }).click();
-  await page.getByRole("menuitemradio", { name: "Deep Research" }).click();
+  await page.getByRole("button", { name: "Add files and more" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Deep Research" }).click();
   await expect(page.getByLabel("Message", { exact: true })).toHaveAttribute("placeholder", "Add a web search key to use Deep Research");
   await page.getByRole("button", { name: "Add a web search key" }).click();
   await expect(page.getByRole("region", { name: "Web search" })).toBeVisible();

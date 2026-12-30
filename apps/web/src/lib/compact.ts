@@ -9,6 +9,8 @@ export interface Note {
   upTo: string;
   /** How many messages it stands for. */
   count: number;
+  /** When it was written. */
+  at?: number;
 }
 export interface Said {
   id: string;
@@ -46,5 +48,5 @@ export async function compact(m: Picked, msgs: Said[], note: Note | undefined, s
     text = (await askModel(m, [{ role: "user", text: ask }], `once-compact-${crypto.randomUUID()}`, signal, undefined, false, "plan")).trim().slice(0, 6000) || text;
   }
   if (!text) return;
-  return { text, upTo: fresh[cut - 1].id, count: (before?.count ?? 0) + cut };
+  return { text, upTo: fresh[cut - 1].id, count: (before?.count ?? 0) + cut, at: Date.now() };
 }

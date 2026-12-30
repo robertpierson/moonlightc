@@ -109,11 +109,9 @@ function readModTools(v: unknown): ToolSet {
 // Thin streaming proxy: the key arrives with the request, is used for this one call, and is never stored or logged.
 export async function POST(req: Request) {
   let body: Body;
-  let providerName = "The provider";
   try {
     body = await req.json();
     const c = readConnection(body.connection);
-    providerName = getProvider(c.providerId).name;
     if (typeof body.modelId !== "string" || !Array.isArray(body.messages)) throw new ProviderError("Pick a model first.");
 
     // Connectors (MCP): their tools join the built-in ones; "ask" tools pause for the user's approval in the chat.
@@ -185,7 +183,6 @@ export async function POST(req: Request) {
     let answeredBy = pool?.[0];
     // Models passed over (at their limit, not on the plan, down), so the browser can leave them alone for a while.
     const skipped: { id: string; wait: number }[] = [];
-    if (pool) providerName = "The free models";
     // The free pool can end up at any company, so there the level is only said in words.
     const think = thinkingOptions(pool ? "" : c.providerId, pool ? "" : body.modelId, typeof body.thinking === "string" ? body.thinking : undefined);
     const result = streamText({
@@ -235,11 +232,11 @@ export async function POST(req: Request) {
             : part.type === "start" && mcp?.errors.length
               ? { connectorErrors: mcp.errors }
               : undefined,
-        onError: (e) => friendlyError(e, providerName),
+        onError: (e) => friendlyError(e),
       }),
     });
   } catch (e) {
-    return Response.json({ error: friendlyError(e, providerName) }, { status: 400 });
+    return Response.json({ error: friendlyError(e) }, { status: 400 });
   }
 }
 
@@ -255,18 +252,18 @@ function readPool(raw: unknown) {
   });
 }
 
-function friendlyError(e: unknown, provider: string): string {
+function friendlyError(e: unknown): string {
   if (e instanceof ProviderError) return e.message;
   if (APICallError.isInstance(e)) {
-    if (e.statusCode === 401 || e.statusCode === 403) return `${provider} rejected your key. Paste a fresh key in Models and keys, then retry.`;
-    if (e.statusCode === 402) return `${provider} says your account is out of credit. Add credit on their site, then retry.`;
+    if (e.statusCode === 401 || e.statusCode === 403) return `This model's service rejected your key. Paste a fresh key in Models and keys, then retry.`;
+    if (e.statusCode === 402) return "Your account for this model is out of credit. Add credit, then retry.";
     const detail = `${e.message} ${e.responseBody ?? ""}`;
-    if (e.statusCode === 404) return `${provider} doesn't recognize this model. Pick another model and retry.`;
+    if (e.statusCode === 404) return "Its service doesn't recognize this model. Pick another model and retry.";
     // Free plans get no use of some models (Gemini says "limit: 0"); that's not something waiting fixes.
-    if (e.statusCode === 429 && /limit: ?0|free_tier|free tier/i.test(detail)) return `This model isn't on your ${provider} plan (no free use). Pick another model.`;
-    if (/insufficient_quota|credit balance|billing/i.test(detail)) return `${provider} says your account is out of credit. Add credit on their site, or pick another model.`;
-    if (e.statusCode === 429) return `${provider} is rate-limiting you. Wait a moment, then retry.`;
-    return `${provider} returned an error${e.statusCode ? ` (${e.statusCode})` : ""}: ${e.message.slice(0, 200)}`;
+    if (e.statusCode === 429 && /limit: ?0|free_tier|free tier/i.test(detail)) return `This model isn't on your current plan (no free use). Pick another model.`;
+    if (/insufficient_quota|credit balance|billing/i.test(detail)) return "Your account for this model is out of credit. Add credit, or pick another model.";
+    if (e.statusCode === 429) return "Too many messages to this model at once. Wait a moment, then retry.";
+    return `This model returned an error${e.statusCode ? ` (${e.statusCode})` : ""}: ${e.message.slice(0, 200)}`;
   }
-  return `${provider} couldn't answer. Retry, or pick another model.`;
+  return "This model couldn't answer. Retry, or pick another model.";
 }

@@ -236,50 +236,6 @@ html[data-motion="calm"] *::after {
   overscroll-behavior-y: contain;
 }
 
-/* Chat: three little moons waxing and waning while the model starts answering. */
-.moon-loader {
-  display: inline-flex;
-  gap: 0.4rem;
-}
-.moon-loader i {
-  position: relative;
-  display: block;
-  width: 0.8rem;
-  height: 0.8rem;
-  overflow: hidden;
-  border-radius: 9999px;
-  background: var(--primary);
-}
-.moon-loader i::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background: var(--background);
-  animation: moon-phase 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-.moon-loader i:nth-child(2),
-.moon-loader i:nth-child(2)::after {
-  animation-delay: 0.3s;
-}
-.moon-loader i:nth-child(3),
-.moon-loader i:nth-child(3)::after {
-  animation-delay: 0.6s;
-}
-@keyframes moon-phase {
-  0% {
-    transform: translateX(-15%);
-  }
-  50% {
-    transform: translateX(110%);
-  }
-  50.01% {
-    transform: translateX(-110%);
-  }
-  100% {
-    transform: translateX(-15%);
-  }
-}
 /* Orbit: texts in soft colors. Yours carries the theme's link color, Stjarna's a hint of it. */
 .agent-says {
   background: color-mix(in srgb, var(--link, var(--primary)) 7%, color-mix(in srgb, var(--foreground) 6%, var(--background)));
@@ -342,21 +298,9 @@ html:not([data-theme], .dark) .agent-says {
 .dark:not([data-theme]) .agent-dot {
   background: #f3b296;
 }
-.moon-loader-text {
-  color: var(--muted-foreground);
-}
 @media (prefers-reduced-motion: reduce) {
-  .typing i,
-  .moon-loader i,
-  .moon-loader i::after,
-  .moon-loader-text {
+  .typing i {
     animation: none;
-  }
-  .moon-loader i::after {
-    transform: translateX(-45%);
-  }
-  .moon-loader-text {
-    color: var(--muted-foreground);
   }
 }
 
@@ -397,17 +341,18 @@ html.theme-switch *::after {
   background: currentColor;
   mask: var(--m) center / contain no-repeat;
 }
-/* A thick bar you slide (components/ui/slide-bar.tsx). --at is where it stands, 0 to 1. */
+/* A bar you slide (components/ui/slide-bar.tsx). --at is where it stands, 0 to 1. */
 .slide-bar {
-  --knob: 1.75rem;
-  --pad: 0.25rem;
+  --knob: 1.9rem;
+  --pad: 0.125rem;
 }
 .slide-track {
   position: absolute;
   inset: 0;
   overflow: hidden;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+  box-shadow: inset 0 1px 2px rgb(27 42 58 / 0.16);
 }
 .slide-fill,
 .slide-knob {
@@ -420,17 +365,29 @@ html.theme-switch *::after {
 }
 .slide-fill {
   inset: 0 auto 0 0;
+  overflow: hidden;
   width: calc(var(--at) * (100% - var(--knob) - 2 * var(--pad)) + var(--knob) + 2 * var(--pad));
-  /* Further along, warmer: from pale sun to peach. */
-  background: color-mix(in oklab, #fbb27c calc(var(--at) * 100%), #fbe6b2);
+  background: var(--tint, #fbe0a0);
 }
+/* A capsule of glass: light on the top edge, the color showing through. */
 .slide-knob {
+  display: grid;
+  place-items: center;
   top: var(--pad);
+  bottom: var(--pad);
   left: calc(var(--at) * (100% - var(--knob) - 2 * var(--pad)) + var(--pad));
   width: var(--knob);
-  height: var(--knob);
-  background: #fff;
-  box-shadow: 0 1px 3px rgb(27 42 58 / 0.3);
+  color: #33465c;
+  background: rgb(255 255 255 / 0.82);
+  backdrop-filter: blur(4px) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0.5px #fff,
+    inset 0 -1px 1px rgb(27 42 58 / 0.12),
+    0 0 0 0.5px rgb(27 42 58 / 0.12),
+    0 1px 4px rgb(27 42 58 / 0.28);
+}
+.slide-bar:active .slide-knob {
+  scale: 1.12 1.06;
 }
 .slide-stop {
   position: absolute;
@@ -459,5 +416,137 @@ html.theme-switch *::after {
   .slide-fill,
   .slide-knob {
     transition: none;
+  }
+}
+
+/* Effort: every level has its own color, and Ultra has the northern lights (components/chat/thinking-select.tsx). */
+[data-level="0"] { --tint: #d5deea; }
+[data-level="1"] { --tint: #bcd6f2; }
+[data-level="2"] { --tint: #b4e3dc; }
+[data-level="3"] { --tint: #fbe0a0; }
+[data-level="4"] { --tint: #fbb89a; }
+[data-level="5"] { --tint: #a9cdfb; }
+.effort-pop .slide-bar {
+  --bar: 14.25rem;
+}
+.effort-pop[data-level="5"] .slide-track {
+  animation: ultra-arrive 0.9s ease-out;
+}
+.effort-gauge {
+  width: 1.5rem;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 14%, transparent);
+}
+.effort-gauge span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tint, transparent) 82%, #33465c);
+  transition: width 0.3s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.dark .effort-gauge span {
+  background: var(--tint);
+}
+:root {
+  --ultra-1: #0d7a5f;
+  --ultra-2: #2a62c4;
+  --ultra-3: #7646c4;
+  --ultra-4: #b23a78;
+}
+.dark {
+  --ultra-1: #a8ecd0;
+  --ultra-2: #a9cdfb;
+  --ultra-3: #cdb8fb;
+  --ultra-4: #f9b9d8;
+}
+@keyframes ultra-ink {
+  0%, 100% { color: var(--ultra-1); }
+  25% { color: var(--ultra-2); }
+  50% { color: var(--ultra-3); }
+  75% { color: var(--ultra-4); }
+}
+@keyframes ultra-wave {
+  0%, 60%, 100% { transform: none; }
+  30% { transform: translateY(-0.14em); }
+}
+@keyframes ultra-arrive {
+  0% { box-shadow: 0 0 0 0 rgb(169 205 251 / 0.9); }
+  35% { box-shadow: 0 0 1.4rem 0.35rem rgb(205 184 251 / 0.75); }
+  100% { box-shadow: 0 0 0 0.6rem rgb(249 185 216 / 0); }
+}
+@keyframes ultra-star {
+  from { transform: scale(0.3) rotate(-120deg); }
+}
+@property --turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes ultra-turn {
+  to { --turn: 360deg; }
+}
+.ultra-word {
+  display: inline-flex;
+  font-weight: 600;
+}
+.ultra-word i {
+  font-style: normal;
+  color: var(--ultra-2);
+  animation:
+    ultra-ink 5s linear infinite,
+    ultra-wave 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.5s), calc(var(--i) * 0.1s);
+}
+.ultra-star {
+  animation: ultra-star 0.6s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+/* While Ultra is on, the message box carries the lights on its rim. They move while you write or it thinks. */
+html[data-ultra] .ultra-rim::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--turn), #a8ecd0, #a9cdfb, #cdb8fb, #f9b9d8, #fbe0a0, #a8ecd0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+html[data-ultra] .ultra-rim:focus-within {
+  box-shadow:
+    0 0 1.6rem rgb(169 205 251 / 0.35),
+    0 0 3rem rgb(249 185 216 / 0.22);
+}
+html[data-ultra] .ultra-rim:focus-within::before {
+  animation: ultra-turn 6s linear infinite;
+}
+html[data-ultra] .ultra-rim textarea:not(:placeholder-shown) {
+  animation: ultra-ink 9s linear infinite;
+}
+html[data-ultra] .typing i {
+  opacity: 0.8;
+  animation:
+    typing 1.1s ease-in-out infinite,
+    ultra-dot 4s linear infinite;
+}
+html[data-ultra] .typing i:nth-child(2) {
+  animation-delay: 0.15s, -1s;
+}
+html[data-ultra] .typing i:nth-child(3) {
+  animation-delay: 0.3s, -2s;
+}
+@keyframes ultra-dot {
+  0%, 100% { background: var(--ultra-1); }
+  25% { background: var(--ultra-2); }
+  50% { background: var(--ultra-3); }
+  75% { background: var(--ultra-4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ultra-word i,
+  .ultra-star,
+  .effort-pop .slide-track,
+  html[data-ultra] :is(.ultra-rim::before, .ultra-rim textarea, .typing i) {
+    animation: none !important;
   }
 }

@@ -90,6 +90,17 @@ test("finds the GGUF files of models Ollama downloaded", async () => {
   assert.equal(list[2].file, path.join(root, "blobs", "sha256-aaa"));
 });
 
+test("a model in two parts is listed, and downloaded, with both", async () => {
+  const layers = ["a", "b"].map((d, i) => ({ mediaType: "application/vnd.ollama.image.model", digest: `sha256:${d}`, size: i + 1 }));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "moonc-ollama-"));
+  fs.mkdirSync(path.join(root, "manifests", "registry.ollama.ai", "me", "big"), { recursive: true });
+  fs.writeFileSync(path.join(root, "manifests", "registry.ollama.ai", "me", "big", "q3"), JSON.stringify({ layers }));
+  const [m] = await ollamaModels(root);
+  assert.deepEqual([m.size, m.parts], [3, ["sha256-a", "sha256-b"].map((f) => path.join(root, "blobs", f))]);
+  const r = await resolve("me/big:q3", async () => reply({ layers }));
+  assert.deepEqual(r.files.map((f) => f.name), ["me_big-q3-00001-of-00002.gguf", "me_big-q3-00002-of-00002.gguf"]);
+});
+
 const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });
 
 test("finds the Q4_K_M file of a Hugging Face model, with its vision part saved next to it", async () => {

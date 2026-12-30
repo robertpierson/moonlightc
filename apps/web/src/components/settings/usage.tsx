@@ -171,33 +171,43 @@ const until = (iso?: string) => {
   return h >= 24 ? `resets in ${Math.floor(h / 24)}d ${h % 24}h` : `resets in ${h ? `${h}h ` : ""}${m}m`;
 };
 
+/** Your Claude plan's limits, read through Claude Code on this PC. Undefined while reading, null when it can't be read. */
+export function usePlanLimits(every = 60_000) {
+  const hasClaude = useStore((s) => s.connections.some((c) => c.providerId === "claude-code"));
+  const [limits, setLimits] = useState<ClaudeLimits | null>();
+  useEffect(() => {
+    const read = desktop()?.claude.limits;
+    if (!hasClaude || !read) return;
+    const load = () => read().then(setLimits, () => setLimits(null));
+    load();
+    const t = setInterval(load, every);
+    return () => clearInterval(t);
+  }, [hasClaude, every]);
+  return limits;
+}
+
+export function LimitBar({ label, used, resetsAt, note }: { label: string; used: number; resetsAt?: string; note?: string }) {
+  return (
+    <div className="grid gap-1.5">
+      <div className="flex items-baseline gap-2 text-sm">
+        <span className="font-medium">{label}</span>
+        <span className="ml-auto tabular-nums">{Math.round(used)}% used</span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`${label} used`} aria-valuenow={Math.round(used)} aria-valuemin={0} aria-valuemax={100}>
+        <div className={`h-full rounded-full transition-[width] duration-500 ${used >= 90 ? "bg-destructive" : used >= 70 ? "bg-amber-500" : "bg-selected"}`} style={{ width: `${Math.min(100, used)}%` }} />
+      </div>
+      {(note || resetsAt) && <span className="text-xs text-muted-foreground">{note ?? until(resetsAt)}</span>}
+    </div>
+  );
+}
+
 /** How deep you are into each plan's limits: your Claude plan (read through Claude Code on this PC) and OpenRouter credit. */
 function PlanLimits() {
   const hasClaude = useStore((s) => s.connections.some((c) => c.providerId === "claude-code"));
   const openrouter = useStore((s) => s.connections.find((c) => c.providerId === "openrouter"));
-  const [claude, setClaude] = useState<ClaudeLimits | null>();
-  useEffect(() => {
-    const read = desktop()?.claude.limits;
-    if (!hasClaude || !read) return;
-    const load = () => read().then(setClaude, () => setClaude(null));
-    load();
-    const t = setInterval(load, 60_000);
-    return () => clearInterval(t);
-  }, [hasClaude]);
+  const claude = usePlanLimits();
   if (!hasClaude && !openrouter) return null;
-  const bar = (label: string, w?: { used: number; resetsAt?: string }) =>
-    w && (
-      <div key={label} className="grid gap-1.5">
-        <div className="flex items-baseline gap-2 text-sm">
-          <span className="font-medium">{label}</span>
-          <span className="ml-auto tabular-nums">{Math.round(w.used)}% used</span>
-          <span className="text-xs text-muted-foreground">{until(w.resetsAt)}</span>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`${label} used`} aria-valuenow={Math.round(w.used)} aria-valuemin={0} aria-valuemax={100}>
-          <div className={`h-full rounded-full ${w.used >= 90 ? "bg-destructive" : w.used >= 70 ? "bg-amber-500" : "bg-selected"}`} style={{ width: `${Math.min(100, w.used)}%` }} />
-        </div>
-      </div>
-    );
+  const bar = (label: string, w?: { used: number; resetsAt?: string }) => w && <LimitBar label={label} {...w} />;
   return (
     <div className="grid gap-3 rounded-xl border p-4">
       <h3 className="font-medium">Your plan limits</h3>

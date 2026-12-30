@@ -13,8 +13,9 @@ test("a mode being written isn't thrown away by a stray click or Escape", async 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Mode", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Create or edit modes…" }).click();
+  await page.getByRole("button", { name: "Add files and more" }).click();
+  await page.getByRole("menuitem", { name: "Your modes" }).click();
+  await page.getByRole("menuitem", { name: "Make a mode…" }).click();
   const dialog = page.getByRole("dialog", { name: "Modes" });
   await dialog.getByRole("button", { name: "New mode" }).click();
   await dialog.getByLabel("Instructions (system prompt)").fill("Answer like a ship's captain.");
@@ -30,8 +31,9 @@ test("a mode being written isn't thrown away by a stray click or Escape", async 
   await expect(dialog).toHaveCount(0);
 
   // With nothing typed, it closes without asking.
-  await page.getByRole("button", { name: "Mode", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Create or edit modes…" }).click();
+  await page.getByRole("button", { name: "Add files and more" }).click();
+  await page.getByRole("menuitem", { name: "Your modes" }).click();
+  await page.getByRole("menuitem", { name: "Make a mode…" }).click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);

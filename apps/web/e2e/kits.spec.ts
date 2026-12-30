@@ -22,7 +22,7 @@ test("use a ready-made study kit from the gallery", async ({ page }) => {
   await page.getByRole("link", { name: "Use this kit" }).click();
   await page.waitForURL(/\/app/);
   await expect(page.getByText("Quiz me is on")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Mode", exact: true }).first()).toHaveText(/Quiz me/);
+  await expect(page.getByRole("button", { name: /^Mode: Quiz me/ })).toBeVisible();
   // The link isn't kept in the address, so a reload doesn't add it again.
   expect(new URL(page.url()).searchParams.get("kit")).toBeNull();
   expect(errors).toEqual([]);
@@ -79,7 +79,7 @@ test("make your own kit, share it, use it and stop sharing", async ({ page, cont
   await page.getByRole("link", { name: "Use this kit" }).click();
   await page.waitForURL(/\/app/);
   await expect(page.getByText("Bio 101 quiz is on")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Mode", exact: true }).first()).toHaveText(/Bio 101 quiz/);
+  await expect(page.getByRole("button", { name: /^Mode: Bio 101 quiz/ })).toBeVisible();
 
   // The browser that made the link can take it down.
   await page.goto(`/kits/${ID}`);

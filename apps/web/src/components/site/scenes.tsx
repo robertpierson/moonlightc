@@ -1,6 +1,6 @@
 "use client";
 
-import { BASE } from "@/components/site/app-link";
+import { BASE } from "./app-link";
 import { useEffect, useRef, useState } from "react";
 import { DEMO_CAMERA, DEMO_CHAPTERS } from "./pages";
 

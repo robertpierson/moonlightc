@@ -162,11 +162,15 @@ export function planLaunch({ sizeBytes, layers, experts, vramGB, ramGB, context 
 export function launchArgs(file, port, plan, mmproj) {
   const args = ["-m", file, "--host", "127.0.0.1", "--port", String(port), "-c", String(plan.ctx), "--jinja"];
   // The vision part, when the model has one: it lets the model see pictures (screenshots included).
-  if (mmproj) args.push("--mmproj", mmproj);
+  // A model that doesn't fit on the card needs that room more, so then the vision part stays in normal memory.
+  if (mmproj) args.push("--mmproj", mmproj, ...(plan.where === "gpu" ? [] : ["--no-mmproj-offload"]));
   if (plan.gpuLayers) args.push("-ngl", String(plan.gpuLayers));
   if (plan.cpuMoe) args.push("--n-cpu-moe", String(plan.cpuMoe));
   return args;
 }
+
+/** llama.cpp finds the other parts of a split model by this name pattern. */
+export const partName = (base, i, of) => `${base}-${String(i + 1).padStart(5, "0")}-of-${String(of).padStart(5, "0")}.gguf`;
 
 /** Models Ollama already downloaded are plain GGUF files: list them so they run here without downloading again. */
 export async function ollamaModels(root) {
@@ -179,16 +183,17 @@ export async function ollamaModels(root) {
       else if (e.isFile()) {
         try {
           const m = JSON.parse(await fs.readFile(p, "utf8"));
-          const layer = (m.layers ?? []).find((l) => l.mediaType === "application/vnd.ollama.image.model");
-          if (!layer?.digest) continue;
-          const blob = path.join(root, "blobs", layer.digest.replace(":", "-"));
+          // A big model can come in parts: every one is a "model" layer, in order.
+          const parts = (m.layers ?? []).filter((l) => l.mediaType === "application/vnd.ollama.image.model" && l.digest);
+          if (!parts.length) continue;
+          const blobs = parts.map((l) => path.join(root, "blobs", l.digest.replace(":", "-")));
           const proj = (m.layers ?? []).find((l) => l.mediaType === "application/vnd.ollama.image.projector");
           const rel = path.relative(manifests, p).split(path.sep);
           const host = rel[0];
           const tag = rel.pop();
           const repo = rel.slice(1).filter((x, i) => !(i === 0 && x === "library" && host === "registry.ollama.ai")).join("/");
           const name = `${host === "registry.ollama.ai" ? "" : `${host}/`}${repo}:${tag}`;
-          out.push({ id: `ollama/${name}`, name, file: blob, size: layer.size ?? 0, ...(proj?.digest ? { mmproj: path.join(root, "blobs", proj.digest.replace(":", "-")) } : {}) });
+          out.push({ id: `ollama/${name}`, name, file: blobs[0], ...(blobs.length > 1 ? { parts: blobs } : {}), size: parts.reduce((t, l) => t + (l.size ?? 0), 0), ...(proj?.digest ? { mmproj: path.join(root, "blobs", proj.digest.replace(":", "-")) } : {}) });
         } catch {}
       }
     }
@@ -234,11 +239,11 @@ export async function resolve(input, fetchFn = fetch) {
   const r = await fetchFn(`https://registry.ollama.ai/v2/${repoPath}/manifests/${tag}`, { headers: { accept: "application/vnd.docker.distribution.manifest.v2+json" } });
   if (!r.ok) throw new Error(r.status === 404 ? "That model isn't in Ollama's library. Check the name." : "Couldn't reach Ollama's library. Try again.");
   const man = await r.json();
-  const layer = (man.layers ?? []).find((l) => l.mediaType === "application/vnd.ollama.image.model");
-  if (!layer) throw new Error("That model has no file Stjarna can run.");
+  const layers = (man.layers ?? []).filter((l) => l.mediaType === "application/vnd.ollama.image.model");
+  if (!layers.length) throw new Error("That model has no file Stjarna can run.");
   const base = `${repoPath.replace(/^library\//, "").replace(/\//g, "_")}-${tag}`;
   const proj = (man.layers ?? []).find((l) => l.mediaType === "application/vnd.ollama.image.projector");
   const blob = (l, name) => ({ url: `https://registry.ollama.ai/v2/${repoPath}/blobs/${l.digest}`, name, size: l.size, sha: l.digest.replace(/^sha256:/, "") });
-  return { name: `${repoPath.replace(/^library\//, "")}:${tag}`, files: [blob(layer, `${base}.gguf`), ...(proj ? [blob(proj, `mmproj-${base}.gguf`)] : [])] };
+  return { name: `${repoPath.replace(/^library\//, "")}:${tag}`, files: [...layers.map((l, i) => blob(l, layers.length > 1 ? partName(base, i, layers.length) : `${base}.gguf`)), ...(proj ? [blob(proj, `mmproj-${base}.gguf`)] : [])] };
 }
 

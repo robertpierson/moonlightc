@@ -49,10 +49,11 @@ test("install the example mod: its tool, command, mode, theme and panel all work
   await expect(page.locator('[data-role="assistant"]').last()).toContainText("three short bullet points");
 
   // Mode and theme from the mod.
-  await page.getByRole("button", { name: "Mode", exact: true }).click();
-  await page.getByRole("menuitem", { name: "More options" }).click();
-  await expect(page.getByRole("menuitemradio", { name: "Explain like I'm 5" })).toBeVisible();
+  await page.getByRole("button", { name: "Add files and more" }).click();
+  await page.getByRole("menuitem", { name: "Your modes" }).click();
+  await expect(page.getByRole("menuitemcheckbox", { name: "Explain like I'm 5" })).toBeVisible();
   await page.keyboard.press("Escape");
+  if (await page.getByRole("menu").count()) await page.keyboard.press("Escape");
   await nav(page, "Customize");
   await page.getByRole("button", { name: "Aurora" }).click();
   await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue("--primary"))).toBe("#2fbf9b");

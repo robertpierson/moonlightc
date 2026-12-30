@@ -6,7 +6,7 @@ import { isPast, readHubTasks, taskState, useHubTasks, writeHubTasks as write, t
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowUp, AudioLines, Paperclip, Video, X } from "lucide-react";
+import { ArrowUp, AudioLines, Plus, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import { ModelPicker } from "@/components/chat/model-picker";
 import { composeText, isSupported, MAX_TOTAL_BYTES, readAttachment, type Attachment } from "@/lib/attachments";
@@ -67,7 +67,7 @@ export function Hub({
   onMemory?: () => void;
   onChat: (text?: string, send?: boolean) => void;
   onAgent: (text?: string, send?: boolean, pc?: boolean) => void;
-  onGo?: (view: "compare" | "code" | "automations", text?: string) => void;
+  onGo?: (view: "code" | "automations", text?: string) => void;
   onOpenChat?: (id: string) => void;
   onConnect: () => void;
 }) {
@@ -485,7 +485,7 @@ export function Hub({
                     }}
                   />
                   <form
-                    className="flex items-end gap-1 rounded-[1.75rem] border bg-card p-2 focus-within:ring-2 focus-within:ring-ring/40"
+                    className="ultra-rim relative flex items-end gap-1 rounded-[1.75rem] border bg-card p-2 focus-within:ring-2 focus-within:ring-ring/40"
                     onSubmit={(e) => {
                       e.preventDefault();
                       void submit();
@@ -497,7 +497,7 @@ export function Hub({
                     }}
                   >
                     <Button type="button" variant="ghost" size="icon" aria-label="Add a picture or file" title="Add a picture or file" onClick={() => files.current?.click()} className="size-10 rounded-full">
-                      <Paperclip />
+                      <Plus />
                     </Button>
                     <Textarea
                       aria-label="Message Stjarna"

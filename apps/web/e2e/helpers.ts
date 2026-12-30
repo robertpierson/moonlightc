@@ -40,7 +40,7 @@ export async function saveSettings(page: Page) {
 }
 
 // These left the side menu: they open from the command palette (and from the chat sidebar / composer).
-const PALETTE: Record<string, string> = { Code: "Code", Projects: "Folders", Compare: "Compare", Subscriptions: "Subscriptions", Hub: "Orbit" };
+const PALETTE: Record<string, string> = { Code: "Code", Projects: "Folders", Subscriptions: "Subscriptions", Hub: "Orbit" };
 
 export async function nav(page: Page, name: string) {
   if (!SETTINGS[name] && name !== "Settings") await saveSettings(page);

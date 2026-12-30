@@ -3,7 +3,7 @@
 import { TASKS } from "@/lib/auto-model";
 import { getState } from "@/lib/store";
 import type { UIMessage } from "ai";
-import { AppWindow, Brain, ListChecks, Check, Columns2, MousePointerClick, Copy, FileText, GitBranch, Link2, Loader2, Globe, Plug, Puzzle, Search, Terminal, Pencil, RotateCcw, Share2, Volume2, VolumeX, PencilLine } from "lucide-react";
+import { AppWindow, Brain, ListChecks, Check, MousePointerClick, Copy, FileText, GitBranch, Link2, Loader2, Globe, Plug, Puzzle, Search, Terminal, Pencil, RotateCcw, Share2, Volume2, VolumeX, PencilLine } from "lucide-react";
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useGallery } from "@/lib/gallery";
 import dynamic from "next/dynamic";
@@ -220,7 +220,6 @@ export function Message({
   onEdit,
   onRegenerate,
   onBranch,
-  onCompare,
   onRework,
   onOpenArtifact,
   onApproval,
@@ -237,7 +236,6 @@ export function Message({
   onRegenerate?: () => void;
   onBranch?: () => void;
   /** Ask other models this same question side by side. */
-  onCompare?: () => void;
   /** Ask for the last answer again in another shape (shorter, simpler, a checklist...). */
   onRework?: (prompt: string) => void;
   onOpenArtifact?: (a: Artifact) => void;
@@ -455,11 +453,6 @@ export function Message({
               {onEdit && (
                 <Action label="Edit and resend" onClick={startEdit}>
                   <Pencil />
-                </Action>
-              )}
-              {onCompare && (
-                <Action label="Compare answers from other models" onClick={onCompare}>
-                  <Columns2 />
                 </Action>
               )}
             </>

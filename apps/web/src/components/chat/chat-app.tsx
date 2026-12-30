@@ -27,15 +27,13 @@ const Community = dynamic(() => import("@/components/community/community").then(
 const Friends = dynamic(() => import("@/components/friends/friends").then((m) => m.Friends), { loading: () => <PanelLoading /> });
 const AgentSidebar = dynamic(() => import("@/components/hub/agent-sidebar").then((m) => m.AgentSidebar), { ssr: false });
 const Hub = dynamic(() => import("@/components/hub/hub").then((m) => m.Hub), { ssr: false, loading: () => <PanelLoading /> });
-const Compare = dynamic(() => import("@/components/compare/compare").then((m) => m.Compare), { ssr: false, loading: () => <PanelLoading /> });
 const Studio = dynamic(() => import("@/components/studio/studio").then((m) => m.Studio), { loading: () => <PanelLoading /> });
 const Projects = dynamic(() => import("@/components/desktop/projects").then((m) => m.Projects), { loading: () => <PanelLoading /> });
 const Terminals = dynamic(() => import("@/components/desktop/terminals").then((m) => m.Terminals), { ssr: false, loading: () => <PanelLoading /> });
 
-import { Columns2, HardDrive, KeyRound, Menu, MessageSquare, SquareArrowOutUpRight, SquarePen, X } from "lucide-react";
+import { Columns2, HardDrive, Menu, MessageSquare, Plus, SquareArrowOutUpRight, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { checkNewModels } from "@/lib/model-watch";
-import { ThemeToggle } from "@/components/theme";
 import { OfflineBanner } from "@/components/offline-banner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -70,7 +68,6 @@ import { ModHost } from "@/components/mods/mod-host";
 import { AutomationRunner } from "@/components/desktop/automation-runner";
 import { RenewalReminders } from "@/components/subscriptions/reminders";
 import { ComputerBanner } from "@/components/desktop/computer-banner";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { FileUIPart } from "ai";
 import type { LaunchRequest } from "@/components/desktop/terminals";
 import { ChatView } from "./chat-view";
@@ -86,13 +83,13 @@ import { offerExports } from "@/lib/find-exports";
 import { serveCli } from "@/lib/cli-host";
 import { checkHomeLink, connectHomePc, findHomePc, homeScreenOn, linkHomePcModels } from "@/lib/home-pc";
 import { ModelPicker } from "./model-picker";
-import { ModeSelect, ModesDialog, useModes } from "./modes";
+import { ModesDialog, useModes } from "./modes";
 import { addKit, loadKit, readyKit } from "@/lib/kits";
 import { noteSource } from "@/lib/first-message";
 import { CommandPalette } from "./command-palette";
 import { AllChats, NEW_FOLDER_EVENT, Sidebar } from "./sidebar";
 
-const VIEW_TITLES: Record<View, string> = { chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All sessions", cowork: "Cloud", code: "Code", hub: "Stjarna Orbit", subscriptions: "Subscriptions", library: "Folders", studio: "Studio", compare: "Ask several models", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
+const VIEW_TITLES: Record<View, string> = { chat: "Chat", remote: "Your computer", storage: "Storage", chats: "All sessions", cowork: "Cloud", code: "Code", hub: "Stjarna Orbit", subscriptions: "Subscriptions", library: "Folders", studio: "Studio", terminal: "Terminal", projects: "Local projects", models: "Model library", automations: "Automations", community: "Community", friends: "Friends", settings: "Settings" };
 
 function distroDefaultMode() {
   const s = getState();
@@ -129,7 +126,7 @@ function Shell() {
     <div className="flex h-dvh min-h-0" aria-busy="true">
       <aside className="hidden w-72 shrink-0 border-r bg-sidebar md:block" />
       <main id="main" className="flex min-w-0 flex-1 flex-col">
-        <header className="app-bar h-12 shrink-0" />
+        <header className="app-bar h-12 shrink-0 md:hidden" />
         <div className="flex flex-1 flex-col">
           <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-6 text-center">
             <span aria-hidden className="mb-1 size-12 rounded-2xl bg-primary/10 ring-1 ring-primary/20" />
@@ -317,7 +314,6 @@ function Inner({ panel }: { panel: boolean }) {
   const [remoteDevice2, setRemoteDevice2] = useState<string>();
   const [pip, setPip] = useState({ x: 16, y: 16 });
   const [draftProject, setDraftProject] = useState<string>();
-  const projects = useStore((s) => s.projects) ?? [];
   const [quick] = useState(() => panel || new URLSearchParams(location.search).has("quick"));
   // Storage is full: say so once, plainly, so nobody loses chats without knowing.
   useEffect(() => {
@@ -460,11 +456,11 @@ ${summary}
     addEventListener("moonc:continue", go);
     return () => removeEventListener("moonc:continue", go);
   }, []);
-  // The empty chat's "More to try" buttons open Code or Compare.
+  // Any screen can open Code.
   useEffect(() => {
     const on = (e: Event) => {
       const to = (e as CustomEvent<string>).detail;
-      if (to === "code" || to === "compare") goRef.current(to);
+      if (to === "code") goRef.current(to);
     };
     addEventListener("moonc:go", on);
     return () => removeEventListener("moonc:go", on);
@@ -677,37 +673,14 @@ ${summary}
       chat={chat}
       model={model}
       mode={mode}
-      modeSlot={(started) => (
+      setup={{
+        projectId: saved ? chat.projectId : draftProject,
+        onProject: (id) => (saved ? patchChat(chat.id, { projectId: id }) : setDraftProject(id)),
+        onMode: (id) => (saved ? patchChat(chat.id, { modeId: id }) : setDraftMode(id)),
+        started: saved,
+      }}
+      pickers={
         <>
-        {projects.length > 0 && !panel && (
-          <Select
-            value={(saved ? chat.projectId : (draftProject)) ?? "none"}
-            onValueChange={(v) => {
-              const id = v === "none" ? undefined : v;
-              if (saved) patchChat(chat.id, { projectId: id });
-              else setDraftProject(id);
-            }}
-          >
-            <SelectTrigger size="sm" aria-label="Project" className="h-8 w-auto max-w-40 gap-1 border-0 bg-transparent shadow-none dark:bg-transparent">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">No project</SelectItem>
-              {projects.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-        {!panel && (
-          <ModeSelect
-            value={mode.id}
-            lockPrivate={saved || started}
-            onChange={(id) => (saved ? patchChat(chat.id, { modeId: id }) : setDraftMode(id))}
-          />
-        )}
         {chatConns.length > 0 && (
           <>
             <ModelPicker compact id="composer-model" value={model} onChange={(r) => (panel ? pickModel(r) : saved ? patchChat(chat.id, { model: r }) : setDraftModel(r))} />
@@ -716,14 +689,8 @@ ${summary}
           </>
         )}
         </>
-      )}
+      }
       onBranch={branch}
-      onCompare={(text) => {
-        void import("@/components/compare/compare").then((m) => {
-          m.setComparePrompt(text);
-          go("compare");
-        });
-      }}
       onOpenKeys={() => setKeysOpen(true)}
       onOpenArtifact={setArtifact}
       initialFiles={pendingFiles}
@@ -1026,9 +993,8 @@ ${summary}
                 if (send) setSendPending(true);
                 if (pc) setPendingPc(true);
               }}
-              onGo={(v, text) => {
-                if (v === "compare" && text) void import("@/components/compare/compare").then((m) => (m.setComparePrompt(text), go("compare")));
-                else go(v);
+              onGo={(v) => {
+                go(v);
               }}
               onOpenChat={(id) => {
                 const c = chats.find((x) => x.id === id);
@@ -1036,15 +1002,6 @@ ${summary}
                 go(c?.workspace === "cowork" ? "cowork" : "chat");
               }}
               onConnect={() => setKeysOpen(true)}
-            />
-          )}
-          {view === "compare" && (
-            <Compare
-              onOpenKeys={() => setKeysOpen(true)}
-              onOpenChat={(id) => {
-                setActiveId(id);
-                go("chat");
-              }}
             />
           )}
           {view === "studio" && (
@@ -1075,31 +1032,21 @@ ${summary}
             </div>
           )}
           {(view === "chat" || view === "cowork") && (<>
-          <header className="app-bar flex h-12 shrink-0 items-center gap-1 px-2">
-            <Button variant="ghost" size="icon" className={panel ? "" : quick ? "hidden" : "md:hidden"} aria-label="Open menu" onClick={() => setNavOpen(true)}>
+          {!quick && <header className={`app-bar flex h-12 shrink-0 items-center px-2 ${panel ? "" : "md:hidden"}`}>
+            <Button variant="ghost" size="icon" aria-label="Open menu" onClick={() => setNavOpen(true)}>
               <Menu />
             </Button>
-            <span className="min-w-0 truncate px-2 text-sm font-medium">{saved && chat.title ? chat.title : "Stjarna"}</span>
-            <div className="ml-auto flex items-center">
-              {panel ? (
-                <>
-                  <Button variant="ghost" size="icon" aria-label="New chat" onClick={() => start()}>
-                    <SquarePen />
-                  </Button>
-                  <Button variant="ghost" size="icon" aria-label="Open Stjarna in a tab" onClick={() => openTab("/app")}>
-                    <SquareArrowOutUpRight />
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button variant="ghost" size="icon" aria-label="Models and keys" onClick={() => setKeysOpen(true)}>
-                    <KeyRound />
-                  </Button>
-                  <ThemeToggle />
-                </>
-              )}
-            </div>
-          </header>
+            {panel && (
+              <div className="ml-auto flex items-center">
+                <Button variant="ghost" size="icon" aria-label="New chat" onClick={() => start()}>
+                  <Plus />
+                </Button>
+                <Button variant="ghost" size="icon" aria-label="Open Stjarna in a tab" onClick={() => openTab("/app")}>
+                  <SquareArrowOutUpRight />
+                </Button>
+              </div>
+            )}
+          </header>}
           {view === "cowork" && (
             <CoworkAccess
               onOpenSettings={openSettings}
@@ -1111,7 +1058,7 @@ ${summary}
           )}
           {chatView}
           </>)}
-          {(view === "chat" || view === "cowork" || view === "hub" || view === "code" || view === "compare") && !quick && <PhoneTabs workspace={workspace} onChange={switchWorkspace} hidden={look.hidden} />}
+          {(view === "chat" || view === "cowork" || view === "hub" || view === "code") && !quick && <PhoneTabs workspace={workspace} onChange={switchWorkspace} hidden={look.hidden} />}
         </main>
         {localPreview && !artifact && (
           <aside className="fixed inset-0 z-40 md:relative md:inset-auto md:z-auto md:w-[min(var(--size-site,50%),75%)] md:shrink-0 md:border-l">

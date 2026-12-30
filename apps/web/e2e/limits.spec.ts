@@ -20,12 +20,18 @@ async function send(page: Page, text: string) {
   await page.getByRole("button", { name: "Send message" }).click();
 }
 
-test("memory meter: a nearly full chat offers to continue in a new chat with a summary", async ({ page }) => {
+test("the ring by Send: a nearly full chat says so, and offers to continue in a new chat with a summary", async ({ page }) => {
   await connectMock(page);
   await send(page, "/model other");
   await send(page, "hello there");
   await expect(page.getByText("Echo from mock-other: hello there")).toBeVisible();
-  await expect(page.getByText(/\d+% of memory used/)).toBeVisible();
+  const ring = page.getByRole("button", { name: /^Context and usage/ });
+  await expect(ring).toHaveText(/\d+% full/);
+  await ring.click();
+  const full = page.getByRole("region", { name: "Context window" });
+  await expect(full).toContainText(/\d+ of [\d,]+ tokens/);
+  await expect(full.getByRole("button", { name: "Compact" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Limits" }).getByText("Paid this month")).toBeVisible();
   await page.getByRole("button", { name: "Continue in a new chat" }).click();
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue(/^Continuing from my chat/);
 });

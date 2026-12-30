@@ -52,7 +52,7 @@ export async function syncOllamaConnection() {
     const existing = s.connections.find((c) => c.providerId === "ollama");
     if (!models.length) return { ...s, connections: s.connections.filter((c) => c.providerId !== "ollama") };
     if (existing) return { ...s, connections: s.connections.map((c) => (c === existing ? { ...c, models } : c)) };
-    const conn = { id: "ollama-local", providerId: "ollama", apiKey: "", label: "On this computer (Ollama)", models, addedAt: Date.now() };
+    const conn = { id: "ollama-local", providerId: "ollama", apiKey: "", label: "On this PC", models, addedAt: Date.now() };
     return { ...s, connections: [...s.connections, conn], lastModel: s.lastModel ?? { connectionId: conn.id, modelId: models[0].id } };
   });
 }

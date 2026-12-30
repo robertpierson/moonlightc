@@ -58,10 +58,10 @@ test("install a Claude plugin: skill, slash command and agent mode all work", as
   await expect(page.getByText("Using skill acme:haiku")).toBeVisible();
   await expect(page.locator('[data-role="assistant"]').last()).toContainText("5-7-5 haiku");
 
-  await page.getByRole("button", { name: "Mode", exact: true }).click();
-  await page.getByRole("menuitem", { name: "More options" }).click();
-  await page.getByRole("menuitemradio", { name: "Pirate captain" }).click();
-  await expect(page.getByRole("button", { name: "Mode", exact: true })).toHaveText(/Pirate captain/);
+  await page.getByRole("button", { name: "Add files and more" }).click();
+  await page.getByRole("menuitem", { name: "Your modes" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Pirate captain" }).click();
+  await expect(page.getByRole("button", { name: /^Mode: Pirate captain/ })).toBeVisible();
   await send(page, "ahoy");
   await expect(page.locator('[data-role="assistant"]').last()).toContainText("[sys: Arr, talk like a pirate.");
 });

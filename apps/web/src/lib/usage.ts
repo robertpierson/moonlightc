@@ -1,5 +1,6 @@
 import { estimateCost, type ModelInfo } from "@moonc/core";
 import type { UIMessage } from "ai";
+import { afterNote, type Note } from "./compact";
 import type { Subscription } from "./subscriptions";
 
 // Usage on this device, added up from the token counts each AI reply carries.
@@ -72,13 +73,15 @@ export function monthValue(chats: { messages: UIMessage[] }[], models: ModelInfo
 export const bigNumber = (n: number) => new Intl.NumberFormat("en", { notation: "compact", compactDisplay: "long", maximumFractionDigits: 1 }).format(n);
 
 /** How full a chat's model memory (context window) is: the last reply's token count, or a rough count from the text. */
-export function contextUse(messages: UIMessage[], contextLength?: number): { used: number; pct: number } | undefined {
+export function contextUse(messages: UIMessage[], contextLength?: number, note?: Note): { used: number; pct: number } | undefined {
   if (!contextLength || !messages.length) return undefined;
-  const last = [...messages].reverse().find((m) => m.role === "assistant" && (m.metadata as Meta | undefined)?.usage);
-  const u = (last?.metadata as Meta | undefined)?.usage;
+  const last = messages.findLast((m) => m.role === "assistant" && (m.metadata as Meta | undefined)?.usage)?.metadata as Meta | undefined;
+  // Compacted since the last answer: its count is from before, so what goes along now is counted from the text.
+  const compacted = !!note?.at && note.at > (last?.createdAt ?? 0);
+  const u = compacted ? undefined : last?.usage;
   const used = u
     ? (u.inputTokens ?? 0) + (u.outputTokens ?? 0)
-    : Math.round(messages.reduce((n, m) => n + m.parts.reduce((k, p) => k + (p.type === "text" ? p.text.length : 0), 0), 0) / 4);
+    : Math.round((compacted ? afterNote(messages, note) : messages).reduce((n, m) => n + m.parts.reduce((k, p) => k + (p.type === "text" ? p.text.length : 0), 0), compacted ? note.text.length : 0) / 4);
   return { used, pct: Math.min(1, used / contextLength) };
 }
 

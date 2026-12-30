@@ -18,9 +18,9 @@ test("effort: one bar for every model, slid or by keyboard, sent with the messag
   await expect(bar).toHaveAttribute("aria-valuetext", "Auto");
   await bar.focus();
   await page.keyboard.press("End");
-  await expect(bar).toHaveAttribute("aria-valuetext", "Max");
-  await page.keyboard.press("ArrowLeft");
   await expect(bar).toHaveAttribute("aria-valuetext", "Ultra");
+  await page.keyboard.press("ArrowLeft");
+  await expect(bar).toHaveAttribute("aria-valuetext", "Max");
   // Dragged to just past the second stop: it settles on that stop.
   const box = (await bar.boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.75, box.y + box.height / 2);
@@ -40,7 +40,7 @@ test("effort: one bar for every model, slid or by keyboard, sent with the messag
   await page.keyboard.press("Escape");
 
   await page.reload();
-  await expect(page.getByRole("button", { name: "Effort: Max" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Effort: Ultra" })).toBeVisible();
   const sent = page.waitForRequest((r) => r.url().endsWith("/api/chat") && r.method() === "POST");
   await page.getByPlaceholder("Message Stjarna…").fill("hello");
   await page.getByRole("button", { name: "Send message" }).click();

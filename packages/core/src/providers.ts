@@ -56,7 +56,7 @@ export const PROVIDERS: ProviderDef[] = [
   { id: "cohere", name: "Cohere", kind: "compat", baseURL: "https://api.cohere.ai/compatibility/v1", keyUrl: "https://dashboard.cohere.com/api-keys", free: "all" },
   { id: "azure", name: "Azure OpenAI", kind: "azure", keyUrl: "https://portal.azure.com/#view/Microsoft_Azure_ProjectOxford/CognitiveServicesHub/~/OpenAI" },
   { id: "bedrock", name: "AWS Bedrock", kind: "bedrock", keyUrl: "https://console.aws.amazon.com/bedrock/home#/api-keys" },
-  { id: "ollama", name: "Ollama (on this computer)", kind: "compat", baseURL: "http://127.0.0.1:11434/v1", keyUrl: "", local: true },
+  { id: "ollama", name: "On this PC", kind: "compat", baseURL: "http://127.0.0.1:11434/v1", keyUrl: "", local: true },
   // Stjarna's own engine for models on this PC (llama.cpp, desktop app; see apps/desktop/src/engine.mjs).
   { id: "engine", name: "On this PC (Stjarna)", kind: "compat", baseURL: "http://127.0.0.1:39391/v1", keyUrl: "", local: true, hidden: true },
   { id: "custom", name: "Custom (OpenAI-compatible URL)", kind: "compat", keyUrl: "" },

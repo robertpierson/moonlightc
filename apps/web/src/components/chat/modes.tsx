@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { MODE_LIBRARY } from "@/lib/mode-library";
-import { ChevronDown, Pencil, Plus, Share2, Trash2 } from "lucide-react";
+import { Pencil, Plus, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { handOn, shareKit, useSharingOn } from "@/lib/share";
 import { AskAiToMake } from "@/components/settings/ask-ai-make";
@@ -17,23 +17,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
   BUILT_IN_MODES,
-  DEFAULT_PINNED_MODES,
   getState,
   update,
   useStore,
@@ -61,85 +48,6 @@ export function useModes() {
     .filter((p) => p.enabled)
     .flatMap((p) => p.agents.map((a) => ({ id: `plugin:${p.id}:${a.name}`, name: a.name, instructions: a.body, builtIn: true })));
   return [...BUILT_IN_MODES, ...custom, ...fromMods, ...fromPlugins];
-}
-
-/** One line under each built-in mode, so the names aren't a guess. Your own modes show just their name. */
-const HINTS: Record<string, string> = {
-  general: "Everyday questions and tasks",
-  research: "Searches many sources, writes a cited report",
-  private: "Not saved, and no memories used",
-  coder: "Complete, working code",
-  writer: "Writing and editing in your voice",
-  researcher: "Careful answers that separate fact from opinion",
-  tutor: "Teaches step by step and checks you understand",
-};
-
-/** The mode menu: the main modes first, everything else under "More options". */
-export function ModeSelect({
-  value,
-  onChange,
-  lockPrivate,
-}: {
-  value: string;
-  onChange: (id: string) => void;
-  lockPrivate: boolean;
-}) {
-  const modes = useModes();
-  const pinned = useStore((s) => s.pinnedModes) ?? DEFAULT_PINNED_MODES;
-  const [manage, setManage] = useState(false);
-  const current = modes.find((m) => m.id === value) ?? modes[0];
-  const main = modes.filter(
-    (m) => pinned.includes(m.id) || m.id === current.id,
-  );
-  const more = modes.filter((m) => !main.includes(m));
-  const item = (m: Mode) => (
-    <DropdownMenuRadioItem
-      key={m.id}
-      value={m.id}
-      disabled={lockPrivate && !!m.private !== !!current.private}
-    >
-      <span className="grid">
-        {m.name}
-        {HINTS[m.id] && m.builtIn && (
-          <span className="text-xs text-muted-foreground">{HINTS[m.id]}</span>
-        )}
-      </span>
-    </DropdownMenuRadioItem>
-  );
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Mode"
-            className="h-8 gap-1 px-2 font-normal"
-          >
-            {current.name} <ChevronDown className="opacity-50" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-44">
-          <DropdownMenuRadioGroup value={current.id} onValueChange={onChange}>
-            {main.map(item)}
-            {more.length > 0 && (
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>More options</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  {more.map(item)}
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-            )}
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setManage(true)}>
-            Create or edit modes…
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <ModesDialog open={manage} onOpenChange={setManage} />
-    </>
-  );
 }
 
 const blank = (): Mode => ({
@@ -170,8 +78,7 @@ export function ModesDialog({
         <DialogHeader>
           <DialogTitle>Modes</DialogTitle>
           <DialogDescription>
-            A mode sets the AI&apos;s instructions and creativity. Built-in
-            modes can&apos;t be changed; make your own.
+            A mode sets the AI&apos;s instructions and creativity.
           </DialogDescription>
         </DialogHeader>
         <ModesManager onDirtyChange={setDirty} />
@@ -183,8 +90,7 @@ export function ModesDialog({
 /** Pin modes to the main menu, and create, edit or delete your own. Used in the dialog and in Settings. */
 export function ModesManager({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void } = {}) {
   const custom = useStore((s) => s.modes);
-  const modes = useModes();
-  const pinned = useStore((s) => s.pinnedModes) ?? DEFAULT_PINNED_MODES;
+  const modes = useModes().filter((m) => !m.builtIn || /^(mod|plugin):/.test(m.id));
   const [editing, setEditing] = useState<Mode>();
   const sharing = useSharingOn();
   // Share one of your modes as a study kit link: whoever opens it gets Stjarna with it turned on.
@@ -201,17 +107,6 @@ export function ModesManager({ onDirtyChange }: { onDirtyChange?: (dirty: boolea
   const saved = editing && custom.find((x) => x.id === editing.id);
   const dirty = !!editing && (saved ? JSON.stringify(saved) !== JSON.stringify(editing) : !!(editing.name.trim() || editing.instructions.trim()));
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
-  const togglePin = (id: string) =>
-    update((s) => {
-      const cur = s.pinnedModes ?? DEFAULT_PINNED_MODES;
-      return {
-        ...s,
-        pinnedModes: cur.includes(id)
-          ? cur.filter((x) => x !== id)
-          : [...cur, id],
-      };
-    });
-
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
@@ -290,21 +185,14 @@ export function ModesManager({ onDirtyChange }: { onDirtyChange?: (dirty: boolea
   ) : (
     <div className="grid gap-3">
       <p className="text-sm text-muted-foreground">
-        Modes that are on show in the mode menu. The rest wait under “More
-        options”.
+        Modes you made, or that came with a mod or plugin. Pick one in the + menu of the message box.
       </p>
       <ul className="divide-y rounded-lg border">
         {modes.map((m) => {
-          const isPinned = pinned.includes(m.id);
           const own = custom.some((c) => c.id === m.id);
           return (
             <li key={m.id} className="flex items-center gap-2 p-2 pl-3 text-sm">
               <span className="flex-1 truncate font-medium">{m.name}</span>
-              <Switch
-                aria-label={`Show ${m.name} in the mode menu`}
-                checked={isPinned}
-                onCheckedChange={() => togglePin(m.id)}
-              />
               {own && (
                 <>
                   {sharing && m.instructions.trim() && (

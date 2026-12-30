@@ -1,6 +1,6 @@
 "use client";
 
-import { AppLink, STATIC_SITE } from "@/components/site/app-link";
+import { AppLink, STATIC_SITE } from "./app-link";
 import { track } from "../../lib/analytics";
 import { useSyncExternalStore } from "react";
 import type { Build, Platform, Release } from "@/lib/releases";

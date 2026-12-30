@@ -33,7 +33,7 @@ test("when the code assistant fails, Retry sends the same request again", async 
   await expect(page.getByLabel("Describe a change")).toHaveValue("");
 });
 
-test("when the code assistant fails, one click tries another connected model", async ({ page }, info) => {
+test("when the code assistant fails, picking another model tries again", async ({ page }, info) => {
   test.setTimeout(60_000);
   await page.goto("/app");
   await page.getByRole("button", { name: "Connect a model" }).click();
@@ -59,7 +59,8 @@ test("when the code assistant fails, one click tries another connected model", a
   const alert = panel.getByRole("alert");
   await expect(alert).toBeVisible({ timeout: 20000 });
   await test.step("try the other model", async () => {
-    await alert.getByRole("button", { name: /^Try / }).click({ timeout: 8000 });
+    await alert.getByRole("button", { name: "Choose another model" }).click({ timeout: 8000 });
+    await page.getByRole("option", { name: /mock-other/ }).click();
   });
   await expect(alert).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Choose model" })).toHaveText(/mock-other/);
