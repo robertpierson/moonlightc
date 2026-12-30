@@ -4,7 +4,7 @@ export function pcSide() {
   const folder = "C:\\Code\\candle-shop";
   const files = [
     { path: "src/checkout.ts", state: "changed", added: 6, removed: 2 },
-    { path: "src/checkout.test.ts", state: "new", added: 18, removed: 0 },
+    { path: "src/checkout.test.ts", state: "new", added: 9, removed: 0 },
     { path: "src/cart.tsx", state: "changed", added: 3, removed: 1 },
   ];
   let hear = () => {};
@@ -50,7 +50,7 @@ export function pcSide() {
     repo: {
       trust: async () => true,
       status: async () => ({ root: folder, branch: "free-shipping", files }),
-      diff: async (_f, p) => `diff --git a/${p} b/${p}\n--- a/${p}\n+++ b/${p}\n@@ -8,6 +8,10 @@\n export function shipping(cart: Cart) {\n-  return 4.99;\n+  const total = subtotal(cart);\n+  // Free over $50, after discounts.\n+  if (total >= 50) return 0;\n+  return 4.99;\n }\n`,
+      diff: async (_f, p) => p.includes("test") ? `diff --git a/${p} b/${p}\n--- /dev/null\n+++ b/${p}\n@@ -0,0 +1,9 @@\n+import { expect, test } from "vitest";\n+import { shipping } from "./checkout";\n+\n+test("shipping is free from $50", () => {\n+  expect(shipping(cartOf(50))).toBe(0);\n+});\n+test("shipping costs $4.99 below that", () => {\n+  expect(shipping(cartOf(49.99))).toBe(4.99);\n+});\n` : `diff --git a/${p} b/${p}\n--- a/${p}\n+++ b/${p}\n@@ -8,6 +8,10 @@\n export function shipping(cart: Cart) {\n-  return 4.99;\n+  const total = subtotal(cart);\n+  // Free over $50, after discounts.\n+  if (total >= 50) return 0;\n+  return 4.99;\n }\n`,
       commit: async () => "abc1234",
       putAside: async () => {},
       bringBack: async () => {},

@@ -116,7 +116,6 @@ export interface Draft {
 }
 
 const ADDRESS = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
-/** "Ann <ann@x.com>, bob@y.com" as plain addresses. Throws on one that isn't an address, so nothing goes to a wrong place. */
 /** Whether two "To" lines go to the same people. */
 export const sameAddress = (a: string, b: string) => {
   try {
@@ -126,9 +125,10 @@ export const sameAddress = (a: string, b: string) => {
     return false;
   }
 };
+/** "Ann <ann@x.com>, bob@y.com" as plain addresses. Throws on one that isn't an address, so nothing goes to a wrong place. */
 export function readAddresses(list: string): string[] {
   // Commas inside quotes belong to a name ("Doe, Ann" <ann@x.com>).
-  const parts = list.match(/(?:"[^"]*"|[^,;"])+/g) ?? [];
+  const parts = list.match(/(?:"(?:\\.|[^"\\])*"|[^,;"])+/g) ?? [];
   return parts
     .map((p) => p.trim())
     .filter(Boolean)

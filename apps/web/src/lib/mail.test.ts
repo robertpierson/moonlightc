@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { comingUp, googleEventLink } from "./calendar-links";
 import { readCalendar } from "./calendar-feed";
 import { aboutMail, takeEmail } from "./mail";
-import { htmlToText, readLogin } from "./mail-server";
+import { htmlToText, people, readLogin } from "./mail-server";
 import { isMicrosoft, readAddresses, replyTo, sameAddress, serviceFor, type MailMessage } from "./mail-services";
 
 describe("addresses", () => {
@@ -11,6 +11,12 @@ describe("addresses", () => {
   });
   it("refuses anything that isn't an address, so nothing goes to a wrong place", () => {
     for (const bad of ["ann", "ann@x", "ann@x.com bob@y.com", "a@x.com\r\nBcc: c@z.com"]) expect(() => readAddresses(bad)).toThrow(/isn't an email address/);
+  });
+  it("a sender's name can't add someone to the answer", () => {
+    for (const name of ['x" , eve@z.com, "y', "x\\\" , eve@z.com, \\\"y", "eve@z.com, x", "eve@z.com>, <x", "Doe, Ann"]) {
+      expect(readAddresses(people([{ name, address: "ann@x.com" }]))).toEqual(["ann@x.com"]);
+      expect(readAddresses(`${JSON.stringify(name)} <ann@x.com>`)).toEqual(["ann@x.com"]);
+    }
   });
   it("tells an answer from a letter to someone else", () => {
     expect(sameAddress("Ann <Ann@x.com>", "ann@x.com")).toBe(true);

@@ -74,6 +74,21 @@ const LOCK = `A pin tumbler lock is a row of small spring-loaded pins. The right
 
 **For your scene:** it is quiet, slow and done by touch. A good locksmith closes their eyes. Cheap locks give in within a minute, good ones have pins that fake the click.`;
 
+const UNREAD = `Two unread emails, one needs you.
+
+**Ann Ray** wants 40 boxes by Friday at noon. She is waiting for a yes or no.
+
+News Weekly is a newsletter. It can wait.`;
+
+const ANN = `Here's a draft. It goes out only when you press Send.
+<email to="ann@bakery.example" subject="Re: Order for Friday" id="3">
+Hi Ann,
+
+Yes, 40 boxes by Friday at noon works. I'll text you when they are ready.
+
+Sam
+</email>`;
+
 const send = (res, body, delta, finish = null) =>
   res.write(`data: ${JSON.stringify({ id: "demo", object: "chat.completion.chunk", created: 0, model: body.model, choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`);
 
@@ -113,6 +128,20 @@ createServer(async (req, res) => {
     const args = { summary: "Built a tip calculator", files: [{ path: "/App.js", content: APP }] };
     send(res, body, { role: "assistant", tool_calls: [{ index: 0, id: "call_demo", type: "function", function: { name: "write_files", arguments: JSON.stringify(args) } }] });
     send(res, body, {}, "tool_calls");
+    return res.end("data: [DONE]\n\n");
+  }
+  // Orbit going through the inbox of e2e/mock-mail.mjs: it searches, opens Ann's email, then sums up or writes the answer.
+  if (/unread|answer ann/i.test(prompt) && body.tools?.some((t) => t.function.name === "email_search")) {
+    const looked = body.messages.slice(body.messages.lastIndexOf(last)).filter((m) => m.role === "tool").length;
+    const next = [["email_search", { unread: true }], ["email_read", { id: 3 }]][looked];
+    await sleep(500);
+    if (next) {
+      send(res, body, { role: "assistant", tool_calls: [{ index: 0, id: `call_${looked}`, type: "function", function: { name: next[0], arguments: JSON.stringify(next[1]) } }] });
+      send(res, body, {}, "tool_calls");
+    } else {
+      send(res, body, { role: "assistant", content: /answer ann/i.test(prompt) ? ANN : UNREAD });
+      send(res, body, {}, "stop");
+    }
     return res.end("data: [DONE]\n\n");
   }
   const local = body.model.startsWith("stj/");

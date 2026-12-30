@@ -28,6 +28,7 @@ function stage() {
       @keyframes yt-ring{from{opacity:.9;transform:scale(.3)}to{opacity:0;transform:scale(1.25)}}
       #yt-card{position:fixed;inset:0;z-index:2147483645;background:#dfeaf4;color:#1b2f47;display:grid;align-content:center;padding:0 84px;font-family:var(--font-geist-sans),system-ui,sans-serif}
       body:has(#yt-card) #yt-dot{opacity:0}
+      body:has(#yt-card) iframe{visibility:hidden}
       #yt-card img{width:54px;margin-bottom:22px}
       #yt-card h1{font-size:54px;line-height:1.06;letter-spacing:-.03em;font-weight:600;max-width:15ch;margin:0;text-wrap:balance}
       #yt-card p,#yt-card li{font-size:25px;line-height:1.4;margin:0}
@@ -96,14 +97,15 @@ function tools(page) {
     box: () => page.getByLabel("Message", { exact: true }),
     card: (html) => page.evaluate(([html, star]) => {
       document.getElementById("yt-card")?.remove();
+      document.activeElement?.blur(); // a card over an app preview that is being typed in never got filmed
       const c = Object.assign(document.createElement("div"), { id: "yt-card", innerHTML: `<img src="${star}" alt="">${html}` });
       document.body.append(c);
     }, [html, star]),
     uncard: () => page.evaluate(() => document.getElementById("yt-card")?.remove()),
-    note: (text) => page.evaluate((text) => {
+    note: (text, corner = "") => page.evaluate(([text, corner]) => {
       document.getElementById("yt-note")?.remove();
-      if (text) document.body.append(Object.assign(document.createElement("div"), { id: "yt-note", textContent: text }));
-    }, text),
+      if (text) document.body.append(Object.assign(document.createElement("div"), { id: "yt-note", textContent: text, style: corner }));
+    }, [text, corner]),
   };
 }
 
@@ -133,7 +135,7 @@ for (const v of VIDEOS.filter((v) => !only || only.split(",").includes(v.id))) {
   run("uv", "run", "-q", "--python", "3.12", "--with", "kokoro-onnx", "--with", "soundfile", "scripts/demo/voice.py", voices, path.join(dir, "lines.json"), dir);
   const lengths = JSON.parse(fs.readFileSync(path.join(dir, "lengths.json"), "utf8"));
 
-  const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, colorScheme: "light" });
+  const context = await browser.newContext({ viewport: { width: v.width ?? W, height: ((v.width ?? W) * 9) / 16 }, deviceScaleFactor: 2, colorScheme: "light" });
   const page = await context.newPage();
   page.setDefaultTimeout(12_000);
   page.on("dialog", (d) => d.accept());
@@ -168,13 +170,17 @@ for (const v of VIDEOS.filter((v) => !only || only.split(",").includes(v.id))) {
   await context.close();
 
   const t0 = frames[0].t;
-  fs.writeFileSync(path.join(dir, "frames.txt"), frames.map((f, i) => `file '${f.file}'\nduration ${Math.max(0.001, (frames[i + 1]?.t ?? end) - f.t).toFixed(4)}`).join("\n") + `\nfile '${frames.at(-1).file}'`);
+  // One picture for every thirtieth of a second. ffmpeg rounds the lengths in a list of pictures, and seconds add up.
+  for (let n = 0, i = 0; n / 30 < end - t0; n++) {
+    while (frames[i + 1]?.t - t0 <= n / 30) i++;
+    fs.linkSync(path.join(dir, frames[i].file), path.join(dir, `v${String(n).padStart(5, "0")}.jpg`));
+  }
   const at = marks.map((m) => Math.max(0, m - t0));
   const cues = v.scenes.flatMap((s, i) => captions(s.say, at[i], lengths[i]));
   fs.writeFileSync(path.join(out, `${v.id}.srt`), cues.map(([a, b, x], i) => `${i + 1}\n${stamp(a)} --> ${stamp(b)}\n${x}\n`).join("\n"));
   const wavs = v.scenes.flatMap((_, i) => ["-i", path.join(dir, `${i}.wav`)]);
   const mix = v.scenes.map((_, i) => `[${i + 1}]adelay=${Math.round(at[i] * 1000)}[a${i}]`).join(";") + `;${v.scenes.map((_, i) => `[a${i}]`).join("")}amix=inputs=${v.scenes.length}:normalize=0,loudnorm=I=-15:TP=-1.5,aresample=48000[a]`;
-  run("ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(dir, "frames.txt"), ...wavs, "-filter_complex", `${mix};[0:v]fps=30,scale=1920:1080:flags=lanczos,format=yuv420p[v]`, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", path.join(out, `${v.id}.mp4`));
+  run("ffmpeg", "-v", "error", "-y", "-framerate", "30", "-i", path.join(dir, "v%05d.jpg"), ...wavs, "-filter_complex", `${mix};[0:v]scale=1920:1080:flags=lanczos,format=yuv420p[v]`, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", path.join(out, `${v.id}.mp4`));
 
   // The thumbnail: few words, big, next to the real screen.
   const thumb = await browser.newPage({ viewport: { width: 1280, height: 720 } });

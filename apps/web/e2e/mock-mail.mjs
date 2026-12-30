@@ -4,13 +4,13 @@
 import { createServer as http } from "node:http";
 import { createServer as tcp } from "node:net";
 
-const text = (from, subject, date, body, extra = "") => `From: ${from}\r\nTo: Shawn <me@shop.example>\r\nSubject: ${subject}\r\nDate: ${date}\r\nMessage-ID: <${subject.replace(/\W/g, "")}@shop.example>\r\n${extra}${body}`;
+const text = (from, subject, date, body, extra = "") => `From: ${from}\r\nTo: Sam <me@shop.example>\r\nSubject: ${subject}\r\nDate: ${date}\r\nMessage-ID: <${subject.replace(/\W/g, "")}@shop.example>\r\n${extra}${body}`;
 const hours = (n) => new Date(Date.now() - n * 3_600_000).toUTCString().replace("GMT", "+0000");
 const fresh = (who) => ({
   INBOX: [
     { uid: 1, flags: new Set(["\\Seen"]), from: ["Pat Lee", "pat", "paper.example"], subject: "Invoice 204", raw: text("Pat Lee <pat@paper.example>", "Invoice 204", hours(50), "--b\r\nContent-Type: text/plain\r\n\r\nThe invoice is attached.\r\n--b\r\nContent-Type: application/pdf; name=invoice-204.pdf\r\nContent-Disposition: attachment; filename=invoice-204.pdf\r\nContent-Transfer-Encoding: base64\r\n\r\nJVBERi0xLjQK\r\n--b--\r\n", "MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n"), file: true, hours: 50 },
     { uid: 2, flags: new Set(), from: ["News Weekly", "news", "weekly.example"], subject: "This week in paper", raw: text("News Weekly <news@weekly.example>", "This week in paper", hours(20), `<h1>Paper is back</h1><img src="http://127.0.0.1:4050/track.png?who=${encodeURIComponent(who)}"><script>parent.document.title="broken in"</script><p>Read all about it.</p>`, "Content-Type: text/html\r\n\r\n"), hours: 20 },
-    { uid: 3, flags: new Set(), from: ["Ann Ray", "ann", "bakery.example"], subject: "Order for Friday", raw: text("Ann Ray <ann@bakery.example>", "Order for Friday", hours(1), "Hi Shawn,\r\n\r\nCan you do 40 boxes by Friday at noon?\r\n\r\nAnn\r\n", "Content-Type: text/plain\r\n\r\n"), hours: 1 },
+    { uid: 3, flags: new Set(), from: ["Ann Ray", "ann", "bakery.example"], subject: "Order for Friday", raw: text("Ann Ray <ann@bakery.example>", "Order for Friday", hours(1), "Hi Sam,\r\n\r\nCan you do 40 boxes by Friday at noon?\r\n\r\nAnn\r\n", "Content-Type: text/plain\r\n\r\n"), hours: 1 },
   ],
   Sent: [],
   Archive: [],
@@ -27,7 +27,7 @@ const plain = (m) => `("TEXT" "PLAIN" NIL NIL NIL "7BIT" ${m.raw.length} 1 NIL N
 const shape = (m) => (m.file ? `(${plain(m)}("APPLICATION" "PDF" ("NAME" "invoice-204.pdf") NIL NIL "BASE64" 12 NIL ("ATTACHMENT" ("FILENAME" "invoice-204.pdf")) NIL NIL) "MIXED" NIL NIL NIL NIL)` : plain(m));
 const envelope = (m) => {
   const f = addr(m.from);
-  return `(${q(new Date(Date.now() - m.hours * 3_600_000).toUTCString())} ${q(m.subject)} ${f} ${f} ${f} ((${q("Shawn")} NIL "me" "shop.example")) NIL NIL NIL ${q(`<${m.subject.replace(/\W/g, "")}@shop.example>`)})`;
+  return `(${q(new Date(Date.now() - m.hours * 3_600_000).toUTCString())} ${q(m.subject)} ${f} ${f} ${f} ((${q("Sam")} NIL "me" "shop.example")) NIL NIL NIL ${q(`<${m.subject.replace(/\W/g, "")}@shop.example>`)})`;
 };
 const inside = (d) => {
   const [, day, mon, year, time] = /\w+, (\d+) (\w+) (\d+) ([\d:]+)/.exec(new Date(Date.now() - d * 3_600_000).toUTCString());
@@ -53,7 +53,7 @@ tcp((s) => {
         if (buffer.length < literal.size + 2) return;
         const raw = buffer.slice(0, literal.size);
         buffer = buffer.slice(literal.size + 2);
-        mailbox(who).boxes[literal.box].push({ uid: ++next, flags: new Set(["\\Seen"]), from: ["Shawn", "me", "shop.example"], subject: /^Subject: (.*)$/im.exec(raw)?.[1].trim() ?? "", raw, hours: 0 });
+        mailbox(who).boxes[literal.box].push({ uid: ++next, flags: new Set(["\\Seen"]), from: ["Sam", "me", "shop.example"], subject: /^Subject: (.*)$/im.exec(raw)?.[1].trim() ?? "", raw, hours: 0 });
         s.write(`${literal.tag} OK [APPENDUID 1 ${next}] done\r\n`);
         literal = undefined;
         continue;
