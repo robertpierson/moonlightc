@@ -1,3 +1,4 @@
+import { AppLink, BASE, STATIC_SITE } from "@/components/site/app-link";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -77,17 +78,17 @@ export default function Learn() {
             {l.title}
           </h2>
           <p className="mt-2 mb-8 max-w-[60ch] text-lg text-[var(--mist)]">{l.intro}</p>
-          <LessonPlayer src={`/learn/${l.id}.mp4`} poster={POSTERS[l.id].src} steps={l.steps} label={`Lesson: ${l.title}`} />
-          <Link prefetch={false} href="/app" className="mt-6 inline-block text-sm font-medium text-[var(--tide)] underline-offset-4 hover:underline">
+          <LessonPlayer src={`${BASE}/learn/${l.id}.mp4`} poster={POSTERS[l.id].src} steps={l.steps} label={`Lesson: ${l.title}`} />
+          <AppLink className="mt-6 inline-block text-sm font-medium text-[var(--tide)] underline-offset-4 hover:underline">
             Try it in the web app
-          </Link>
+          </AppLink>
         </section>
       ))}
 
       <section className="pt-32">
-        <SectionTitle title="Get it on every device." body="Three short guides for installing Stjarna." />
+        <SectionTitle title="Get it on every device." body="Short guides for installing Stjarna." />
         <div className="mx-auto mt-14 grid max-w-6xl gap-12 px-4 sm:px-6 md:grid-cols-3">
-          {INSTALL.map((g) => (
+          {INSTALL.filter((g) => !STATIC_SITE || g.href !== "/app").map((g) => (
             <div key={g.title}>
               <h3 className="text-xl">{g.title}</h3>
               <ol className="mt-4 grid list-decimal gap-2 pl-5 text-[var(--mist)]">
@@ -107,9 +108,9 @@ export default function Learn() {
       </section>
 
       <Cta title="Ready to try it?" body="Open the web app and connect your first key. Lesson 1 shows how.">
-        <Link prefetch={false} href="/app" className="btn-silver px-7 py-3">
+        <AppLink className="btn-silver px-7 py-3">
           Open web app
-        </Link>
+        </AppLink>
       </Cta>
     </SitePage>
   );

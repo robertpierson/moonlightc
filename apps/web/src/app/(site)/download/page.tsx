@@ -1,8 +1,8 @@
+import { AppLink, BASE, STATIC_SITE } from "@/components/site/app-link";
 import type { Metadata } from "next";
 import { AppleLogo, LinuxLogo, WindowsLogo } from "@phosphor-icons/react/ssr";
 import { FeatureList, TopicQuestions } from "@/components/site/more-sections";
 import Image from "next/image";
-import Link from "next/link";
 import { PrimaryDownload } from "@/components/site/os-download";
 import { SHOTS } from "@/components/site/media";
 import { InstallApp } from "@/components/site/install-app";
@@ -13,7 +13,7 @@ export const viewport = SITE_VIEWPORT;
 
 export const metadata: Metadata = {
   title: "Download · Stjarna",
-  description: "Get Stjarna for Windows, macOS, Linux, or install the web app.",
+  description: STATIC_SITE ? "Get Stjarna for Windows, macOS and Linux." : "Get Stjarna for Windows, macOS, Linux, or install the web app.",
 };
 
 const GROUPS: { platform: Build["platform"]; name: string; note: string }[] = [
@@ -42,35 +42,37 @@ export default async function DownloadPage() {
   return (
     <div className="site relative min-h-dvh overflow-x-clip">
       <SiteHeader />
-      <PageHero title="Get Stjarna" body="On your computer, in your browser, and in Chrome. Free on every one of them.">
+      <PageHero title="Get Stjarna" body={STATIC_SITE ? "On your computer and in Chrome. Free on both." : "On your computer, in your browser, and in Chrome. Free on every one of them."}>
         <PrimaryDownload release={release} className="btn-primary px-7 py-3.5 text-lg" />
       </PageHero>
       <main className="relative mx-auto max-w-5xl px-4 pb-24 sm:px-6">
-        <section aria-label="Three ways to use Stjarna" className="grid gap-5 md:grid-cols-3">
+        <section aria-label="Ways to use Stjarna" className={`grid gap-5 ${STATIC_SITE ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
           {[
             {
               shot: SHOTS.chat,
               title: "Desktop app",
               body: "Windows, Mac and Linux. Adds remote control, models on your PC and Claude Code.",
-              action: release?.builds.length ? <a href="#desktop">See every download</a> : <span>Not released yet. The web app works today.</span>,
+              action: release?.builds.length ? <a href="#desktop">See every download</a> : <a href={`https://github.com/${REPO}/releases`}>See releases on GitHub</a>,
             },
             {
               shot: SHOTS.models,
               title: "Web app",
               body: "Any browser, any device. Install it like an app.",
               action: (
-                <Link prefetch={false} href="/app">
+                <AppLink>
                   Open web app
-                </Link>
+                </AppLink>
               ),
             },
             {
-              shot: "/extension/1-shared-tab.webp",
+              shot: BASE + "/extension/1-shared-tab.webp",
               title: "Chrome extension",
               body: "Let the AI read and use the tabs you share.",
               action: <a href="#ext">How to install it</a>,
             },
-          ].map(({ shot, title, body, action }) => (
+          ]
+            .filter((w) => !STATIC_SITE || w.title !== "Web app")
+            .map(({ shot, title, body, action }) => (
             <article key={title}>
               <div className="card overflow-hidden rounded-3xl p-2">
                 <Image src={shot} alt={`Stjarna: ${title}`} width={1280} height={800} className="aspect-[16/10] h-auto w-full rounded-[1.1rem] object-cover object-left-top" />
@@ -129,11 +131,12 @@ export default async function DownloadPage() {
               <a href={`https://github.com/${REPO}/releases`} className="underline underline-offset-4 hover:text-[var(--ink)]">
                 GitHub Releases
               </a>
-              . Until then, install the web app below: it works on every device.
+              .
             </p>
           )}
         </section>
 
+        {!STATIC_SITE && (
         <section aria-labelledby="web" className="mt-24">
           <h2 id="web" className="text-[clamp(2rem,4.5vw,3rem)] leading-tight">
             Install the web app
@@ -157,6 +160,7 @@ export default async function DownloadPage() {
             ))}
           </dl>
         </section>
+        )}
 
         <section aria-labelledby="ext" className="mt-24 scroll-mt-24">
           <h2 id="ext" className="text-[clamp(2rem,4.5vw,3rem)] leading-tight">
@@ -166,7 +170,7 @@ export default async function DownloadPage() {
             Let the AI read and use browser tabs you share with it: it can read a page, click, type and open links. Buying, sending or deleting always waits for
             your OK.
           </p>
-          <a href="/downloads/moonlightc-chrome-extension.zip" download className="btn-primary mt-5 px-6 py-3">
+          <a href={`${BASE}/downloads/moonlightc-chrome-extension.zip`} download className="btn-primary mt-5 px-6 py-3">
             Download the extension
           </a>
           <ol className="mt-4 grid max-w-[60ch] list-decimal gap-1 pl-5 text-[var(--mist)]">

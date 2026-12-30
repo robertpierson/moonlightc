@@ -2,24 +2,26 @@
    (the web app has its own themes; this site doesn't follow them). */
 .site {
   color-scheme: light;
-  --paper: #eaf2f6; /* page: silver-white, never pure white */
-  --silver-0: #f7fafb; /* raised surfaces: cards, buttons, fields, menus */
+  --paper: #f1f3fb; /* page: a breath of lavender, never pure white */
+  --silver-0: #fbfbff; /* raised surfaces: cards, buttons, fields, menus */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.14 0 0 0 0 0.32 0 0 0 0.17 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='120'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.002 0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.75 -0.16'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
-  --brush-night: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='120'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.002 0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.09 -0.015'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E"); /* fainter streaks for dark panels */
-  --silver-1: #f7fafb; /* panels */
-  --silver-2: #e8f0f4;
-  --silver-3: #c9cfd9;
-  --ink: #1b2a3a; /* headings */
-  --mist: #4a5c6c; /* body text */
-  --faint: #5a6b7a;
-  --tide: #2b5676; /* links, accents: a deep fjord blue */
-  --line: rgb(27 42 58 / 0.09);
+  --silver-1: #fbfbff; /* panels */
+  --silver-2: #ebeefa;
+  --silver-3: #cfd5ea;
+  --ink: #2f3a58; /* headings: soft plum navy */
+  --mist: #56607d; /* body text */
+  --faint: #656e8b;
+  --tide: #4d65a6; /* links, accents: periwinkle, dark enough to read */
+  --sun: #ffd2a1; /* main buttons: the apricot of the star */
+  --sun-warm: #ffc385;
+  --dusk: #dfe3f8; /* the film sections: pale periwinkle */
+  --line: rgb(47 58 88 / 0.09);
   --moon-lit: #fff6dc;
   --moon-dark: #d9a688;
   --chrome: #ffffff;
-  --g-brand: #27425b;
-  --g-night: linear-gradient(165deg, #23394e 0%, #1a2b3b 55%, #132230 100%);
+  --g-brand: #5d74b4;
+  --g-night: #dfe3f8;
   --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
   background: var(--grain), var(--paper);
   color: var(--ink);
@@ -55,12 +57,12 @@
 }
 @keyframes head {
   to {
-    background: rgb(226 231 238 / 0.82);
+    background: rgb(241 243 251 / 0.82);
     border-bottom-color: var(--line);
     backdrop-filter: blur(16px) saturate(1.5);
   }
 }
-/* While a night section is under the header (SiteMotion sets data-night), it turns to dark glass with light text. */
+/* While a film section is under the header (SiteMotion sets data-night), its glass takes that section's color. */
 .site-header {
   transition:
     background-color 0.35s var(--ease),
@@ -69,12 +71,9 @@
 }
 html[data-night] .site-header {
   /* !important beats the scroll animation's white glass without switching that animation off and on. */
-  background: rgb(10 15 28 / 0.72) !important;
-  border-bottom-color: rgb(255 255 255 / 0.08) !important;
+  background: rgb(223 227 248 / 0.78) !important;
+  border-bottom-color: var(--line) !important;
   backdrop-filter: blur(16px) saturate(1.4) !important;
-  color: #f2f4f8;
-  --ink: #f2f4f8;
-  --mist: #aab2c3;
 }
 .nav-link[aria-current="page"] {
   color: var(--ink);
@@ -87,7 +86,7 @@ html[data-night] .site-header {
   display: none;
 }
 
-/* Buttons. Primary: glossy deep navy with a light sweep on hover. Secondary: polished silver. */
+/* Buttons. Primary: apricot, like the star, with dark words. Secondary: polished silver. */
 .btn-primary,
 .btn-silver {
   position: relative;
@@ -103,28 +102,29 @@ html[data-night] .site-header {
     box-shadow 0.25s;
 }
 .btn-primary {
-  background: #27425b;
-  color: #fff;
+  background: var(--sun);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 0 0 1px rgb(196 128 60 / 0.22);
   transition:
     transform 0.25s var(--ease),
     background-color 0.2s;
 }
 .btn-primary:hover {
-  background: #2b5676;
+  background: var(--sun-warm);
 }
 .btn-silver {
   background: var(--brush), var(--silver-0);
   color: var(--ink);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.9),
-    0 1px 2px rgb(27 42 58 / 0.08),
-    0 0 0 1px rgb(27 42 58 / 0.14);
+    0 1px 2px rgb(47 58 88 / 0.08),
+    0 0 0 1px rgb(47 58 88 / 0.14);
 }
 .btn-silver:hover {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.9),
-    0 2px 6px rgb(27 42 58 / 0.1),
-    0 0 0 1px rgb(27 42 58 / 0.28);
+    0 2px 6px rgb(47 58 88 / 0.1),
+    0 0 0 1px rgb(47 58 88 / 0.28);
 }
 .btn-primary:hover,
 .btn-silver:hover {
@@ -139,23 +139,23 @@ html[data-night] .site-header {
 @media (max-width: 639px) {
   .hero-ctas .cta-web {
     order: -1;
-    background: #27425b;
-    color: #fff;
-    box-shadow: none;
+    background: var(--sun);
+    color: var(--ink);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 0 0 1px rgb(196 128 60 / 0.22);
   }
   .hero-ctas .cta-download {
     background: var(--brush), var(--silver-0);
     color: var(--ink);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.9),
-      0 1px 2px rgb(27 42 58 / 0.08),
-      0 0 0 1px rgb(27 42 58 / 0.14);
+      0 1px 2px rgb(47 58 88 / 0.08),
+      0 0 0 1px rgb(47 58 88 / 0.14);
   }
 }
 
-/* Hero: a pale fjord sky warming toward the horizon, and a moon wider than the screen rising over its bottom half. */
+/* Hero: a pastel sky, blue to lavender, warming toward the horizon, and a moon wider than the screen rising over its bottom half. */
 .sky {
-  background: var(--grain), linear-gradient(180deg, #b9d3e2 0%, #dfe9ec 48%, #fbecd0 100%);
+  background: var(--grain), linear-gradient(180deg, #cfe0f7 0%, #e6e2f6 46%, #ffe9d6 100%);
 }
 .hero {
   height: 100svh;
@@ -227,7 +227,7 @@ html[data-night] .site-header {
   letter-spacing: -0.06em;
   text-align: center;
   white-space: nowrap;
-  background: #e8ebf0; /* solid; painted through the letters because it's decoration, not text to read */
+  background: #e4e7f6; /* solid; painted through the letters because it's decoration, not text to read */
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -367,14 +367,14 @@ html[data-night] .site-header {
   left: 0;
   width: 2px;
   border-radius: 2px;
-  background: #dfe3ea;
+  background: #dde1f2;
 }
 .step-rail > span {
   position: absolute;
   inset: 0;
   transform-origin: top;
   border-radius: inherit;
-  background: #2b5676;
+  background: #8fa3dc;
   transition: transform 0.8s var(--ease);
 }
 .step-dot {
@@ -391,7 +391,7 @@ html[data-night] .site-header {
 }
 .step[data-active] .step-dot,
 .step[data-done] .step-dot {
-  box-shadow: inset 0 0 0 6px #2b5676;
+  box-shadow: inset 0 0 0 6px #8fa3dc;
 }
 .step[data-active] .step-dot {
   transform: scale(1.25);
@@ -401,11 +401,11 @@ html[data-night] .site-header {
 .device-phone {
   border-radius: 3.25rem;
   padding: 0.7rem;
-  background: linear-gradient(160deg, #2f4c65, #1b2a3a 60%);
+  background: #c3cdec;
   box-shadow:
-    0 60px 100px -40px rgb(27 42 58 / 0.55),
-    inset 0 0 0 2px #456680,
-    inset 0 0 0 4px #1b2a3a;
+    0 60px 100px -40px rgb(47 58 88 / 0.55),
+    inset 0 0 0 2px #dbe2f7,
+    inset 0 0 0 4px #aebbe2;
 }
 .device-phone .screen {
   position: relative;
@@ -423,7 +423,7 @@ html[data-night] .site-header {
   height: 1.7rem;
   translate: -50% 0;
   border-radius: 1rem;
-  background: #1b2a3a;
+  background: #7f8fbe;
 }
 .device-phone .screen::after {
   content: "";
@@ -434,28 +434,28 @@ html[data-night] .site-header {
   height: 0.3rem;
   translate: -50% 0;
   border-radius: 1rem;
-  background: #1b2a3a;
+  background: #7f8fbe;
   opacity: 0.3;
 }
 .device-laptop .lid {
   border-radius: 1.4rem 1.4rem 0.4rem 0.4rem;
   padding: 0.75rem;
-  background: linear-gradient(180deg, #2f4c65, #1b2a3a);
-  box-shadow: 0 50px 90px -40px rgb(27 42 58 / 0.55), inset 0 0 0 2px #456680;
+  background: #c3cdec;
+  box-shadow: 0 50px 90px -40px rgb(47 58 88 / 0.55), inset 0 0 0 2px #dbe2f7;
 }
 .device-laptop .screen {
   position: relative;
   aspect-ratio: 16 / 10;
   border-radius: 0.6rem;
   overflow: hidden;
-  background: radial-gradient(90% 90% at 75% 15%, #7ba3be, #23394e 60%, #132230);
+  background: linear-gradient(180deg, #cfe0f7, #e6e2f6 55%, #ffe3cc);
 }
 .device-laptop .base {
   height: 0.9rem;
   margin-inline: -6%;
   border-radius: 0 0 1.2rem 1.2rem;
-  background: linear-gradient(180deg, #d5dbe5, #9aa4b4);
-  box-shadow: 0 30px 40px -24px rgb(27 42 58 / 0.5);
+  background: linear-gradient(180deg, #dfe5f6, #b9c4e2);
+  box-shadow: 0 30px 40px -24px rgb(47 58 88 / 0.5);
 }
 .device-laptop .base::before {
   content: "";
@@ -464,7 +464,7 @@ html[data-night] .site-header {
   height: 0.35rem;
   margin-inline: auto;
   border-radius: 0 0 0.5rem 0.5rem;
-  background: #aab3c3;
+  background: #aab7dc;
 }
 
 /* Reading progress along the bottom edge of the header. */
@@ -475,10 +475,7 @@ html[data-night] .site-header {
   height: 2px;
   transform: scaleX(0);
   transform-origin: 0 50%;
-  background: #2b5676;
-}
-html[data-night] .scroll-bar {
-  background: #fff;
+  background: #8fa3dc;
 }
 
 @supports (animation-timeline: scroll()) {
@@ -522,12 +519,12 @@ html[data-night] .scroll-bar {
     var(--silver-0);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.85),
-    0 1px 2px rgb(27 42 58 / 0.05),
+    0 1px 2px rgb(47 58 88 / 0.05),
     0 0 0 1px var(--line);
 }
 .card-night {
-  background: var(--brush-night), #1a2b3b;
-  color: #eef1f6;
+  background: #ffe6d3;
+  color: var(--ink);
 }
 .card-link {
   transition:
@@ -536,7 +533,7 @@ html[data-night] .scroll-bar {
 }
 .card-link:hover {
   transform: translateY(-4px);
-  box-shadow: 0 0 0 1px rgb(27 42 58 / 0.2);
+  box-shadow: 0 0 0 1px rgb(47 58 88 / 0.2);
 }
 .card-link .arrow {
   transition: transform 0.4s var(--ease);
@@ -549,18 +546,16 @@ html[data-night] .scroll-bar {
   position: relative;
   isolation: isolate;
 }
-/* Night: the page darkens around the film of the app (which is dark), then brightens again after it. The words
-   change color in step, so they're readable at every moment. Browsers without scroll animations just get the night. */
+/* Film sections: the page turns periwinkle around the film of the app, then back again after it. */
 .night {
-  background: var(--grain), #101d29;
-  view-timeline-name: --scene, --night;
-  view-timeline-axis: block, block;
+  background: var(--grain), var(--dusk);
+  view-timeline-name: --scene;
 }
 .night .on-night {
-  color: #f2f4f8;
+  color: var(--ink);
 }
 .night .on-night-soft {
-  color: #a9b1c2;
+  color: var(--mist);
 }
 @supports (animation-timeline: view()) {
   .night {
@@ -568,54 +563,17 @@ html[data-night] .scroll-bar {
     animation-timeline: --scene;
     animation-range: entry 0% exit 100%;
   }
-  .night .on-night,
-  .night .on-night-soft {
-    animation: on-night linear both;
-    animation-timeline: --night;
-    animation-range: entry 0% exit 100%;
-  }
-  .night .on-night-soft {
-    animation-name: on-night-soft;
-  }
 }
 @keyframes night {
   0% {
-    background-color: #eaf2f6;
+    background-color: var(--paper);
   }
   22%,
   80% {
-    background-color: #101d29;
+    background-color: var(--dusk);
   }
   100% {
-    background-color: #eaf2f6;
-  }
-}
-@keyframes on-night {
-  0%,
-  8% {
-    color: var(--ink);
-  }
-  18%,
-  84% {
-    color: #f2f4f8;
-  }
-  94%,
-  100% {
-    color: var(--ink);
-  }
-}
-@keyframes on-night-soft {
-  0%,
-  8% {
-    color: var(--mist);
-  }
-  18%,
-  84% {
-    color: #a9b1c2;
-  }
-  94%,
-  100% {
-    color: var(--mist);
+    background-color: var(--paper);
   }
 }
 
@@ -662,11 +620,10 @@ html[data-night] .scroll-bar {
   }
 }
 
-/* Dark app pieces inside the pictures (the app itself defaults to dark). */
+/* App pieces inside the pictures. */
 .app-dark {
-  color-scheme: dark;
-  background: #14212e;
-  color: #e8ebf2;
+  background: #eef1fc;
+  color: var(--ink);
 }
 
 .marquee {

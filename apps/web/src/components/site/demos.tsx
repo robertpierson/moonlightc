@@ -40,12 +40,12 @@ const MODELS = [
 export function ModelMenu() {
   const [ref, step] = useStep<HTMLDivElement>(MODELS.length, 1300);
   return (
-    <div ref={ref} aria-hidden className="app-dark pointer-events-none w-full max-w-sm rounded-2xl border border-white/10 p-2 text-[13px] shadow-2xl shadow-[#1b2a3a]/40">
-      <div className="px-2.5 pt-1 pb-2 text-[11px] text-white/60">Models from your keys</div>
+    <div ref={ref} aria-hidden className="app-dark pointer-events-none w-full max-w-sm rounded-2xl border border-[var(--line)] p-2 text-[13px] shadow-2xl shadow-[#5d74b4]/20">
+      <div className="px-2.5 pt-1 pb-2 text-[11px] text-[var(--mist)]">Models from your keys</div>
       {MODELS.map(([co, m], i) => (
-        <div key={co} className={`flex items-center justify-between rounded-lg px-2.5 py-2 transition-colors duration-300 ${i === step ? "bg-[#2f4c65] text-white" : "text-white/75"}`}>
+        <div key={co} className={`flex items-center justify-between rounded-lg px-2.5 py-2 transition-colors duration-300 ${i === step ? "bg-[#cfd9f5]" : "text-[var(--mist)]"}`}>
           <span>{m}</span>
-          <span className={`text-[11px] ${i === step ? "text-white/80" : "text-white/60"}`}>{co}</span>
+          <span className={`text-[11px] ${i === step ? "text-[var(--mist)]" : "text-[var(--mist)]"}`}>{co}</span>
         </div>
       ))}
     </div>
@@ -88,25 +88,25 @@ export function RemoteScreen() {
   const [x, y] = spots[step];
   return (
     <div ref={ref} aria-hidden className="pointer-events-none relative mx-auto w-full max-w-2xl">
-      <div className="rounded-t-2xl bg-gradient-to-b from-[#d9dee7] to-[#b9c1ce] p-2.5 pb-3 shadow-[inset_0_1px_0_#fff]">
-        <div className="relative aspect-[16/10] overflow-hidden rounded-lg bg-[radial-gradient(80%_80%_at_70%_20%,#7ba3be,#23394e_60%,#132230)]">
+      <div className="rounded-t-2xl bg-[#cfd7ee] p-2.5 pb-3 shadow-[inset_0_1px_0_#fff]">
+        <div className="relative aspect-[16/10] overflow-hidden rounded-lg bg-[linear-gradient(180deg,#cfe0f7,#e6e2f6_55%,#ffe3cc)]">
           <div className="absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-[var(--ink)] shadow">
             Connected to Home PC
           </div>
           <div className="absolute top-[18%] left-[10%] h-[46%] w-[46%] rounded-md bg-white/95 p-2 shadow-xl">
-            <div className="h-1.5 w-1/3 rounded bg-[#c9d1dd]" />
+            <div className="h-1.5 w-1/3 rounded bg-[#cfd7ee]" />
             <div className="mt-2 grid gap-1">
               {[90, 70, 80, 55].map((w) => (
-                <div key={w} className="h-1.5 rounded bg-[#e3e7ee]" style={{ width: `${w}%` }} />
+                <div key={w} className="h-1.5 rounded bg-[#e6eafa]" style={{ width: `${w}%` }} />
               ))}
             </div>
           </div>
-          <div className="absolute top-[40%] left-[48%] h-[42%] w-[40%] rounded-md bg-[#14212e] p-2 font-mono text-[9px] leading-tight text-[#b9c6e4] shadow-xl">
+          <div className="absolute top-[40%] left-[48%] h-[42%] w-[40%] rounded-md bg-[#eef1fc] p-2 font-mono text-[9px] leading-tight text-[var(--ink)] shadow-xl">
             PS C:\&gt; npm run build
             <br />
-            <span className="text-white/60">✓ built in 4.2s</span>
+            <span className="text-[var(--mist)]">✓ built in 4.2s</span>
           </div>
-          <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1.5 bg-white/20 py-1.5 backdrop-blur">
+          <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1.5 bg-white/50 py-1.5 backdrop-blur">
             {Array.from({ length: 6 }, (_, i) => (
               <span key={i} className="size-3 rounded-sm bg-white/70" />
             ))}
@@ -116,12 +116,12 @@ export function RemoteScreen() {
             className="absolute size-5 drop-shadow transition-all duration-[1100ms] ease-[cubic-bezier(.4,.1,.2,1)]"
             style={{ left: `${x}%`, top: `${y}%` }}
           >
-            <path d="M2 1l11 7-5 1 3 5-2 1-3-5-4 3z" fill="#fff" stroke="#1b2a3a" strokeWidth="1" />
+            <path d="M2 1l11 7-5 1 3 5-2 1-3-5-4 3z" fill="#fff" stroke="#2f3a58" strokeWidth="1" />
           </svg>
           <span key={step} className="absolute size-8 -translate-x-1/3 -translate-y-1/3 animate-ping rounded-full bg-white/50 [animation-delay:1.1s] [animation-iteration-count:1]" style={{ left: `${x}%`, top: `${y}%` }} />
         </div>
       </div>
-      <div className="mx-[-4%] h-3 rounded-b-xl bg-gradient-to-b from-[#c9d0db] to-[#9aa4b4]" />
+      <div className="mx-[-4%] h-3 rounded-b-xl bg-[#b9c4e2]" />
     </div>
   );
 }
@@ -134,11 +134,11 @@ export function CodeTerminal() {
     <div ref={ref} aria-hidden className="app-dark pointer-events-none h-full rounded-xl p-4 font-mono text-[11.5px] leading-6">
       <div className="mb-2 flex gap-1.5">
         {[0, 1, 2].map((i) => (
-          <span key={i} className="size-2 rounded-full bg-white/20" />
+          <span key={i} className="size-2 rounded-full bg-[#c3cdec]" />
         ))}
       </div>
       {CODE.map((l, i) => (
-        <div key={l} className={`transition-opacity duration-300 ${i <= step ? "opacity-100" : "opacity-0"} ${l.startsWith("✓") ? "text-[#7ee2a8]" : i === 0 ? "text-[#b9c6e4]" : "text-white/75"}`}>
+        <div key={l} className={`transition-opacity duration-300 ${i <= step ? "opacity-100" : "opacity-0"} ${l.startsWith("✓") ? "text-[#2f6b4f]" : i === 0 ? "text-[var(--ink)]" : "text-[var(--mist)]"}`}>
           {l}
         </div>
       ))}
@@ -151,15 +151,15 @@ export function BrowserTab() {
   return (
     <div ref={ref} aria-hidden className="pointer-events-none relative h-full overflow-hidden rounded-xl bg-white text-[11px] shadow-[0_0_0_1px_var(--line)]">
       <div className="flex items-center gap-2 border-b border-[var(--line)] bg-[var(--silver-1)] px-3 py-2">
-        <span className="size-2 rounded-full bg-[#c9d1dd]" />
+        <span className="size-2 rounded-full bg-[#cfd7ee]" />
         <span className="flex-1 truncate rounded-md bg-white px-2 py-0.5 text-[var(--faint)]">shop.example/cart</span>
       </div>
       <div className="mx-auto mt-2 w-max rounded-full [background:var(--g-brand)] px-3 py-1 font-medium text-white shadow">Stjarna can see and use this tab · Stop</div>
       <div className="grid gap-1.5 p-4">
-        <div className="h-2 w-1/2 rounded bg-[#dfe4ec]" />
-        <div className="h-2 w-3/4 rounded bg-[#eef1f5]" />
-        <div className="h-2 w-2/3 rounded bg-[#eef1f5]" />
-        <div className={`mt-2 w-max rounded-md px-3 py-1 font-medium transition-colors ${step >= 1 ? "bg-[#2b5676] text-white" : "bg-[#e7ebf1] text-[var(--ink)]"}`}>Place order</div>
+        <div className="h-2 w-1/2 rounded bg-[#dfe4f5]" />
+        <div className="h-2 w-3/4 rounded bg-[#eef1fc]" />
+        <div className="h-2 w-2/3 rounded bg-[#eef1fc]" />
+        <div className={`mt-2 w-max rounded-md px-3 py-1 font-medium transition-colors ${step >= 1 ? "bg-[var(--sun)] text-[var(--ink)]" : "bg-[#e6eafa] text-[var(--ink)]"}`}>Place order</div>
       </div>
       <div
         className={`absolute inset-x-6 bottom-4 rounded-lg bg-white p-3 shadow-xl ring-1 ring-[var(--line)] transition-all duration-500 ${step >= 2 ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}`}
@@ -167,7 +167,7 @@ export function BrowserTab() {
         <div className="font-medium text-[var(--ink)]">The AI wants to click &quot;Place order&quot;</div>
         <div className="mt-2 flex justify-end gap-1.5">
           <span className="rounded-full px-2.5 py-0.5 ring-1 ring-[var(--line)]">Deny</span>
-          <span className={`rounded-full px-2.5 py-0.5 text-white ${step >= 3 ? "bg-[#1a2b3b]" : "bg-[#2f4c65]"}`}>Allow</span>
+          <span className={`rounded-full px-2.5 py-0.5 ${step >= 3 ? "bg-[var(--sun-warm)]" : "bg-[var(--sun)]"}`}>Allow</span>
         </div>
       </div>
     </div>
@@ -204,12 +204,12 @@ const COMPANIES_QC = ["Claude", "ChatGPT", "Gemini", "Grok", "Mistral", "DeepSee
 export function QuickConnect() {
   const [ref, step] = useStep<HTMLDivElement>(COMPANIES_QC.length, 1100);
   return (
-    <div ref={ref} aria-hidden className="app-dark pointer-events-none w-full max-w-sm rounded-2xl border border-white/10 p-4 text-[12px] shadow-2xl shadow-[#1b2a3a]/40">
+    <div ref={ref} aria-hidden className="app-dark pointer-events-none w-full max-w-sm rounded-2xl border border-[var(--line)] p-4 text-[12px] shadow-2xl shadow-[#5d74b4]/20">
       <div className="text-[14px] font-semibold">Models and keys</div>
-      <div className="mt-1 text-white/65">Pick a company, copy a key on its site, and Stjarna checks it and connects.</div>
+      <div className="mt-1 text-[var(--mist)]">Pick a company, copy a key on its site, and Stjarna checks it and connects.</div>
       <div className="mt-4 grid grid-cols-2 gap-2">
         {COMPANIES_QC.map((c, i) => (
-          <div key={c} className={`flex items-center justify-between rounded-lg border px-3 py-2 transition-colors duration-500 ${i < step ? "border-[#7fa7e0]/40 text-white" : "border-white/10 text-white/75"}`}>
+          <div key={c} className={`flex items-center justify-between rounded-lg border px-3 py-2 transition-colors duration-500 ${i < step ? "border-[#8fa3dc]" : "border-[var(--line)] text-[var(--mist)]"}`}>
             {c}
             <span className={`text-[10px] transition-opacity duration-500 ${i < step ? "opacity-100" : "opacity-0"}`}>✓</span>
           </div>
@@ -261,12 +261,12 @@ export function PhoneTwoStep() {
       <p className="px-1 text-[var(--mist)]">Enter the 6-digit code from your authenticator app.</p>
       <div className="mt-5 grid grid-cols-6 gap-1.5">
         {Array.from({ length: 6 }, (_, i) => (
-          <span key={i} className={`grid h-11 place-items-center rounded-xl bg-white text-[17px] font-semibold text-[var(--ink)] ring-1 transition-all duration-300 ${i === step ? "ring-2 ring-[#2b5676]" : "ring-[var(--line)]"}`}>
+          <span key={i} className={`grid h-11 place-items-center rounded-xl bg-white text-[17px] font-semibold text-[var(--ink)] ring-1 transition-all duration-300 ${i === step ? "ring-2 ring-[#8fa3dc]" : "ring-[var(--line)]"}`}>
             {i < step ? "•" : ""}
           </span>
         ))}
       </div>
-      <div className={`mt-5 rounded-xl py-3 text-center text-[13px] font-medium text-white transition-colors duration-500 ${step >= 6 ? "[background:var(--g-brand)]" : "bg-[#aab3c3]"}`}>
+      <div className={`mt-5 rounded-xl py-3 text-center text-[13px] font-medium transition-colors duration-500 ${step >= 6 ? "bg-[var(--sun)]" : "bg-[#dfe4f5]"}`}>
         {step >= 7 ? "Signed in ✓" : "Verify"}
       </div>
     </div>
@@ -301,19 +301,19 @@ export function PhoneConnected() {
         <span className="grid size-6 place-items-center rounded-full bg-emerald-500 text-[11px] text-white">✓</span>
         <span className="text-[var(--ink)]">Home PC allowed this phone</span>
       </div>
-      <div className="relative aspect-[10/16] overflow-hidden rounded-2xl bg-[radial-gradient(80%_80%_at_70%_20%,#7ba3be,#23394e_60%,#132230)] shadow-lg">
+      <div className="relative aspect-[10/16] overflow-hidden rounded-2xl bg-[linear-gradient(180deg,#cfe0f7,#e6e2f6_55%,#ffe3cc)] shadow-lg">
         <div className="absolute top-[10%] left-[8%] h-[34%] w-[70%] rounded-md bg-white/95 p-2 shadow-xl">
-          <div className="h-1.5 w-1/3 rounded bg-[#c9d1dd]" />
+          <div className="h-1.5 w-1/3 rounded bg-[#cfd7ee]" />
           {[90, 70, 80].map((w) => (
-            <div key={w} className="mt-1.5 h-1.5 rounded bg-[#e3e7ee]" style={{ width: `${w}%` }} />
+            <div key={w} className="mt-1.5 h-1.5 rounded bg-[#e6eafa]" style={{ width: `${w}%` }} />
           ))}
         </div>
-        <div className="absolute top-[50%] left-[22%] h-[26%] w-[70%] rounded-md bg-[#14212e] p-2 font-mono text-[9px] text-[#b9c6e4] shadow-xl">
+        <div className="absolute top-[50%] left-[22%] h-[26%] w-[70%] rounded-md bg-[#eef1fc] p-2 font-mono text-[9px] text-[var(--ink)] shadow-xl">
           PS C:\&gt; npm run build
           <br />
-          <span className="text-white/60">✓ built in 4.2s</span>
+          <span className="text-[var(--mist)]">✓ built in 4.2s</span>
         </div>
-        <div className="absolute inset-x-0 bottom-0 flex justify-around bg-white/20 py-2 text-[10px] text-white backdrop-blur">
+        <div className="absolute inset-x-0 bottom-0 flex justify-around bg-white/60 py-2 text-[10px] text-[var(--ink)] backdrop-blur">
           <span>Keyboard</span>
           <span>Touchpad</span>
           <span>End</span>
@@ -329,9 +329,9 @@ export function CodeModes() {
   return (
     <div ref={ref} aria-hidden className="pointer-events-none grid w-full max-w-sm gap-2 text-[13px]">
       {MODES.map(([m, d], i) => (
-        <div key={m} className={`rounded-xl px-4 py-3 transition-all duration-500 ${i === step ? "bg-[var(--ink)] text-white shadow-lg" : "bg-white text-[var(--ink)] shadow-sm"}`}>
+        <div key={m} className={`rounded-xl px-4 py-3 transition-all duration-500 ${i === step ? "bg-[var(--sun)] text-[var(--ink)] shadow-lg" : "bg-white text-[var(--ink)] shadow-sm"}`}>
           <div className="font-medium">{m}</div>
-          <div className={i === step ? "text-white/75" : "text-[var(--mist)]"}>{d}</div>
+          <div className={i === step ? "text-[var(--ink)]" : "text-[var(--mist)]"}>{d}</div>
         </div>
       ))}
     </div>

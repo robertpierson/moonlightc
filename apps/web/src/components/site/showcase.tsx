@@ -1,11 +1,12 @@
 "use client";
 
 import type { Icon } from "@phosphor-icons/react";
-import { AppWindow, Browser, ChatsCircle, Code, Desktop, GlobeSimple, PuzzlePiece } from "@phosphor-icons/react/ssr";
+import { AppWindow, Browser, CalendarBlank, ChatsCircle, Code, Desktop, GlobeSimple, PuzzlePiece } from "@phosphor-icons/react/ssr";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { BrowserTab, CodeTerminal, ModelMenu, RemoteScreen } from "./demos";
+import { BASE, STATIC_SITE } from "./app-link";
 import { SHOTS } from "./media";
 
 interface Tab {
@@ -27,14 +28,15 @@ const shot = (src: StaticImageData | string, alt: string) =>
         width={1280}
         height={800}
         sizes="(min-width: 768px) 32rem, 90vw"
-        className="aspect-[16/10] h-auto w-full rounded-xl object-cover object-left-top shadow-[0_24px_50px_-24px_rgb(14_22_40/0.45)] ring-1 ring-[var(--line)]"
+        className="aspect-[16/10] h-auto w-full rounded-xl object-cover object-left-top shadow-[0_24px_50px_-24px_rgb(93_116_180/0.35)] ring-1 ring-[var(--line)]"
       />
     );
   };
 
 const POWERS: Tab[] = [
   { label: "Chat", icon: ChatsCircle, title: "Every model, your keys", body: "Claude, GPT, Gemini and more, switched in the middle of a conversation.", href: "/models", action: "Learn more", visual: ModelMenu },
-  { label: "Code", icon: Code, title: "Build with AI", body: "Describe an app and watch it run. Or run Claude Code in your own projects.", href: "/code", action: "Learn more", visual: CodeTerminal },
+  { label: "Code", icon: Code, title: "Build with AI", body: "Describe an app and watch it run. Or open your own project folder, let Claude Code work, and commit what you like.", href: "/code", action: "Learn more", visual: CodeTerminal },
+  { label: "Orbit", icon: CalendarBlank, title: "Hand it over", body: "Type a job like you'd text a friend. The best of your models takes it, today or on repeat, and the result waits for you.", href: "/download", action: "Get the app", visual: shot(SHOTS.calendar, "Orbit's calendar with jobs and reminders") },
   { label: "Your PC", icon: Desktop, title: "Your PC, from anywhere", body: "See your home PC's screen, click and type, from your phone or Chromebook.", href: "/remote", action: "Learn more", visual: RemoteScreen },
   { label: "Browser", icon: Browser, title: "AI in your browser", body: "Share a tab and the AI reads, clicks and types there. Risky steps wait for you.", href: "/extension", action: "Learn more", visual: BrowserTab },
 ];
@@ -65,7 +67,7 @@ const PLACES: Tab[] = [
     body: "The extension lets the AI read and use the tabs you share with it. Nothing else.",
     href: "/extension",
     action: "Get the extension",
-    visual: shot("/extension/1-shared-tab.webp", "The Stjarna extension working in a shared Chrome tab"),
+    visual: shot(BASE + "/extension/1-shared-tab.webp", "The Stjarna extension working in a shared Chrome tab"),
   },
 ];
 
@@ -81,7 +83,7 @@ function Tabbed({ tabs, label, demo }: { tabs: Tab[]; label: string; demo?: bool
   const Visual = t.visual;
   return (
     <div className="mt-12">
-      <div role="tablist" aria-label={label} className="mx-auto grid w-full auto-cols-fr grid-flow-col gap-1 rounded-full sm:flex sm:w-fit bg-[#d4dbe5] p-1.5 shadow-[inset_0_1px_2px_rgb(14_22_40/0.08)]">
+      <div role="tablist" aria-label={label} className="mx-auto grid w-full auto-cols-fr grid-flow-col gap-1 rounded-full sm:flex sm:w-fit bg-[#e0e5f7] p-1.5 shadow-[inset_0_1px_2px_rgb(14_22_40/0.08)]">
         {tabs.map((tab, i) => (
           <button
             key={tab.label}
@@ -131,8 +133,8 @@ function Tabbed({ tabs, label, demo }: { tabs: Tab[]; label: string; demo?: bool
   );
 }
 
-/** The four big things the app does, a tab each, with a live demo. */
+/** The big things the app does, a tab each, with a live demo. */
 export const Superpowers = () => <Tabbed tabs={POWERS} label="Parts of the app" demo />;
 
 /** Where you can use it: desktop, browser, Chrome. */
-export const Places = () => <Tabbed tabs={PLACES} label="Ways to use Stjarna" />;
+export const Places = () => <Tabbed tabs={STATIC_SITE ? PLACES.filter((p) => p.label !== "Web") : PLACES} label="Ways to use Stjarna" />;

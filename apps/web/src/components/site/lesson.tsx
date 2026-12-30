@@ -38,7 +38,7 @@ export function LessonPlayer({ src, poster, steps, label }: { src: string; poste
           controls
           preload="metadata"
           aria-label={label}
-          className="aspect-[16/10] w-full rounded-[1.1rem] bg-[#14212e]"
+          className="aspect-[16/10] w-full rounded-[1.1rem] bg-[#e6eafa]"
           onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
           onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         />

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppLink } from "@/components/site/app-link";
 import { SITE_VIEWPORT, SitePage } from "@/components/site/chrome";
 import { SiteLight } from "@/components/site/site-light";
 
@@ -18,9 +19,7 @@ export default function NotFound() {
           <Link href="/" className="btn-primary px-6 py-3">
             Go to the home page
           </Link>
-          <Link prefetch={false} href="/app" className="btn-silver px-6 py-3">
-            Open web app
-          </Link>
+          <AppLink className="btn-silver px-6 py-3">Open web app</AppLink>
         </div>
       </section>
     </SitePage>

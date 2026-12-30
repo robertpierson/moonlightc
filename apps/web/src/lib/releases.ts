@@ -38,7 +38,10 @@ export function classify(name: string): Omit<Build, "name" | "url" | "size"> | u
 export async function getLatestRelease(): Promise<Release | null> {
   "use cache";
   cacheLife("hours");
-  const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { accept: "application/vnd.github+json" } }).catch(() => null);
+  const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+    // GitHub Actions gives the website's build a token, so it never meets the shared limit for anonymous requests.
+    headers: { accept: "application/vnd.github+json", ...(process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) },
+  }).catch(() => null);
   if (!res?.ok) return null;
   const r = (await res.json()) as { tag_name: string; published_at: string; html_url: string; body?: string; assets: { name: string; browser_download_url: string; size: number }[] };
   const builds = r.assets.flatMap((a) => {

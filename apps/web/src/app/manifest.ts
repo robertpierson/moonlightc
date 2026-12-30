@@ -11,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/shots/chat.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Chat with any model" },
       { src: "/shots/models.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Use your own keys" },
       { src: "/shots/projects.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Projects keep files and chats together" },
-      { src: "/shots/studio.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Make images, video and voice" },
+      { src: "/shots/orbit.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Hand jobs to Orbit" },
       { src: "/shots/code.webp", sizes: "1280x800", type: "image/webp", form_factor: "wide", label: "Build apps in Code" },
     ],
     id: "/app",

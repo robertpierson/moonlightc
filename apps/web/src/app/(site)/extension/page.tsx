@@ -1,3 +1,4 @@
+import { BASE } from "@/components/site/app-link";
 import type { Metadata } from "next";
 import { FeatureList, TopicQuestions } from "@/components/site/more-sections";
 import { Article, Eye, Flag, Keyboard, Link as LinkIcon, ListChecks, MagnifyingGlass, Textbox, Timer } from "@phosphor-icons/react/ssr";
@@ -8,7 +9,7 @@ import { BrowserTab } from "@/components/site/demos";
 export const metadata: Metadata = { title: "Chrome extension · Stjarna", description: "Chat with Stjarna beside any page. It can read and use the tab you're on when you let it." };
 export const viewport = SITE_VIEWPORT;
 
-const ZIP = "/downloads/moonlightc-chrome-extension.zip";
+const ZIP = BASE + "/downloads/moonlightc-chrome-extension.zip";
 
 export default function Extension() {
   return (
@@ -54,9 +55,9 @@ export default function Extension() {
         <SectionTitle title="The real thing." body="Screenshots of the extension itself: a shared tab, the chat, and the window that asks before anything risky." />
         <div className="mt-12 grid gap-5 md:grid-cols-3">
           {[
-            ["/extension/1-shared-tab.webp", "A shared tab, with the banner and its Stop button."],
-            ["/extension/2-panel.webp", "The chat beside your page, with your models, keys and chats."],
-            ["/extension/3-confirm.webp", "Risky steps wait here until you click Allow."],
+            [BASE + "/extension/1-shared-tab.webp", "A shared tab, with the banner and its Stop button."],
+            [BASE + "/extension/2-panel.webp", "The chat beside your page, with your models, keys and chats."],
+            [BASE + "/extension/3-confirm.webp", "Risky steps wait here until you click Allow."],
           ].map(([src, caption]) => (
             <figure key={src} className="">
               <div className="card overflow-hidden rounded-3xl p-2">

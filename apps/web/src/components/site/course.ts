@@ -156,7 +156,7 @@ export const COURSE: Module[] = [
         goal: "Group chats that share instructions, files and tools.",
         film: "projects",
         steps: [
-          { title: "Create one", body: "In the left bar, click Projects, then New project." },
+          { title: "Create one", body: "Click the arrow next to New, then New folder." },
           { title: "Give it instructions and files", body: "Every chat inside it follows them, whichever model you use." },
           { title: "Chat inside it", body: "Click New chat in the project. You can also move a chat into a project from the project menu under the message box." },
         ],

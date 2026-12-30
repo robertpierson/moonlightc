@@ -1,27 +1,62 @@
-# Puts the site/ folder on https://robertpierson.github.io/stjarna
+# Builds the website (apps/web without the app itself) and puts it on https://robertpierson.github.io/stjarna
 name: Website
 on:
   push:
     branches: [main]
-    paths: [site/**, .github/workflows/site.yml]
+    paths: [apps/web/**, packages/core/**, .github/workflows/site.yml]
+  # The download page names the newest release, so a new one needs a new build.
+  release:
+    types: [published]
+  # On another branch this only builds, so the result can be checked first.
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: site
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Take the app's own pages out
+        working-directory: apps/web
+        run: |
+          rm -r "src/app/(app)" src/app/api "src/app/(site)/goodbye" src/app/manifest.ts src/app/robots.ts src/app/sitemap.ts src/proxy.ts public/sw.js
+      - name: Build
+        working-directory: apps/web
+        env:
+          NEXT_PUBLIC_STATIC_SITE: "1"
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          pnpm exec next build
+          # GitHub Pages goes by file endings, and the share picture has none.
+          if [ -f out/opengraph-image ]; then
+            mv out/opengraph-image out/opengraph-image.png
+            grep -rlE 'opengraph-image\?' out --include='*.html' --include='*.txt' | xargs -r sed -i -E 's#/opengraph-image\?#/opengraph-image.png?#g'
+          fi
+          touch out/.nojekyll
+          grep -q 'MoonlightC-Setup\|Stjarna-Setup' out/download/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/out
   deploy:
+    needs: build
+    if: github.ref_name == 'main' || github.event_name == 'release'
+    permissions:
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
       - id: deploy
         uses: actions/deploy-pages@v4
