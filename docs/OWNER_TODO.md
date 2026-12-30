@@ -29,6 +29,21 @@ Google only allows this for apps it knows, so it needs a Google app in your name
 7. Tell Claude "Google is set up". The next version of the app has the button.
 Good to know: Google shows a warning when people sign in, and allows 100 people in total, until it has checked the app. That check takes weeks and may cost money for the Gmail part. The email feature above doesn't need any of this.
 
+## Put the videos on YouTube (about 5 minutes each, free)
+
+Everything is in the folder `Videos\Stjarna` on your PC. Each video has four files with the same name.
+
+1. Open https://studio.youtube.com and sign in. The first time, it asks you to create a channel. Call it Stjarna.
+2. Click **Create** (top right), then **Upload videos**, and drop in the `.mp4`.
+3. Open the `.txt` with the same name. Copy the title and the description into their boxes. The chapters work by themselves.
+4. Under **Thumbnail**, upload the `.jpg`. YouTube asks for your phone number once before it allows this.
+5. Audience: **No, it's not made for kids**. Click **Show more**, paste the tags. Under **Altered content** choose **Yes** if it asks about a realistic voice, because the voice is made by a computer.
+6. Click **Next**. Under **Subtitles** choose **Add**, then **Upload file**, **With timing**, and pick the `.srt`.
+7. Click **Next** until **Visibility**, choose **Public**, and **Publish**.
+8. Send Claude the links. They then go into the matching blog posts.
+
+Best order: `abliterated-qwen4`, `abliterated-muse-glimmer`, `free-ai-key`, `what-is-stjarna`, `code-in-your-folder`. Wait with `orbit` until 0.8.0 is public, because the download doesn't have email yet. One every few days is better than all at once.
+
 ## Get found on Google (10 minutes, free)
 1. Open https://search.google.com/search-console and sign in. Choose URL prefix, paste https://robertpierson.github.io/stjarna/ and press Continue.
 2. Choose HTML tag. Copy the whole line and send it to Claude. It isn't secret.

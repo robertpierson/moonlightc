@@ -97,9 +97,17 @@ export function Calendar({ onBack }: { onBack: () => void }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4 pb-3">
+        <span className="-ml-2 flex">
+          <Button size="icon-sm" variant="ghost" aria-label="Month before" onClick={() => turn(-1)}>
+            <ChevronLeft />
+          </Button>
+          <Button size="icon-sm" variant="ghost" aria-label="Month after" onClick={() => turn(1)}>
+            <ChevronRight />
+          </Button>
+        </span>
         <h2 className="mr-auto text-lg font-medium">{new Date(`${first}T12:00`).toLocaleDateString([], { month: "long", year: "numeric" })}</h2>
         <Select value={zone ?? THIS_PC} onValueChange={(z) => writeZone(z === THIS_PC ? undefined : z)}>
-          <SelectTrigger size="sm" aria-label="Time zone" className="max-w-52">
+          <SelectTrigger size="sm" aria-label="Time zone" className="max-w-32 md:max-w-52">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -129,13 +137,7 @@ export function Calendar({ onBack }: { onBack: () => void }) {
         >
           Today
         </Button>
-        <Button size="icon-sm" variant="ghost" aria-label="Month before" onClick={() => turn(-1)}>
-          <ChevronLeft />
-        </Button>
-        <Button size="icon-sm" variant="ghost" aria-label="Month after" onClick={() => turn(1)}>
-          <ChevronRight />
-        </Button>
-        <Button size="icon-sm" variant="ghost" aria-label="Close the calendar" onClick={onBack}>
+        <Button size="icon-sm" variant="ghost" aria-label="Close the calendar" onClick={onBack} className="hidden md:inline-flex">
           <X />
         </Button>
       </div>

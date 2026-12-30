@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => void (await mock(page, "/reset")));
 const seed = (page: Page, more: object = {}) =>
   page.addInitScript(({ address, more }) => {
     if (localStorage.getItem("moonc:mail")) return;
-    localStorage.setItem("moonc:mail", JSON.stringify([{ id: "m1", address, name: "Shawn", imap: "127.0.0.1", smtp: "127.0.0.1", smtpPort: 465 }]));
+    localStorage.setItem("moonc:mail", JSON.stringify([{ id: "m1", address, name: "Sam", imap: "127.0.0.1", smtp: "127.0.0.1", smtpPort: 465 }]));
     localStorage.setItem("moonc:secret:mail:m1", "app-pass");
     localStorage.setItem("moonc:v1", JSON.stringify({ tour: -1, chats: [], favorites: [], modes: [], connections: [{ id: "c1", providerId: "custom", name: "Test AI", apiKey: "k", baseURL: "http://127.0.0.1:4010/v1", models: [{ id: "mock-large", name: "Mock Large" }] }], ...more }));
   }, { address: me(), more });

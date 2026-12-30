@@ -386,25 +386,26 @@ function Reader({ account, box, uid, onClose, onSeen, onUnread, onMove, onConnec
           >
             Add to tasks
           </Button>
-          <span className="flex-1" />
-          <Button size="icon-sm" variant="ghost" aria-label="Mark unread" title="Mark unread" onClick={() => void markMail(account, box, m.uid, true).then(() => onUnread(m), failed)}>
-            <MailDot />
-          </Button>
-          {box !== "inbox" && box !== "sent" && (
-            <Button size="sm" variant="ghost" onClick={() => onMove(m, "inbox")}>
-              Move to Inbox
+          <span className="ml-auto flex items-center gap-1">
+            <Button size="icon-sm" variant="ghost" aria-label="Mark unread" title="Mark unread" onClick={() => void markMail(account, box, m.uid, true).then(() => onUnread(m), failed)}>
+              <MailDot />
             </Button>
-          )}
-          {box === "inbox" && (
-            <Button size="icon-sm" variant="ghost" aria-label="Archive" title="Archive" onClick={() => onMove(m, "archive")}>
-              <Archive />
-            </Button>
-          )}
-          {box !== "trash" && (
-            <Button size="icon-sm" variant="ghost" aria-label="Move to Trash" title="Move to Trash" onClick={() => onMove(m, "trash")}>
-              <Trash2 />
-            </Button>
-          )}
+            {box !== "inbox" && box !== "sent" && (
+              <Button size="sm" variant="ghost" onClick={() => onMove(m, "inbox")}>
+                Move to Inbox
+              </Button>
+            )}
+            {box === "inbox" && (
+              <Button size="icon-sm" variant="ghost" aria-label="Archive" title="Archive" onClick={() => onMove(m, "archive")}>
+                <Archive />
+              </Button>
+            )}
+            {box !== "trash" && (
+              <Button size="icon-sm" variant="ghost" aria-label="Move to Trash" title="Move to Trash" onClick={() => onMove(m, "trash")}>
+                <Trash2 />
+              </Button>
+            )}
+          </span>
         </div>
         <h2 className="text-base font-medium break-words">{m.subject}</h2>
         <p className="text-sm break-words text-muted-foreground">
