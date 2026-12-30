@@ -1,6 +1,6 @@
 import type { UIMessage } from "ai";
 import { unzipSync, strFromU8 } from "fflate";
-import type { Chat } from "./store";
+import { getState, updateNow, type Chat } from "./store";
 
 // Chats from ChatGPT or Claude data exports (Settings > Data controls > Export, in either app). Read in the browser;
 // nothing is uploaded. Re-importing the same export doesn't make duplicates (each chat keeps its original id).
@@ -51,8 +51,22 @@ function fromMoonlightC(json: { chats: unknown[] }): Chat[] {
     const chat = c as Partial<Chat>;
     if (typeof chat.id !== "string" || !Array.isArray(chat.messages) || !chat.messages.length) return [];
     // Projects aren't imported, and a lock needs this device's PIN, so neither comes along.
-    const { projectId: _project, locked: _locked, ...rest } = chat as Chat;
-    return [{ ...rest, title: typeof chat.title === "string" ? chat.title : "Imported chat", updatedAt: typeof chat.updatedAt === "number" ? chat.updatedAt : Date.now() }];
+    // The file may come from someone else, so only what was said comes in: words and attached files. A hidden note, a mode
+    // or a made-up tool result would steer the model without showing in the chat.
+    const id = chat.id;
+    const messages = chat.messages.flatMap((m, i): UIMessage[] => {
+      if ((m?.role !== "user" && m?.role !== "assistant") || !Array.isArray(m.parts)) return [];
+      const parts = m.parts.flatMap((p): UIMessage["parts"] =>
+        p?.type === "text" && typeof p.text === "string"
+          ? [{ type: "text", text: p.text }]
+          : p?.type === "file" && typeof p.url === "string" && p.url.startsWith("data:")
+            ? [{ type: "file", url: p.url, mediaType: String(p.mediaType), ...(typeof p.filename === "string" ? { filename: p.filename } : {}) }]
+            : [],
+      );
+      return parts.length ? [{ id: typeof m.id === "string" ? m.id : `${id}-${i}`, role: m.role, parts }] : [];
+    });
+    if (!messages.length) return [];
+    return [{ id, messages, titled: chat.titled === true, pinned: chat.pinned === true, ...(chat.workspace === "cowork" ? { workspace: "cowork" as const } : {}), title: typeof chat.title === "string" ? chat.title : "Imported chat", updatedAt: typeof chat.updatedAt === "number" ? chat.updatedAt : Date.now() }];
   });
 }
 
@@ -77,4 +91,28 @@ export async function readExport(file: File) {
     return parseExport(JSON.parse(strFromU8(files[name])));
   }
   return parseExport(JSON.parse(strFromU8(bytes)));
+}
+
+/**
+ * Reads exports and adds their chats, newest first, as many as this browser's storage holds (about 5 MB in all).
+ * Says in words what happened. `scanned`: files the app found by itself, where only ChatGPT and Claude exports count.
+ */
+export async function importChats(files: File[], scanned = false) {
+  const names = new Set<string>();
+  const found = new Map<string, Chat>();
+  for (const f of files) {
+    const { from, chats } = await readExport(f);
+    if (scanned && from === "Stjarna") continue;
+    names.add(from);
+    for (const c of chats) if (!found.has(c.id)) found.set(c.id, c);
+  }
+  const have = new Set(getState().chats.map((c) => c.id));
+  const fresh = [...found.values()].filter((c) => !have.has(c.id)).sort((a, b) => b.updatedAt - a.updatedAt);
+  let room = 4_500_000 - JSON.stringify(getState()).length;
+  const add = fresh.filter((c) => (room -= JSON.stringify(c).length) > 0);
+  const from = [...names].join(" and ");
+  if (add.length) updateNow((st) => ({ ...st, chats: [...st.chats, ...add].sort((a, b) => b.updatedAt - a.updatedAt) }));
+  if (!fresh.length) return `Those ${from} chats are already here.`;
+  const left = fresh.length - add.length;
+  return `Imported ${add.length} chat${add.length === 1 ? "" : "s"} from ${from}.${left ? ` ${left} older ones didn't fit in this browser's storage.` : ""}`;
 }

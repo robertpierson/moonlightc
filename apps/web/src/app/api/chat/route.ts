@@ -195,7 +195,8 @@ export async function POST(req: Request) {
             (i, e) => pool[i].id && skipped.push({ id: pool[i].id, wait: coolFor(e) }),
           ) as ReturnType<typeof languageModel>)
         : languageModel(c, body.modelId),
-      ...(think.providerOptions ? { providerOptions: think.providerOptions as never } : {}),
+      // Claude keeps what it already read for a few minutes, so a long chat costs about a tenth to read again.
+      ...(think.providerOptions || c.providerId === "anthropic" ? { providerOptions: (c.providerId === "anthropic" ? { anthropic: { ...think.providerOptions?.anthropic, cacheControl: { type: "ephemeral" } } } : think.providerOptions) as never } : {}),
       instructions:
         [
           typeof body.instructions === "string" ? body.instructions.slice(0, 80000) : "",

@@ -27,6 +27,46 @@ async function useNewVersion() {
 }
 useNewVersion();
 
+// The direct line to the Stjarna app on this PC (apps/desktop/src/extension-link.mjs). The app writes link.json into this
+// extension's folder: its port and a key only this extension can read. The app may ask for exactly what Stjarna's own web
+// page may ask for, so shared tabs and the questions about risky steps work the same.
+const client = crypto.randomUUID();
+let linking = false;
+async function link() {
+  if (linking) return;
+  linking = true;
+  try {
+    const { port, key } = await fetch(chrome.runtime.getURL("link.json"), { cache: "no-store" }).then((r) => r.json());
+    const at = `http://127.0.0.1:${Number(port)}/`;
+    // It has to show it knows the key before the key is sent: another program may be on that port by now.
+    const nonce = crypto.randomUUID();
+    const hmac = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const want = [...new Uint8Array(await crypto.subtle.sign("HMAC", hmac, new TextEncoder().encode(nonce)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    if ((await fetch(`${at}hello?n=${nonce}`).then((r) => r.text())) !== want) return;
+    const post = (path, body) => fetch(at + path, { method: "POST", headers: { authorization: `Bearer ${key}`, "x-client": client }, body: JSON.stringify(body) });
+    for (;;) {
+      const r = await post("next", { version: chrome.runtime.getManifest().version });
+      if (!r.ok) return;
+      for (const { id, method, params } of await r.json())
+        fromApp(method, params)
+          .then((result) => post("done", { id, result }), (err) => post("done", { id, error: String(err?.message ?? err) }))
+          .catch(() => {});
+      // Chrome stops an extension that makes no calls to it for 30 seconds.
+      await chrome.runtime.getPlatformInfo();
+    }
+  } catch {
+    // No app on this PC, or it's closed. The alarm tries again.
+  } finally {
+    linking = false;
+  }
+}
+link();
+chrome.alarms.create("link", { periodInMinutes: 0.5 });
+chrome.alarms.onAlarm.addListener(() => {
+  useNewVersion();
+  link();
+});
+
 /** Shared tabs sit in a blue "Stjarna" group in the tab strip. A tab you grouped yourself stays where it is. */
 async function group(tabId) {
   const tab = await chrome.tabs.get(tabId);
@@ -288,3 +328,4 @@ globalThis.mooncShare = share;
 globalThis.mooncStop = stop;
 globalThis.mooncApp = fromApp;
 globalThis.mooncUpdate = useNewVersion;
+globalThis.mooncLink = link;

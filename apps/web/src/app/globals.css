@@ -151,6 +151,11 @@
 }
 
 @layer base {
+  /* A scrolling area holds everything in it. Without this, an invisible file button far down a list made the whole window scroll. */
+  .overflow-y-auto,
+  .overflow-auto {
+    position: relative;
+  }
   * {
     @apply border-border outline-ring/50;
   }
@@ -275,7 +280,7 @@ html[data-motion="calm"] *::after {
     transform: translateX(-15%);
   }
 }
-/* Everything: texts in soft colors. Yours carries the theme's link color, Stjarna's a hint of it. */
+/* Orbit: texts in soft colors. Yours carries the theme's link color, Stjarna's a hint of it. */
 .agent-says {
   background: color-mix(in srgb, var(--link, var(--primary)) 7%, color-mix(in srgb, var(--foreground) 6%, var(--background)));
 }
@@ -355,17 +360,35 @@ html:not([data-theme], .dark) .agent-says {
   }
 }
 
-/* Switching theme or light/dark fades the colors over a moment instead of flashing. */
-html.theme-fade,
-html.theme-fade *,
-html.theme-fade *::before,
-html.theme-fade *::after {
-  transition:
-    background-color 0.4s ease,
-    color 0.4s ease,
-    border-color 0.4s ease,
-    fill 0.4s ease,
-    stroke 0.4s ease !important;
+/* The star on the start screen turns slowly (Settings > Appearance can stop it). */
+@keyframes star-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+.star-turn {
+  animation: star-turn 36s linear infinite;
+}
+[data-star-still] .star-turn,
+[data-motion="off"] .star-turn {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .star-turn {
+    animation: none;
+  }
+}
+
+/* Switching theme or light/dark melts one picture of the app into the next, all at once (fadeTheme). */
+html.theme-switch *,
+html.theme-switch *::before,
+html.theme-switch *::after {
+  transition: none !important;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Company logos (public/brands), drawn in the current text color. */

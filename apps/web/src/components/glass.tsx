@@ -14,13 +14,12 @@ export function Glass() {
       box = null;
     };
     const show = (row: HTMLElement, next: HTMLElement) => {
-      // Offsets, not on-screen boxes: a menu is still growing when its first row lights up.
-      let top = 0;
-      let left = 0;
-      for (let el: HTMLElement | null = row; el && el !== next; el = el.offsetParent as HTMLElement | null) {
-        top += el.offsetTop;
-        left += el.offsetLeft;
-      }
+      // Where the row really is on screen, also when it's shifted (the "..." button sits half its height higher than its
+      // offset says). Divided by the box's own scale, because a menu is still growing when its first row lights up.
+      const a = row.getBoundingClientRect();
+      const b = next.getBoundingClientRect();
+      const top = ((a.top + a.bottom) / 2 - b.top) / (b.height / next.offsetHeight || 1) - row.offsetHeight / 2 - next.clientTop + next.scrollTop;
+      const left = ((a.left + a.right) / 2 - b.left) / (b.width / next.offsetWidth || 1) - row.offsetWidth / 2 - next.clientLeft + next.scrollLeft;
       const spot = { gt: top, gl: left, gb: next.clientHeight - top - row.offsetHeight, gr: next.clientWidth - left - row.offsetWidth };
       const was = { top: parseFloat(next.style.getPropertyValue("--gt")), left: parseFloat(next.style.getPropertyValue("--gl")) };
       // Only a neighbour is close enough to flow to. Farther than that it smeared over the rows in between.

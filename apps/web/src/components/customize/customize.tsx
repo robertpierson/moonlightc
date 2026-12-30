@@ -85,6 +85,7 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
   const [themeName, setThemeName] = useState("");
   const look = useLook();
   const distroId = useStore((s) => s.distroId);
+  const { setTheme } = useTheme();
   const custom = useStore((s) => s.customDistros) ?? [];
   const level: Level = useStore((s) => s.customizeLevel) ?? "simple";
   const more = level !== "simple";
@@ -101,7 +102,7 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
     try {
       const d = DistroSchema.parse(JSON.parse(raw));
       update((s) => ({ ...s, customDistros: [...(s.customDistros ?? []).filter((x) => x.id !== d.id), d] }));
-      applyDistro(d);
+      applyDistro(d, setTheme);
       setImportText("");
     } catch {
       toast.error("That isn't a valid Stjarna distro file.");
@@ -153,11 +154,11 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
             {[...DISTROS, ...custom].map((d) => (
               <li key={d.id}>
                 <button
-                  onClick={() => applyDistro(d)}
+                  onClick={() => applyDistro(d, setTheme)}
                   aria-pressed={distroId === d.id}
                   className="flex h-full w-full flex-col gap-2 rounded-xl border p-2.5 text-left hover:border-primary aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-ring/40"
                 >
-                  <AppPreview look={d.look} />
+                  <AppPreview look={d.look} mode={d.mode} />
                   <span className="flex items-center gap-2 px-1 font-medium">
                     {d.name} {distroId === d.id && <Check className="size-4 text-link" />}
                     {DISTRO_LEVEL[d.id] && (
@@ -483,6 +484,10 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
                 <label className="flex items-center justify-between">
                   Compact (fits more on screen)
                   <Switch checked={look.density === "compact"} onCheckedChange={(on) => setLook({ density: on ? "compact" : "comfortable" })} />
+                </label>
+                <label className="flex items-center justify-between">
+                  Turning star on the start screen
+                  <Switch checked={!look.starStill} onCheckedChange={(on) => setLook({ starStill: on ? undefined : true })} />
                 </label>
                 <label className="flex items-center justify-between">
                   Big message box

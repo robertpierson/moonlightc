@@ -8,6 +8,26 @@ const listen = (channel, filterId, cb) => {
   return () => ipcRenderer.removeListener(channel, fn);
 };
 
+// The Chrome extension marks Stjarna's page in Chrome and answers its messages (apps/extension/bridge.js). Here the app
+// does the same for the extension in the Chrome on this PC, so the page can't tell the difference.
+const markExtension = (v) => {
+  const root = document.documentElement;
+  if (!root) return addEventListener("DOMContentLoaded", () => markExtension(v), { once: true });
+  if (v) root.dataset.mooncExtension = v;
+  else delete root.dataset.mooncExtension;
+};
+ipcRenderer.on("extension:version", (_e, v) => markExtension(v));
+invoke("extension:version").then(markExtension, () => {});
+addEventListener("message", (e) => {
+  if (e.source !== window || e.data?.source !== "moonc-app" || typeof e.data.id !== "string") return;
+  const { id, method, params } = e.data;
+  invoke("extension:call", method, params).then(
+    (result) => window.postMessage({ source: "moonc-ext", id, result }, location.origin),
+    // Electron puts its own words in front of the message.
+    (err) => window.postMessage({ source: "moonc-ext", id, error: String(err?.message ?? err).replace(/^Error invoking remote method '[^']*': (Error: )?/, "") }, location.origin),
+  );
+});
+
 contextBridge.exposeInMainWorld("moonc", {
   platform: process.platform,
   arch: process.arch,
@@ -219,6 +239,7 @@ contextBridge.exposeInMainWorld("moonc", {
     ipcRenderer.on("deep-link", fn);
     return () => ipcRenderer.removeListener("deep-link", fn);
   },
+  exports: { find: () => invoke("exports:find"), read: (id) => invoke("exports:read", id) },
   files: {
     saveProject: (name, files) => invoke("files:saveProject", name, files),
     grants: () => invoke("files:grants"),

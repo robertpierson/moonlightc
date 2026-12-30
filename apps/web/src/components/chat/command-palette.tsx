@@ -4,7 +4,7 @@ import { AppWindow, ArrowRight, KeyRound, MessageSquare, Moon, Plus, SunMoon, Se
 import { useTheme } from "next-themes";
 import { useEffect, useState, useMemo } from "react";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
-import { currentLook } from "@/components/customize/look";
+import { currentLook, fadeTheme } from "@/components/customize/look";
 import { matchShortcut } from "@/lib/customize";
 import { desktop } from "@/lib/desktop";
 import { visible } from "@/lib/chat-lock";
@@ -77,7 +77,7 @@ export function CommandPalette({ actions, sections = [] }: { actions: PaletteAct
           <CommandItem onSelect={run(actions.openModes)}>
             Create or edit modes
           </CommandItem>
-          <CommandItem onSelect={run(() => setTheme(resolvedTheme === "dark" ? "light" : "dark"))}>
+          <CommandItem onSelect={run(() => fadeTheme(() => setTheme(resolvedTheme === "dark" ? "light" : "dark")))}>
             {resolvedTheme === "dark" ? <SunMoon /> : <Moon />} Switch to {resolvedTheme === "dark" ? "light" : "dark"} mode
           </CommandItem>
         </CommandGroup>

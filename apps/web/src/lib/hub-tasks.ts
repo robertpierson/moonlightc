@@ -10,6 +10,8 @@ export interface JobPart {
   title: string;
   brief: string;
   state: "waiting" | "working" | "done" | "failed";
+  /** The model that did it. */
+  by?: string;
   /** What the helper came back with, or why it couldn't. Dropped once the job is finished. */
   result?: string;
 }
@@ -141,7 +143,7 @@ export function useHubReminders(onReminder?: (t: HubTask) => void) {
       writeHubTasks(tasks.map((t) => (ids.has(t.id) ? { ...t, reminded: true } : t)));
       for (const t of due) {
         onReminder?.(t);
-        toast(`Reminder: ${t.text}`, { duration: 20_000, action: { label: "Open Everything", onClick: () => dispatchEvent(new Event(OPEN_HUB_EVENT)) } });
+        toast(`Reminder: ${t.text}`, { duration: 20_000, action: { label: "Open Orbit", onClick: () => dispatchEvent(new Event(OPEN_HUB_EVENT)) } });
         void systemNotice(t);
       }
     };

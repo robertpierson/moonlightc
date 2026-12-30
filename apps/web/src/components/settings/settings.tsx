@@ -1,6 +1,6 @@
 "use client";
 
-import { Brain, ChartBar, HardDrive, SquareSlash, Cpu, MonitorSmartphone, Download, FolderOpen, Gauge, Globe, KeyRound, Megaphone, Palette, Plug, Puzzle, Shield, SlidersHorizontal, KeySquare, Trash2, Upload, UserRound, X, Shuffle, Layers } from "lucide-react";
+import { Brain, MonitorSmartphone, Download, FolderOpen, KeyRound, Palette, Puzzle, Shield, SlidersHorizontal, Trash2, Upload, UserRound, X } from "lucide-react";
 import { SaveBar } from "./save-bar";
 import { beginEditing, endEditing, emptyAllTrash } from "@/lib/store";
 import { RemoteSettings } from "@/components/remote/remote-settings";
@@ -28,9 +28,10 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { TASKS } from "@/lib/auto-model";
+import { useExtension } from "@/lib/browser-ext";
 import { desktop } from "@/lib/desktop";
 import { findModel, getState, resetState, update, updateNow, useStore } from "@/lib/store";
-import { readExport } from "@/lib/import-chats";
+import { importChats } from "@/lib/import-chats";
 import { WHATS_NEW } from "@/lib/whats-new";
 import { sharedLinks, shareUrl, unshare, type SharedLink } from "@/lib/share";
 import type { ViewId } from "@/lib/customize";
@@ -43,27 +44,39 @@ const LocalModels = dynamic(() => import("@/components/desktop/local-models").th
 export type SettingsSection = "profile" | "account" | "general" | "usage" | "memory" | "models" | "auto" | "modes" | "commands" | "connectors" | "plugins" | "files" | "remote" | "storage" | "browser" | "local" | "appearance" | "privacy" | "new" | "staff";
 
 // Sections with inNav: false open from a link inside another page (Memory from General), not the list.
-const SECTIONS: { id: SettingsSection; label: string; icon: React.ReactNode; desktopOnly?: boolean; webOnly?: boolean; needsAccounts?: boolean; adminOnly?: boolean; inNav?: false }[] = [
-  { id: "profile", label: "Profile", icon: <UserRound /> },
-  { id: "account", label: "Account", icon: <KeySquare />, needsAccounts: true },
-  { id: "general", label: "General", icon: <SlidersHorizontal /> },
-  { id: "models", label: "Models & usage", icon: <KeyRound /> },
-  { id: "usage", label: "Usage", icon: <Gauge />, inNav: false },
-  { id: "memory", label: "Memory", icon: <Brain />, inNav: false },
-  { id: "auto", label: "Auto model", icon: <Shuffle /> },
-  { id: "modes", label: "Modes", icon: <Layers /> },
-  { id: "commands", label: "Commands", icon: <SquareSlash /> },
-  { id: "connectors", label: "Connectors", icon: <Plug /> },
-  { id: "plugins", label: "Plugins & mods", icon: <Puzzle /> },
-  { id: "files", label: "Files", icon: <FolderOpen />, desktopOnly: true, inNav: false },
-  { id: "remote", label: "Remote control", icon: <MonitorSmartphone />, desktopOnly: true, needsAccounts: true },
-  { id: "storage", label: "PC storage", icon: <HardDrive />, desktopOnly: true, needsAccounts: true },
-  { id: "browser", label: "Chrome extension", icon: <Globe />, webOnly: true },
-  { id: "local", label: "Local models", icon: <Cpu />, desktopOnly: true },
-  { id: "appearance", label: "Appearance", icon: <Palette /> },
-  { id: "privacy", label: "Privacy & data", icon: <Shield /> },
-  { id: "new", label: "What's new", icon: <Megaphone />, inNav: false },
-  { id: "staff", label: "Staff", icon: <ChartBar />, needsAccounts: true, adminOnly: true, inNav: false },
+const SECTIONS: { id: SettingsSection; label: string; desktopOnly?: boolean; webOnly?: boolean; needsAccounts?: boolean; adminOnly?: boolean; inNav?: false }[] = [
+  { id: "profile", label: "Profile" },
+  { id: "account", label: "Account", needsAccounts: true },
+  { id: "general", label: "General" },
+  { id: "models", label: "Models & usage" },
+  { id: "usage", label: "Usage", inNav: false },
+  { id: "memory", label: "Memory" },
+  { id: "auto", label: "Auto model" },
+  { id: "modes", label: "Modes" },
+  { id: "commands", label: "Commands" },
+  { id: "connectors", label: "Connectors" },
+  { id: "plugins", label: "Plugins & mods" },
+  { id: "files", label: "Files", desktopOnly: true, inNav: false },
+  { id: "remote", label: "Remote control", desktopOnly: true, needsAccounts: true },
+  { id: "storage", label: "PC storage", desktopOnly: true, needsAccounts: true },
+  { id: "browser", label: "Chrome extension", webOnly: true },
+  { id: "local", label: "Local models", desktopOnly: true },
+  { id: "appearance", label: "Appearance" },
+  { id: "privacy", label: "Privacy & data" },
+  { id: "new", label: "What's new", inNav: false },
+  { id: "staff", label: "Staff", needsAccounts: true, adminOnly: true, inNav: false },
+];
+
+/** The list on the left: pages that belong together share a tab. A tab with one page here is named after that page. */
+const GROUPS: { label: string; icon: React.ReactNode; has: SettingsSection[] }[] = [
+  { label: "Account", icon: <UserRound />, has: ["profile", "account", "staff"] },
+  { label: "General", icon: <SlidersHorizontal />, has: ["general", "new"] },
+  { label: "Models", icon: <KeyRound />, has: ["models", "auto", "local", "usage"] },
+  { label: "Memory", icon: <Brain />, has: ["memory", "modes", "commands"] },
+  { label: "Add-ons", icon: <Puzzle />, has: ["connectors", "plugins", "browser"] },
+  { label: "Your PC", icon: <MonitorSmartphone />, has: ["remote", "storage", "files"] },
+  { label: "Appearance", icon: <Palette />, has: ["appearance"] },
+  { label: "Privacy & data", icon: <Shield />, has: ["privacy"] },
 ];
 
 export function Settings({ section, onSection, availableViews, onClose, onChat }: { section: SettingsSection; onSection: (s: SettingsSection) => void; availableViews: ViewId[]; onClose: () => void; onChat: () => void }) {
@@ -81,6 +94,11 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
       .then(({ data }) => setAdmin(!!data?.is_admin));
   }, [user]);
   const sections = SECTIONS.filter((s) => (isDesktop ? !s.webOnly : !s.desktopOnly) && (accountsEnabled || !s.needsAccounts) && (admin || !s.adminOnly));
+  const groups = GROUPS.map((g) => {
+    const pages = g.has.flatMap((id) => sections.filter((s) => s.id === id && (s.inNav !== false || id === section)));
+    return { ...g, pages, label: pages.length === 1 ? pages[0].label : g.label };
+  }).filter((g) => g.pages.length);
+  const open = groups.find((g) => g.pages.some((p) => p.id === section));
   // On phones the sections are one scrolling row; keep the open one in view (it can start off-screen, like Models).
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -100,19 +118,33 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
             <X />
           </Button>
         </div>
-        {sections.filter((s) => s.inNav !== false || s.id === section).map((s) => (
+        {groups.map((g) => (
           <button
-            key={s.id}
-            aria-current={section === s.id ? "page" : undefined}
-            onClick={() => onSection(s.id)}
+            key={g.has[0]}
+            aria-current={g === open ? "page" : undefined}
+            onClick={() => g !== open && onSection(g.pages[0].id)}
             className="flex shrink-0 items-center gap-2 rounded-md px-2.5 py-2 text-sm whitespace-nowrap hover:bg-accent aria-[current=page]:bg-accent [&_svg]:size-4"
           >
-            {s.icon} {s.label}
+            {g.icon} {g.label}
           </button>
         ))}
         <AppVersion />
       </nav>
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        {open && open.pages.length > 1 && (
+          <nav aria-label={`${open.label} pages`} className="mx-auto flex w-full max-w-2xl shrink-0 gap-1 overflow-x-auto px-4 pt-4 [scrollbar-width:none]">
+            {open.pages.map((p) => (
+              <button
+                key={p.id}
+                aria-current={section === p.id ? "page" : undefined}
+                onClick={() => onSection(p.id)}
+                className="shrink-0 rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground hover:bg-accent hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:text-foreground"
+              >
+                {p.label}
+              </button>
+            ))}
+          </nav>
+        )}
         {section === "profile" && <Profile onSection={onSection} />}
         {section === "account" && (
           <Page title="Account" description="Sign-in methods, two-step sign-in and your account data.">
@@ -138,7 +170,7 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
           </div>
         )}
         {section === "models" && (
-          <Page title="Models & usage" description="What you've used this month, your plan limits, and every provider you've connected. Keys stay on this device; only the last 4 characters show.">
+          <Page title="Models & usage" description="What you've used, your limits and your keys.">
             <UsageDashboard />
             <KeysPanel />
             <details className="group rounded-xl border p-4">
@@ -165,12 +197,12 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
         )}
         {section === "files" && <Files />}
         {section === "remote" && (
-          <Page title="Remote control" description="Use this PC from your phone or another computer signed in to your account: see the screen, use the mouse and keyboard, a terminal, files and this PC's AI models. Off until you switch it on.">
+          <Page title="Remote control" description="Use this PC from your phone or another computer.">
             <RemoteSettings onSetup={() => onSection("account")} />
           </Page>
         )}
         {section === "storage" && (
-          <Page title="PC storage" description="Use this PC's space from your other devices, like your own private cloud drive. Files go in one folder, and nothing in it ever runs. Off until you switch it on.">
+          <Page title="PC storage" description="Keep files from your other devices in one folder on this PC.">
             <StorageSettings onSetup={() => onSection("account")} />
           </Page>
         )}
@@ -358,7 +390,7 @@ function General({ onSection }: { onSection: (s: SettingsSection) => void }) {
         <AppUpdates />
         <ExtensionFolder />
         {keepRunning !== undefined && (
-          <Row label="Always on" hint="Keeps the window open: the X won't close it, and if something else ends Stjarna it comes back within a few seconds. To really close it, turn this off first.">
+          <Row label="Always on" hint="The X won't close it, and it comes back if something ends it.">
             <Switch
               aria-label="Always on"
               checked={keepRunning}
@@ -370,7 +402,7 @@ function General({ onSection }: { onSection: (s: SettingsSection) => void }) {
           </Row>
         )}
         {stayAwake !== undefined && (
-          <Row label="Keep this PC awake" hint="While Stjarna is open, Windows won't put this PC to sleep by itself. The screen can still turn off, and you can still sleep or shut down the PC yourself. On a laptop this uses more battery.">
+          <Row label="Keep this PC awake" hint="Windows won't sleep while Stjarna is open. The screen can still turn off.">
             <Switch
               aria-label="Keep this PC awake"
               checked={stayAwake}
@@ -517,9 +549,9 @@ function AutoSurvey() {
 }
 
 function BrowserExtension() {
-  const [version] = useState(() => document.documentElement.dataset.mooncExtension);
+  const version = useExtension();
   return (
-    <Page title="Chrome extension" description="Chat beside any page. The AI can read the page, click, type and open links for you, but only while Use the tab I'm on is on.">
+    <Page title="Chrome extension" description="Chat beside any page. The AI touches a tab only while Use the tab I'm on is on.">
       {version ? (
         <p role="status" className="rounded-lg bg-primary/10 p-3 text-sm">
           The extension is installed (version {version}). Click the Stjarna icon in the toolbar to open the chat beside a page, then turn on <strong>Use the tab I&apos;m on</strong>.
@@ -566,7 +598,7 @@ function Files() {
     b.files.audit().then(setLog);
   }, []);
   return (
-    <Page title="Files" description="Folders the AI can use in chats on this computer. It can list, search and read files in them, and it always asks before creating or changing a file.">
+    <Page title="Files" description="Folders the AI can read. It asks before it changes a file.">
       <div className="grid gap-3">
         {grants.length === 0 ? (
           <p className="text-sm text-muted-foreground">No folders shared yet.</p>
@@ -660,15 +692,40 @@ function Privacy() {
     for (const db of ["moonc-gallery", "moonc-code", "moonc-backdrop"]) indexedDB.deleteDatabase(db);
     location.reload();
   };
+  const [looking, setLooking] = useState(false);
+  const bringIn = async (files: File[], scanned = false) => {
+    try {
+      toast.success(await importChats(files, scanned));
+    } catch (err) {
+      toast.error(err instanceof Error && !(err instanceof SyntaxError) ? err.message : "That file isn't a ChatGPT or Claude export.");
+    }
+  };
+  const findOnPc = async () => {
+    const pc = desktop()!.exports!;
+    setLooking(true);
+    try {
+      const found = await pc.find();
+      const files = await Promise.all(found.map(async (f) => ((bytes) => (bytes ? [new File([bytes], f.name)] : []))(await pc.read(f.id))));
+      if (files.flat().length) await bringIn(files.flat(), true);
+      else toast("No export in Downloads, Desktop or Documents yet.", { description: "In ChatGPT or Claude, open Settings, Data controls, Export data. They email you a .zip. Download it, then press this again." });
+    } finally {
+      setLooking(false);
+    }
+  };
   return (
-    <Page title="Privacy & data" description="Your chats, keys and settings are stored on this device, and sync to your account when you're signed in (keys encrypted). Requests pass through Stjarna's server to the providers you choose and aren't kept there.">
+    <Page title="Privacy & data" description="Everything is stored on this device, and syncs when you're signed in (keys encrypted). Messages go only to the AI companies you choose.">
       <div className="grid gap-4">
         <Row label="Export your data" hint="Chats, modes, projects, memory and settings as a JSON file. Keys and sign-in tokens are left out.">
           <Button variant="outline" onClick={exportData}>
             <Download /> Export
           </Button>
         </Row>
-        <Row label="Import chats" hint="From ChatGPT or Claude: Settings > Data controls > Export data, then pick the .zip they email you (or conversations.json from it). From another device: pick the file Export saved there. It's read on this device; nothing is uploaded.">
+        <Row label="Import chats" hint="From ChatGPT, Claude or another device. It's read on this device.">
+          {desktop()?.exports && (
+            <Button variant="outline" disabled={looking} onClick={findOnPc}>
+              {looking ? "Looking" : "Find on this PC"}
+            </Button>
+          )}
           <Button variant="outline" asChild>
             <label>
               <Upload /> Import
@@ -680,19 +737,7 @@ function Privacy() {
                   const f = e.target.files?.[0];
                   e.target.value = "";
                   if (!f) return;
-                  try {
-                    const { from, chats } = await readExport(f);
-                    // Newest first, as many as this browser's storage holds (about 5 MB in all).
-                    const have = new Set(getState().chats.map((c) => c.id));
-                    let room = 4_500_000 - JSON.stringify(getState()).length;
-                    const add = [...chats].sort((a, b) => b.updatedAt - a.updatedAt).filter((c) => !have.has(c.id) && (room -= JSON.stringify(c).length) > 0);
-                    if (add.length) updateNow((st) => ({ ...st, chats: [...st.chats, ...add].sort((a, b) => b.updatedAt - a.updatedAt) }));
-                    const skipped = chats.filter((c) => !have.has(c.id)).length - add.length;
-                    if (!add.length && !skipped) toast.success(`Those ${from} chats are already here.`);
-                    else toast.success(`Imported ${add.length} chat${add.length === 1 ? "" : "s"} from ${from}.${skipped > 0 ? ` ${skipped} older ones didn't fit in this browser's storage.` : ""}`);
-                  } catch (err) {
-                    toast.error(err instanceof Error && !(err instanceof SyntaxError) ? err.message : "That file isn't a ChatGPT or Claude export.");
-                  }
+                  await bringIn([f]);
                 }}
               />
             </label>

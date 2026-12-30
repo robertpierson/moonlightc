@@ -7,6 +7,7 @@ import { desktop } from "./desktop";
 import { findLocalUrl, showLocalPreview } from "./local-preview";
 import { fetchClaudeModels } from "./claude-code-models";
 import { getState, updateNow } from "./store";
+import { tabStep } from "./tab-step";
 
 // Desktop app: the Claude Code CLI installed and signed in on this PC, offered as models in Chat, Cowork and Code.
 // It answers on its own (Stjarna's tools, artifacts and connectors don't run for it). Never synced.
@@ -68,7 +69,7 @@ export const blockText = (content: Block[] = []) =>
   content
     .map((c) => `${c.text ?? ""}\n${typeof c.content === "string" ? c.content : (c.content ?? []).map((x) => x.text ?? "").join("\n")}`)
     .join("\n");
-const VERB: Record<string, string> = { Bash: "Ran", Edit: "Edited", MultiEdit: "Edited", Write: "Wrote", Read: "Read", Glob: "Looked for", Grep: "Searched for", WebFetch: "Opened", WebSearch: "Searched the web for", NotebookEdit: "Edited", Task: "Started a helper for", TodoWrite: "Updated its to-do list" };
+const VERB: Record<string, string> = { Bash: "Ran", PowerShell: "Ran", Edit: "Edited", MultiEdit: "Edited", Write: "Wrote", Read: "Read", Glob: "Looked for", Grep: "Searched for", WebFetch: "Opened", WebSearch: "Searched the web for", NotebookEdit: "Edited", Task: "Started a helper for", TodoWrite: "Updated its to-do list" };
 // Its steps in the shared browser tab.
 const TAB_STEP: Record<string, string> = { browser_tabs: "Looked at the shared tabs", browser_read: "Read the page", browser_click: "Clicked", browser_type: "Typed in", browser_scroll: "Scrolled", browser_open: "Opened" };
 /** What Claude Code said and did, as text: its words, plus one short line per step (ran a command, edited a file...). */
@@ -81,7 +82,7 @@ export function claudeText(content: Block[] = []) {
       const tab = c.name.startsWith("mcp__moonlightc__") ? TAB_STEP[c.name.slice(17)] : undefined;
       if (tab) return [`*${tab}*${i.url || i.text ? ` \`${String(i.url ?? i.text).slice(0, 160).replace(/`/g, "'")}\`` : ""}`];
       // A command's own plain-English description beats the raw command; a file shows by its name, not its full path.
-      if (c.name === "Bash" && typeof i.description === "string" && i.description.trim()) return [`*${i.description.trim().split("\n")[0].slice(0, 160)}*`];
+      if ((c.name === "Bash" || c.name === "PowerShell") && typeof i.description === "string" && i.description.trim()) return [`*${i.description.trim().split("\n")[0].slice(0, 160)}*`];
       const file = i.file_path ?? i.notebook_path;
       const what = String(file ? String(file).split(/[\\/]/).pop() : (i.command ?? i.pattern ?? i.url ?? i.query ?? i.description ?? "")).split("\n")[0].slice(0, 160);
       const verb = VERB[c.name] ?? `Used ${c.name}`;
@@ -100,7 +101,10 @@ async function collect(projectId: string) {
   if (writes.length || deletes.length) await saveProject(applyChange(getProject(projectId) ?? cur, "Claude Code changes", writes, deletes));
 }
 
-export function claudeCodeStream(model: string, messages: UIMessage[], chatId: string, signal?: AbortSignal, effort?: string, projectId?: string, permission?: "ask" | "auto" | "plan" | "bypass"): ReadableStream<UIMessageChunk> {
+/** Replies in this window that use a tab themselves, so remote control leaves their tab steps alone. */
+export const tabRuns = new Set<string>();
+
+export function claudeCodeStream(model: string, messages: UIMessage[], chatId: string, signal?: AbortSignal, effort?: string, projectId?: string, permission?: "ask" | "auto" | "plan" | "bypass", browser = false): ReadableStream<UIMessageChunk> {
   const b = desktop()!;
   // In a Code project (and an app new enough to have project folders) Claude Code works in the project's own folder.
   const project = projectId && b.code ? getProject(projectId) : undefined;
@@ -108,7 +112,8 @@ export function claudeCodeStream(model: string, messages: UIMessage[], chatId: s
     start(ctl) {
       const id = crypto.randomUUID();
       const tid = `cc-${id}`;
-      const sid = sessions()[chatId];
+      const once = chatId.startsWith("once-");
+      const sid = once ? undefined : sessions()[chatId];
       const prompt = claudePrompt(messages, sid);
       let done = false;
       let wrote = false;
@@ -120,6 +125,8 @@ export function claudeCodeStream(model: string, messages: UIMessage[], chatId: s
         if (done) return;
         done = true;
         off();
+        offTool?.();
+        tabRuns.delete(id);
         ctl.enqueue({ type: "text-end", id: tid });
         (project ? collect(project.id) : Promise.resolve())
           .catch((err) => ctl.enqueue({ type: "error", errorText: `Couldn't bring Claude Code's changes into the project: ${err instanceof Error ? err.message : String(err)}` }))
@@ -128,6 +135,14 @@ export function claudeCodeStream(model: string, messages: UIMessage[], chatId: s
             ctl.close();
           });
       };
+      // The tab shared in the Chrome on this PC: its steps go to the extension, under the same permission level.
+      const offTool = browser
+        ? b.claude.onTool?.((rid, callId, name, args) => {
+            if (rid !== id) return;
+            void tabStep(name, args).then((r) => b.claude.toolResult?.(callId, r));
+          })
+        : undefined;
+      if (browser) tabRuns.add(id);
       const off = b.claude.onEvent((rid, raw) => {
         if (rid !== id || done) return;
         let e: { type?: string; subtype?: string; is_error?: boolean; session_id?: string; result?: string; message?: { content?: Block[] } };
@@ -136,7 +151,7 @@ export function claudeCodeStream(model: string, messages: UIMessage[], chatId: s
         } catch {
           return;
         }
-        if (e.session_id) remember(chatId, e.session_id);
+        if (e.session_id && !once) remember(chatId, e.session_id);
         if (!previewed && (e.type === "assistant" || e.type === "user")) {
           const url = findLocalUrl(blockText(e.message?.content));
           if (url) previewed = showLocalPreview(url) ?? "";
@@ -157,11 +172,11 @@ export function claudeCodeStream(model: string, messages: UIMessage[], chatId: s
         finish();
       });
       const perm = permission ?? getState().codePermission ?? "auto";
-      if (!project) b.claude.run(id, prompt, sid, model, effort, perm);
+      if (!project) b.claude.run(id, prompt, sid, model, effort, perm, undefined, browser);
       else
         b.code!
           .prepare(project.id, project.name, project.files)
-          .then(() => b.claude.run(id, prompt, sid, model, effort, perm, { id: project.id, name: project.name, template: project.template }))
+          .then(() => b.claude.run(id, prompt, sid, model, effort, perm, { id: project.id, name: project.name, template: project.template }, browser))
           .catch((err) => {
             ctl.enqueue({ type: "error", errorText: `Couldn't set up the project folder: ${err instanceof Error ? err.message : String(err)}` });
             finish();

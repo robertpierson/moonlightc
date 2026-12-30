@@ -11,6 +11,7 @@ import { folderFor, readFiles, writeFiles } from "./code-folder.mjs";
 import * as storage from "./storage.mjs";
 import * as credentialBox from "./credential-box.mjs";
 import * as health from "./health.mjs";
+import { findExports } from "./exports.mjs";
 import { scanKeys } from "./keyscan.mjs";
 import { hardware } from "./hardware.mjs";
 import * as ollama from "./ollama.mjs";
@@ -20,7 +21,7 @@ import * as terminals from "./terminals.mjs";
 import { installCommand, startCliHost } from "./cli-host.mjs";
 import * as updater from "./updater.mjs";
 import { startBrowserMcp } from "./browser-mcp.mjs";
-import { extensionFolder, syncExtension } from "./extension.mjs";
+import { extensionFolder, extensionLink, linkExtension, syncExtension } from "./extension.mjs";
 import { gel, gelOf, isBlur, setGel } from "./glass.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -543,6 +544,13 @@ handle("files:revoke", (_e, folder) => {
   fs.writeFileSync(fileGrants(), JSON.stringify(list));
   return list;
 });
+// Chat exports (ChatGPT, Claude) already in the usual download places. The page can only read one this just found.
+const exportFolders = () => [app.getPath("downloads"), app.getPath("desktop"), app.getPath("documents")];
+handle("exports:find", () => findExports(exportFolders()).map(({ id, name }) => ({ id, name })));
+handle("exports:read", (_e, id) => {
+  const f = findExports(exportFolders()).find((x) => x.id === id);
+  return f ? fs.promises.readFile(f.file) : null;
+});
 handle("files:audit", () => {
   try {
     return fs.readFileSync(fileAudit(), "utf8").trim().split("\n").slice(-100).reverse().map((l) => JSON.parse(l));
@@ -778,6 +786,12 @@ let claudeSignIn;
 // The token stays in this process; only the percentages and reset times go to the window.
 // App updates: the window shows "Restart to update" once a checked installer is downloaded.
 handle("update:status", () => updater.status());
+// Stjarna's Chrome extension on this PC. Which tabs it may use, and what it asks about first, stays the extension's call.
+handle("extension:version", () => extensionLink()?.version() ?? "");
+handle("extension:call", (_e, method, params, timeout) => {
+  if (!extensionLink()) throw new Error("The Chrome extension isn't connected.");
+  return extensionLink().call(String(method), params, timeout);
+});
 handle("extension:open", () => (syncExtension(true), shell.openPath(extensionFolder())));
 handle("update:check", () => updater.check());
 handle("update:install", () => updater.install(() => (health.skipKeeper(), (quitting = true), app.quit())));
@@ -835,7 +849,7 @@ handle("claude:run", async (e, id, prompt, sessionId, model, effort, permission,
   // by themselves (Vite, Create React App and others) read BROWSER=none, and Claude Code is told the same.
   env.BROWSER = "none";
   let cwd = app.getPath("home");
-  let note = "You are running inside the Stjarna app, which shows web previews itself in a panel next to the chat. When you start a dev server or a local web page, run it in the background and print its full address, for example http://localhost:5173. Never open a web browser: do not run start, open, xdg-open, explorer or a browser yourself, and do not pass --open to dev servers.";
+  let note = "You are running inside the Stjarna app, not the Claude app or a terminal, so never point to their menus or slash commands. Lead with the answer and skip filler. Stjarna shows web previews itself in a panel next to the chat. When you start a dev server or a local web page, run it in the background and print its full address, for example http://localhost:5173. Never open a web browser: do not run start, open, xdg-open, explorer or a browser yourself, and do not pass --open to dev servers.";
   if (project && typeof project === "object") {
     cwd = folderFor(PROJECTS, project.id, project.name);
     note += ` ${PROJECT_NOTE[project.template] ?? PROJECT_NOTE.static}`;
@@ -1001,6 +1015,8 @@ function onSecondCopy(argv) {
   if (argv.includes("--new-window")) return newWindow();
   if (!win) return;
   const link = argv.find((a) => a.startsWith("moonlightc://"));
+  // Opened again while a window is already up (Shift+click on the taskbar, the shortcut once more): another window.
+  if (!link && lastUsed()?.isVisible() && !lastUsed().isMinimized()) return newWindow();
   // A sign-in coming back from the browser belongs to the window that started it.
   const w = link ? lastUsed() : win;
   w.show();
@@ -1050,6 +1066,7 @@ app.whenReady().then(async () => {
       updater.install(() => (health.skipKeeper(), (quitting = true), app.quit()), true);
     }, 60_000);
     syncExtension();
+    linkExtension((v) => BrowserWindow.getAllWindows().forEach((w) => !w.isDestroyed() && w.webContents.send("extension:version", v))).catch(() => {});
   }
   // So "why did it stop?" and "why did the PC sleep?" have answers next time.
   if (app.isPackaged && !testRun) {

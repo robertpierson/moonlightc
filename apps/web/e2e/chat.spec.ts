@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { nav, openMenu } from "./helpers";
+import { settingsPage, nav, openMenu } from "./helpers";
 
 // These use the local mock provider (e2e/mock-openai.mjs), so they only run against a local server.
 test.skip(!!process.env.BASE_URL, "needs the local mock provider");
@@ -184,7 +184,7 @@ test("react artifacts render and are interactive", async ({ page }) => {
 test("auto model sends each message to the model set for that kind of task", async ({ page }) => {
   await connectMock(page);
   await nav(page, "Settings");
-  await page.getByRole("button", { name: "Auto model" }).click();
+  await settingsPage(page, "Models", "Auto model");
   await page.getByRole("combobox", { name: "Model for Everyday" }).click();
   await page.getByRole("option", { name: /mock-fast/ }).click();
   await expect(page.getByRole("listbox")).toHaveCount(0);
@@ -296,6 +296,12 @@ test("sign in with OpenRouter instead of pasting a key", async ({ page }) => {
   await expect(page.getByText("Signed in to OpenRouter: 2 models unlocked.")).toBeVisible();
   await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByRole("combobox", { name: "Choose model" })).toHaveText(/mock-fast/);
+});
+
+test("every model is told it's in Stjarna", async ({ page }) => {
+  await connectMock(page);
+  await send(page, "which app is this");
+  await expect(page.locator('[data-role="assistant"]').last()).toContainText("You are answering inside Stjarna");
 });
 
 test("select text in an answer to quote it into the message box", async ({ page }) => {

@@ -16,6 +16,223 @@
   --selected: var(--primary);
   --selected-foreground: var(--primary-foreground);
 }
+/* The Norse set: soft pastels, never pure black or white, each with a dark and a light side. */
+:root[data-theme="dusk"],
+[data-preview-theme="dusk"] {
+  --background: #2c3446;
+  --foreground: #efeae4;
+  --card: #353e52;
+  --popover: #394359;
+  --primary: #f3cfa6;
+  --primary-foreground: #2a3040;
+  --secondary: #3c465c;
+  --muted: #3c465c;
+  --muted-foreground: #bcc4d4;
+  --accent: #465169;
+  --border: rgb(239 234 228 / 0.12);
+  --input: rgb(239 234 228 / 0.19);
+  --ring: #f3cfa6;
+  --sidebar: #272e3e;
+  --radius: 0.9rem;
+}
+:root[data-theme="dusk-light"],
+[data-preview-theme="dusk-light"] {
+  --background: #f5f2f4;
+  --foreground: #2b3042;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --primary: #54597d;
+  --primary-foreground: #ffffff;
+  --secondary: #e9e6ee;
+  --muted: #e9e6ee;
+  --muted-foreground: #5b6077;
+  --accent: #fbe9d6;
+  --border: rgb(43 48 66 / 0.13);
+  --input: rgb(43 48 66 / 0.2);
+  --ring: #54597d;
+  --sidebar: #eeebf1;
+  --radius: 0.9rem;
+}
+:root[data-theme="moonstone"],
+[data-preview-theme="moonstone"] {
+  --background: #28313c;
+  --foreground: #e9eff5;
+  --card: #313b48;
+  --popover: #35404e;
+  --primary: #b9d2ea;
+  --primary-foreground: #1f2c3a;
+  --secondary: #394554;
+  --muted: #394554;
+  --muted-foreground: #b2c0ce;
+  --accent: #435062;
+  --border: rgb(233 239 245 / 0.12);
+  --input: rgb(233 239 245 / 0.19);
+  --ring: #b9d2ea;
+  --sidebar: #232b35;
+  --radius: 1rem;
+}
+:root[data-theme="moonstone-light"],
+[data-preview-theme="moonstone-light"] {
+  --background: #f1f5f9;
+  --foreground: #22303f;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --primary: #3b5a7c;
+  --primary-foreground: #ffffff;
+  --secondary: #e1e9f1;
+  --muted: #e1e9f1;
+  --muted-foreground: #52647a;
+  --accent: #dfeaf6;
+  --border: rgb(34 48 63 / 0.13);
+  --input: rgb(34 48 63 / 0.2);
+  --ring: #3b5a7c;
+  --sidebar: #e8eef5;
+  --radius: 1rem;
+}
+:root[data-theme="aurora"],
+[data-preview-theme="aurora"] {
+  --background: #1f2f36;
+  --foreground: #e8f3f0;
+  --card: #283b43;
+  --popover: #2c4049;
+  --primary: #a6e3cf;
+  --primary-foreground: #17302c;
+  --secondary: #2f444d;
+  --muted: #2f444d;
+  --muted-foreground: #aac4c4;
+  --accent: #3d4562;
+  --border: rgb(232 243 240 / 0.12);
+  --input: rgb(232 243 240 / 0.19);
+  --ring: #a6e3cf;
+  --sidebar: #1b2a30;
+  --radius: 0.9rem;
+}
+:root[data-theme="aurora-light"],
+[data-preview-theme="aurora-light"] {
+  --background: #f0f8f6;
+  --foreground: #17302f;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --primary: #23665a;
+  --primary-foreground: #ffffff;
+  --secondary: #dcefe9;
+  --muted: #dcefe9;
+  --muted-foreground: #4a6664;
+  --accent: #e7e3f6;
+  --border: rgb(23 48 47 / 0.13);
+  --input: rgb(23 48 47 / 0.2);
+  --ring: #23665a;
+  --sidebar: #e6f3ef;
+  --radius: 0.9rem;
+}
+:root[data-theme="hearth"],
+[data-preview-theme="hearth"] {
+  --background: #31292b;
+  --foreground: #f7ebe2;
+  --card: #3b3134;
+  --popover: #403639;
+  --primary: #f6b899;
+  --primary-foreground: #3a221a;
+  --secondary: #44383b;
+  --muted: #44383b;
+  --muted-foreground: #cfbab0;
+  --accent: #514245;
+  --border: rgb(247 235 226 / 0.12);
+  --input: rgb(247 235 226 / 0.19);
+  --ring: #f6b899;
+  --sidebar: #2b2426;
+  --radius: 0.8rem;
+}
+:root[data-theme="hearth-light"],
+[data-preview-theme="hearth-light"] {
+  --background: #fdf6f1;
+  --foreground: #3a2620;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --primary: #96482b;
+  --primary-foreground: #ffffff;
+  --secondary: #f6e6db;
+  --muted: #f6e6db;
+  --muted-foreground: #76594d;
+  --accent: #fbe2cd;
+  --border: rgb(58 38 32 / 0.13);
+  --input: rgb(58 38 32 / 0.2);
+  --ring: #96482b;
+  --sidebar: #f8ede5;
+  --radius: 0.8rem;
+}
+:root[data-theme="pine"],
+[data-preview-theme="pine"] {
+  --background: #26312c;
+  --foreground: #edf2e8;
+  --card: #2e3b35;
+  --popover: #33413a;
+  --primary: #c3dca5;
+  --primary-foreground: #24321f;
+  --secondary: #36463e;
+  --muted: #36463e;
+  --muted-foreground: #b3c3b6;
+  --accent: #40524a;
+  --border: rgb(237 242 232 / 0.12);
+  --input: rgb(237 242 232 / 0.19);
+  --ring: #c3dca5;
+  --sidebar: #212b26;
+  --radius: 0.8rem;
+}
+:root[data-theme="pine-light"],
+[data-preview-theme="pine-light"] {
+  --background: #f4f8f2;
+  --foreground: #22301f;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --primary: #41663a;
+  --primary-foreground: #ffffff;
+  --secondary: #e2ecdc;
+  --muted: #e2ecdc;
+  --muted-foreground: #54664e;
+  --accent: #eaf0d0;
+  --border: rgb(34 48 31 / 0.13);
+  --input: rgb(34 48 31 / 0.2);
+  --ring: #41663a;
+  --sidebar: #eaf2e6;
+  --radius: 0.8rem;
+}
+:root[data-theme="raven"],
+[data-preview-theme="raven"] {
+  --background: #2c2935;
+  --foreground: #eeeaf4;
+  --card: #36323f;
+  --popover: #3b3746;
+  --primary: #cdbbec;
+  --primary-foreground: #2a2338;
+  --secondary: #403b4c;
+  --muted: #403b4c;
+  --muted-foreground: #bcb4ca;
+  --accent: #4b4559;
+  --border: rgb(238 234 244 / 0.12);
+  --input: rgb(238 234 244 / 0.19);
+  --ring: #cdbbec;
+  --sidebar: #26232e;
+  --radius: 0.6rem;
+}
+:root[data-theme="raven-light"],
+[data-preview-theme="raven-light"] {
+  --background: #f6f4fa;
+  --foreground: #2c2738;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --primary: #65508f;
+  --primary-foreground: #ffffff;
+  --secondary: #eae5f3;
+  --muted: #eae5f3;
+  --muted-foreground: #635b74;
+  --accent: #e9e0f8;
+  --border: rgb(44 39 56 / 0.13);
+  --input: rgb(44 39 56 / 0.2);
+  --ring: #65508f;
+  --sidebar: #efebf6;
+  --radius: 0.6rem;
+}
 :root[data-theme="silver"],
 [data-preview-theme="silver"] {
   --background: #e9ecf1;
@@ -222,6 +439,24 @@ html[data-clear] aside.bg-sidebar {
 /* On the right it starts below the window's buttons. */
 html[data-clear] .flex-row-reverse > aside.bg-sidebar {
   margin: var(--clear-bar) 8px 8px 0;
+}
+/* Menus are the same glass: they blur what's under them instead of being a solid block. */
+html[data-clear] :is([data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"], [data-slot="dialog-content"]) {
+  background: color-mix(in srgb, var(--popover) 74%, transparent);
+  backdrop-filter: blur(28px) saturate(1.5);
+}
+/* Behind an open dialog the page itself goes soft. Blurring it from the overlay leaves the sharp letters showing through
+   the see-through window, which looked like they were glowing. */
+html[data-clear] [data-slot="dialog-overlay"] {
+  background: rgb(0 0 0 / 0.18);
+  backdrop-filter: none;
+}
+html[data-clear]:has([data-slot="dialog-overlay"][data-state="open"]) :is(#main, #main ~ aside, aside:has(~ #main)) {
+  filter: blur(8px);
+  opacity: 0.45;
+}
+html[data-clear] :is([data-slot="command"], [data-slot="select-scroll-up-button"], [data-slot="select-scroll-down-button"]) {
+  background: transparent;
 }
 html[data-clear] .composer {
   border-color: transparent;

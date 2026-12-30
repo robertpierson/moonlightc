@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { TwoStepGate } from "@/components/account/two-step-gate";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { hasExtension } from "@/lib/browser-ext";
+import { useExtension } from "@/lib/browser-ext";
 import { desktop } from "@/lib/desktop";
 import { connectHomePc, disconnectHomePc, findHomePc, useHomePc } from "@/lib/home-pc";
 import { canReachPcs, type Device } from "@/lib/remote";
@@ -16,7 +16,7 @@ import { accountsEnabled, useUser } from "@/lib/supabase/client";
 export function CoworkAccess({ onOpenSettings, onOpenScreen }: { onOpenSettings: (section: "files" | "browser" | "account") => void; onOpenScreen: (deviceId: string) => void }) {
   const b = desktop();
   const [folders, setFolders] = useState<string[]>([]);
-  const [ext] = useState(hasExtension);
+  const ext = !!useExtension();
   // The app only draws after it's in the browser, so this can be read right away.
   const [phone] = useState(() => matchMedia("(pointer: coarse) and (hover: none)").matches);
   const home = useHomePc();

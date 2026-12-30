@@ -63,10 +63,13 @@ const openSection = (id) => page.goto(new URL(`/app?open=${id}`, page.url()).hre
 const openCode = () => openSection("code");
 
 // Local models lives in Settings.
-async function openLocalModels() {
+/** Settings pages that belong together share a tab: press the tab, then the page inside it. */
+async function openSettings(tab, name) {
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Local models" }).click();
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: tab, exact: true }).click();
+  await page.getByRole("navigation", { name: `${tab} pages` }).getByRole("button", { name, exact: true }).click();
 }
+const openLocalModels = () => openSettings("Models", "Local models");
 
 test("desktop sections: local models, terminal, projects", async () => {
   await openLocalModels();
@@ -272,8 +275,7 @@ test("files: the AI reads shared folders and asks before writing", async () => {
 test("chats and settings survive a restart (same local address every launch)", async () => {
   test.setTimeout(120_000); // two full app starts; slow on CI runners
   const before = new URL(page.url()).port;
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Profile" }).click();
+  await openSettings("Account", "Profile");
   await page.getByLabel("Your name").fill("Restart check");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Restart check").first()).toBeVisible();
@@ -290,8 +292,7 @@ test("chats and settings survive a restart (same local address every launch)", a
   });
   await page.waitForURL(/127\.0\.0\.1:\d+\/app/);
   expect(new URL(page.url()).port).toBe(before);
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Profile" }).click();
+  await openSettings("Account", "Profile");
   await expect(page.getByLabel("Your name")).toHaveValue("Restart check");
 });
 
@@ -516,8 +517,7 @@ test("finds API keys already set up on this PC (shown masked, added only when pi
   const found = await page.evaluate(() => window.moonc.keys.scan());
   const k = found.find((x) => x.source === "MISTRAL_API_KEY");
   expect(k).toMatchObject({ provider: "mistral", masked: "test…3333" });
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Models & usage" }).click();
+  await openSettings("Models", "Models & usage");
   await page.getByRole("button", { name: "Scan this PC for API keys" }).click();
   await expect(page.getByRole("list", { name: "Keys found on this PC" })).toContainText("MISTRAL_API_KEY");
   await expect(page.getByRole("list", { name: "Keys found on this PC" })).not.toContainText("0000111122223333");
@@ -757,6 +757,37 @@ test("New window: a second Stjarna beside the first, sharing chats, and closing 
     await expect.poll(() => w.isClosed()).toBe(true);
   }
   await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
+});
+
+test("Opening Stjarna again while a window is up opens another one", async () => {
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("/app"))?.show());
+  const opened = app.waitForEvent("window");
+  await app.evaluate(({ app }) => app.emit("second-instance", {}, ["MoonlightC.exe"]));
+  const w = await opened;
+  await expect(w.getByLabel("Message", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await w.evaluate(() => window.close());
+  await expect.poll(() => w.isClosed()).toBe(true);
+});
+
+test("Cloud notices the Chrome extension by itself, and its answers reach the page", async () => {
+  await openSection("chat");
+  await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Cloud" }).click();
+  const chips = page.getByRole("region", { name: "What the agent can use" });
+  const tell = (v) => app.evaluate(({ BrowserWindow }, x) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send("extension:version", x)), v);
+  await expect(chips).toContainText("Browser: add extension");
+  await tell("9.9");
+  await expect(chips).toContainText("Browser tabs");
+  // Nothing is really connected in this test, and the page hears that in plain words.
+  const answer = await page.evaluate(
+    () =>
+      new Promise((done) => {
+        addEventListener("message", (e) => e.data?.source === "moonc-ext" && done(e.data));
+        postMessage({ source: "moonc-app", id: "t1", method: "tabs" }, location.origin);
+      }),
+  );
+  expect(answer).toMatchObject({ id: "t1", error: "The Chrome extension isn't connected." });
+  await tell("");
+  await expect(chips).toContainText("Browser: add extension");
 });
 
 // Clear window: what's behind Stjarna really shows through it. Pictures of the real screen, so CI only.

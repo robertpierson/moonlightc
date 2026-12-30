@@ -26,8 +26,8 @@ function price(p?: { input: number; output: number }) {
   return `$${p.input.toFixed(2)} / $${p.output.toFixed(2)} per 1M`;
 }
 
-/** `plain`: no Auto entry and doesn't change the default model (for choosing models inside Settings). */
-export function ModelPicker({ value, onChange, plain, label = "Choose model", compact, id }: { value?: ModelRef; onChange: (r: ModelRef) => void; plain?: boolean; label?: string; compact?: boolean; id?: string }) {
+/** `auto`: offers Auto even when `plain`. `plain`: no Auto entry and doesn't change the default model (for choosing models inside Settings). */
+export function ModelPicker({ value, onChange, plain, auto, label = "Choose model", compact, id }: { value?: ModelRef; onChange: (r: ModelRef) => void; plain?: boolean; auto?: boolean; label?: string; compact?: boolean; id?: string }) {
   const allConnections = useStore((s) => s.connections);
   const onlyLocal = useStore((s) => [...DISTROS, ...(s.customDistros ?? [])].find((d) => d.id === s.distroId)?.onlyLocal ?? false);
   const connections = onlyLocal ? allConnections.filter((c) => getProvider(c.providerId).local) : allConnections;
@@ -194,7 +194,7 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
             ) : (
               !(typed && !installed) && <CommandEmpty>No model matches.</CommandEmpty>
             )}
-            {!search && (!browsing || conns.length === 1) && autoReady && !plain && (
+            {!search && (!browsing || conns.length === 1) && (auto || (autoReady && !plain)) && (
               <CommandGroup>
                 <CommandItem value="auto best model for each message" onSelect={() => pick(AUTO)} className="gap-2">
                   <Check className={isAuto(value) ? "opacity-100" : "opacity-0"} />

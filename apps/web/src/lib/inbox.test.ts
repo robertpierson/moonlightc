@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { takeTasks } from "./inbox";
+import { promises, takeTasks } from "./inbox";
 
 describe("takeTasks", () => {
   it("pulls TASK lines out of a reply", () => {
@@ -46,7 +46,7 @@ describe("memory from a reply", () => {
     const { takeRemember, agentPrompt } = await import("./inbox");
     expect(takeRemember("Noted.\nREMEMBER: prefers aisle seats")).toEqual({ text: "Noted.", facts: ["prefers aisle seats"] });
     const p = agentPrompt([], new Date(2026, 11, 26), undefined, { memories: ["lives in Houston"], channel: "Move", memoryOn: true });
-    expect(p).toMatch(/"Move" channel/);
+    expect(p).toMatch(/chat is called "Move"/);
     expect(p).toMatch(/What you know about them .*lives in Houston/);
     expect(p).toMatch(/REMEMBER:/);
     expect(agentPrompt([], new Date(2026, 11, 26))).not.toMatch(/REMEMBER:/);
@@ -59,5 +59,12 @@ describe("texting", () => {
     expect(bubbles("On it.\n\nGive me ten minutes.")).toEqual(["On it.", "Give me ten minutes."]);
     expect(bubbles("Here:\n\n- one\n- two")).toHaveLength(1);
     expect(bubbles("Use this:\n\n```js\nlet a;\n\nlet b;\n```")).toHaveLength(1);
+  });
+});
+
+describe("a promise", () => {
+  it("is noticed, so work it promised really starts", () => {
+    for (const t of ["I'm on it.", "I\u2019m on it, let's get this listed.", "I'll find you three."]) expect(promises(t)).toBe(true);
+    for (const t of ["Fair enough, hang onto it.", "It comes with a stand."]) expect(promises(t)).toBe(false);
   });
 });

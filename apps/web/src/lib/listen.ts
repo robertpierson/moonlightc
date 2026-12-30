@@ -125,7 +125,7 @@ export const speakable = (t: string) =>
 export function takeSentences(buf: string): { say: string[]; rest: string } {
   const say: string[] = [];
   for (;;) {
-    const task = /^\s*[-*]?\s*TASK:[^\n]*(\n|$)/i.exec(buf);
+    const task = /^\s*[-*]?\s*(?:TASK|JOB|REPEAT|REMEMBER):[^\n]*(\n|$)/i.exec(buf);
     if (task) {
       if (!task[1]) return { say, rest: buf }; // the line is still being written
       buf = buf.slice(task[0].length);

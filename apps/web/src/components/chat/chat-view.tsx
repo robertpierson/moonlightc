@@ -45,6 +45,9 @@ import {
   type ChatCommand,
 } from "@/lib/commands";
 import { useTheme } from "next-themes";
+import { afterNote, compact, noteFor, tooLong, type Said } from "@/lib/compact";
+import { NoteLine } from "./note-line";
+import { fadeTheme } from "@/components/customize/look";
 import { estimateCost } from "@moonc/core";
 import { budgetState, contextUse, money, monthValue } from "@/lib/usage";
 import {
@@ -67,7 +70,7 @@ import { toast } from "sonner";
 import { networkProblem } from "@/components/offline-banner";
 import { showLocalPreview } from "@/lib/local-preview";
 import type { Artifact } from "@/lib/artifacts";
-import { buildInstructions, relevantMemories } from "@/lib/context";
+import { IN_STJARNA, buildInstructions, relevantMemories } from "@/lib/context";
 import { callModTool, modToolName } from "@/lib/mods";
 import { fillCommand } from "@moonc/mods-sdk";
 import { desktop, type ComputerAction } from "@/lib/desktop";
@@ -97,7 +100,7 @@ import {
   readAttachment,
   type Attachment,
 } from "@/lib/attachments";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -304,7 +307,7 @@ export function ChatView({
   /** The Chrome extension's side panel: the AI may use the tab you're on, if the panel's switch is on. */
   panel?: boolean;
   /** What /new and /model do. */
-  actions?: { newChat: () => void; pickModel: (r: ModelRef) => void };
+  actions?: { newChat: () => void; privateChat: () => void; pickModel: (r: ModelRef) => void };
 }) {
   // Unsent text stays when you click away and come back (per chat, on this device).
   const draftKey = `moonc:draft:${chat.id}`;
@@ -450,6 +453,8 @@ export function ChatView({
     setInput("");
     if (name === "new" || name === "clear")
       return actions ? actions.newChat() : undefined;
+    if (name === "private") return actions?.privateChat();
+    if (name === "compact") return void squeeze(true);
     if (name === "loop") {
       if (!arg || /^(stop|off|end)$/i.test(arg)) {
         if (loop) setLoop(undefined);
@@ -491,7 +496,7 @@ export function ChatView({
         : resolvedTheme === "dark"
           ? "light"
           : "dark";
-      setTheme(want);
+      fadeTheme(() => setTheme(want));
       return say(`Theme: ${want}.`);
     }
     if (name === "model") {
@@ -596,6 +601,7 @@ export function ChatView({
           : {}),
         thinking: getState().thinking,
         instructions: [
+          IN_STJARNA,
           buildInstructions({
             mode: mode.instructions,
             project: getState().projects?.find((p) => p.id === projectId),
@@ -607,6 +613,9 @@ export function ChatView({
             ),
           }),
           skillsText,
+          noteNow(messagesRef.current)
+            ? `Earlier in this conversation, as notes:\n${noteNow(messagesRef.current)!.text}`
+            : "",
           cowork ? COWORK_INSTRUCTIONS : "",
           panel ? PANEL_INSTRUCTIONS : "",
           // The permission level, whenever the AI can act in a tab, on this PC or on the home PC.
@@ -660,6 +669,58 @@ export function ChatView({
     };
   };
 
+  /** The note standing in for this chat's older messages, if there is one and it still fits. */
+  const noteNow = (now: UIMessage[]) =>
+    noteFor(now, getState().chats.find((c) => c.id === chat.id)?.note);
+  const squeezing = useRef(false);
+  /** Turns the older messages into that note: by itself once they add up, or right away with /compact. */
+  const squeeze = async (now = false) => {
+    if (mode.private)
+      return void (now && toast("Private chats aren't saved, so they can't be compacted."));
+    const said: Said[] = messagesRef.current.map((m) => ({
+      id: m.id,
+      who: m.role === "user" ? "You" : "AI",
+      text: textOf(m),
+    }));
+    const note = noteNow(messagesRef.current);
+    if (squeezing.current || (!now && !tooLong(said, note, 40_000))) return;
+    const s = getState();
+    const found = findModel(
+      isFree(model)
+        ? freePool(s.connections, s.freePicks)[0]
+        : isAuto(model)
+          ? resolveAuto("quick", s.autoPicks)
+          : model,
+    );
+    if (!found) return;
+    squeezing.current = true;
+    const id = now ? toast.loading("Compacting this chat…") : undefined;
+    try {
+      const next = await compact(
+        { ...found.model, conn: found.conn },
+        said,
+        note,
+        new AbortController().signal,
+      );
+      if (next) patchChat(chat.id, { note: next });
+      if (now)
+        toast.success(
+          next
+            ? "Compacted. The AI still knows what was said, and each message uses less."
+            : "This chat is already short.",
+          { id },
+        );
+    } catch (e) {
+      if (now)
+        toast.error(
+          `Couldn't compact this chat: ${e instanceof Error ? e.message : String(e)}`,
+          { id },
+        );
+    } finally {
+      squeezing.current = false;
+    }
+  };
+
   // The browser tabs the AI may use for the answer being written.
   const browserNow = useRef<BrowserNow>(undefined);
   // Automatic resubmits (after a browser-side tool runs) don't pass options, so the transport reads the latest request.
@@ -679,7 +740,6 @@ export function ChatView({
         trigger,
         messageId,
       }) => {
-        messagesRef.current = messages;
         return {
           body: {
             ...body,
@@ -717,7 +777,12 @@ export function ChatView({
                   (t) => ({ shared: t.length > 0 }),
                   () => undefined,
                 );
-        return routed.sendMessages(o);
+        // Older messages go along as a short note once the chat has been compacted.
+        messagesRef.current = o.messages;
+        return routed.sendMessages({
+          ...o,
+          messages: afterNote(o.messages, noteNow(o.messages)),
+        });
       },
     };
   });
@@ -1091,6 +1156,7 @@ export function ChatView({
     if (unchanged && !savedMidway.current) return;
     savedMidway.current = false;
     if (!unchanged) saveMessages(messages);
+    if (!error) void squeeze();
     // After the first answer, the AI gives the chat a short title (instead of its first words).
     const now = getState().chats.find((c) => c.id === chat.id);
     if (
@@ -1293,6 +1359,8 @@ export function ChatView({
     void submit(undefined, initialText);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on open
   }, []);
+  const savedNote = useStore((s) => s.chats.find((c) => c.id === chat.id)?.note);
+  const noted = noteFor(messages, savedNote);
   const lastAssistant = messages.findLastIndex((m) => m.role === "assistant");
   // ArrowUp in the empty message box opens the last message you sent for editing.
   const lastUser = messages.findLastIndex((m) => m.role === "user");
@@ -1493,20 +1561,20 @@ export function ChatView({
         <div className={`mx-auto flex w-full max-w-[var(--chat-width,52rem)] flex-col gap-6 px-4 py-6 ${messages.length === 0 ? "min-h-full justify-center" : ""}`}>
           {messages.length === 0 && (
             <div className="glass-settle flex flex-col items-center gap-3 text-center">
-              <Logo className="mb-1 size-14" />
+              <Logo className="star-turn mb-1 size-16" />
               <h2 className="text-[1.75rem] leading-tight font-medium tracking-[-0.02em] text-balance">
                 {mode.private
                   ? "Private chat"
                   : cowork
-                    ? "What should I work on?"
+                    ? "What are we getting done?"
                     : userName
                       ? `What can I help with, ${userName}?`
                       : "What can I help with?"}
               </h2>
               {cowork && !mode.private && (
                 <p className="max-w-md text-sm text-muted-foreground">
-                  Give it a goal. It plans, uses tools and shows each step as it
-                  works.
+                  Say how it should end up. It makes the plan, does the work and
+                  shows you every step.
                 </p>
               )}
               {mode.private && (
@@ -1574,8 +1642,11 @@ export function ChatView({
             </div>
           )}
           {messages.map((m, i) => (
+            <Fragment key={m.id}>
+            {i > 0 && messages[i - 1].id === noted?.upTo && (
+              <NoteLine count={noted.count} text={noted.text} />
+            )}
             <Message
-              key={m.id}
               ref={i === lastUser ? lastUserMessage : undefined}
               message={m}
               fresh={i >= loaded}
@@ -1648,6 +1719,7 @@ export function ChatView({
                   : undefined
               }
             />
+            </Fragment>
           ))}
           {onDeviceModel &&
             !hasCloudModel &&

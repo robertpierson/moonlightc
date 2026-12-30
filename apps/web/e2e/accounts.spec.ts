@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { nav } from "./helpers";
+import { settingsPage, nav } from "./helpers";
 
 // Runs against the live site, where accounts are switched on. Uses a made-up email: no account is created.
 test.skip(!process.env.BASE_URL, "accounts are only switched on for the deployed site");
@@ -35,6 +35,6 @@ test("owner-only and signed-in pages send you to sign in", async ({ page }) => {
 test("Settings > Account offers sign-in", async ({ page }) => {
   await page.goto("/app");
   await nav(page, "Settings");
-  await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "Account" }).click();
+  await settingsPage(page, "Account", "Account");
   await expect(page.getByRole("link", { name: "Sign in or create an account" })).toBeVisible();
 });

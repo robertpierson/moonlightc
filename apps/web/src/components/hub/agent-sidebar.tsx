@@ -1,10 +1,9 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
-import { addChannel, openInAgent, useAgentPlace, useChannels } from "@/lib/agent-channels";
-import { describeRepeat, removeRepeat, useBrief, useRepeats, writeBrief } from "@/lib/agent-schedule";
+import { newChannel, openInAgent, removeChannel, useAgentPlace, useChannels } from "@/lib/agent-channels";
 import { isPast, readHubTasks, taskState, useHubTasks, writeHubTasks as write, type HubTask } from "@/lib/hub-tasks";
 import { useInbox } from "@/lib/inbox";
 import { parseDue } from "@/lib/parse-due";
@@ -37,7 +36,7 @@ export const addTask = (raw: string) => {
 
 const row = "agent-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm aria-pressed:font-medium";
 
-/** Everything's sidebar: its conversations, then everything it's doing or waiting on. */
+/** Orbit's sidebar: its conversations, then everything it's doing or waiting on. */
 export function AgentSidebar({ onPick, onMemory }: { onPick?: () => void; onMemory?: () => void }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto p-2 pb-4">
@@ -49,49 +48,48 @@ export function AgentSidebar({ onPick, onMemory }: { onPick?: () => void; onMemo
   );
 }
 
-/** The main conversation and one per subject. A dot marks a channel with news. */
+/** Your chats with Orbit, newest first. A dot marks one with news. */
 export function Channels({ onPick, inline }: { onPick?: () => void; inline?: boolean }) {
-  const channels = useChannels();
+  const channels = useChannels().toReversed();
   const all = useInbox();
   const place = useAgentPlace();
   const current = channels.find((c) => c.id === place.channel)?.id;
-  const unread = useMemo(() => new Set(all.slice(-30).filter((m) => m.from === "moonc" && m.channel && m.channel !== current && (m.kind === "done" || m.kind === "question")).map((m) => m.channel)), [all, current]);
-  const [naming, setNaming] = useState(false);
-  const [name, setName] = useState("");
+  const unread = new Set(all.slice(-30).filter((m) => m.from === "moonc" && m.channel && m.channel !== current && (m.kind === "done" || m.kind === "question")).map((m) => m.channel));
   const pick = (id?: string) => {
     openInAgent({ channel: id, pane: "talk" });
     onPick?.();
   };
   const cls = inline ? `${row} shrink-0 whitespace-nowrap` : `${row} w-full`;
   return (
-    <nav aria-label="Channels" className={inline ? "flex shrink-0 items-center gap-1 overflow-x-auto px-2 py-1" : "grid grid-cols-[minmax(0,1fr)] gap-0.5"}>
-      <button aria-pressed={!current} onClick={() => pick()} className={cls}>
+    <nav aria-label="Orbit chats" className={inline ? "flex shrink-0 items-center gap-1 overflow-x-auto px-2 py-1" : "grid grid-cols-[minmax(0,1fr)] gap-0.5"}>
+      <button onClick={() => pick(newChannel().id)} className={cls}>
+        <Plus aria-hidden className="size-4 shrink-0" /> New chat
+      </button>
+      <button aria-pressed={!current && place.pane !== "calendar"} onClick={() => pick()} className={cls}>
         Main
       </button>
       {channels.map((c) => (
-        <button key={c.id} aria-pressed={current === c.id} onClick={() => pick(c.id)} className={cls}>
-          <span className="min-w-0 flex-1 truncate">{c.name}</span>
-          {unread.has(c.id) && <span role="img" aria-label="new" className="size-2 shrink-0 rounded-full agent-dot" />}
-        </button>
+        <div key={c.id} className="relative flex min-w-0 shrink-0">
+          <button aria-pressed={current === c.id && place.pane !== "calendar"} onClick={() => pick(c.id)} className={`${cls} ${current === c.id ? "pr-9" : ""}`}>
+            <span className="max-w-48 min-w-0 flex-1 truncate">{c.name}</span>
+            {unread.has(c.id) && <span role="img" aria-label="new" className="size-2 shrink-0 rounded-full agent-dot" />}
+          </button>
+          {current === c.id && (
+            <button
+              aria-label={`Delete the chat ${c.name}`}
+              title="Delete this chat"
+              onClick={() => {
+                if (all.some((m) => m.channel === c.id) && !confirm(`Delete "${c.name}" and its messages? Its tasks stay in Tasks.`)) return;
+                removeChannel(c.id);
+                pick();
+              }}
+              className="absolute inset-y-0 right-1 my-auto grid size-7 place-items-center rounded-md text-muted-foreground hover:text-foreground"
+            >
+              <Trash2 aria-hidden className="size-3.5" />
+            </button>
+          )}
+        </div>
       ))}
-      {naming ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const c = addChannel(name);
-            setNaming(false);
-            setName("");
-            if (c) pick(c.id);
-          }}
-          className={inline ? "w-40 shrink-0" : ""}
-        >
-          <Input autoFocus aria-label="Channel name" placeholder="Name it, like Move, and press Enter" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => !name && setNaming(false)} className="h-9" />
-        </form>
-      ) : (
-        <button onClick={() => setNaming(true)} className={`${cls} text-muted-foreground`}>
-          <Plus aria-hidden className="size-4 shrink-0" /> New channel
-        </button>
-      )}
     </nav>
   );
 }
@@ -155,9 +153,8 @@ export function TaskList({ onOpen, onMemory }: { onOpen?: () => void; onMemory?:
         }}
         className="px-0.5 py-1"
       >
-        <Input aria-label="New task" placeholder="Add a to-do" title="Add a time too, like: call mom tomorrow 5pm" value={text} onChange={(e) => setText(e.target.value)} className="h-9" />
+        <Input aria-label="New task" placeholder="Add one, like call mom 5pm" title="Add a time too, like: call mom tomorrow 5pm" value={text} onChange={(e) => setText(e.target.value)} className="h-9" />
       </form>
-      {tasks.length === 0 && <p className="px-2.5 text-xs text-muted-foreground">Nothing yet. Ask for something in the conversation, or add a to-do like &quot;call mom tomorrow 5pm&quot;.</p>}
       {groups.done.length > 0 && (
         <>
           <button onClick={() => setShowDone(!showDone)} aria-expanded={showDone} className="justify-self-start rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground">
@@ -166,44 +163,23 @@ export function TaskList({ onOpen, onMemory }: { onOpen?: () => void; onMemory?:
           {showDone && list("Done", groups.done.slice(0, 50))}
         </>
       )}
-      <div className="mt-5 grid gap-3">
-        <OnItsOwn />
+      <div className="mt-4 grid gap-0.5">
+        <button
+          aria-pressed={place.pane === "calendar"}
+          onClick={() => {
+            openInAgent({ pane: "calendar", task: undefined });
+            onOpen?.();
+          }}
+          className={`${row} w-full`}
+        >
+          Calendar
+        </button>
         {onMemory && (
           <button onClick={onMemory} className={`${row} w-full`}>
             Memory
           </button>
         )}
       </div>
-    </div>
-  );
-}
-
-/** What the agent does by itself: jobs that repeat, and the morning brief. All of it runs while Stjarna is open. */
-function OnItsOwn() {
-  const repeats = useRepeats();
-  const brief = useBrief();
-  return (
-    <div className="grid gap-2 px-2.5">
-      <h2 className="text-xs font-medium text-muted-foreground">On its own</h2>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={brief.on} onChange={(e) => writeBrief({ on: e.target.checked })} className="size-4" />
-        Morning brief at
-        <input type="time" aria-label="Morning brief time" value={brief.time} onChange={(e) => e.target.value && writeBrief({ time: e.target.value, last: undefined })} className="rounded border bg-transparent px-1 text-sm" />
-      </label>
-      {repeats.length > 0 && (
-        <ul aria-label="Repeating jobs" className="grid gap-1">
-          {repeats.map((r) => (
-            <li key={r.id} className="flex items-center gap-2 text-sm">
-              <span className="min-w-0 flex-1 truncate">{r.title}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">{describeRepeat(r)}</span>
-              <button aria-label={`Stop repeating ${r.title}`} onClick={() => removeRepeat(r.id)} className="rounded px-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">
-                Stop
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="text-xs text-muted-foreground">Ask for something that repeats, like a news summary every weekday at 8am. These run while Stjarna is open, at the time or as soon as you open it after.</p>
     </div>
   );
 }

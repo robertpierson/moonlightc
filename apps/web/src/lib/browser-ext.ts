@@ -1,8 +1,21 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 // Talks to the Stjarna Chrome extension through its bridge script (which only runs on Stjarna's pages).
 
 export const hasExtension = () => typeof document !== "undefined" && !!document.documentElement.dataset.mooncExtension;
+
+/** Its version, or "" without it. In the PC app it comes and goes with Chrome, so this follows along. */
+export const useExtension = () =>
+  useSyncExternalStore(
+    (changed) => {
+      const o = new MutationObserver(changed);
+      o.observe(document.documentElement, { attributeFilter: ["data-moonc-extension"] });
+      return () => o.disconnect();
+    },
+    () => document.documentElement.dataset.mooncExtension ?? "",
+    () => "",
+  );
 
 /** This page is the chat in the Chrome extension's side panel. */
 export const inPanel = () => typeof location !== "undefined" && location.pathname === "/panel";

@@ -151,6 +151,8 @@ export interface Chat {
   workspace?: "cowork";
   /** Hidden behind your chat PIN (Locked chats). */
   locked?: boolean;
+  /** Older messages as one short note, so they don't go to the model again every time (see compact.ts). */
+  note?: import("./compact").Note;
 }
 
 export interface State {
@@ -166,7 +168,7 @@ export interface State {
   /** Models that failed in a way waiting won't fix ("not on your plan"), by `${connectionId}:${modelId}`. */
   modelNotes?: Record<string, string>;
   lastModel?: ModelRef;
-  /** The model picked in Everything, for its answers and its jobs. */
+  /** The model picked in Orbit, for its answers and its jobs. None (or Auto): it picks one for each piece of work. */
   hubModel?: ModelRef;
   modes: Mode[]; // user-made; built-ins live in code
   searchKey?: { provider: "tavily" | "exa" | "brave"; key: string };

@@ -63,6 +63,7 @@ export function Team({ task }: { task: HubTask }) {
               )}
             </span>
             <span className={p.state === "done" ? "" : "text-foreground/75"}>{p.title}</span>
+            {p.by && p.state !== "waiting" && <span className="text-xs text-foreground/75">{p.by}</span>}
             <span className={p.state === "failed" ? "text-xs text-foreground/75" : "sr-only"}>{p.state === "done" ? "Done" : p.state === "failed" ? "Didn't work out" : p.state === "working" && working ? "Working" : "Up next"}</span>
           </li>
         ))}
