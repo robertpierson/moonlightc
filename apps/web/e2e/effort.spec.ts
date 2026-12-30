@@ -42,9 +42,8 @@ test("effort: one bar for every model, slid or by keyboard, sent with the messag
   await page.reload();
   await expect(page.getByRole("button", { name: "Effort: Max" })).toBeVisible();
   const sent = page.waitForRequest((r) => r.url().endsWith("/api/chat") && r.method() === "POST");
-  const box2 = page.getByPlaceholder("Message Stjarna…");
-  await box2.fill("hello");
-  await box2.press("Enter");
+  await page.getByPlaceholder("Message Stjarna…").fill("hello");
+  await page.getByRole("button", { name: "Send message" }).click();
   expect((await sent).postDataJSON().thinking).toBe("max");
 });
 

@@ -32,8 +32,10 @@ test("the PC app offers an export you downloaded, once", async ({ page }) => {
   await page.goto("/app");
   await page.getByRole("button", { name: "Bring them in" }).click();
   await expect(page.getByText("Imported 1 chat from Claude.")).toBeVisible();
+  await openMenu(page);
   await expect(page.getByText("Bread for beginners").locator("visible=true").first()).toBeVisible();
   await page.reload();
+  await openMenu(page);
   await expect(page.getByText("Bread for beginners").locator("visible=true").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Bring them in" })).toHaveCount(0);
 });
