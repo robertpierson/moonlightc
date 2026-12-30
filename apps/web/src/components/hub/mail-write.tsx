@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { askModel } from "@/lib/ask";
-import { workerModel } from "@/lib/hub-worker";
-import { readWriting, sendMail, writePrompt, writeWriting, type MailAccount, type Writing } from "@/lib/mail";
+import { withSteps, workerModel } from "@/lib/hub-worker";
+import { NOT_FOR_MAIL, readWriting, sendMail, writePrompt, writeWriting, type MailAccount, type Writing } from "@/lib/mail";
 import type { Draft, MailMessage } from "@/lib/mail-services";
 
 const MAX_FILES = 18_000_000;
@@ -47,6 +47,7 @@ export function MailWrite({ account, draft, about, onClose, onConnect }: { accou
   const write = async () => {
     const m = workerModel();
     if (!m) return onConnect();
+    if (withSteps(m)) return void toast.error(NOT_FOR_MAIL(m.name));
     const stop = new AbortController();
     const before = draft.text;
     setWriting(stop);
@@ -118,7 +119,15 @@ export function MailWrite({ account, draft, about, onClose, onConnect }: { accou
         onChange={(e) => set({ text: e.target.value })}
         className="min-h-32 field-sizing-fixed flex-1 resize-none border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
       />
-      {draft.quote && <p className="text-xs text-muted-foreground">Their email goes along under yours.</p>}
+      {draft.quote && (
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Their email goes along under yours</summary>
+          <p className="mt-2 max-h-32 overflow-y-auto break-words whitespace-pre-wrap">{draft.quote}</p>
+          <button type="button" className="mt-1 text-link underline underline-offset-4" onClick={() => set({ quote: undefined })}>
+            Leave it out
+          </button>
+        </details>
+      )}
       {files.length > 0 && (
         <ul aria-label="Files" className="flex flex-wrap gap-1.5">
           {files.map((f, i) => (

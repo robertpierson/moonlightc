@@ -9,9 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { openInAgent } from "@/lib/agent-channels";
 import { askModel } from "@/lib/ask";
-import { workerModel } from "@/lib/hub-worker";
-import { countUnread, listMail, mailWorksHere, markMail, moveMail, quoteOf, readMail, readWriting, removeMailAccount, saveMailFile, sumUpPrompt, useMailAccounts, useWriting, writeWriting, type MailAccount, type OrbitDraft } from "@/lib/mail";
-import { replyTo, type MailBox, type MailMessage, type MailSummary } from "@/lib/mail-services";
+import { withSteps, workerModel } from "@/lib/hub-worker";
+import { countUnread, listMail, mailWorksHere, markMail, moveMail, NOT_FOR_MAIL, quoteOf, readMail, readWriting, removeMailAccount, saveMailFile, sumUpPrompt, useMailAccounts, useWriting, writeWriting, type MailAccount, type OrbitDraft } from "@/lib/mail";
+import { replyTo, sameAddress, type MailBox, type MailMessage, type MailSummary } from "@/lib/mail-services";
 import { addTask } from "./agent-sidebar";
 import { MailSetup } from "./mail-setup";
 import { MailWrite } from "./mail-write";
@@ -355,6 +355,7 @@ function Reader({ account, box, uid, onClose, onSeen, onUnread, onMove, onConnec
   const sumUp = async () => {
     const ai = workerModel("quick");
     if (!ai) return onConnect();
+    if (withSteps(ai)) return void toast.error(NOT_FOR_MAIL(ai.name));
     stop.current = new AbortController();
     setSum("");
     try {
@@ -470,10 +471,12 @@ export function OrbitEmail({ email, mailbox }: { email: OrbitDraft; mailbox: str
   const openIt = async () => {
     setBusy(true);
     try {
-      // An answer stays in its thread. If the email it answers is gone, the draft still opens as a new one.
+      // An answer stays in its thread, with their words under it, but only when it goes to the person who wrote them.
+      // To anyone else it opens as a new email, so an AI that was tricked can't pass one person's email to another.
       const about = email.uid ? await readMail(account, "inbox", email.uid).catch(() => undefined) : undefined;
-      const thread = about ? replyTo(about) : undefined;
-      writeWriting({ account: account.id, to: email.to || thread?.to || "", subject: email.subject || thread?.subject || "", text: email.text, inReplyTo: thread?.inReplyTo, references: thread?.references, quote: about && quoteOf(about) });
+      const answer = about && replyTo(about);
+      const thread = answer && (!email.to || sameAddress(email.to, answer.to)) ? answer : undefined;
+      writeWriting({ account: account.id, to: email.to || thread?.to || "", subject: email.subject || thread?.subject || "", text: email.text, inReplyTo: thread?.inReplyTo, references: thread?.references, quote: thread && about && quoteOf(about) });
       openInAgent({ pane: "mail" });
     } finally {
       setBusy(false);

@@ -169,13 +169,17 @@ export const htmlToText = (html: string) =>
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
-/** Pictures that came inside the email go where its page points at them ("cid:"). */
-const withPictures = (html: string | undefined, files: { contentId?: string; mimeType: string; content: unknown }[]) =>
-  html?.replace(/cid:([^"'\s)>]+)/gi, (all, id: string) => {
+/** Pictures that came inside the email go where its page points at them ("cid:"), up to 12 MB in all, however often it points. */
+const withPictures = (html: string | undefined, files: { contentId?: string; mimeType: string; content: unknown }[]) => {
+  let left = 12_000_000;
+  return html?.replace(/cid:([^"'\s)>]+)/gi, (all, id: string) => {
     const f = files.find((x) => x.contentId?.replace(/^<|>$/g, "") === decodeURIComponent(id) && /^image\/(?:png|jpe?g|gif|webp)$/i.test(x.mimeType));
     const bytes = f?.content as ArrayBuffer | undefined;
-    return f && bytes && bytes.byteLength < 4_000_000 ? `data:${f.mimeType};base64,${Buffer.from(bytes).toString("base64")}` : all;
+    if (!f || !bytes || bytes.byteLength > Math.min(left, 4_000_000)) return all;
+    left -= bytes.byteLength;
+    return `data:${f.mimeType};base64,${Buffer.from(bytes).toString("base64")}`;
   });
+};
 
 export async function readMail(l: MailLogin, box: MailBox, uid: number, { seen = false } = {}): Promise<MailMessage> {
   return inBox(l, box, async (c) => {

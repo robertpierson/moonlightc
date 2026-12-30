@@ -45,7 +45,11 @@ jobs:
       - if: startsWith(matrix.os, 'ubuntu')
         run: sudo apt-get update && sudo apt-get install -y rpm libarchive-tools libx11-dev libxtst-dev libpng-dev
       - run: pnpm install --frozen-lockfile
+      # The Google sign-in inside the PC app. Without these two the app builds the same, and leaves that sign-in out.
       - run: pnpm --filter @moonc/desktop bundle-web
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
       - run: pnpm --filter @moonc/desktop exec electron-builder ${{ matrix.args }} --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

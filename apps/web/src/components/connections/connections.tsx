@@ -263,85 +263,120 @@ function NewToken({ s }: { s: McpServer }) {
   );
 }
 
-// Official MCP servers that let any app sign in (dynamic client registration), so they work with one click.
-// open: no sign-in needed, it connects straight away.
-const SIGN_IN_PRESETS: { name: string; url: string; what: string; more?: boolean; open?: boolean }[] = [
-  { name: "Context7", url: "https://mcp.context7.com/mcp", what: "Up-to-date library docs for coding", open: true },
-  { name: "Hugging Face", url: "https://huggingface.co/mcp", what: "Models, datasets and Spaces", open: true },
-  { name: "Figma", url: "https://mcp.figma.com/mcp", what: "Designs to code" },
-  { name: "Notion", url: "https://mcp.notion.com/mcp", what: "Pages and databases" },
-  { name: "Linear", url: "https://mcp.linear.app/mcp", what: "Issues and projects" },
-  { name: "Jira & Confluence", url: "https://mcp.atlassian.com/v1/mcp", what: "Atlassian work items and docs" },
-  { name: "Asana", url: "https://mcp.asana.com/sse", what: "Tasks and projects" },
-  { name: "Sentry", url: "https://mcp.sentry.dev/mcp", what: "Errors and issues" },
-  { name: "Canva", url: "https://mcp.canva.com/mcp", what: "Designs" },
-  { name: "Vercel", url: "https://mcp.vercel.com", what: "Projects and deployments" },
-  { name: "Supabase", url: "https://mcp.supabase.com/mcp", what: "Databases and projects" },
-  { name: "Neon", url: "https://mcp.neon.tech/mcp", what: "Postgres databases", more: true },
-  { name: "Netlify", url: "https://netlify-mcp.netlify.app/mcp", what: "Sites and deploys", more: true },
-  { name: "Prisma", url: "https://mcp.prisma.io/mcp", what: "Prisma Postgres databases", more: true },
-  { name: "ClickUp", url: "https://mcp.clickup.com/mcp", what: "Tasks and docs", more: true },
-  { name: "Miro", url: "https://mcp.miro.com/", what: "Boards", more: true },
-  { name: "Granola", url: "https://mcp.granola.ai/mcp", what: "Meeting notes", more: true },
-  { name: "Zapier", url: "https://mcp.zapier.com/api/mcp/mcp", what: "Thousands of apps via Zapier", more: true },
-  { name: "monday.com", url: "https://mcp.monday.com/mcp", what: "Boards and items", more: true },
-  { name: "Airtable", url: "https://mcp.airtable.com/mcp", what: "Bases and records", more: true },
-  { name: "Cloudflare", url: "https://mcp.cloudflare.com/sse", what: "Workers, DNS and more", more: true },
-  { name: "Webflow", url: "https://mcp.webflow.com/sse", what: "Sites and CMS", more: true },
-  { name: "Wix", url: "https://mcp.wix.com/sse", what: "Sites and stores", more: true },
-  { name: "PostHog", url: "https://mcp.posthog.com/mcp", what: "Product analytics", more: true },
-  { name: "Intercom", url: "https://mcp.intercom.com/mcp", what: "Customer conversations", more: true },
-  { name: "Stripe", url: "https://mcp.stripe.com", what: "Payments data (asks before every action)", more: true },
-  { name: "Square", url: "https://mcp.squareup.com/sse", what: "Payments and orders (asks before every action)", more: true },
+// Official MCP servers that let any app sign in (dynamic client registration, checked on each address in December 2026),
+// so they work with one click. open: no sign-in needed, it connects straight away.
+type Preset = { name: string; url: string; what: string; open?: boolean };
+const SIGN_IN_PRESETS: { id: string; title: string; first: number; list: Preset[] }[] = [
+  {
+    id: "business",
+    title: "For your business",
+    first: 8,
+    list: [
+      { name: "Notion", url: "https://mcp.notion.com/mcp", what: "Pages and databases" },
+      { name: "Dropbox", url: "https://mcp.dropbox.com/mcp", what: "Files" },
+      { name: "Calendly", url: "https://mcp.calendly.com", what: "Bookings" },
+      { name: "PayPal", url: "https://mcp.paypal.com/mcp", what: "Invoices and payments" },
+      { name: "Stripe", url: "https://mcp.stripe.com", what: "Payments and customers" },
+      { name: "Square", url: "https://mcp.squareup.com/sse", what: "Sales and orders" },
+      { name: "Mailchimp", url: "https://mcp.mailchimp.com/mcp", what: "Newsletters" },
+      { name: "Canva", url: "https://mcp.canva.com/mcp", what: "Designs" },
+      { name: "Todoist", url: "https://ai.todoist.net/mcp", what: "To-do lists" },
+      { name: "Asana", url: "https://mcp.asana.com/sse", what: "Tasks and projects" },
+      { name: "ClickUp", url: "https://mcp.clickup.com/mcp", what: "Tasks and docs" },
+      { name: "monday.com", url: "https://mcp.monday.com/mcp", what: "Boards and items" },
+      { name: "Airtable", url: "https://mcp.airtable.com/mcp", what: "Bases and records" },
+      { name: "Attio", url: "https://mcp.attio.com/mcp", what: "Customers and deals" },
+      { name: "Close", url: "https://mcp.close.com/mcp", what: "Leads and sales calls" },
+      { name: "Intercom", url: "https://mcp.intercom.com/mcp", what: "Customer conversations" },
+      { name: "Klaviyo", url: "https://mcp.klaviyo.com/mcp", what: "Store emails and texts" },
+      { name: "Typeform", url: "https://api.typeform.com/mcp", what: "Forms and answers" },
+      { name: "Jotform", url: "https://mcp.jotform.com", what: "Forms and answers" },
+      { name: "Fireflies", url: "https://api.fireflies.ai/mcp", what: "Meeting recordings" },
+      { name: "Granola", url: "https://mcp.granola.ai/mcp", what: "Meeting notes" },
+      { name: "Gusto", url: "https://mcp.api.gusto.com/anthropic", what: "Payroll and team" },
+      { name: "Mercury", url: "https://mcp.mercury.com/mcp", what: "Bank balances and payments" },
+      { name: "Wix", url: "https://mcp.wix.com/sse", what: "Sites and stores" },
+      { name: "Miro", url: "https://mcp.miro.com/", what: "Boards" },
+      { name: "Zapier", url: "https://mcp.zapier.com/api/mcp/mcp", what: "Thousands of apps via Zapier" },
+    ],
+  },
+  {
+    id: "building",
+    title: "For building software",
+    first: 8,
+    list: [
+      { name: "Context7", url: "https://mcp.context7.com/mcp", what: "Up-to-date library docs for coding", open: true },
+      { name: "Hugging Face", url: "https://huggingface.co/mcp", what: "Models, datasets and Spaces", open: true },
+      { name: "Figma", url: "https://mcp.figma.com/mcp", what: "Designs to code" },
+      { name: "Linear", url: "https://mcp.linear.app/mcp", what: "Issues and projects" },
+      { name: "Jira & Confluence", url: "https://mcp.atlassian.com/v1/mcp", what: "Atlassian work items and docs" },
+      { name: "Sentry", url: "https://mcp.sentry.dev/mcp", what: "Errors and issues" },
+      { name: "Vercel", url: "https://mcp.vercel.com", what: "Projects and deployments" },
+      { name: "Supabase", url: "https://mcp.supabase.com/mcp", what: "Databases and projects" },
+      { name: "Neon", url: "https://mcp.neon.tech/mcp", what: "Postgres databases" },
+      { name: "Prisma", url: "https://mcp.prisma.io/mcp", what: "Prisma Postgres databases" },
+      { name: "Netlify", url: "https://netlify-mcp.netlify.app/mcp", what: "Sites and deploys" },
+      { name: "Cloudflare", url: "https://mcp.cloudflare.com/sse", what: "Workers, DNS and more" },
+      { name: "Webflow", url: "https://mcp.webflow.com/sse", what: "Sites and CMS" },
+      { name: "PostHog", url: "https://mcp.posthog.com/mcp", what: "Product analytics" },
+    ],
+  },
 ];
 
 function SignInGallery({ have }: { have: McpServer[] }) {
   const [busy, setBusy] = useState<string>();
-  const [showMore, setShowMore] = useState(false);
-  const missing = SIGN_IN_PRESETS.filter((p) => !have.some((h) => h.url === p.url) && (showMore || !p.more));
-  const hiddenCount = SIGN_IN_PRESETS.filter((p) => p.more && !have.some((h) => h.url === p.url)).length;
-  if (!missing.length && !hiddenCount) return null;
+  const [open, setOpen] = useState<string[]>([]);
+  const connect = async (p: Preset) => {
+    setBusy(p.url);
+    try {
+      if (p.open) {
+        const base = { id: crypto.randomUUID(), name: p.name, kind: "http" as const, url: p.url };
+        const tools = await fetchTools(base);
+        save({ ...base, enabled: true, tools, policy: {} });
+        toast.success(`${p.name} connected with ${tools.length} tool${tools.length === 1 ? "" : "s"}.`);
+        return;
+      }
+      await beginMcpSignIn({ id: crypto.randomUUID(), name: p.name, url: p.url });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(undefined);
+    }
+  };
   return (
-    <section aria-label="One-click connections" className="grid gap-2">
-      <h3 className="text-sm font-medium">Connect with one click</h3>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {missing.map((p) => (
-          <li key={p.url}>
-            <button
-              disabled={!!busy}
-              onClick={async () => {
-                setBusy(p.url);
-                try {
-                  if (p.open) {
-                    const base = { id: crypto.randomUUID(), name: p.name, kind: "http" as const, url: p.url };
-                    const tools = await fetchTools(base);
-                    save({ ...base, enabled: true, tools, policy: {} });
-                    toast.success(`${p.name} connected with ${tools.length} tool${tools.length === 1 ? "" : "s"}.`);
-                    return;
-                  }
-                  await beginMcpSignIn({ id: crypto.randomUUID(), name: p.name, url: p.url });
-                } catch (e) {
-                  toast.error(e instanceof Error ? e.message : String(e));
-                } finally {
-                  setBusy(undefined);
-                }
-              }}
-              className="flex h-full w-full flex-col items-start gap-0.5 rounded-xl border p-3 text-left text-sm hover:border-primary disabled:opacity-60"
-            >
-              <span className="flex items-center gap-1.5 font-medium">
-                {busy === p.url ? <Loader2 className="size-3.5 animate-spin" /> : <SiteIcon url={p.url} />} {p.name}
-              </span>
-              <span className="text-xs text-muted-foreground">{p.what}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {!showMore && hiddenCount > 0 && (
-        <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => setShowMore(true)}>
-          Show {hiddenCount} more
-        </Button>
-      )}
-      <p className="text-xs text-muted-foreground">You sign in on the service&apos;s own page. Stjarna never sees your password.</p>
+    <section aria-label="One-click connections" className="grid gap-6">
+      {SIGN_IN_PRESETS.map((g) => {
+        const missing = g.list.filter((p) => !have.some((h) => h.url === p.url));
+        const shown = open.includes(g.id) ? missing : missing.slice(0, g.first);
+        if (!missing.length) return null;
+        return (
+          <div key={g.id} className="grid gap-2">
+            <h3 className="text-sm font-medium">{g.title}</h3>
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {shown.map((p) => (
+                <li key={p.url}>
+                  <button
+                    disabled={!!busy}
+                    onClick={() => void connect(p)}
+                    className="flex h-full w-full flex-col items-start gap-0.5 rounded-xl border p-3 text-left text-sm hover:border-primary disabled:opacity-60"
+                  >
+                    <span className="flex items-center gap-1.5 font-medium">
+                      {busy === p.url ? <Loader2 className="size-3.5 animate-spin" /> : <SiteIcon url={p.url} />} {p.name}
+                    </span>
+                    <span className="text-xs text-muted-foreground">{p.what}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {shown.length < missing.length && (
+              <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => setOpen((o) => [...o, g.id])}>
+                Show {missing.length - shown.length} more
+              </Button>
+            )}
+          </div>
+        );
+      })}
+      <p className="text-xs text-muted-foreground">You sign in on the service&apos;s own page. Stjarna never sees your password. The AI asks before it uses a tool, unless you turn that off for the tool.</p>
     </section>
   );
 }

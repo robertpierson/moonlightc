@@ -1029,7 +1029,9 @@ handle("mini:quit", () => app.quit());
 // In admin mode a scheduled task starts Stjarna; the normal startup entry would start a second copy without admin rights.
 handle("settings:openAtLogin", async (_e, on) => (on && (await isAdmin()) ? undefined : app.setLoginItemSettings({ openAtLogin: !!on, args: ["--hidden"] })));
 handle("open-external", (_e, url) => {
-  if (!/^https:\/\//.test(url)) throw new Error("Only https links can be opened.");
+  // The one page of ours that opens in the normal browser: where a sign-in starts, so your saved Google login is there.
+  const signIn = !!appURL && url.startsWith(`${new URL(appURL).origin}/api/oauth/`);
+  if (!signIn && !/^https:\/\//.test(url)) throw new Error("Only https links can be opened.");
   return shell.openExternal(url);
 });
 handle("open-path", (_e, p, editor) => projects.openPath(p, editor));

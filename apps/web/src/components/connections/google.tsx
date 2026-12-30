@@ -11,8 +11,8 @@ const ACCOUNTS: { id: OAuthProviderId; name: string; what: string; description: 
   {
     id: "google",
     name: "Google",
-    what: "Gmail (read), Calendar, Drive (read), YouTube (read)",
-    description: "The AI can search and read your email, see and add calendar events (it asks before adding), find files in Drive, and search YouTube or list your channels and playlists.",
+    what: "Gmail, Calendar, Meet, Drive, Docs, Sheets, Contacts, Tasks, YouTube",
+    description: "The AI can read your email, calendar, Drive files, Sheets, contacts and tasks, and look things up on YouTube. It can also set up a Meet and invite people, write a new Doc, and add rows to a Sheet or a task. It asks you before each of those.",
     revoke: "https://myaccount.google.com/permissions",
   },
   {
@@ -39,11 +39,12 @@ const ACCOUNTS: { id: OAuthProviderId; name: string; what: string; description: 
 ];
 
 function useAvailable() {
-  const [avail, setAvail] = useState<{ ids: string[]; startBase: string }>({ ids: [], startBase: "" });
+  /** Each service this device can sign in to, and the server its sign-in starts on. */
+  const [avail, setAvail] = useState<Partial<Record<string, string>>>({});
   useEffect(() => {
     fetch("/api/oauth/providers")
       .then((r) => r.json())
-      .then((d: { providers: { id: string }[]; startBase: string }) => setAvail({ ids: d.providers.map((p) => p.id), startBase: d.startBase }))
+      .then((d: { providers: { id: string; base: string }[] }) => setAvail(Object.fromEntries(d.providers.map((p) => [p.id, p.base]))))
       .catch(() => {});
   }, []);
   return avail;
@@ -53,12 +54,12 @@ function useAvailable() {
 export function AccountCards() {
   const accounts = useStore((s) => s.oauth) ?? {};
   const avail = useAvailable();
-  const shown = ACCOUNTS.filter((a) => accounts[a.id] || avail.ids.includes(a.id));
+  const shown = ACCOUNTS.filter((a) => accounts[a.id] || avail[a.id] !== undefined);
   if (!shown.length) return null;
 
   const connect = (id: OAuthProviderId) => {
     const b = desktop();
-    if (b) b.openExternal(`${avail.startBase}/api/oauth/${id}/start?return=desktop`);
+    if (b) b.openExternal(`${avail[id]}/api/oauth/${id}/start?return=desktop`);
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- an API route that redirects to the provider needs a full page load
     else window.location.assign(`${window.location.origin}/api/oauth/${id}/start`);
   };

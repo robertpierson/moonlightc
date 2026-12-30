@@ -22,7 +22,7 @@ import { relevantMemories } from "@/lib/context";
 import { addMemory } from "@/lib/store";
 import { addRepeat, describeRepeat } from "@/lib/agent-schedule";
 import { comingUp, eventLine } from "@/lib/calendar-links";
-import { aboutMail, mailLogin, mailPrompt, readMailAccounts, takeEmail } from "@/lib/mail";
+import { aboutMail, mailLogin, mailPrompt, NOT_FOR_MAIL, readMailAccounts, takeEmail } from "@/lib/mail";
 import Markdown from "@/components/chat/markdown";
 import { addTask, Channels, dueLabel, planPrompt, TaskList } from "./agent-sidebar";
 import { Calendar } from "./calendar";
@@ -51,6 +51,9 @@ const stamp = (at: number) => {
 };
 
 /** The words to show from a reply, without the lines meant for the app. */
+// What an email said never travels along into turns that can go online or do things, not even as notes: an email can
+// hold instructions from anyone.
+const FROM_MAIL = "(I looked in your email here. What it said isn't part of this conversation.)";
 const wordsOf = (reply: string) => takeEmail(takeTasks(takeRemember(takeRepeats(takeJobs(reply).text).text).text).text).text;
 
 // What was sent with a message, so follow-up questions still have it. Kept until the app closes; the names stay for good.
@@ -94,7 +97,7 @@ export function Hub({
   const [draft, setDraft] = useState("");
   const [attached, setAttached] = useState<Attachment[]>([]);
   const files = useRef<HTMLInputElement>(null);
-  const [reply, setReply] = useState<{ text: string; stop: AbortController }>();
+  const [reply, setReply] = useState<{ text: string; stop: AbortController; mail?: boolean }>();
   const busy = useRef(false);
   const squeezing = useRef(false);
   const [squeezed, setSqueezed] = useState(0);
@@ -161,15 +164,15 @@ export function Hub({
     // Anything about email gets to look in the mailbox, and nothing else: no web, no jobs (see mailPrompt).
     const boxes = readMailAccounts();
     const box = boxes.length && aboutMail(said, !!before?.mailbox) ? (boxes.find((a) => said.toLowerCase().includes(a.address.toLowerCase())) ?? boxes.find((a) => a.id === before?.mailbox) ?? boxes[0]) : undefined;
-    if (box && withSteps(m)) return say(`${m.name} can't look through your email. Pick another model under the message box and ask again.`);
+    if (box && withSteps(m)) return say(NOT_FOR_MAIL(m.name));
     busy.current = true;
-    setReply({ text: "", stop });
+    setReply({ text: "", stop, mail: !!box });
     // Older texts go along as one short note, so a long chat doesn't cost more with every text.
     const talk = readInbox().filter((x) => (x.channel ?? undefined) === inChannel);
     const note = noteFor(talk, readNotes()[inChannel ?? "main"]);
     const history: Turn[] = afterNote(talk, note)
       .slice(-30, -1)
-      .map((x) => ({ role: x.from === "you" ? "user" : "assistant", text: sent.get(x.id)?.text ?? x.text, images: sent.get(x.id)?.images }));
+      .map((x) => ({ role: x.from === "you" ? "user" : "assistant", text: x.mailbox && !box ? FROM_MAIL : (sent.get(x.id)?.text ?? x.text), images: sent.get(x.id)?.images }));
     while (history[0]?.role === "assistant") history.shift();
     const mem = getState().memory;
     const memories = mem?.enabled ? relevantMemories(mem.items, full).map((x) => x.text) : [];
@@ -202,17 +205,15 @@ export function Hub({
           // On Auto, another of your AIs takes over when one can't answer.
           failed.push(m.conn.id);
           const next = routed && !written && !stop.signal.aborted ? workerModel(kind, failed) : undefined;
-          if (!next) throw e;
+          if (!next || (box && withSteps(next))) throw e;
           m = next;
         }
       }
       const { text: spoken, steps } = withSteps(m) ? takeSteps(out) : { text: out, steps: [] };
       if (box) {
-        // From what emails say, only two things can follow: a to-do, and an email that waits for you to send it.
-        const { text: words, email } = takeEmail(spoken);
-        const { text, tasks } = takeTasks(words);
-        const added = tasks.slice(0, 5).map((a) => addTask(a)).filter((a): a is string => !!a);
-        return say(text || (email ? "Here's a draft." : "I couldn't find an answer in your email."), { by: routed ? m.name : undefined, mailbox: box.id, email, added: added.length ? added : undefined });
+        // From what emails say, one thing can follow: an email that waits for you to send it.
+        const { text, email } = takeEmail(spoken);
+        return say(text || (email ? "Here's a draft." : "I couldn't find an answer in your email."), { by: routed ? m.name : undefined, mailbox: box.id, email });
       }
       const { text: noJobs, jobs } = takeJobs(spoken);
       const { text: noRepeats, repeats } = takeRepeats(noJobs);
@@ -250,7 +251,7 @@ export function Hub({
   const squeeze = async (now = false) => {
     const msgs: Said[] = readInbox()
       .filter((x) => (x.channel ?? undefined) === inChannel)
-      .map((x) => ({ id: x.id, who: x.from === "you" ? "You" : "AI", text: sent.get(x.id)?.text ?? x.text }));
+      .map((x) => ({ id: x.id, who: x.from === "you" ? "You" : "AI", text: x.mailbox ? FROM_MAIL : (sent.get(x.id)?.text ?? x.text) }));
     const note = noteFor(msgs, readNotes()[inChannel ?? "main"]);
     if (squeezing.current || (!now && !tooLong(msgs, note, 6_000) && afterNote(msgs, note).length < 26)) return;
     const m = workerModel("quick");
@@ -425,10 +426,10 @@ export function Hub({
                           last={last}
                           label={m.kind === "question" ? "Needs your answer" : m.kind === "brief" ? "Morning brief" : m.kind === "reminder" ? "Reminder" : undefined}
                           before={texts.slice(0, -1).map((t, n) => (
-                            <Markdown key={n} text={t} streaming={false} />
+                            <Markdown key={n} text={t} streaming={false} untrusted={!!m.mailbox} />
                           ))}
                         >
-                          <Markdown text={texts.at(-1)!} streaming={false} />
+                          <Markdown text={texts.at(-1)!} streaming={false} untrusted={!!m.mailbox} />
                           {m.steps && (
                             <details className="text-xs text-foreground/75">
                               <summary className="w-fit cursor-pointer hover:text-foreground">{m.steps.length === 1 ? "1 step" : `${m.steps.length} steps`}</summary>
@@ -472,7 +473,7 @@ export function Hub({
 
                   {reply && (
                     <div className="mt-2.5 grid">
-                      <Says label="Replying">{replyWords ? <Markdown text={replyWords} streaming /> : <Typing label={replying.steps.at(-1)?.slice(0, 80)} />}</Says>
+                      <Says label="Replying">{replyWords ? <Markdown text={replyWords} streaming untrusted={reply?.mail} /> : <Typing label={replying.steps.at(-1)?.slice(0, 80)} />}</Says>
                     </div>
                   )}
                   <div ref={end} />

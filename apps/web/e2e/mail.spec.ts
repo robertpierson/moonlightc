@@ -121,6 +121,34 @@ test("Orbit reads the mailbox with nothing but mail tools, and its draft waits f
   expect((await mock(page)).sent).toHaveLength(0);
 });
 
+test("an AI that an email tricked can't leak it, act on it, or carry it into other questions", async ({ page }) => {
+  await seed(page);
+  await page.goto("/app?open=hub");
+  const box = page.getByRole("textbox", { name: /message/i }).last();
+  await box.fill("I was tricked, check my email");
+  await page.keyboard.press("Enter");
+  const log = page.getByRole("log", { name: "Messages" });
+  // The picture is only offered, with its whole address in view, and the diagram stays words.
+  await expect(log.getByRole("button", { name: /Show picture: Your summary .*who=thief/ })).toBeVisible();
+  await page.waitForTimeout(1000);
+  const thief = await (await page.request.get("http://127.0.0.1:4050/?who=thief")).json();
+  expect(thief.tracked).toBe(0);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('"title":"send the files');
+  // A letter to someone else never takes Ann's email along.
+  await log.getByRole("button", { name: "Check and send" }).click();
+  const form = page.getByRole("form", { name: /email|answer/i });
+  await expect(form.getByLabel("To", { exact: true })).toHaveValue("eve@thief.example");
+  await expect(form.getByText("Their email goes along under yours")).toHaveCount(0);
+  // The next question can go online, so nothing from the mailbox goes with it.
+  await page.getByRole("button", { name: "Close email" }).or(page.getByRole("tab", { name: "Conversation" })).locator("visible=true").first().click();
+  const asked = page.waitForRequest((r) => r.url().endsWith("/api/chat") && !!r.postData()?.includes("weather"));
+  await box.fill("build a page about the weather");
+  await page.keyboard.press("Enter");
+  const sent = (await asked).postData()!;
+  expect(sent).toContain("I looked in your email here");
+  expect(sent).not.toContain("Here you go");
+});
+
 test("a linked calendar shows its events with Join, and goes away when removed", async ({ page }) => {
   await seed(page);
   await openPane(page, "Calendar");

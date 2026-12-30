@@ -3,7 +3,7 @@ import { comingUp, googleEventLink } from "./calendar-links";
 import { readCalendar } from "./calendar-feed";
 import { aboutMail, takeEmail } from "./mail";
 import { htmlToText, readLogin } from "./mail-server";
-import { isMicrosoft, readAddresses, replyTo, serviceFor, type MailMessage } from "./mail-services";
+import { isMicrosoft, readAddresses, replyTo, sameAddress, serviceFor, type MailMessage } from "./mail-services";
 
 describe("addresses", () => {
   it("reads names, commas in names and plain addresses", () => {
@@ -11,6 +11,11 @@ describe("addresses", () => {
   });
   it("refuses anything that isn't an address, so nothing goes to a wrong place", () => {
     for (const bad of ["ann", "ann@x", "ann@x.com bob@y.com", "a@x.com\r\nBcc: c@z.com"]) expect(() => readAddresses(bad)).toThrow(/isn't an email address/);
+  });
+  it("tells an answer from a letter to someone else", () => {
+    expect(sameAddress("Ann <Ann@x.com>", "ann@x.com")).toBe(true);
+    expect(sameAddress("ann@x.com, eve@z.com", "ann@x.com")).toBe(false);
+    expect(sameAddress("ann", "ann")).toBe(false);
   });
   it("knows whose mailbox it is", () => {
     expect(serviceFor("Me@Gmail.com ")?.id).toBe("gmail");
@@ -67,6 +72,15 @@ describe("calendars by link", () => {
     expect(events[0].join).toBe("https://meet.google.com/abc-defg-hij");
     expect(events.find((e) => e.title === "Closed")).toMatchObject({ start: "2026-12-24", end: "2026-12-26", allDay: true });
     expect(comingUp(now, 14, events.map((e) => ({ ...e, from: "Shop" }))).map((e) => e.title)).toEqual(["Supplier", "Closed"]);
+  });
+  it("gives Join only to real video call addresses", () => {
+    const join = (words: string) => readCalendar(ics(`BEGIN:VEVENT\r\nUID:a\r\nDTSTART:20261211T150000Z\r\nSUMMARY:x\r\nDESCRIPTION:${words}\r\nEND:VEVENT`), now).events[0].join;
+    expect(join("see https://evil.com/a then https://us02web.zoom.us/j/123?pwd=x")).toBe("https://us02web.zoom.us/j/123?pwd=x");
+    for (const bad of ["https://evilzoom.us/j/1", "https://zoom.us.evil.com/j/1", "https://meet.google.com@evil.com/abc", "http://zoom.us/j/1"]) expect(join(bad)).toBeUndefined();
+  });
+  it("a calendar that repeats every second can't fill the memory", () => {
+    for (const rule of ["FREQ=SECONDLY", "FREQ=DAILY;BYSECOND=0,1,2,3", "FREQ=\r\n MINUTELY"])
+      expect(readCalendar(ics(`BEGIN:VEVENT\r\nUID:a\r\nDTSTART:20261211T150000Z\r\nRRULE:${rule}\r\nSUMMARY:x\r\nEND:VEVENT`), now).events).toHaveLength(1);
   });
   it("says so when the link is a web page", () => {
     expect(() => readCalendar("<!doctype html><p>Sign in", now)).toThrow(/doesn't lead to a calendar/);

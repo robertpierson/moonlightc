@@ -1,4 +1,4 @@
-import { exchange, getOAuthProvider, readState } from "@/lib/oauth";
+import { exchange, getOAuthProvider, originOf, readState } from "@/lib/oauth";
 
 const cookie = (req: Request, name: string) => req.headers.get("cookie")?.match(new RegExp(`(?:^|; )${name}=([^;]+)`))?.[1];
 
@@ -8,7 +8,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/oauth/[provider]
   const url = new URL(req.url);
   const back = (hash: string) => {
     const toDesktop = cookie(req, "moonc_oauth_return") === "desktop";
-    const target = toDesktop ? `moonlightc://oauth#${hash}` : `${url.origin}/app#${hash}`;
+    const target = toDesktop ? `moonlightc://oauth#${hash}` : `${originOf(req)}/app#${hash}`;
     const headers = new Headers({ location: target });
     headers.append("set-cookie", "moonc_oauth=; Path=/api/oauth; Max-Age=0");
     headers.append("set-cookie", "moonc_oauth_return=; Path=/api/oauth; Max-Age=0");
@@ -24,7 +24,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/oauth/[provider]
     const tokens = await exchange(p, {
       grant_type: "authorization_code",
       code: url.searchParams.get("code") ?? "",
-      redirect_uri: `${url.origin}/api/oauth/${provider}/callback`,
+      redirect_uri: `${originOf(req)}/api/oauth/${provider}/callback`,
       code_verifier: verifier,
     });
     return back(`oauth=${Buffer.from(JSON.stringify({ provider, ...tokens })).toString("base64url")}`);
