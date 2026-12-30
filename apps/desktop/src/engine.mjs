@@ -228,24 +228,24 @@ async function freeOllama() {
 }
 
 async function load(c, m, file, plan) {
-    child = spawn(c.bin, launchArgs(file, PORT, plan, m.mmproj && fs.existsSync(m.mmproj) ? m.mmproj : undefined), { windowsHide: true, stdio: ["ignore", "ignore", "pipe"], cwd: path.dirname(c.bin) });
-    let tail = "";
-    child.stderr.on("data", (d) => (tail = (tail + d).slice(-4000)));
-    const me = child;
-    child.on("exit", () => {
-      if (child === me) {
-        child = undefined;
-        loaded = undefined;
-      }
-    });
-    loaded = { id: m.id, file: m.file };
-    for (let i = 0; i < 600; i++) {
-      const memory = /out of memory|failed to allocate|unable to allocate/i.test(tail);
-      if (!child || child !== me) throw Object.assign(new Error(`The model didn't load. ${memory ? "It needs more memory than this PC has free. Close other apps or pick a smaller model." : /unknown model architecture|unsupported/i.test(tail) ? "This engine doesn't know this kind of model yet. Update the engine in Settings > Local models." : "Try again, or pick another model."}`), { memory });
-      if (await healthy()) return;
-      await new Promise((r) => setTimeout(r, 300));
+  child = spawn(c.bin, launchArgs(file, PORT, plan, m.mmproj && fs.existsSync(m.mmproj) ? m.mmproj : undefined), { windowsHide: true, stdio: ["ignore", "ignore", "pipe"], cwd: path.dirname(c.bin) });
+  let tail = "";
+  child.stderr.on("data", (d) => (tail = (tail + d).slice(-4000)));
+  const me = child;
+  child.on("exit", () => {
+    if (child === me) {
+      child = undefined;
+      loaded = undefined;
     }
-    throw new Error("The model is taking too long to load. Try again, or pick a smaller model.");
+  });
+  loaded = { id: m.id, file: m.file };
+  for (let i = 0; i < 600; i++) {
+    const memory = /out of memory|failed to allocate|unable to allocate/i.test(tail);
+    if (!child || child !== me) throw Object.assign(new Error(`The model didn't load. ${memory ? "It needs more memory than this PC has free. Close other apps or pick a smaller model." : /unknown model architecture|unsupported/i.test(tail) ? "This engine doesn't know this kind of model yet. Update the engine in Settings > Local models." : "Try again, or pick another model."}`), { memory });
+    if (await healthy()) return;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  throw new Error("The model is taking too long to load. Try again, or pick a smaller model.");
 }
 
 export async function stop() {

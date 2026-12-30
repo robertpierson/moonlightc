@@ -184,7 +184,7 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
         )}
         {section === "auto" && <AutoModel onAddKey={() => onSection("models")} />}
         {section === "modes" && (
-          <Page title="Modes" description="A mode sets the AI's instructions and creativity. Turn on the ones you want in the mode menu.">
+          <Page title="Modes" description="A mode sets the AI's instructions and creativity. Pick one with the + in the message box.">
             <ModesManager />
           </Page>
         )}

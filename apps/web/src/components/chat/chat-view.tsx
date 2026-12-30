@@ -1943,14 +1943,14 @@ export function ChatView({
             />
             <AddMenu
               mode={mode}
-              setup={panel ? undefined : setup}
+              setup={panel || !setup ? undefined : { ...setup, started: setup.started || messages.length > 0 }}
               tools={cowork ? undefined : tools}
               onFiles={() => fileInput.current?.click()}
               onCommands={() => {
-                // Typing "/" is what opens the list; the menu hands the focus back first.
+                // Typing "/" is what opens the list.
                 setInput((v) => v || "/");
                 setMenuShut(false);
-                setTimeout(() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]')?.focus());
+                document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]')?.focus();
               }}
             />
             {loop && (

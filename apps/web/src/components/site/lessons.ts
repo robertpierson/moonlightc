@@ -48,9 +48,9 @@ export const LESSONS: { id: string; title: string; intro: string; steps: LessonS
     title: "Keep chats together in folders",
     intro: "A folder gives every chat inside it the same instructions and files.",
     steps: [
-      { t: 0, title: "Make a folder", body: "Click the arrow next to New session, then New folder." },
+      { t: 0, title: "Make a folder", body: "Click the arrow next to New, then New folder." },
       { t: 3.25, title: "Write its instructions", body: "Open the folder settings, then Edit project. Every chat inside follows them." },
-      { t: 8.83, title: "Start a chat inside it", body: "Click New session in this project. Answers follow its instructions." },
+      { t: 8.83, title: "Start a chat inside it", body: "Click New chat in this project. Answers follow its instructions." },
     ],
   },
   {
@@ -58,7 +58,7 @@ export const LESSONS: { id: string; title: string; intro: string; steps: LessonS
     title: "Build an app in Code",
     intro: "Describe an app and try it a few seconds later.",
     steps: [
-      { t: 0, title: "Start a code project", body: "Click the arrow next to New session, then New code project." },
+      { t: 0, title: "Start a code project", body: "Click the arrow next to New, then New code project." },
       { t: 3.27, title: "Describe what you want", body: "The AI writes the files for you." },
       { t: 7.35, title: "Try it", body: "Open Preview: the app runs right there, ready to use." },
     ],
@@ -68,9 +68,9 @@ export const LESSONS: { id: string; title: string; intro: string; steps: LessonS
     title: "Chat privately",
     intro: "Private chats are never saved anywhere.",
     steps: [
-      { t: 0, title: "Start a private chat", body: "Click the arrow next to New session, then New private chat." },
+      { t: 0, title: "Start a private chat", body: "Click the arrow next to New, then New private chat." },
       { t: 2.94, title: "Chat as usual", body: "Every model works the same way." },
-      { t: 8.03, title: "Close it and it's gone", body: "Start a new session: the private one doesn't appear in your history." },
+      { t: 8.03, title: "Close it and it's gone", body: "Start a new chat: the private one doesn't appear in your history." },
     ],
   },
   {

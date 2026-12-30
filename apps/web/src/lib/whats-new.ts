@@ -4,10 +4,14 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
   {
     version: "0.7.8",
     date: "December 30, 2026",
-    title: "Slim message box",
+    title: "Ultra",
     items: [
-      "The message box is slim and grows as you write. Its buttons are liquid glass.",
-      "Private chat moved out of the top corner, into the arrow next to New session.",
+      "New top effort: Ultra. The AI drafts, checks its own work, then answers. The slider and the message box light up with it.",
+      "Models on your PC run inside Stjarna. No other program needed. Big models that come in parts work now.",
+      "A + in the message box holds files, projects, commands, web search and Deep Research.",
+      "The ring next to Send shows how full the chat is, your plan limits and what you paid this month. Compact is one click away.",
+      "Cleaner chat. No top bar, no suggestions, no presets, no Compare. The message box is slim and its buttons are liquid glass.",
+      "Private chat lives in the arrow next to New.",
     ],
   },
   {

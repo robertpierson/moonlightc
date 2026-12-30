@@ -1,7 +1,7 @@
 "use client";
 
 import { Blocks, Check, FolderOpen, Globe, Microscope, Paperclip, Plus, Slash, SlidersHorizontal, X } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -31,11 +31,16 @@ export interface ChatSetup {
 export function AddMenu({ mode, setup, tools, onFiles, onCommands }: { mode: Mode; setup?: ChatSetup; tools?: { on: boolean; toggle: () => void }; onFiles: () => void; onCommands: () => void }) {
   const projects = useStore((s) => s.projects) ?? [];
   const [manage, setManage] = useState(false);
+  const commands = useRef(false);
   // Only modes someone made or installed. The old built-in presets are gone from the menus.
   const own = useModes().filter((m) => !m.builtIn || /^(mod|plugin):/.test(m.id));
   const project = projects.find((p) => p.id === setup?.projectId);
+  // Once a chat has messages, nothing may turn private off (it would start being saved) or on.
   const free = (m: Pick<Mode, "private">) => !setup?.started || !!m.private === !!mode.private;
-  const toggle = (id: string) => setup?.onMode(mode.id === id ? "general" : id);
+  const toggle = (m: Pick<Mode, "id" | "private">) => {
+    const to = mode.id === m.id ? { id: "general", private: false } : m;
+    if (free(to)) setup?.onMode(to.id);
+  };
   return (
     <>
       <DropdownMenu>
@@ -44,7 +49,18 @@ export function AddMenu({ mode, setup, tools, onFiles, onCommands }: { mode: Mod
             <Plus />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" className="w-max min-w-60">
+        <DropdownMenuContent
+          side="top"
+          align="start"
+          className="w-max min-w-60"
+          onCloseAutoFocus={(e) => {
+            // Commands go on in the message box, so the focus goes there and not back to the +.
+            if (!commands.current) return;
+            commands.current = false;
+            e.preventDefault();
+            onCommands();
+          }}
+        >
           <DropdownMenuItem onSelect={onFiles}>
             <Paperclip /> Add photos and files
           </DropdownMenuItem>
@@ -62,7 +78,7 @@ export function AddMenu({ mode, setup, tools, onFiles, onCommands }: { mode: Mod
               </DropdownMenuSubContent>
             </DropdownMenuSub>
           )}
-          <DropdownMenuItem onSelect={onCommands}>
+          <DropdownMenuItem onSelect={() => void (commands.current = true)}>
             <Slash /> Commands
           </DropdownMenuItem>
           <DropdownMenuSeparator />
@@ -72,7 +88,7 @@ export function AddMenu({ mode, setup, tools, onFiles, onCommands }: { mode: Mod
             </DropdownMenuItem>
           )}
           {setup && (
-            <DropdownMenuItem role="menuitemcheckbox" aria-checked={mode.id === "research"} disabled={!free({})} onSelect={() => toggle("research")}>
+            <DropdownMenuItem role="menuitemcheckbox" aria-checked={mode.id === "research"} disabled={!free({})} onSelect={() => toggle({ id: "research" })}>
               <Microscope /> Deep Research {mode.id === "research" && <Check className="ml-auto" />}
             </DropdownMenuItem>
           )}
@@ -83,7 +99,7 @@ export function AddMenu({ mode, setup, tools, onFiles, onCommands }: { mode: Mod
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="max-w-72">
                 {own.map((m) => (
-                  <DropdownMenuCheckboxItem key={m.id} checked={m.id === mode.id} disabled={!free(m)} onCheckedChange={() => toggle(m.id)}>
+                  <DropdownMenuCheckboxItem key={m.id} checked={m.id === mode.id} disabled={!free(m.id === mode.id ? {} : m)} onCheckedChange={() => toggle(m)}>
                     <span className="truncate">{m.name}</span>
                   </DropdownMenuCheckboxItem>
                 ))}

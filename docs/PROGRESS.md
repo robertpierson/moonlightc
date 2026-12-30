@@ -1,6 +1,20 @@
 STATUS: BUILDING
 
+## BB. Owner's list of 2026-12-30, evening (0.7.8, branch claude/bring-chats, PR 184)
+Website (old design, pastels, plain files): code pushed; `site.yml` builds it (dispatch on the branch only builds; merging to main publishes). Films: `scripts/demo/lessons.mjs` + `encode.mjs`, re-film after the changes below.
+- [x] Local models without Ollama: Qwen4 abliterated fails. Cause: chats went through Ollama, which loads it with a 262144 context, and the model comes in two parts our engine couldn't list. Now every local model runs in our own engine (fetched the first time, `runHere` in lib/engine.ts). Checked with the real files: loads in 11 s, 10.5 tokens/s.
+- [x] Effort: Ultra on top (xhigh = "Max", max = "Ultra"), each level cooler, moving aurora and animated words in Ultra, smaller bar, even meter icon instead of uneven bars
+- [x] Remove the mode menu (presets) and Compare from the message box; a + menu instead of the clip (files, project, commands, Deep Research, tools, own modes)
+- [x] Buttons look like iOS liquid glass at rest and change on hover
+- [x] A ring next to Send: context window used, Compact, plan limits, money this month
+- [x] Nothing in the top right (keys, light/dark, private)
+- [x] No suggestions on an empty chat; "+ New" instead of "New session"
+- [x] Typing dots in a bubble like Orbit instead of the three moons
+
 # MoonlightC progress
+- [x] Errors name no company and no longer suggest a random model ("Choose another model" opens the menu and retries)
+- [x] A private chat with messages can't be turned into a saved one from the + menu
+- [ ] CI green, re-film, site live, 0.7.8 built and installed
 
 ## Live problems (2026-12-29)
 - [ ] Site down until Vercel unblocks the account (2027-01-25). It ran on Netlify for a few hours. The owner said not yet and to wait for Vercel, so the Netlify site is private (team login only) and nothing may be deployed there. On Jan 25: check moonlightc.vercel.app answers, then promote main.

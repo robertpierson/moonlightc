@@ -120,6 +120,12 @@ test("private mode never saves, custom modes send their instructions", async ({ 
   await expect(page.getByRole("heading", { name: "Private chat" })).toBeVisible();
   await send(page, "secret thing");
   await expect(page.getByText("Echo from mock-fast: secret thing")).toBeVisible();
+  // Once it has messages, nothing takes "private" off (the chat would start being saved).
+  await expect(page.getByRole("button", { name: /^Mode: Private/ })).toHaveCount(0);
+  await expect(page.getByRole("note", { name: "Mode: Private" })).toBeVisible();
+  await page.getByRole("button", { name: "Add files and more" }).click();
+  await expect(page.getByRole("menuitemcheckbox", { name: "Deep Research" })).toBeDisabled();
+  await page.keyboard.press("Escape");
   await page.reload();
   await openMenu(page);
   await expect(page.getByText("Your sessions will appear here.").locator("visible=true")).toBeVisible();

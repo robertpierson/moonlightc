@@ -45,7 +45,7 @@ export function ModelMenu() {
       {MODELS.map(([co, m], i) => (
         <div key={co} className={`flex items-center justify-between rounded-lg px-2.5 py-2 transition-colors duration-300 ${i === step ? "bg-[#cfd9f5]" : "text-[var(--mist)]"}`}>
           <span>{m}</span>
-          <span className={`text-[11px] ${i === step ? "text-[var(--mist)]" : "text-[var(--mist)]"}`}>{co}</span>
+          <span className={`text-[11px] ${i === step ? "" : "text-[var(--mist)]"}`}>{co}</span>
         </div>
       ))}
     </div>

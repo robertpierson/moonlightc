@@ -218,7 +218,7 @@ if (want("private"))
     await page.getByText("borrowed sweater").waitFor({ timeout: 30000 });
     await pause(1500);
     step(2);
-    await page.getByRole("button", { name: /^New session/ }).first().click();
+    await page.getByRole("button", { name: "New", exact: true }).first().click();
     await pause(1800);
   });
 

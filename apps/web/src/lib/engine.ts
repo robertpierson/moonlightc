@@ -30,11 +30,12 @@ export async function syncEngineConnection() {
   });
 }
 
-let here = false;
+/** The models loaded that way, so their requests go to this engine. */
+const here = new Set<string>();
 /** A model another program downloaded (Ollama) runs in Stjarna's own engine, which is fetched the first time. Without internet for that, the other program still can. */
 export async function runHere(id: string) {
   const b = desktop();
-  here = false;
+  here.delete(id);
   if (!b?.engine) return ensureOllama();
   if (!(await b.engine.status()).installed) {
     const t = toast.loading("Getting the engine for models on this PC. Only the first time.");
@@ -46,13 +47,22 @@ export async function runHere(id: string) {
       return ensureOllama();
     }
   }
-  await b.engine.ensure(`ollama/${id}`);
-  here = true;
+  try {
+    await b.engine.ensure(`ollama/${id}`);
+    here.add(id);
+  } catch (e) {
+    // A kind of model only the other program knows still runs there. One that's too big won't fit there either.
+    if (/more memory/.test(String(e))) throw e;
+    await ensureOllama().catch(() => {
+      throw e;
+    });
+  }
 }
+export const ranHere = (id: string) => here.has(id);
 /** The request for a model that runHere loaded goes to this engine. */
 export function viaEngine<T extends object>(body: T): T {
   const b = body as { connection?: { providerId?: string }; modelId?: string };
-  return here && b.connection?.providerId === "ollama" ? { ...body, connection: { ...b.connection, providerId: "engine" }, modelId: `ollama/${b.modelId}` } : body;
+  return b.connection?.providerId === "ollama" && ranHere(b.modelId ?? "") ? { ...body, connection: { ...b.connection, providerId: "engine" }, modelId: `ollama/${b.modelId}` } : body;
 }
 
 /** Load the model in the engine before a message goes to it (starts quietly, no other window). */

@@ -27,11 +27,6 @@ test("the highlight flows to the row under the mouse and leaves with it", async 
   await page.mouse.move(640, 5);
   await expect.poll(async () => (await drop(row)).opacity).toBe("0");
 });
-  await ideas.getByRole("button", { name: "Compare two AIs" }).hover();
-  await expect.poll(async () => (await drop(ideas)).opacity).toBe("1");
-  await page.mouse.move(640, 5);
-  await expect.poll(async () => (await drop(ideas)).opacity).toBe("0");
-});
 
 test("reduced motion: nothing grows, slides or springs", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

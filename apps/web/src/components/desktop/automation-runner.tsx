@@ -1,5 +1,6 @@
 "use client";
 
+import { ensureEngineModel, runHere, viaEngine } from "@/lib/engine";
 import { useEffect, useRef } from "react";
 import { desktop } from "@/lib/desktop";
 import { googleToken } from "@/lib/oauth-client";
@@ -28,12 +29,14 @@ export async function runOnce(a: Automation) {
   if (!found) text = "The model for this automation isn't connected anymore. Pick another model.";
   else {
     const st = getState();
+    // A model on this PC is loaded first, as in a chat. If it can't be, the run below says so.
+    const { providerId } = found.conn;
+    await (providerId === "ollama" ? runHere(found.model.id) : providerId === "engine" ? ensureEngineModel(found.model.id) : Promise.resolve()).catch(() => {});
     const res = await fetch("/api/run", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        connection: { providerId: found.conn.providerId, apiKey: found.conn.apiKey, baseURL: found.conn.baseURL },
-        modelId: found.model.id,
+        ...viaEngine({ connection: { providerId, apiKey: found.conn.apiKey, baseURL: found.conn.baseURL }, modelId: found.model.id }),
         prompt: a.prompt,
         tools: a.webTools ? { search: st.searchKey } : undefined,
         mcp: a.connectors ? (st.mcpServers ?? []).filter((m) => m.enabled) : [],
