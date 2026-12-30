@@ -279,7 +279,7 @@ const CLEAR_WINDOW = { transparent: true, frame: false, titleBarStyle: "hidden",
 function createWindow(page = "/app", show = !testRun && !startHidden, extra = false) {
   const clear = clearOn();
   const w = new BrowserWindow({
-    width: 1280, height: 840, minWidth: 360, minHeight: 500, backgroundColor: "#0e1220", title: "Stjarna", icon: windowIcon(), autoHideMenuBar: true, show,
+    width: 1280, height: 840, minWidth: 360, minHeight: 500, backgroundColor: "#152230", title: "Stjarna", icon: windowIcon(), autoHideMenuBar: true, show,
     ...(clear && CLEAR_WINDOW),
     webPreferences: { ...webPreferences, backgroundThrottling: false, additionalArguments: [clear && "--moonc-clear", extra && "--moonc-extra"].filter(Boolean) },
   });
@@ -411,7 +411,7 @@ function toggleQuickAsk() {
     }
     return;
   }
-  quick = new BrowserWindow({ width: 720, height: 520, frame: false, alwaysOnTop: true, skipTaskbar: true, show: false, backgroundColor: "#0e1220", webPreferences: { ...webPreferences, additionalArguments: ["--moonc-extra"] } });
+  quick = new BrowserWindow({ width: 720, height: 520, frame: false, alwaysOnTop: true, skipTaskbar: true, show: false, backgroundColor: "#152230", webPreferences: { ...webPreferences, additionalArguments: ["--moonc-extra"] } });
   lockDown(quick);
   quick.loadURL(appURL + "/app?quick=1");
   quick.once("ready-to-show", () => quick.show());
@@ -422,7 +422,7 @@ function toggleQuickAsk() {
 function toggleMini() {
   if (mini && !mini.isDestroyed() && mini.isVisible()) return mini.hide();
   if (!mini || mini.isDestroyed()) {
-    mini = new BrowserWindow({ width: 340, height: 580, frame: false, resizable: false, alwaysOnTop: true, skipTaskbar: true, show: false, backgroundColor: "#0e1220", webPreferences });
+    mini = new BrowserWindow({ width: 340, height: 580, frame: false, resizable: false, alwaysOnTop: true, skipTaskbar: true, show: false, backgroundColor: "#152230", webPreferences });
     lockDown(mini);
     mini.loadURL(appURL + "/mini");
     mini.on("blur", () => mini.hide());
@@ -445,14 +445,14 @@ function iconPath() {
   return path.join(here, "..", "build", "icon.png");
 }
 
-/** Windows draws this at its real size in the taskbar preview of a minimized window: at 512 px only a corner of the moon showed. */
+/** Windows draws this at its real size in the taskbar preview of a minimized window: at 512 px only a corner of the logo showed. */
 function windowIcon() {
   const icon = nativeImage.createFromPath(iconPath());
   return process.platform === "win32" ? icon.resize({ width: 48, height: 48, quality: "best" }) : icon;
 }
 
 function createTray() {
-  tray = new Tray(nativeImage.createFromPath(iconPath()).resize({ width: 16, height: 16 }));
+  tray = new Tray(nativeImage.createFromPath(path.join(here, "..", "build", "tray.png")).resize({ width: 16, height: 16, quality: "best" }));
   tray.setToolTip("Stjarna");
   trayMenu();
   tray.on("click", toggleMini);

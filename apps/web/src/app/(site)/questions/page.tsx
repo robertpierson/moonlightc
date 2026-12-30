@@ -13,14 +13,14 @@ export default function Questions() {
         <h1 className="text-[clamp(2.8rem,7vw,4.5rem)] leading-[1.02]">Questions</h1>
         <p className="mt-4 text-lg text-[var(--mist)]">
           Can&apos;t find yours?{" "}
-          <a href="https://github.com/robertpierson/moonlightc/issues/new" className="text-[var(--tide)] underline underline-offset-4">
+          <a href="https://github.com/robertpierson/stjarna/issues/new" className="text-[var(--tide)] underline underline-offset-4">
             Ask on GitHub
           </a>
           .
         </p>
         <nav aria-label="Topics" className="mt-8 flex flex-wrap gap-2">
           {QUESTIONS.map((g, i) => (
-            <a key={g.topic} href={`#topic-${i}`} className="rounded-full px-4 py-2 text-sm ring-1 ring-[var(--line)] hover:bg-[#eef2f7]">
+            <a key={g.topic} href={`#topic-${i}`} className="rounded-full px-4 py-2 text-sm ring-1 ring-[var(--line)] hover:bg-[#f7fafb]">
               {g.topic}
             </a>
           ))}

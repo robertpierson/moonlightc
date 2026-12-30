@@ -57,6 +57,13 @@ createServer(async (req, res) => {
       res.setHeader("content-type", "application/json");
       return res.end(JSON.stringify({ error: { message: "The model could not answer just now.", code: 400 } }));
     }
+    // A job that gets split: the lead hands out two pieces, the helpers do them, then the lead writes it up.
+    if (/You lead a job/.test(prompt) && /split-me|ask-me/.test(prompt)) {
+      prompt = /ask-me/.test(prompt) ? (/They said: Friday/.test(prompt) ? "Booked for Friday." : "QUESTION: Which day works?") : /Here is what came back/.test(prompt) ? (/Echo from[^]*Echo from/.test(prompt) ? "Both pieces are in. The trip is planned." : "A piece is missing.") : "PART: Find flights :: cheap flights to Austin\nPART: Pick a hotel :: a quiet hotel downtown";
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.write(`data: ${JSON.stringify({ id: "x", object: "chat.completion.chunk", created: 0, model: body.model, choices: [{ index: 0, delta: { role: "assistant", content: prompt }, finish_reason: "stop" }] })}\n\n`);
+      return res.end("data: [DONE]\n\n");
+    }
     const slow = prompt.includes("slow");
     const toolMsg = body.messages.at(-1).role === "tool" ? body.messages.at(-1) : undefined;
     const url = prompt.match(/read (https:\/\/\S+)/)?.[1];

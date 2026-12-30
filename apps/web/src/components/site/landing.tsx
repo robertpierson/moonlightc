@@ -192,7 +192,7 @@ export function Landing() {
             <h2 id="new" className="text-[clamp(2.2rem,5.5vw,3.75rem)] leading-[1.05]">
               What&apos;s new
             </h2>
-            <a href="https://github.com/robertpierson/moonlightc/releases" className="text-sm font-medium text-[var(--tide)] underline-offset-4 hover:underline">
+            <a href="https://github.com/robertpierson/stjarna/releases" className="text-sm font-medium text-[var(--tide)] underline-offset-4 hover:underline">
               Every release on GitHub
             </a>
           </div>

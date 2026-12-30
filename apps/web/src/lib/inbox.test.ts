@@ -52,3 +52,12 @@ describe("memory from a reply", () => {
     expect(agentPrompt([], new Date(2026, 11, 26))).not.toMatch(/REMEMBER:/);
   });
 });
+
+describe("texting", () => {
+  it("sends a short reply as separate texts, and keeps lists and code in one", async () => {
+    const { bubbles } = await import("./inbox");
+    expect(bubbles("On it.\n\nGive me ten minutes.")).toEqual(["On it.", "Give me ten minutes."]);
+    expect(bubbles("Here:\n\n- one\n- two")).toHaveLength(1);
+    expect(bubbles("Use this:\n\n```js\nlet a;\n\nlet b;\n```")).toHaveLength(1);
+  });
+});

@@ -375,7 +375,8 @@ export function createHostHandler(
       // Claude Code on this PC, for your other devices (needs "chat with the AI models on this PC").
       case "claude.status":
         await need(req, "chat");
-        return b.claude.status();
+        // limits: this PC lowers Claude Code's permission when the other device asks for less.
+        return { ...(await b.claude.status()), limits: true };
       case "claude": {
         await need(req, "chat");
         const reqId = String(p.reqId ?? req.id).slice(0, 64);
@@ -400,8 +401,11 @@ export function createHostHandler(
             send("chat", { to: req.from, reqId, done: true, ...(e.type === "result" && (e.is_error || e.subtype !== "success") ? { error: e.result || "Claude Code stopped." } : {}) });
           }
         });
-        // The permission is this PC's own setting (Settings > Code permission), never the other device's say.
-        await b.claude.run(runId, String(p.prompt ?? "").slice(0, 100_000), p.session ? String(p.session) : undefined, String(p.model ?? ""), p.effort ? String(p.effort) : undefined, getState().codePermission ?? "auto", undefined, browser);
+        // The permission is this PC's own setting (Settings > Code permission). The other device can ask for less, never for more.
+        const order = ["plan", "ask", "auto", "bypass"] as const;
+        const own = getState().codePermission ?? "auto";
+        const permission = p.permission === undefined ? own : order[Math.max(0, Math.min(order.indexOf(own), order.indexOf(p.permission as typeof own)))];
+        await b.claude.run(runId, String(p.prompt ?? "").slice(0, 100_000), p.session ? String(p.session) : undefined, String(p.model ?? ""), p.effort ? String(p.effort) : undefined, permission, undefined, browser);
         return { started: true };
       }
       // What the shared tab answered.

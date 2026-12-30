@@ -20,7 +20,7 @@ Stjarna puts every AI in one app, with your own keys. This extension lets the AI
 - Sharing ends by itself after 15 minutes without use.
 - Activity in the panel lists everything the AI did.
 
-Works with the Stjarna web app at moonlightc.vercel.app. Free and open source: github.com/robertpierson/moonlightc
+Works with the Stjarna web app at moonlightc.vercel.app. Free and open source: github.com/robertpierson/stjarna
 
 **Images:** store/1-shared-tab.png, store/2-panel.png, store/3-confirm.png (1280x800); small promo tile store/promo-440x280.png; icon icons/128.png.
 

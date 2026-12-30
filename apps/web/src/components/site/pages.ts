@@ -22,9 +22,9 @@ export const COMPANIES = ["Anthropic", "OpenAI", "Google Gemini", "xAI", "Mistra
 export const MORE = [
   ["/learn", "Learn"],
   ["/questions", "Questions"],
-  ["https://github.com/robertpierson/moonlightc/releases", "What's new"],
-  ["https://github.com/robertpierson/moonlightc", "Source code"],
-  ["https://github.com/robertpierson/moonlightc/issues/new", "Report a problem"],
+  ["https://github.com/robertpierson/stjarna/releases", "What's new"],
+  ["https://github.com/robertpierson/stjarna", "Source code"],
+  ["https://github.com/robertpierson/stjarna/issues/new", "Report a problem"],
   ["/privacy", "Privacy"],
   ["/terms", "Terms"],
 ] as const;

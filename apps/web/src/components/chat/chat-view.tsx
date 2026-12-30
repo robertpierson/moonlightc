@@ -2,7 +2,7 @@
 
 import { MoonLoader } from "./moon-loader";
 import { imageConnection, makeChatImage } from "@/lib/chat-image";
-import { Crescent } from "@/components/ui/crescent";
+import { Logo } from "@/components/ui/logo";
 import { countFirstMessage } from "@/lib/first-message";
 import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
@@ -1493,7 +1493,7 @@ export function ChatView({
         <div className={`mx-auto flex w-full max-w-[var(--chat-width,52rem)] flex-col gap-6 px-4 py-6 ${messages.length === 0 ? "min-h-full justify-center" : ""}`}>
           {messages.length === 0 && (
             <div className="glass-settle flex flex-col items-center gap-3 text-center">
-              <Crescent className="mb-1 size-12 text-foreground" />
+              <Logo className="mb-1 size-14" />
               <h2 className="text-[1.75rem] leading-tight font-medium tracking-[-0.02em] text-balance">
                 {mode.private
                   ? "Private chat"

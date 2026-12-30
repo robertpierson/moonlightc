@@ -32,7 +32,7 @@ function fakeBridge() {
   const onData = new Map<string, (d: string) => void>();
   const killed: string[] = [];
   const written: { dir: string; name: string; data: string }[] = [];
-  const claude: { event?: (id: string, line: string) => void; tool?: (id: string, callId: string, name: string, args: object) => void; got?: unknown; stopped: string[]; run?: string } = { stopped: [] };
+  const claude: { event?: (id: string, line: string) => void; tool?: (id: string, callId: string, name: string, args: object) => void; got?: unknown; stopped: string[]; run?: string; permission?: string } = { stopped: [] };
   const runOf = () => claude.run ?? "";
   const b = {
     device: { info: async () => ({ id: "pc1", name: "Desk PC", os: "windows", version: "0.3.0" }) },
@@ -64,8 +64,9 @@ function fakeBridge() {
       kill: (id: string) => void killed.push(id),
     },
     claude: {
-      run: async (id: string, _prompt: string, _s: unknown, _m: unknown, _e: unknown, _p: unknown, _pr: unknown, browser: boolean) => {
+      run: async (id: string, _prompt: string, _s: unknown, _m: unknown, _e: unknown, permission: string, _pr: unknown, browser: boolean) => {
 claude.run = id;
+        claude.permission = permission;
         if (browser) setTimeout(() => claude.tool!(id, "call1", "browser_read", {}));
       },
       stop: async (id: string) => void claude.stopped.push(id),
@@ -95,10 +96,11 @@ function connectPair() {
   return { client: new RemoteClient(phone), host, killed, written, claude };
 }
 
+const pcSetting = vi.hoisted(() => ({ now: undefined as "ask" | "auto" | "plan" | "bypass" | undefined }));
 // Remote control is on at this PC (with it off, the PC only answers PC storage: see pc-storage.test.ts).
 vi.mock("./store", async (load) => {
   const real = await load<typeof import("./store")>();
-  return { ...real, getState: () => ({ ...real.getState(), remoteEnabled: true }) };
+  return { ...real, getState: () => ({ ...real.getState(), remoteEnabled: true, codePermission: pcSetting.now }) };
 });
 
 // The phone's id lives in localStorage; give the test a tiny one.
@@ -127,6 +129,24 @@ describe("remote control protocol", () => {
     await client.call("claude", { prompt: "long job", model: "claude-opus-5-6", reqId: "r2" });
     await client.call("claude.stop", { reqId: "r2" });
     expect(claude.stopped).toEqual([claude.run]);
+  });
+
+  it("lets another device lower what Claude Code may do here, never raise it", async () => {
+    const { client, claude } = connectPair();
+    await client.call("connect", { tiers: ["chat"] });
+    const ran = async (own: typeof pcSetting.now, permission?: string) => {
+      pcSetting.now = own;
+      await client.call("claude", { prompt: "x", model: "claude-opus-5-6", reqId: crypto.randomUUID(), permission });
+      return claude.permission;
+    };
+    expect(await ran("auto", "plan")).toBe("plan");
+    expect(await ran("bypass", "auto")).toBe("auto");
+    expect(await ran("plan", "auto")).toBe("plan");
+    expect(await ran("ask", "bypass")).toBe("ask");
+    expect(await ran("bypass", "nonsense")).toBe("plan");
+    expect(await ran("bypass")).toBe("bypass");
+    expect(await ran(undefined)).toBe("auto");
+    pcSetting.now = undefined;
   });
 
   it("connects, streams the screen, and refuses what wasn't allowed", async () => {

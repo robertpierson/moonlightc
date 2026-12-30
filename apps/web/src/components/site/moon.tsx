@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-// A huge silver moon rising behind the hero, drawn once with a fragment shader: thousands of craters at several sizes
+// A huge moon in low northern sun rising behind the hero, drawn once with a fragment shader: thousands of craters at several sizes
 // (bowls with raised rims), darker plains, and light from the upper left so every rim catches it. The canvas is the
 // moon's box; the disc is wider than the screen and its top touches the top of the box. Drawn only on load and resize,
 // so it costs nothing while you scroll (scrolling moves it with CSS).
@@ -75,11 +75,11 @@ void main() {
     float plains = smoothstep(0.42, 0.58, fbm(n * 4.5 + 7.0));
     float grain = fbm(n * 220.0) - 0.5;
     float albedo = 0.95 - plains * 0.3 + (fbm(n * 24.0) - 0.5) * 0.12 + (fbm(n * 9.0 + 3.0) - 0.5) * 0.14 + grain * 0.07;
-    vec3 silver = mix(vec3(0.78, 0.81, 0.88), vec3(0.98, 0.985, 1.0), 0.45 + 0.55 * n.z);
+    vec3 silver = mix(vec3(0.93, 0.86, 0.80), vec3(1.0, 0.99, 0.96), 0.45 + 0.55 * n.z);
     col = mix(dark, lit * silver, albedo * (0.28 + 0.82 * diff));
     // A polished rim, and a little darkening toward the edge like the real moon.
     col *= 0.9 + 0.1 * n.z;
-    col += vec3(0.9, 0.93, 1.0) * pow(1.0 - n.z, 4.0) * 0.35;
+    col += vec3(1.0, 0.95, 0.84) * pow(1.0 - n.z, 4.0) * 0.35;
     alpha = smoothstep(1.0, 1.0 - edge, d);
   }
   // A soft white halo above the rim, measured in pixels so it looks the same on every screen.

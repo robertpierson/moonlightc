@@ -4,7 +4,7 @@ export const VIEWS = ["chat", "code", "library", "subscriptions", "studio", "com
 export type ViewId = (typeof VIEWS)[number];
 
 export const THEMES = [
-  { id: "moonlight", name: "Moonlight", note: "Stjarna's own blue" },
+  { id: "moonlight", name: "Pale sun", note: "Fjord blue and pale sun" },
   { id: "silver", name: "Silver", note: "Metallic glass" },
   { id: "graphite", name: "Graphite", note: "Neutral gray" },
   { id: "midnight", name: "Midnight", note: "Deep blue" },
@@ -44,7 +44,7 @@ const FAMILY_OF: Partial<Record<ThemeId, ThemeId>> = { silver: "graphite", frost
 export const themeFamily = (t: ThemeId): ThemeId => FAMILY_OF[t] ?? t;
 /** The themes shown as cards: one per family. */
 export const THEME_FAMILIES = THEMES.filter((t) => !(t.id in FAMILY_OF));
-/** The CSS theme to use for a theme in light or dark mode (undefined = Moonlight, from globals.css). */
+/** The CSS theme to use for a theme in light or dark mode (undefined = Pale sun, from globals.css). */
 export function cssTheme(t: ThemeId, dark: boolean): string | undefined {
   const f = themeFamily(t);
   if (f === "moonlight") return undefined;

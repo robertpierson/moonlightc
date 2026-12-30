@@ -94,7 +94,7 @@ export function DemoVideo({ from = 0, chapters = DEMO_CHAPTERS, className = "", 
 
   return (
     <div className={className}>
-      <div className={`relative overflow-hidden bg-[#0d121d] ${frameClassName}`}>
+      <div className={`relative overflow-hidden bg-[#14212e] ${frameClassName}`}>
         <video
           ref={ref}
           src="/demo/moonlightc-demo.mp4"

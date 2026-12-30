@@ -1,7 +1,7 @@
 {
   "name": "@moonc/desktop",
   "productName": "MoonlightC",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "private": true,
   "description": "Every AI in one place, with your own keys.",
   "author": "Stjarna contributors",
@@ -29,7 +29,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/robertpierson/moonlightc.git"
+    "url": "https://github.com/robertpierson/stjarna.git"
   },
   "homepage": "https://moonlightc.vercel.app",
   "build": {
@@ -44,6 +44,7 @@
       "src/**/*",
       "!src/**/*.test.mjs",
       "build/icon.png",
+      "build/tray.png",
       "package.json"
     ],
     "extraResources": [

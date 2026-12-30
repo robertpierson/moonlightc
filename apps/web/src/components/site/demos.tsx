@@ -40,10 +40,10 @@ const MODELS = [
 export function ModelMenu() {
   const [ref, step] = useStep<HTMLDivElement>(MODELS.length, 1300);
   return (
-    <div ref={ref} aria-hidden className="app-dark pointer-events-none w-full max-w-sm rounded-2xl border border-white/10 p-2 text-[13px] shadow-2xl shadow-[#0e1628]/40">
+    <div ref={ref} aria-hidden className="app-dark pointer-events-none w-full max-w-sm rounded-2xl border border-white/10 p-2 text-[13px] shadow-2xl shadow-[#1b2a3a]/40">
       <div className="px-2.5 pt-1 pb-2 text-[11px] text-white/60">Models from your keys</div>
       {MODELS.map(([co, m], i) => (
-        <div key={co} className={`flex items-center justify-between rounded-lg px-2.5 py-2 transition-colors duration-300 ${i === step ? "bg-[#2c3b5e] text-white" : "text-white/75"}`}>
+        <div key={co} className={`flex items-center justify-between rounded-lg px-2.5 py-2 transition-colors duration-300 ${i === step ? "bg-[#2f4c65] text-white" : "text-white/75"}`}>
           <span>{m}</span>
           <span className={`text-[11px] ${i === step ? "text-white/80" : "text-white/60"}`}>{co}</span>
         </div>
@@ -69,7 +69,7 @@ export function AutoRoutes() {
           className={`flex items-center justify-between gap-3 rounded-xl bg-white/90 px-3.5 py-2.5 text-[var(--ink)] shadow-sm transition-all duration-500 ${i <= step ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}
         >
           <span className="truncate">{q}</span>
-          <span className="shrink-0 rounded-full bg-[#e6e9f0] px-2 py-0.5 text-[11px] font-medium text-[#24365f]">{m}</span>
+          <span className="shrink-0 rounded-full bg-[#e6e9f0] px-2 py-0.5 text-[11px] font-medium text-[#2b5676]">{m}</span>
         </div>
       ))}
     </div>
@@ -89,7 +89,7 @@ export function RemoteScreen() {
   return (
     <div ref={ref} aria-hidden className="pointer-events-none relative mx-auto w-full max-w-2xl">
       <div className="rounded-t-2xl bg-gradient-to-b from-[#d9dee7] to-[#b9c1ce] p-2.5 pb-3 shadow-[inset_0_1px_0_#fff]">
-        <div className="relative aspect-[16/10] overflow-hidden rounded-lg bg-[radial-gradient(80%_80%_at_70%_20%,#5a6f99,#1e2a46_60%,#0e1527)]">
+        <div className="relative aspect-[16/10] overflow-hidden rounded-lg bg-[radial-gradient(80%_80%_at_70%_20%,#7ba3be,#23394e_60%,#132230)]">
           <div className="absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-[var(--ink)] shadow">
             Connected to Home PC
           </div>
@@ -101,7 +101,7 @@ export function RemoteScreen() {
               ))}
             </div>
           </div>
-          <div className="absolute top-[40%] left-[48%] h-[42%] w-[40%] rounded-md bg-[#0d121d] p-2 font-mono text-[9px] leading-tight text-[#b9c6e4] shadow-xl">
+          <div className="absolute top-[40%] left-[48%] h-[42%] w-[40%] rounded-md bg-[#14212e] p-2 font-mono text-[9px] leading-tight text-[#b9c6e4] shadow-xl">
             PS C:\&gt; npm run build
             <br />
             <span className="text-white/60">✓ built in 4.2s</span>
@@ -116,7 +116,7 @@ export function RemoteScreen() {
             className="absolute size-5 drop-shadow transition-all duration-[1100ms] ease-[cubic-bezier(.4,.1,.2,1)]"
             style={{ left: `${x}%`, top: `${y}%` }}
           >
-            <path d="M2 1l11 7-5 1 3 5-2 1-3-5-4 3z" fill="#fff" stroke="#0b1530" strokeWidth="1" />
+            <path d="M2 1l11 7-5 1 3 5-2 1-3-5-4 3z" fill="#fff" stroke="#1b2a3a" strokeWidth="1" />
           </svg>
           <span key={step} className="absolute size-8 -translate-x-1/3 -translate-y-1/3 animate-ping rounded-full bg-white/50 [animation-delay:1.1s] [animation-iteration-count:1]" style={{ left: `${x}%`, top: `${y}%` }} />
         </div>
@@ -159,7 +159,7 @@ export function BrowserTab() {
         <div className="h-2 w-1/2 rounded bg-[#dfe4ec]" />
         <div className="h-2 w-3/4 rounded bg-[#eef1f5]" />
         <div className="h-2 w-2/3 rounded bg-[#eef1f5]" />
-        <div className={`mt-2 w-max rounded-md px-3 py-1 font-medium transition-colors ${step >= 1 ? "bg-[#24365f] text-white" : "bg-[#e7ebf1] text-[var(--ink)]"}`}>Place order</div>
+        <div className={`mt-2 w-max rounded-md px-3 py-1 font-medium transition-colors ${step >= 1 ? "bg-[#2b5676] text-white" : "bg-[#e7ebf1] text-[var(--ink)]"}`}>Place order</div>
       </div>
       <div
         className={`absolute inset-x-6 bottom-4 rounded-lg bg-white p-3 shadow-xl ring-1 ring-[var(--line)] transition-all duration-500 ${step >= 2 ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}`}
@@ -167,7 +167,7 @@ export function BrowserTab() {
         <div className="font-medium text-[var(--ink)]">The AI wants to click &quot;Place order&quot;</div>
         <div className="mt-2 flex justify-end gap-1.5">
           <span className="rounded-full px-2.5 py-0.5 ring-1 ring-[var(--line)]">Deny</span>
-          <span className={`rounded-full px-2.5 py-0.5 text-white ${step >= 3 ? "bg-[#121b31]" : "bg-[#2c3b5e]"}`}>Allow</span>
+          <span className={`rounded-full px-2.5 py-0.5 text-white ${step >= 3 ? "bg-[#1a2b3b]" : "bg-[#2f4c65]"}`}>Allow</span>
         </div>
       </div>
     </div>
@@ -204,7 +204,7 @@ const COMPANIES_QC = ["Claude", "ChatGPT", "Gemini", "Grok", "Mistral", "DeepSee
 export function QuickConnect() {
   const [ref, step] = useStep<HTMLDivElement>(COMPANIES_QC.length, 1100);
   return (
-    <div ref={ref} aria-hidden className="app-dark pointer-events-none w-full max-w-sm rounded-2xl border border-white/10 p-4 text-[12px] shadow-2xl shadow-[#0e1628]/40">
+    <div ref={ref} aria-hidden className="app-dark pointer-events-none w-full max-w-sm rounded-2xl border border-white/10 p-4 text-[12px] shadow-2xl shadow-[#1b2a3a]/40">
       <div className="text-[14px] font-semibold">Models and keys</div>
       <div className="mt-1 text-white/65">Pick a company, copy a key on its site, and Stjarna checks it and connects.</div>
       <div className="mt-4 grid grid-cols-2 gap-2">
@@ -261,7 +261,7 @@ export function PhoneTwoStep() {
       <p className="px-1 text-[var(--mist)]">Enter the 6-digit code from your authenticator app.</p>
       <div className="mt-5 grid grid-cols-6 gap-1.5">
         {Array.from({ length: 6 }, (_, i) => (
-          <span key={i} className={`grid h-11 place-items-center rounded-xl bg-white text-[17px] font-semibold text-[var(--ink)] ring-1 transition-all duration-300 ${i === step ? "ring-2 ring-[#24365f]" : "ring-[var(--line)]"}`}>
+          <span key={i} className={`grid h-11 place-items-center rounded-xl bg-white text-[17px] font-semibold text-[var(--ink)] ring-1 transition-all duration-300 ${i === step ? "ring-2 ring-[#2b5676]" : "ring-[var(--line)]"}`}>
             {i < step ? "•" : ""}
           </span>
         ))}
@@ -301,14 +301,14 @@ export function PhoneConnected() {
         <span className="grid size-6 place-items-center rounded-full bg-emerald-500 text-[11px] text-white">✓</span>
         <span className="text-[var(--ink)]">Home PC allowed this phone</span>
       </div>
-      <div className="relative aspect-[10/16] overflow-hidden rounded-2xl bg-[radial-gradient(80%_80%_at_70%_20%,#5a6f99,#1e2a46_60%,#0e1527)] shadow-lg">
+      <div className="relative aspect-[10/16] overflow-hidden rounded-2xl bg-[radial-gradient(80%_80%_at_70%_20%,#7ba3be,#23394e_60%,#132230)] shadow-lg">
         <div className="absolute top-[10%] left-[8%] h-[34%] w-[70%] rounded-md bg-white/95 p-2 shadow-xl">
           <div className="h-1.5 w-1/3 rounded bg-[#c9d1dd]" />
           {[90, 70, 80].map((w) => (
             <div key={w} className="mt-1.5 h-1.5 rounded bg-[#e3e7ee]" style={{ width: `${w}%` }} />
           ))}
         </div>
-        <div className="absolute top-[50%] left-[22%] h-[26%] w-[70%] rounded-md bg-[#0d121d] p-2 font-mono text-[9px] text-[#b9c6e4] shadow-xl">
+        <div className="absolute top-[50%] left-[22%] h-[26%] w-[70%] rounded-md bg-[#14212e] p-2 font-mono text-[9px] text-[#b9c6e4] shadow-xl">
           PS C:\&gt; npm run build
           <br />
           <span className="text-white/60">✓ built in 4.2s</span>

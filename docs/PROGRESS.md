@@ -13,7 +13,9 @@ STATUS: BUILDING
 - [ ] R Owner 2026-12-29: control how much blur. Blur Off / Light / Strong in Settings > Appearance > Clear window, in 0.7.1. Off and "this PC can't blur" proven on CI. Still to see on the owner's PC: does Light really blur, and is dragging smooth with it. If not, drop Light.
 - [x] S Owner 2026-12-29: message box at the bottom of the start screen, lots of liquid glass motion, blur as a slider. 0.7.2 (`app/glass.css`, `components/glass.tsx`). Merged (PR 178), CI green, on the owner's PC inside 0.7.3.
 - [x] T New name: **Stjarna** (owner decided 2026-12-29, say STYAR-na). 0.7.3, merged (PR 179), CI green, on the owner's PC 2026-12-29 23:51 with the same data folder. Asked whether to make a star logo. All visible text says Stjarna. Kept on purpose, or people lose data or updates: %APPDATA%/MoonlightC, MoonlightC.exe, installer file names, home folders (MoonlightC Projects, Storage, Extension), moonlightc:// links, repo, web address. Demo video and store pictures still show the old name.
-- [ ] New name: must be a moon's name that no company uses, easy to say, need not be niche. Tarqeq was refused, Himalia is out (Himala AI). All 175 moons checked 2026-12-29 by DNS, npm and App Store. Full list sent. Pick: Pallene. Waiting for a yes, nothing renamed.
+- [ ] U Owner 2026-12-30: new logo, pastel Norse sun colors, faster glass motion. 0.7.4, branch claude/star-logo. Owner picked the 3D spike star, in sun shades only (butter to peach on cream, option 6). Source picture: docs/brand/star.png. Still old: the demo video, its poster and the store pictures (public/demo, public/extension, extension/store).
+- [ ] V Owner 2026-12-30: the Agent tab is now Everything, like texting a CTO who is a friend. Pastel bubbles, typing dots, model picker, pictures and files, text back to answer. A job is planned, split between up to 4 helpers a round (3 at once), checked, and sent back up to 5 rounds (`lib/hub-worker.ts`). Same branch, 0.7.4. Claude Code answers there only when picked, and changes files only on Auto, Bypass or after a plain yes to the plan it is waiting on (`job.approved`, cleared by a new answer, a stop or the end). Nothing is handed out before that yes. A home PC uses the stricter of its own setting and what was asked, and one too old to do that is refused. Not built: pictures reach the conversation but not background jobs.
+- [x] W Owner 2026-12-30: GitHub repo renamed to robertpierson/stjarna. Old links and the installed app's update check forward (checked). Never create a new repo called moonlightc, that breaks the forwarding. moonlightc-mods keeps its name because installed apps read it.
 
 ## Owner requests 2026-12-18 (big cleanup, see docs/PLAN.md for detail)
 - [x] A Chat: moon loader, crescent instead of sparkle, Tools button gone (local models say "no web or tools"), + menu with New session / New folder / New code project, code projects and Compare inside chat, images in chat (make_image tool), Ctrl+1/2/3 + Ctrl+Shift+N, back-to-top, bigger text, per-tab last session
@@ -123,7 +125,7 @@ STATUS: BUILDING
 ## Phase 0 tasks
 - [x] Check prerequisites (node 22, pnpm 11, git, gh logged in as robertpierson; Vercel + Supabase via MCP)
 - [x] Monorepo scaffold (pnpm + turbo, apps/web Next.js 16.4)
-- [x] GitHub repo https://github.com/robertpierson/moonlightc (public, MIT)
+- [x] GitHub repo https://github.com/robertpierson/stjarna (public, MIT)
 - [x] Vercel project `moonlightc` (team app-project21, root apps/web, git-connected; main = production)
 - [x] Supabase project MoonlightC (ref znkusjdspjssmwohrbzl, us-east-2): migrations applied, advisors clean, auth URLs + manual linking set, owner email auto-admin (private list)
 - [x] CI (GitHub Actions: typecheck, lint, test, build, Playwright) green

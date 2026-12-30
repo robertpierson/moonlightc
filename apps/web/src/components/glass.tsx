@@ -23,8 +23,9 @@ export function Glass() {
       }
       const spot = { gt: top, gl: left, gb: next.clientHeight - top - row.offsetHeight, gr: next.clientWidth - left - row.offsetWidth };
       const was = { top: parseFloat(next.style.getPropertyValue("--gt")), left: parseFloat(next.style.getPropertyValue("--gl")) };
-      const fresh = box !== next;
-      if (fresh) hide();
+      // Only a neighbour is close enough to flow to. Farther than that it smeared over the rows in between.
+      const fresh = box !== next || Math.abs(top - was.top) > row.offsetHeight * 1.6;
+      if (box !== next) hide();
       box = next;
       next.dataset.dy = top > was.top ? "down" : "up";
       next.dataset.dx = left > was.left ? "right" : "left";
@@ -75,7 +76,7 @@ export function Glass() {
     const send = (e: SubmitEvent) => {
       const el = e.target instanceof Element ? e.target.querySelector(".composer") : null;
       if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      el.animate([{ scale: "0.985 0.93" }, { scale: "1 1" }], { duration: 600, easing: getComputedStyle(el).getPropertyValue("--spring-bouncy") || "ease-out" });
+      el.animate([{ scale: "0.985 0.93" }, { scale: "1 1" }], { duration: 320, easing: getComputedStyle(el).getPropertyValue("--spring-bouncy") || "ease-out" });
     };
 
     document.addEventListener("pointerover", over);

@@ -50,7 +50,7 @@ export default function Privacy() {
       <h2>Children</h2>
       <p>Stjarna is not for children under 13.</p>
       <h2>Contact</h2>
-      <p>Open an issue at github.com/robertpierson/moonlightc for privacy questions.</p>
+      <p>Open an issue at github.com/robertpierson/stjarna for privacy questions.</p>
     </DocPage>
   );
 }

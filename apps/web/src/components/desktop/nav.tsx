@@ -15,7 +15,7 @@ import { prettyShortcut } from "@/lib/customize";
 const noSubscribe = () => () => {};
 
 export type View = "chat" | "remote" | "storage" | "community" | "friends" | "chats" | "library" | "studio" | "compare" | "subscriptions" | "automations" | "cowork" | "code" | "terminal" | "projects" | "models" | "settings" | "hub";
-/** Three tabs: Chat (Code lives inside it), Cloud ("cowork" inside the app) and Agent ("hub"). */
+/** Three tabs: Chat (Code lives inside it), Cloud ("cowork" inside the app) and Everything ("hub"). */
 export type Workspace = "chat" | "cowork" | "code" | "hub";
 
 /** Which of the three modes a screen belongs to (Settings keeps whichever mode you came from). */
@@ -55,7 +55,7 @@ export function paletteSections(hidden: string[] = []): { id: View; label: strin
   const modes: { id: View; label: string }[] = [
     { id: "chat", label: "Chat" },
     { id: "cowork", label: "Cloud" },
-    { id: "hub", label: "Agent" },
+    { id: "hub", label: "Everything" },
   ];
   const items = [...CHAT_ITEMS, ...CODE_ITEMS]
     .filter((i) => (isDesktop || !i.desktopOnly) && (accountsEnabled || !i.needsAccounts))
@@ -63,7 +63,7 @@ export function paletteSections(hidden: string[] = []): { id: View; label: strin
   return [...modes, ...items].filter((i) => i.id === "chat" || !hidden.includes(i.id));
 }
 
-/** Chat (with Code inside), Cloud and Agent. Plain words, no icons, in one segmented control. */
+/** Chat (with Code inside), Cloud and Everything. Plain words, no icons, in one segmented control. */
 export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspace: Workspace; onChange: (w: Workspace) => void; hidden?: string[] }) {
   const current = workspace === "code" ? "chat" : workspace;
   const tabs = modeTabs(hidden);
@@ -101,7 +101,7 @@ const modeTabs = (hidden: string[]) =>
   [
     { id: "chat" as const, label: "Chat", key: "1" },
     { id: "cowork" as const, label: "Cloud", key: "2" },
-    { id: "hub" as const, label: "Agent", key: "3" },
+    { id: "hub" as const, label: "Everything", key: "3" },
   ].filter((t) => t.id !== "cowork" || !hidden.includes(t.id));
 
 /**

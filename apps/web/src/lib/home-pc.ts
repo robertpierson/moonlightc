@@ -7,6 +7,7 @@ import { noToolSupport, type LocalMessage, type LocalTool } from "./local-chat";
 import type { UIMessage, UIMessageChunk } from "ai";
 import { BROWSER_TOOLS, callExtension, inPanel, type BrowserNow } from "./browser-ext";
 import { autoCount, effectiveLevel, levelNote, refusal, tabChanges } from "./agent-level";
+import type { ClaudePermission } from "./ask";
 import { claudePrompt, friendly, remember, sessions } from "./claude-code";
 import { fetchClaudeModels } from "./claude-code-models";
 import { getState, update } from "./store";
@@ -16,7 +17,8 @@ import { supabase } from "./supabase/client";
 // The PC still checks every request against what it allowed this device to do.
 
 // claudeTabs: the PC app is new enough to let Claude Code use a tab shared in this browser.
-type State = { device?: Device; client?: RemoteClient; tiers: Tier[]; connecting: boolean; error?: string; conn?: ReturnType<typeof getState>["connections"][number]; claudeTabs?: boolean; pcName?: string };
+// claudeLimits: it's new enough to keep Claude Code to looking only when this device asks for that.
+type State = { device?: Device; client?: RemoteClient; tiers: Tier[]; connecting: boolean; error?: string; conn?: ReturnType<typeof getState>["connections"][number]; claudeTabs?: boolean; claudeLimits?: boolean; pcName?: string };
 let state: State = { tiers: [], connecting: false };
 let channel: RealtimeChannel | undefined;
 const subs = new Set<() => void>();
@@ -61,13 +63,15 @@ export async function connectHomePc(device: Device, tiers: Tier[] = ["view", "co
     const models = (await pcModels(client, device.local_models)).map(homeModel);
     // Claude Code on the home PC (your own login there) works from here too.
     let claudeTabs = false;
+    let claudeLimits = false;
     if (r.tiers?.includes("chat")) {
-      const [cc, newest] = await Promise.all([client.call<{ installed: boolean; browser?: boolean }>("claude.status", {}, 30_000).catch(() => ({ installed: false, browser: false })), fetchClaudeModels()]);
+      const [cc, newest] = await Promise.all([client.call<{ installed: boolean; browser?: boolean; limits?: boolean }>("claude.status", {}, 30_000).catch(() => ({ installed: false, browser: false, limits: false })), fetchClaudeModels()]);
       claudeTabs = !!cc.browser;
+      claudeLimits = !!cc.limits;
       if (cc.installed) models.unshift(...newest.map((m) => ({ id: `claude-code:${m.id}`, name: `Claude Code · ${m.name}` })));
     }
     const conn = models.length && r.tiers?.includes("chat") ? { id: HOME_CONN, providerId: "home-pc", label: `Home PC (${device.name})`, apiKey: "", models, addedAt: Date.now() } : undefined;
-    set({ conn, claudeTabs, pcName: device.name });
+    set({ conn, claudeTabs, claudeLimits, pcName: device.name });
     showModels();
   } catch (e) {
     if (ch) leaveChannel(ch);
@@ -262,7 +266,7 @@ async function localTurns(c: RemoteClient, model: string, plain: LocalMessage[],
 
 /** A chat reply from a model on the home PC, streamed back over the remote link in the AI SDK's format.
  * browser: tabs are shared with the AI in this browser. Claude Code uses them; other models get the page's text. */
-export function homeChatStream(modelId: string, messages: UIMessage[], signal?: AbortSignal, chatId = "", effort?: string, browser?: BrowserNow): ReadableStream<UIMessageChunk> {
+export function homeChatStream(modelId: string, messages: UIMessage[], signal?: AbortSignal, chatId = "", effort?: string, browser?: BrowserNow, permission?: ClaudePermission): ReadableStream<UIMessageChunk> {
   const claude = modelId.startsWith("claude-code:");
   const key = `home:${chatId}`;
   return new ReadableStream<UIMessageChunk>({
@@ -270,7 +274,7 @@ export function homeChatStream(modelId: string, messages: UIMessage[], signal?: 
       if (!state.client) await linkHomePcModels().catch(() => {});
       const c = state.client;
       if (!c || !state.tiers.includes("chat")) {
-        ctl.enqueue({ type: "error", errorText: "Your home PC isn't connected. In Agent, tap \"Let AI use it\" first." });
+        ctl.enqueue({ type: "error", errorText: "Your home PC isn't connected. In Cloud, tap \"Let AI use it\" first." });
         ctl.close();
         return;
       }
@@ -310,9 +314,10 @@ export function homeChatStream(modelId: string, messages: UIMessage[], signal?: 
         .filter((m) => m.content);
       try {
         if (claude) {
+          if ((permission === "plan" || permission === "ask") && !state.claudeLimits) throw new Error("Update Stjarna on your home PC first. The version there can't keep Claude Code to looking only.");
           const tools = !!browser && !!state.claudeTabs;
           const ask = claudePrompt(messages, sessions()[key]);
-          await c.call("claude", { model: modelId.slice("claude-code:".length), prompt: browser ? `${aboutTab(browser, tools)}\n\n${ask}` : ask, browser: tools || undefined, session: sessions()[key], effort, reqId }, 30_000);
+          await c.call("claude", { model: modelId.slice("claude-code:".length), prompt: browser ? `${aboutTab(browser, tools)}\n\n${ask}` : ask, browser: tools || undefined, session: sessions()[key], effort, permission, reqId }, 30_000);
           await finished;
         } else {
           offChat();
@@ -355,7 +360,7 @@ export const homeScreenOn = () => !!state.client && state.tiers.includes("view")
 /** The AI's computer tool, run on the home PC: screenshots come back as pictures; clicks use their pixels. */
 export async function runHomeScreen(a: { action: string; ms?: number; [k: string]: unknown }) {
   const c = state.client;
-  if (!c || !homeScreenOn()) throw new Error("The home PC's screen isn't shared. Connect it at the top of Agent.");
+  if (!c || !homeScreenOn()) throw new Error("The home PC's screen isn't shared. Connect it at the top of Cloud.");
   if (a.action === "wait") await new Promise((r) => setTimeout(r, Math.min(5000, Number(a.ms ?? 1000))));
   else if (a.action !== "screenshot") await c.call("input", a, 30_000);
   if (a.action !== "screenshot") await new Promise((r) => setTimeout(r, 400));
@@ -387,7 +392,7 @@ export const homeToolNeedsOk = (name: string) => name === "pc_write_file" || nam
 
 export async function runHomeTool(name: string, input: Record<string, unknown>) {
   const c = state.client;
-  if (!c) throw new Error("The home PC isn't connected. Connect it at the top of Agent.");
+  if (!c) throw new Error("The home PC isn't connected. Connect it at the top of Cloud.");
   const path = String(input.path ?? "");
   switch (name) {
     case "pc_list_files":
