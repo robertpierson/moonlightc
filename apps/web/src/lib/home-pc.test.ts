@@ -87,6 +87,15 @@ describe("home PC tools", () => {
     expect(calls.find(([m]) => m === "chat")?.[1]).toMatchObject({ model: "llama3", messages: [{ role: "user", content: "hello" }] });
   });
 
+  it("won't ask an older PC app to only look, since it can't promise that", async () => {
+    calls.length = 0;
+    const reader = homeChatStream("claude-code:sonnet", [{ id: "1", role: "user", parts: [{ type: "text", text: "fix" }] }], undefined, "c0", undefined, undefined, "plan").getReader();
+    const chunks: { type: string; errorText?: string }[] = [];
+    for (let r = await reader.read(); !r.done; r = await reader.read()) chunks.push(r.value as (typeof chunks)[number]);
+    expect(chunks.find((c) => c.type === "error")?.errorText).toMatch(/Update Stjarna on your home PC/);
+    expect(calls.some(([m]) => m === "claude")).toBe(false);
+  });
+
   it("keeps each Claude Code step on its own line", async () => {
     const reader = homeChatStream("claude-code:sonnet", [{ id: "1", role: "user", parts: [{ type: "text", text: "fix" }] }], undefined, "c1").getReader();
     let text = "";

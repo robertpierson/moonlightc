@@ -26,10 +26,10 @@ const yes = /^\s*(?:(?:yes|yep|yeah|yup|okay|ok|sure|go ahead|go|do it|approved?
 export function claudePermission(t?: HubTask): ClaudePermission {
   const level = agentLevel();
   if (level === "auto" || level === "bypass") return "auto";
-  const [asked, said] = (t?.job?.log ?? []).slice(-2);
-  const approved = asked?.from === "moonc" && /go ahead with this plan\?\W*$/i.test(asked.text) && said?.from === "you" && yes.test(said.text);
-  return level === "plan" && approved ? "auto" : "plan";
+  return level === "plan" && t?.job?.approved ? "auto" : "plan";
 }
+/** A yes counts only for the plan question the job is waiting on right now. */
+export const approves = (j: HubTask["job"], reply?: string) => j?.state === "needs_you" && /go ahead with this plan\?\W*$/i.test(j.question ?? "") && yes.test(reply ?? "");
 
 /** How many jobs run at once. More wait their turn. */
 const AT_ONCE = 2;
@@ -47,6 +47,8 @@ export function workPrompt(t: HubTask) {
   const job = t.job;
   const log = (job?.log ?? []).map((l) => `${l.from === "you" ? "They said" : "You asked"}: ${l.text}`).join("\n");
   const back = (job?.parts ?? []).filter((p) => p.result);
+  // Their last word was a yes, but not to a plan of this run: plan again and ask.
+  const lapsed = !job?.approved && yes.test(job?.log?.at(-1)?.text ?? "");
   const last = (job?.rounds ?? 0) >= ROUNDS;
   const split = `Reply with only 2 to 4 lines, each starting with PART: then a short title, then " :: ", then everything that helper needs to know. Helpers work at the same time and can't see this, the person or each other.`;
   return [
@@ -59,7 +61,7 @@ export function workPrompt(t: HubTask) {
     memories(t),
     // Plan first: the job comes back as a plan to approve; their answer either approves it or changes it.
     agentLevel() === "plan" && !back.length
-      ? log
+      ? log && !lapsed
         ? `The person's permission level is Plan first. If their latest answer approves your plan, do the work now and give the finished result. If the plan has parts that can be done at the same time, split it between helpers. ${split} If their answer asks for changes, give the changed plan and end with one line that starts with QUESTION: Should I go ahead with this plan?`
         : `The person's permission level is Plan first, so don't do the job yet. Give a short numbered plan of how you'd do it, and end with one line that starts with QUESTION: Should I go ahead with this plan?`
       : back.length
@@ -226,6 +228,9 @@ async function lead(m: Picked, id: string, stop: AbortSignal, onText: (d: string
     restart();
     const out = await askFor(m, t, workPrompt(t), `job-${id}`, stop, onText, restart);
     const { text, parts } = takeParts(out);
+    // Plan first hands out nothing before the yes: the split it wants is the plan to approve.
+    if (parts.length && agentLevel() === "plan" && !t.job?.approved)
+      return `${text}\n\n${parts.map((p, i) => `${i + 1}. **${p.title}**: ${p.brief}`).join("\n")}\n\nQUESTION: Should I go ahead with this plan?`.trim();
     const rounds = t.job?.rounds ?? 0;
     if (!parts.length || rounds >= ROUNDS) return text || out;
     patchJob(id, { rounds: rounds + 1, parts: [...(t.job?.parts ?? []), ...parts.slice(0, 4).map((p) => ({ ...p, brief: p.brief.slice(0, 4000), state: "waiting" as const }))] });
@@ -262,7 +267,7 @@ async function run(t: HubTask) {
       postInbox({ from: "moonc", text: question, taskId: t.id, kind: "question", channel: t.job?.channel });
     } else {
       // The result has what the helpers found, so their own copies go.
-      patchJob(t.id, { state: "done", parts: job(t.id)?.job?.parts?.map((p) => ({ ...p, result: undefined })) });
+      patchJob(t.id, { state: "done", approved: undefined, parts: job(t.id)?.job?.parts?.map((p) => ({ ...p, result: undefined })) });
       postInbox({ from: "moonc", text: !result ? `Done: ${t.text}.` : result.length <= 500 ? `Done: ${t.text}.\n\n${result}` : `Done: ${t.text}. ${gist(result)}`, taskId: t.id, kind: "done", channel: t.job?.channel });
     }
     notify(question ? `Needs your answer: ${t.text}` : `Done: ${t.text}`);
@@ -270,7 +275,7 @@ async function run(t: HubTask) {
     const stopped = stop.signal.aborted;
     const kept = takeParts(running.get(t.id)?.text ?? "").text;
     if (stopped) {
-      patchJob(t.id, { state: "done" });
+      patchJob(t.id, { state: "done", approved: undefined });
       patch(t.id, () => ({ result: kept ? `${kept}\n\n(Stopped.)` : "Stopped before it wrote anything.", resultAt: Date.now() }));
     } else {
       patchJob(t.id, { state: "failed" });
@@ -313,11 +318,15 @@ export function startJob(title: string, brief: string, channel?: string, files?:
 /** Work on a task (a to-do, a failed job, or a job that got an answer). `reply` is what the person said on its page. */
 export function workOn(id: string, reply?: string) {
   if (running.has(id)) return;
-  patch(id, (t) => ({
-    done: false,
-    // Finished pieces of a job that broke off stay; failed ones get another go. A finished job starts fresh.
-    job: { brief: t.job?.brief ?? t.text, ...t.job, state: "waiting", question: undefined, rounds: 0, parts: t.job?.state === "done" ? undefined : t.job?.parts?.map((p) => (p.state === "done" ? p : { ...p, state: "waiting" as const })), log: reply ? [...(t.job?.log ?? []), { from: "you" as const, text: reply.slice(0, 4000), at: Date.now() }] : t.job?.log },
-  }));
+  patch(id, (t) => {
+    const approved = reply ? approves(t.job, reply) : t.job?.state === "failed" && t.job.approved;
+    return {
+      done: false,
+      // An approved plan starts clean: pieces handed out before the yes were never part of it.
+      // Finished pieces of a job that broke off stay; failed ones get another go. A finished job starts fresh.
+      job: { brief: t.job?.brief ?? t.text, ...t.job, state: "waiting", question: undefined, approved, rounds: 0, parts: t.job?.state === "done" || (reply && approved) ? undefined : t.job?.parts?.map((p) => (p.state === "done" ? p : { ...p, state: "waiting" as const })), log: reply ? [...(t.job?.log ?? []), { from: "you" as const, text: reply.slice(0, 4000), at: Date.now() }] : t.job?.log },
+    };
+  });
   pump();
 }
 

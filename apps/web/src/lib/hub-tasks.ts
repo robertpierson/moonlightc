@@ -45,6 +45,8 @@ export interface HubTask {
     startedAt?: number;
     /** The pieces it was split into, one helper each. Finished ones are kept, so a restart doesn't do them twice. */
     parts?: JobPart[];
+    /** The person said a plain yes to this run's plan (Plan first). A new answer, a finished job or a stop clears it. */
+    approved?: boolean;
     /** How many times work was handed out for this job. */
     rounds?: number;
     /** Text of the files sent along with the ask. */
