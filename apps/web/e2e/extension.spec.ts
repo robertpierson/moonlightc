@@ -168,8 +168,9 @@ test("permission levels decide what the AI may do in a tab, and Bypass needs the
 
   // Turning Bypass on: Stjarna's warning, then the extension's own window. After that, buying runs without asking.
   await pick(/^Bypass/);
+  ask = context.waitForEvent("page");
   await app.getByRole("button", { name: "Turn on Bypass" }).click();
-  prompt = await context.waitForEvent("page");
+  prompt = await ask;
   await slow(prompt.getByRole("heading")).toHaveText("Let the AI use your tabs without asking?");
   await answer(prompt, "Allow");
   await expect(level).toHaveText("Bypass");
