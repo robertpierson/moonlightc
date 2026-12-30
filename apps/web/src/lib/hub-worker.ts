@@ -20,13 +20,15 @@ export function workerModel(): Picked | undefined {
   return mine ? { ...mine.model, conn: mine.conn } : pickModel(undefined, SKIP);
 }
 
-const yes = /^\s*(yes|yep|yeah|yup|ok|okay|sure|go|do it|approved?|sounds good|looks good|perfect)\b/i;
-/** Claude Code can't stop to ask here, so it only changes things on Auto or Bypass, or once you said yes to its plan. */
+// The whole reply has to be a yes. "Ok but don't touch my files" is not one.
+const yes = /^\s*(?:(?:yes|yep|yeah|yup|okay|ok|sure|go ahead|go|do it|approved?|sounds good|looks good|perfect|please)[\s,.!]*)+$/i;
+/** Claude Code can't stop to ask here, so it only changes things on Auto or Bypass, or once you gave its plan a plain yes. */
 export function claudePermission(t?: HubTask): ClaudePermission {
   const level = agentLevel();
   if (level === "auto" || level === "bypass") return "auto";
-  const said = t?.job?.log?.findLast((l) => l.from === "you")?.text ?? "";
-  return level === "plan" && yes.test(said) ? "auto" : "plan";
+  const [asked, said] = (t?.job?.log ?? []).slice(-2);
+  const approved = asked?.from === "moonc" && /go ahead with this plan\?\W*$/i.test(asked.text) && said?.from === "you" && yes.test(said.text);
+  return level === "plan" && approved ? "auto" : "plan";
 }
 
 /** How many jobs run at once. More wait their turn. */

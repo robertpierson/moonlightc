@@ -39,12 +39,13 @@ describe("a background job", () => {
     expect(passing("Incorrect API key provided")).toBe(false);
   });
   it("lets Claude Code change things only on Auto, or after a yes to its plan", () => {
-    const t = (text?: string) => ({ id: "1", text: "x", createdAt: 0, job: { brief: "b", state: "waiting" as const, log: text ? [{ from: "you" as const, text, at: 0 }] : [] } });
+    const t = (text?: string, asked = "Should I go ahead with this plan?") => ({ id: "1", text: "x", createdAt: 0, job: { brief: "b", state: "waiting" as const, log: text ? [{ from: "moonc" as const, text: asked, at: 0 }, { from: "you" as const, text, at: 1 }] : [] } });
     expect(claudePermission(t("yes"))).toBe("plan"); // Ask before risky steps: it can't ask here, so it only looks
     level.now = "plan";
     expect(claudePermission(t())).toBe("plan");
-    expect(claudePermission(t("no, change step 2"))).toBe("plan");
-    expect(claudePermission(t("Yes, go ahead"))).toBe("auto");
+    for (const no of ["no, change step 2", "ok but don't touch my files", "go back and redo step 2", "sure, which files?", "yes\nbut only step 1"]) expect(claudePermission(t(no))).toBe("plan");
+    expect(claudePermission(t("yes", "Do you want prices on the page?"))).toBe("plan"); // a yes to something else
+    for (const ok of ["Yes, go ahead", "ok", "Sounds good!"]) expect(claudePermission(t(ok))).toBe("auto");
     level.now = "auto";
     expect(claudePermission()).toBe("auto");
     level.now = "risky";
