@@ -2,6 +2,17 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.7.0",
+    date: "December 29, 2026",
+    title: "More than one window",
+    items: [
+      "Open as many MoonlightC windows as you like on your PC. Run Claude in one and a model on your PC in the other.",
+      "Press Ctrl+N, or pick New window in the arrow menu beside New session, the tray menu or the taskbar menu.",
+      "Open any chat in its own window from its three dots menu.",
+      "Every window shares your chats, keys and settings. Each one keeps its own model.",
+    ],
+  },
+  {
     version: "0.6.99",
     date: "December 29, 2026",
     title: "A calmer Agent and a clear window",

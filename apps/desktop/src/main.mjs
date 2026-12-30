@@ -28,6 +28,10 @@ const devURL = process.env.MOONC_DEV_URL; // e.g. http://localhost:3000 while de
 let appURL = devURL;
 let server;
 let win;
+/** Windows opened with New window. `win` stays the main one: it lives in the tray and does the background work. */
+const extras = new Set();
+/** The window you used last, where links coming back from the browser go. */
+let front;
 let quick;
 let mini;
 let tray;
@@ -256,76 +260,129 @@ const clearOn = () => process.platform === "win32" && fs.existsSync(clearFile())
 /** @type {Electron.BrowserWindowConstructorOptions} */
 const CLEAR_WINDOW = { transparent: true, frame: false, titleBarStyle: "hidden", titleBarOverlay: { color: "#00000000", symbolColor: "#8b93a7", height: 36 }, backgroundColor: "#00000000" };
 
-function createWindow(page = "/app", show = !testRun && !startHidden) {
+function createWindow(page = "/app", show = !testRun && !startHidden, extra = false) {
   const clear = clearOn();
-  win = new BrowserWindow({
+  const w = new BrowserWindow({
     width: 1280, height: 840, minWidth: 360, minHeight: 500, backgroundColor: "#0e1220", title: "MoonlightC", icon: windowIcon(), autoHideMenuBar: true, show,
     ...(clear && CLEAR_WINDOW),
-    webPreferences: { ...webPreferences, backgroundThrottling: false, additionalArguments: clear ? ["--moonc-clear"] : [] },
+    webPreferences: { ...webPreferences, backgroundThrottling: false, additionalArguments: [clear && "--moonc-clear", extra && "--moonc-extra"].filter(Boolean) },
   });
-  if (clear) gel(win, health.log);
-  lockDown(win);
-  const loaded = win.loadURL(appURL + page).catch(() => {});
-  health.watchWindow(win);
-  win.on("session-end", () => health.skipKeeper());
+  if (extra) extras.add(w);
+  else win = w;
+  w.on("focus", () => (front = w));
+  if (clear) gel(w, health.log);
+  lockDown(w);
+  const loaded = w.loadURL(appURL + page).catch(() => {});
+  health.watchWindow(w);
+  w.on("session-end", () => health.skipKeeper());
   // Settings has unsaved changes: ask instead of silently refusing to quit. Never with a blocking box (that froze the
   // whole app, remote control included, until someone at the PC clicked it), and never while the window is hidden.
   let discard = false;
-  win.webContents.on("will-prevent-unload", (e) => {
-    if (testRun || discard || !win.isVisible()) return e.preventDefault();
+  let closing = false;
+  w.webContents.on("will-prevent-unload", (e) => {
+    if (testRun || discard || !w.isVisible()) return e.preventDefault();
     const wasQuitting = quitting;
     quitting = false;
     dialog
-      .showMessageBox(win, { type: "question", buttons: [wasQuitting ? "Quit and discard" : "Discard", "Cancel"], defaultId: 1, cancelId: 1, title: "Unsaved changes", message: "You have unsaved changes in Settings. Discard them?" })
+      .showMessageBox(w, { type: "question", buttons: [wasQuitting ? "Quit and discard" : "Discard", "Cancel"], defaultId: 1, cancelId: 1, title: "Unsaved changes", message: "You have unsaved changes in Settings. Discard them?" })
       .then(({ response }) => {
-        if (response !== 0) return;
+        if (response !== 0) return void (closing = false);
         discard = true;
         if (wasQuitting) {
           quitting = true;
           app.quit();
-        } else win.webContents.reload();
+        } else if (closing) w.close();
+        else w.webContents.reload();
       });
   });
-  win.on("close", (e) => {
+  if (extra) {
+    let sure = false;
+    w.on("close", (e) => {
+      closing = true;
+      if (quitting || sure || testRun || !inUse(w.webContents)) return;
+      // Its terminals and Claude Code would have nowhere to show, so they stop with it.
+      e.preventDefault();
+      dialog
+        .showMessageBox(w, { type: "question", buttons: ["Stop it and close", "Cancel"], defaultId: 1, cancelId: 1, title: "Something is still running", message: "Closing this window stops its terminals and Claude Code. Close it?" })
+        .then(({ response }) => {
+          closing = sure = response === 0;
+          if (sure) w.close();
+        });
+    });
+    const contents = w.webContents;
+    w.on("closed", () => {
+      extras.delete(w);
+      if (front === w) front = undefined;
+      stopWork(contents);
+    });
+    return { w, loaded };
+  }
+  w.on("close", (e) => {
     // Closing the window keeps MoonlightC in the tray (so the hotkey still works). Quit from the tray menu.
     // With Always on, the X does nothing: the window stays open.
     if (!quitting) {
       e.preventDefault();
-      if (!health.keepRunning()) win.hide();
+      if (!health.keepRunning()) w.hide();
     }
   });
   // Always on also means the window is open after a restart, without taking focus from whatever you're doing.
-  if (!testRun && !show && startHidden && page === "/app" && health.keepRunning()) win.showInactive();
-  return loaded;
+  if (!testRun && !show && startHidden && page === "/app" && health.keepRunning()) w.showInactive();
+  return { w, loaded };
+}
+
+const lastUsed = () => (front && !front.isDestroyed() ? front : win);
+/** The window a page is asking from, so its questions show on top of it. */
+const windowOf = (e) => BrowserWindow.fromWebContents(e.sender) ?? win;
+
+/** Another MoonlightC window beside the ones open, on that chat if one is named. They share chats, keys and settings. */
+function newWindow(chatId) {
+  if (!win) return;
+  const from = lastUsed().getNormalBounds();
+  const { w } = createWindow(typeof chatId === "string" && /^[\w-]{1,80}$/.test(chatId) ? `/app?chat=${chatId}` : "/app", false, true);
+  w.setBounds({ ...from, x: from.x + 32, y: from.y + 32 });
+  if (!testRun) w.show();
 }
 
 /** Claude Code, a terminal, the AI using this PC, or a device controlling it. */
-const inUse = () => claudeRuns.size > 0 || terminals.count() > 0 || computer.status().active || remote.state().some((s) => s.tiers.some((t) => t !== "chat"));
+const inUse = (sender) =>
+  [...claudeRuns.values()].some((c) => !sender || c.sender === sender) ||
+  terminals.count(sender) > 0 ||
+  (computer.status().active && (!sender || computerBy === sender)) ||
+  (!sender && remote.state().some((s) => s.tiers.some((t) => t !== "chat")));
+/** Stops what one window (or every window) has running. */
+function stopWork(sender) {
+  for (const c of claudeRuns.values()) if (!sender || c.sender === sender) stopClaude(c.child);
+  if (!sender || computerBy === sender) computer.stop("window closed");
+  terminals.killAll(sender);
+}
+/** The page whose AI is using this PC. */
+let computerBy;
 
-/** Clear on or off, right away: the new window loads out of sight, takes the old one's place, then the old one goes. */
-async function setClear(on) {
+/** Clear on or off, right away: new windows load out of sight, take the old ones' places, then the old ones go. */
+async function setClear(on, asker) {
   if (on === clearOn()) return true;
   // The page that shows this work is about to close, so it must not carry on where nobody can see or stop it.
   if (inUse()) {
-    const { response } = await dialog.showMessageBox(win, { type: "question", buttons: ["Stop it and switch", "Cancel"], defaultId: 1, cancelId: 1, title: "Something is still running", message: "Changing Clear window stops your terminals, Claude Code and remote control. Switch now?" });
+    const { response } = await dialog.showMessageBox(asker, { type: "question", buttons: ["Stop it and switch", "Cancel"], defaultId: 1, cancelId: 1, title: "Something is still running", message: "Changing Clear window stops your terminals, Claude Code and remote control. Switch now?" });
     if (response !== 0) return false;
   }
   if (on) fs.writeFileSync(clearFile(), "{}");
   else fs.rmSync(clearFile(), { force: true });
-  const old = win;
-  const loaded = createWindow("/app?open=settings&section=appearance", false);
-  const next = win;
-  next.setBounds(old.getNormalBounds());
-  await Promise.race([loaded, new Promise((r) => setTimeout(r, 10_000))]);
-  if (old.isVisible()) {
-    if (old.isMaximized()) next.maximize();
-    next.show();
+  const swaps = [win, ...extras].map((old) => {
+    const next = createWindow(old === asker ? "/app?open=settings&section=appearance" : "/app", false, extras.has(old));
+    next.w.setBounds(old.getNormalBounds());
+    return { old, ...next };
+  });
+  await Promise.race([Promise.all(swaps.map((s) => s.loaded)), new Promise((r) => setTimeout(r, 10_000))]);
+  // The one you're looking at comes up last, on top.
+  for (const { old, w } of swaps.sort((a, b) => Number(a.old === asker) - Number(b.old === asker))) {
+    if (old.isDestroyed() || !old.isVisible()) continue;
+    if (old.isMaximized()) w.maximize();
+    w.show();
   }
-  for (const child of claudeRuns.values()) stopClaude(child);
-  computer.stop("window changed");
-  terminals.killAll();
+  stopWork();
   remote.end(undefined, "window changed");
-  old.destroy();
+  for (const { old } of swaps) if (!old.isDestroyed()) old.destroy();
   return true;
 }
 
@@ -338,7 +395,7 @@ function toggleQuickAsk() {
     }
     return;
   }
-  quick = new BrowserWindow({ width: 720, height: 520, frame: false, alwaysOnTop: true, skipTaskbar: true, show: false, backgroundColor: "#0e1220", webPreferences });
+  quick = new BrowserWindow({ width: 720, height: 520, frame: false, alwaysOnTop: true, skipTaskbar: true, show: false, backgroundColor: "#0e1220", webPreferences: { ...webPreferences, additionalArguments: ["--moonc-extra"] } });
   lockDown(quick);
   quick.loadURL(appURL + "/app?quick=1");
   quick.once("ready-to-show", () => quick.show());
@@ -388,6 +445,7 @@ function trayMenu() {
   tray?.setContextMenu(
     Menu.buildFromTemplate([
       { label: "Open MoonlightC", click: () => (win.show(), win.focus()) },
+      { label: "New window", click: () => newWindow() },
       { label: "Quick ask (Alt+Space)", click: toggleQuickAsk },
       { type: "separator" },
       // With "Always on", closing means it comes straight back.
@@ -429,12 +487,12 @@ const handle = (channel, fn) =>
 ipcMain.on("version", (e) => (e.returnValue = app.getVersion()));
 handle("hardware", () => hardware());
 handle("keys:scan", () => scanKeys());
-handle("mcp:approve", async (_e, command, args) => {
+handle("mcp:approve", async (e, command, args) => {
   command = String(command);
   args = Array.isArray(args) ? args.map(String) : [];
   const list = readAllowlist();
   if (list.some((x) => x.command === command && JSON.stringify(x.args) === JSON.stringify(args))) return true;
-  const { response } = await dialog.showMessageBox(win, {
+  const { response } = await dialog.showMessageBox(windowOf(e), {
     type: "warning",
     buttons: ["Allow", "Cancel"],
     defaultId: 1,
@@ -450,14 +508,14 @@ Only allow programs you trust. The AI will be able to use the tools this program
   return true;
 });
 handle("files:grants", () => readGrants());
-handle("files:grant", async () => {
+handle("files:grant", async (e) => {
   // Tests can't click the native picker; unpackaged test runs may name the folder instead.
   const testDir = !app.isPackaged && process.env.MOONC_E2E_GRANT_DIR;
-  const r = testDir ? { canceled: false, filePaths: [testDir] } : await dialog.showOpenDialog(win, { title: "Choose a folder the AI can use", properties: ["openDirectory"] });
+  const r = testDir ? { canceled: false, filePaths: [testDir] } : await dialog.showOpenDialog(windowOf(e), { title: "Choose a folder the AI can use", properties: ["openDirectory"] });
   if (r.canceled || !r.filePaths[0]) return readGrants();
   const folder = fs.realpathSync.native(r.filePaths[0]);
   if (folder === path.parse(folder).root) {
-    await dialog.showMessageBox(win, { type: "warning", message: "Pick a specific folder, not a whole drive." });
+    await dialog.showMessageBox(windowOf(e), { type: "warning", message: "Pick a specific folder, not a whole drive." });
     return readGrants();
   }
   const list = readGrants().filter((g) => g !== folder);
@@ -491,12 +549,15 @@ handle("engine:size", (_e, name) => engine.resolveSize(String(name)));
 handle("engine:download", (e, name) => engine.downloadModel(String(name), (p) => tell(e, "engine:download-progress", p)));
 handle("engine:cancel", (_e, name) => engine.cancelDownload(String(name)));
 handle("engine:remove", (_e, id) => engine.removeModel(String(id)));
-handle("computer:start", (_e, task, level) => computer.start(win, task, level));
+handle("computer:start", (e, task, level) => {
+  computerBy = e.sender;
+  return computer.start(windowOf(e), task, level);
+});
 handle("computer:bypass", () => computer.bypassOk());
-handle("computer:allowBypass", () => computer.allowBypass(win));
+handle("computer:allowBypass", (e) => computer.allowBypass(windowOf(e)));
 handle("computer:bypassOff", () => computer.bypassOff());
 handle("computer:stop", () => computer.stop("stopped in the app"));
-handle("computer:act", (_e, a) => computer.act(win, a ?? {}));
+handle("computer:act", (e, a) => computer.act(windowOf(e), a ?? {}));
 handle("computer:status", () => computer.status());
 handle("computer:audit", () => computer.readAudit());
 computer.onState((st) => BrowserWindow.getAllWindows().forEach((w) => !w.isDestroyed() && w.webContents.send("computer:state", st)));
@@ -704,7 +765,7 @@ handle("update:status", () => updater.status());
 handle("extension:open", () => (syncExtension(true), shell.openPath(extensionFolder())));
 handle("update:check", () => updater.check());
 handle("update:install", () => updater.install(() => (health.skipKeeper(), (quitting = true), app.quit())));
-updater.onChange((s) => win?.webContents.send("update:status", s));
+updater.onChange((s) => [win, ...extras].forEach((w) => w?.webContents.send("update:status", s)));
 
 handle("claude:limits", async () => {
   try {
@@ -772,7 +833,7 @@ handle("claude:run", async (e, id, prompt, sessionId, model, effort, permission,
     args.push("--mcp-config", process.platform === "win32" ? `"${bridgeFile}"` : bridgeFile, "--strict-mcp-config", "--allowedTools", "mcp__moonlightc");
   }
   const child = spawn(CLAUDE, args, { cwd, env, shell: process.platform === "win32", windowsHide: true });
-  claudeRuns.set(id, child);
+  claudeRuns.set(id, { child, sender: e.sender });
   let rest = "";
   child.stdout.on("data", (d) => {
     const lines = (rest + d).split(/\r?\n/);
@@ -791,8 +852,8 @@ handle("claude:run", async (e, id, prompt, sessionId, model, effort, permission,
   return true;
 });
 handle("claude:stop", (_e, id) => {
-  const child = claudeRuns.get(id);
-  if (child) stopClaude(child);
+  const run = claudeRuns.get(id);
+  if (run) stopClaude(run.child);
   return true;
 });
 function stopClaude(child) {
@@ -808,9 +869,9 @@ handle("clipboard:key", async () => {
   return /^[\w.-]{16,300}$/.test(t) ? t : null;
 });
 handle("remote:trusted", () => remote.trusted());
-handle("remote:setTrusted", async (_e, on) => {
+handle("remote:setTrusted", async (e, on) => {
   if (on && !testRun) {
-    const { response } = await dialog.showMessageBox(win, {
+    const { response } = await dialog.showMessageBox(windowOf(e), {
       type: "warning",
       buttons: ["Trust my devices", "Cancel"],
       defaultId: 1,
@@ -833,8 +894,8 @@ on("terminals:write", (_e, id, data) => terminals.write(id, data));
 on("terminals:resize", (_e, id, cols, rows) => terminals.resize(id, cols, rows));
 on("terminals:kill", (_e, id) => terminals.kill(id));
 handle("projects:folders", () => projects.folders());
-handle("projects:add", async () => {
-  const r = await dialog.showOpenDialog(win, { title: "Choose a folder for My AI Projects to scan", properties: ["openDirectory"] });
+handle("projects:add", async (e) => {
+  const r = await dialog.showOpenDialog(windowOf(e), { title: "Choose a folder for My AI Projects to scan", properties: ["openDirectory"] });
   return r.canceled ? projects.folders() : projects.addFolder(r.filePaths[0]);
 });
 handle("projects:remove", (_e, p) => projects.removeFolder(p));
@@ -868,7 +929,8 @@ handle("settings:keepRunning", (_e, on) => {
   trayMenu();
   return now;
 });
-handle("settings:clearWindow", (_e, on) => setClear(!!on));
+handle("settings:clearWindow", (e, on) => setClear(!!on, windowOf(e)));
+handle("window:new", (_e, chatId) => newWindow(chatId));
 const MINI_VIEWS = ["chat", "cowork", "code", "projects", "studio", "settings"];
 handle("mini:open", (_e, view) => {
   mini?.hide();
@@ -889,8 +951,8 @@ handle("open-external", (_e, url) => {
   return shell.openExternal(url);
 });
 handle("open-path", (_e, p, editor) => projects.openPath(p, editor));
-handle("files:saveProject", async (_e, name, files) => {
-  const r = await dialog.showOpenDialog(win, { title: "Choose where to save the project", properties: ["openDirectory", "createDirectory"] });
+handle("files:saveProject", async (e, name, files) => {
+  const r = await dialog.showOpenDialog(windowOf(e), { title: "Choose where to save the project", properties: ["openDirectory", "createDirectory"] });
   if (r.canceled) return null;
   const folder = path.join(r.filePaths[0], String(name).replace(/[^\w\- ]+/g, "").trim() || "project");
   for (const [p, content] of Object.entries(files ?? {})) {
@@ -909,7 +971,7 @@ handle("notify", (_e, title, body) => new Notification({ title, body }).show());
 let pendingLink = process.argv.find((a) => a.startsWith("moonlightc://"));
 app.on("open-url", (e, url) => {
   e.preventDefault();
-  if (win) win.webContents.send("deep-link", url);
+  if (win) lastUsed().webContents.send("deep-link", url);
   else pendingLink = url;
 });
 app.on("second-instance", (_e, argv) => onSecondCopy(argv));
@@ -919,10 +981,14 @@ function onSecondCopy(argv) {
   // "MoonlightC.exe --selftest": run the screen-capture self-test now (results in selftest-result.json).
   if (argv.includes("--selftest")) return void ((selftest ??= {}), runSelftest().catch(() => {}));
   if (argv.includes("--hidden")) return;
-  win?.show();
-  win?.focus();
+  if (argv.includes("--new-window")) return newWindow();
+  if (!win) return;
   const link = argv.find((a) => a.startsWith("moonlightc://"));
-  if (link) win?.webContents.send("deep-link", link);
+  // A sign-in coming back from the browser belongs to the window that started it.
+  const w = link ? lastUsed() : win;
+  w.show();
+  w.focus();
+  if (link) w.webContents.send("deep-link", link);
 }
 
 async function listenForSecondCopy() {
@@ -1001,6 +1067,8 @@ app.whenReady().then(async () => {
   handle("cli:reply", (_e, id, chunk) => cli.reply(id, chunk));
   if (app.isPackaged && !testRun) installCommand();
   if (!testRun) createTray();
+  // Right-click MoonlightC on the taskbar: New window.
+  if (process.platform === "win32" && app.isPackaged && !testRun) app.setUserTasks([{ program: process.execPath, arguments: "--new-window", iconPath: process.execPath, iconIndex: 0, title: "New window", description: "Open another MoonlightC window" }]);
   if (app.isPackaged && !testRun) health.keeperReady();
   if (pendingLink) win.webContents.once("did-finish-load", () => setTimeout(() => win.webContents.send("deep-link", pendingLink), 1500));
   if (!globalShortcut.register("Alt+Space", toggleQuickAsk)) console.warn("Alt+Space is taken by another app.");

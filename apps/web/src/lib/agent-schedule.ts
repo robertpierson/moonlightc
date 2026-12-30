@@ -5,6 +5,7 @@ import { describe as describeSchedule, nextRun, type Schedule } from "./schedule
 import { readHubTasks, taskState, type HubTask } from "./hub-tasks";
 import { postInbox, readInbox } from "./inbox";
 import { startJob } from "./hub-worker";
+import { onOtherWindow } from "./other-windows";
 
 // What the Agent does on its own, while MoonlightC is open: jobs that repeat, and a brief each morning.
 
@@ -69,6 +70,15 @@ export function writeBrief(p: Partial<BriefSetting>) {
   changed();
 }
 export const useBrief = () => useSyncExternalStore(subscribe, readBrief, () => DEFAULT_BRIEF);
+
+onOtherWindow(REPEATS, () => {
+  repeatsCache = undefined;
+  changed();
+});
+onOtherWindow(BRIEF, () => {
+  briefCache = undefined;
+  changed();
+});
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const dayOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

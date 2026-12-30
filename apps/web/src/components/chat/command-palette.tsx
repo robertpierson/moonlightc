@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowRight, KeyRound, MessageSquare, Moon, Plus, SunMoon, Settings } from "lucide-react";
+import { AppWindow, ArrowRight, KeyRound, MessageSquare, Moon, Plus, SunMoon, Settings } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState, useMemo } from "react";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
 import { currentLook } from "@/components/customize/look";
 import { matchShortcut } from "@/lib/customize";
+import { desktop } from "@/lib/desktop";
 import { visible } from "@/lib/chat-lock";
 import { useStore, type ModelRef } from "@/lib/store";
 
@@ -62,6 +63,11 @@ export function CommandPalette({ actions, sections = [] }: { actions: PaletteAct
           <CommandItem onSelect={run(actions.newChat)}>
             <Plus /> New session
           </CommandItem>
+          {desktop()?.newWindow && (
+            <CommandItem onSelect={run(() => void desktop()?.newWindow?.())}>
+              <AppWindow /> New window
+            </CommandItem>
+          )}
           <CommandItem onSelect={run(actions.openSettings)}>
             <Settings /> Settings
           </CommandItem>

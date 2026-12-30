@@ -45,18 +45,19 @@ export function create(sender, { command, cwd, cols, rows }) {
     sessions.delete(id);
     if (!sender.isDestroyed()) sender.send("terminals:exit", id, exitCode);
   });
-  sessions.set(id, p);
+  sessions.set(id, { p, sender });
   if (command) p.write(command + "\r");
   return { id, title: command ? command.split(" ")[0] : "Terminal" };
 }
 
-export const count = () => sessions.size;
-export const write = (id, data) => sessions.get(id)?.write(String(data));
-export const resize = (id, cols, rows) => sessions.get(id)?.resize(Math.max(20, cols | 0), Math.max(5, rows | 0));
+/** All of them, or only the ones one window opened. */
+export const count = (sender) => [...sessions.values()].filter((s) => !sender || s.sender === sender).length;
+export const write = (id, data) => sessions.get(id)?.p.write(String(data));
+export const resize = (id, cols, rows) => sessions.get(id)?.p.resize(Math.max(20, cols | 0), Math.max(5, rows | 0));
 export function kill(id) {
-  sessions.get(id)?.kill();
+  sessions.get(id)?.p.kill();
   sessions.delete(id);
 }
-export function killAll() {
-  for (const id of [...sessions.keys()]) kill(id);
+export function killAll(sender) {
+  for (const [id, s] of [...sessions]) if (!sender || s.sender === sender) kill(id);
 }

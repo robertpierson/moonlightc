@@ -8,6 +8,7 @@ import type { ClaudePlugin } from "./claude-plugins";
 import type { UIMessage } from "ai";
 import { useSyncExternalStore } from "react";
 import { clearFullCopy, loadFullCopy, restoreFiles, saveFullCopy } from "./full-copy";
+import { onOtherWindow } from "./other-windows";
 import type { Distro, Look } from "./customize";
 import type { Automation } from "@/components/desktop/automation-runner";
 import type { InstalledMod } from "./mods";
@@ -227,7 +228,8 @@ const listeners = new Set<() => void>();
 const bridge = () => (typeof window === "undefined" ? undefined : window.moonc);
 const secretOf = (id: string) => `key:${id}`;
 
-function load() {
+/** `before` is what this window had, when another window just saved. */
+function load(before?: State) {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   let full: number | undefined;
@@ -237,6 +239,12 @@ function load() {
     full = _full;
   } catch {
     state = empty;
+  }
+  // The keychain fills in what storage leaves out, a moment later (below).
+  const fromStorage = state;
+  if (before) {
+    const keys = new Map(before.connections.map((c) => [c.id, c.apiKey]));
+    state = restoreFiles({ ...state, connections: state.connections.map((c) => ({ ...c, apiKey: c.apiKey || (keys.get(c.id) ?? "") })) }, before);
   }
   // Storage was full last time: the pictures and PDFs it couldn't keep wait in the bigger copy.
   if (full) {
@@ -251,10 +259,13 @@ function load() {
   }
   const b = bridge();
   if (b) {
-    // Fill keys in from the keychain, then rewrite storage without them (also migrates older plain-text keys).
-    Promise.all([
-      ...state.connections.map(async (c) => ({ ...c, apiKey: c.apiKey || ((await b.secrets.get(secretOf(c.id))) ?? "") })),
-    ]).then(async (connections) => {
+    // Fill keys in from the keychain. Storage is rewritten only to move older plain-text keys out of it: writing it
+    // every time would make two open windows answer each other forever.
+    const plain = !!(fromStorage.connections.some((c) => c.apiKey) || fromStorage.searchKey?.key || fromStorage.xToken?.token || fromStorage.mcpServers?.some((m) => m.token) || Object.values(fromStorage.oauth ?? {}).some((a) => a?.accessToken));
+    Promise.all(
+      fromStorage.connections.map(async (c) => [c.id, c.apiKey || ((await b.secrets.get(secretOf(c.id))) ?? "")] as const),
+    ).then(async (found) => {
+      const keys = new Map(found);
       const searchKey = state.searchKey && { ...state.searchKey, key: state.searchKey.key || ((await b.secrets.get("search")) ?? "") };
       const mcpServers =
         state.mcpServers &&
@@ -281,7 +292,10 @@ function load() {
         oauth[id] = { ...acc, accessToken: t.a, refreshToken: t.r };
       }
       const xToken = state.xToken && { ...state.xToken, token: state.xToken.token || ((await b.secrets.get("x")) ?? "") };
-      update((s) => ({ ...s, connections, searchKey, mcpServers, oauth, xToken }));
+      const fill = (s: State): State => ({ ...s, connections: s.connections.map((c) => ({ ...c, apiKey: keys.get(c.id) || c.apiKey })), searchKey, mcpServers, oauth, xToken });
+      if (plain) return update(fill);
+      state = fill(state);
+      listeners.forEach((l) => l());
     });
   }
 }
@@ -368,6 +382,7 @@ export function update(fn: (s: State) => State) {
   load();
   const prev = state;
   state = fn(state);
+  noteChats(prev);
   try {
     persist(prev);
     lastProblem = undefined;
@@ -388,18 +403,44 @@ export function update(fn: (s: State) => State) {
 
 export function subscribe(l: () => void) {
   listeners.add(l);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key !== KEY) return;
-    loaded = false;
-    load();
-    l();
-  };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(l);
-    window.removeEventListener("storage", onStorage);
-  };
+  return () => void listeners.delete(l);
 }
+
+// ---------- More than one window ----------
+// Every window saves the whole state, so two saving in the same moment could drop one's newest message. Each window
+// remembers the chats it just changed and puts back any that another window's save left out or had an older copy of.
+const JUST_NOW = 5000;
+const mine = new Map<string, { chat: Chat; at: number }>();
+function noteChats(prev: State) {
+  if (prev.chats === state.chats) return;
+  const at = Date.now();
+  const before = new Set(prev.chats);
+  const now = new Set(state.chats.map((c) => c.id));
+  for (const chat of state.chats) if (!before.has(chat)) mine.set(chat.id, { chat, at });
+  for (const [id, m] of mine) if (!now.has(id) || at - m.at > JUST_NOW) mine.delete(id);
+}
+
+onOtherWindow(KEY, () => {
+  const before = state;
+  // Settings edits you haven't saved yet stay in this window.
+  const edits = staged && Object.fromEntries(STAGED_KEYS.filter((k) => before[k] !== staged![k]).map((k) => [k, before[k]]));
+  loaded = false;
+  load(before);
+  // Each window keeps its own model, so picking one here doesn't change the other.
+  if (before.lastModel) state = { ...state, lastModel: before.lastModel };
+  if (edits) {
+    staged = pick(state);
+    state = { ...state, ...edits };
+  }
+  const lost = [...mine.values()].filter(({ chat, at }) => {
+    if (Date.now() - at > JUST_NOW || state.trash?.some((t) => t.id === chat.id)) return false;
+    const saved = state.chats.find((c) => c.id === chat.id);
+    return !saved || saved.updatedAt < chat.updatedAt;
+  });
+  if (!lost.length) return listeners.forEach((l) => l());
+  const ids = new Set(lost.map((m) => m.chat.id));
+  update((s) => ({ ...s, chats: [...lost.map((m) => m.chat), ...s.chats.filter((c) => !ids.has(c.id))] }));
+});
 
 export function useStore<T>(select: (s: State) => T): T {
   return useSyncExternalStore(

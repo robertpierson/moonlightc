@@ -1,11 +1,12 @@
 "use client";
 
-import { ChevronDown, FolderCode, FolderPlus, Settings2, ChevronRight, Copy, Download, FolderInput, FolderOpen, History, Link2, Lock, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search, Trash2, Undo2 } from "lucide-react";
+import { AppWindow, ChevronDown, FolderCode, FolderPlus, Settings2, ChevronRight, Copy, Download, FolderInput, FolderOpen, History, Link2, Lock, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
 import { shareChat } from "@/lib/share";
 import { hasPin, lockChat, visible } from "@/lib/chat-lock";
+import { desktop } from "@/lib/desktop";
 import { LockedChats, PinDialog } from "./locked";
 import { update } from "@/lib/store";
 import { accountsEnabled } from "@/lib/supabase/client";
@@ -135,6 +136,11 @@ export function ChatList({ chats, activeId, onSelect, onDeleted, showProject }: 
                   <DropdownMenuItem onSelect={() => setRenaming(c.id)}>
                     <Pencil /> Rename
                   </DropdownMenuItem>
+                  {desktop()?.newWindow && (
+                    <DropdownMenuItem onSelect={() => void desktop()?.newWindow?.(c.id)}>
+                      <AppWindow /> Open in new window
+                    </DropdownMenuItem>
+                  )}
                   {projects.length > 0 && (
                     <DropdownMenuSub>
                       <DropdownMenuSubTrigger>
@@ -327,6 +333,11 @@ export function Sidebar({
               {onNewCode && (
                 <DropdownMenuItem onSelect={onNewCode}>
                   <FolderCode /> New code project
+                </DropdownMenuItem>
+              )}
+              {desktop()?.newWindow && (
+                <DropdownMenuItem onSelect={() => void desktop()?.newWindow?.()}>
+                  <AppWindow /> New window <span className="ml-auto text-xs text-muted-foreground">{prettyShortcut("mod+n", mac)}</span>
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>

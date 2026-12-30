@@ -102,8 +102,16 @@ export const isRunning = (id: string) => running.has(id);
 const patch = (id: string, p: (t: HubTask) => Partial<HubTask>) => writeHubTasks(readHubTasks().map((t) => (t.id === id ? { ...t, ...p(t) } : t)));
 const patchJob = (id: string, p: Partial<NonNullable<HubTask["job"]>>) => patch(id, (t) => ({ job: { brief: t.job?.brief ?? t.text, ...t.job, state: t.job?.state ?? "waiting", ...p } }));
 
+// Stop pressed in one window reaches a job another window is running.
+const stops = typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel("moonc:stop-job");
+stops?.addEventListener("message", (e: MessageEvent<string | undefined>) => stopHere(e.data));
+
 /** Stop one job (or every running job). It keeps what it had written. */
 export function stopWork(id?: string) {
+  stopHere(id);
+  stops?.postMessage(id);
+}
+function stopHere(id?: string) {
   for (const [k, r] of running) if (!id || k === id) r.stop.abort();
 }
 
@@ -203,6 +211,11 @@ export function workOn(id: string, reply?: string) {
     job: { brief: t.job?.brief ?? t.text, ...t.job, state: "waiting", question: undefined, log: reply ? [...(t.job?.log ?? []), { from: "you" as const, text: reply.slice(0, 4000), at: Date.now() }] : t.job?.log },
   }));
   pump();
+}
+
+/** This window is closing: what it was working on goes back in line, and the main window picks it up. */
+export function releaseJobs() {
+  if (running.size) writeHubTasks(readHubTasks().map((t) => (running.has(t.id) && t.job ? { ...t, job: { ...t.job, state: "waiting" } } : t)));
 }
 
 /** After a reload, jobs that were running when the app closed start again. */

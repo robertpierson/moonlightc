@@ -715,6 +715,50 @@ test("the preview can go full screen in the app (CI only: shows a window)", asyn
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement), { timeout: 10_000 }).toBe(false);
 });
 
+test("New window: a second MoonlightC beside the first, sharing chats, and closing it leaves the first", async () => {
+  await openSection("chat");
+  await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
+  const open = async (go) => {
+    const opened = app.waitForEvent("window");
+    await go();
+    const w = await opened;
+    await expect(w.getByLabel("Message", { exact: true })).toBeVisible({ timeout: 30_000 });
+    return w;
+  };
+  const second = await open(async () => {
+    await page.getByRole("button", { name: "More ways to start" }).click();
+    await page.getByRole("menuitem", { name: /New window/ }).click();
+  });
+  // Only the main window does the background work, so reminders and automations happen once.
+  expect(await page.evaluate(() => window.moonc.extra)).toBe(false);
+  expect(await second.evaluate(() => window.moonc.extra)).toBe(true);
+  // A folder made in one shows up in the other.
+  await second.keyboard.press("Control+Shift+N");
+  await second.getByLabel("Folder name").fill("From window two");
+  await second.keyboard.press("Enter");
+  await expect(page.getByText("From window two").first()).toBeVisible();
+  // A chat opens in its own window, on that chat.
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem("moonc:v1") ?? "{}");
+    s.chats = [{ id: "two-windows", title: "Two windows", updatedAt: Date.now(), messages: [{ id: "m1", role: "user", parts: [{ type: "text", text: "hello from the first window" }] }] }, ...(s.chats ?? [])];
+    localStorage.setItem("moonc:v1", JSON.stringify(s));
+  });
+  await page.reload();
+  const third = await open(async () => {
+    await page.getByRole("button", { name: "Options for Two windows" }).click();
+    await page.getByRole("menuitem", { name: "Open in new window" }).click();
+  });
+  await expect(third.getByText("hello from the first window")).toBeVisible();
+  // Ctrl+N works too.
+  const fourth = await open(() => page.keyboard.press("Control+n"));
+  for (const w of [second, third, fourth]) {
+    expect(w.url()).toContain("/app");
+    await w.evaluate(() => window.close());
+    await expect.poll(() => w.isClosed()).toBe(true);
+  }
+  await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
+});
+
 // Clear window: what's behind MoonlightC really shows through it. Pictures of the real screen, so CI only.
 test("Clear window lets the desktop show through", async () => {
   test.skip(process.platform !== "win32" || !process.env.CI, "needs a Windows screen nobody is using");
