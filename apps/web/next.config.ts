@@ -36,8 +36,8 @@ const nextConfig: NextConfig = {
   // Signs the 5-minute location notes (lib/attest.ts). Only this site reads them back, so on Netlify each deploy makes
   // its own secret. Server code only, never in what browsers get.
   ...(process.env.NETLIFY ? { compiler: { defineServer: { "process.env.ATTEST_SECRET": randomBytes(32).toString("hex") } } } : {}),
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Plain files are made once, whole: no pages in parts. "use cache" stays for the release list.
+  ...(site ? { experimental: { useCache: true } } : { cacheComponents: true, partialPrefetching: true }),
   // Stjarna has no prices of its own, so /pricing goes to the answer about cost instead of a 404.
   ...(site ? {} : { redirects: async () => [{ source: "/pricing", destination: "/questions", permanent: false }], headers }),
   turbopack: {
