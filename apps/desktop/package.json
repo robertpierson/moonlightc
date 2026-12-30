@@ -1,7 +1,7 @@
 {
   "name": "@moonc/desktop",
   "productName": "MoonlightC",
-  "version": "0.7.9",
+  "version": "0.8.0",
   "private": true,
   "description": "Every AI in one place, with your own keys.",
   "author": "Stjarna contributors",
@@ -18,7 +18,7 @@
     "@jitsi/robotjs": "0.6.24",
     "koffi": "3.3.2",
     "node-pty": "1.1.0",
-    "systeminformation": "5.33.15"
+    "systeminformation": "5.33.16"
   },
   "devDependencies": {
     "@playwright/test": "1.64.0",

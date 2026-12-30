@@ -1,14 +1,16 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { openInAgent } from "@/lib/agent-channels";
+import { googleEventLink, useCalendarEvents, useCalendarLinks, type CalendarEvent } from "@/lib/calendar-links";
 import { describeRepeat, planRepeat, removeRepeat, useBrief, useRepeats, useZone, writeBrief, writeZone } from "@/lib/agent-schedule";
 import { readHubTasks, useHubTasks, writeHubTasks } from "@/lib/hub-tasks";
 import { addDays, fromZone, inZone, runsOn, weekday, type Schedule } from "@/lib/schedule";
+import { CalendarLinks } from "./calendar-links";
 
 const THIS_PC = "pc";
 const cityOf = (zone: string) => zone.split("/").pop()!.replace(/_/g, " ");
@@ -24,6 +26,10 @@ interface Item {
   done?: boolean;
   open?: () => void;
   remove?: () => void;
+  /** Its video call. */
+  join?: string;
+  /** From a calendar you linked. */
+  linked?: boolean;
 }
 
 /** Everything with a time: your to-dos, jobs that run by themselves, and the morning brief. Press a day to add to it. */
@@ -32,6 +38,20 @@ export function Calendar({ onBack }: { onBack: () => void }) {
   const tasks = useHubTasks();
   const repeats = useRepeats();
   const brief = useBrief();
+  const links = useCalendarLinks();
+  const events = useCalendarEvents();
+  const [linking, setLinking] = useState(false);
+  // Which days each event touches, worked out once per look at the calendars and not once per square.
+  const byDay = useMemo(() => {
+    const days = new Map<string, CalendarEvent[]>();
+    for (const e of events) {
+      const first = e.allDay ? e.start : inZone(new Date(e.start), zone).day;
+      // The end isn't part of it: a whole-day event ends on the next morning, and a party until midnight isn't on the next day.
+      const last = e.allDay ? addDays(e.end, -1) : inZone(new Date(Math.max(new Date(e.start).getTime(), new Date(e.end).getTime() - 1)), zone).day;
+      for (let d = first, n = 0; (d <= last || d === first) && n < 60; d = addDays(d, 1), n++) days.set(d, [...(days.get(d) ?? []), e]);
+    }
+    return days;
+  }, [events, zone]);
   const today = inZone(new Date(), zone).day;
   const [picked, setPicked] = useState(today);
   const [month, setMonth] = useState(today.slice(0, 7));
@@ -60,6 +80,17 @@ export function Calendar({ onBack }: { onBack: () => void }) {
           });
       if (brief.on) items.push({ id: "brief", time: brief.time, text: "Morning brief", note: "What's ready and what's due, every day", remove: () => writeBrief({ on: false }) });
     }
+    for (const e of byDay.get(day) ?? []) {
+      const at = e.allDay ? undefined : inZone(new Date(e.start), zone);
+      items.push({
+        id: `${e.from}:${e.id}:${day}`,
+        time: at?.day === day ? at.time : "",
+        text: e.title,
+        note: [links.length > 1 ? e.from : "", e.where && e.where !== e.join ? e.where : ""].filter(Boolean).join(", ") || undefined,
+        join: e.join,
+        linked: true,
+      });
+    }
     return items.sort((a, b) => a.time.localeCompare(b.time));
   };
 
@@ -80,6 +111,14 @@ export function Calendar({ onBack }: { onBack: () => void }) {
             ))}
           </SelectContent>
         </Select>
+        <Button size="sm" variant="outline" onClick={() => setLinking(true)}>
+          {links.length ? "Calendars" : "Add your calendar"}
+        </Button>
+        <Button size="sm" variant="outline" asChild>
+          <a href="https://meet.google.com/new" target="_blank" rel="noreferrer" title="Opens a new Google Meet call in your browser">
+            Start a Meet
+          </a>
+        </Button>
         <Button
           size="sm"
           variant="outline"
@@ -137,6 +176,7 @@ export function Calendar({ onBack }: { onBack: () => void }) {
         </div>
         <Day key={picked} day={picked} items={itemsOn(picked)} zone={zone} briefOff={!brief.on} />
       </div>
+      <CalendarLinks open={linking} onOpenChange={setLinking} />
     </div>
   );
 }
@@ -189,11 +229,27 @@ function Day({ day, items, zone, briefOff }: { day: string; items: Item[]; zone?
                 ) : (
                   <span className="truncate">{x.text}</span>
                 )}
-                {x.note && <span className="text-xs text-muted-foreground">{x.note}</span>}
+                {x.note && <span className="text-xs break-words text-muted-foreground">{x.note}</span>}
               </span>
-              <Button size="icon-sm" variant="ghost" aria-label={`Remove ${x.text}`} onClick={x.remove} className="size-6">
-                <X />
-              </Button>
+              {x.join && (
+                <Button size="xs" variant="outline" asChild>
+                  <a href={x.join} target="_blank" rel="noreferrer" aria-label={`Join ${x.text}`}>
+                    Join
+                  </a>
+                </Button>
+              )}
+              {!x.linked && x.id !== "brief" && x.time && !x.done && (
+                <Button size="icon-sm" variant="ghost" className="size-6" asChild>
+                  <a href={googleEventLink(x.text, fromZone(day, x.time, zone))} target="_blank" rel="noreferrer" aria-label={`Put ${x.text} in Google Calendar`} title="Put it in Google Calendar">
+                    <CalendarPlus />
+                  </a>
+                </Button>
+              )}
+              {x.remove && (
+                <Button size="icon-sm" variant="ghost" aria-label={`Remove ${x.text}`} onClick={x.remove} className="size-6">
+                  <X />
+                </Button>
+              )}
             </li>
           ))}
         </ul>

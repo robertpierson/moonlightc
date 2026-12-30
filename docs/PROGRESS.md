@@ -1,5 +1,16 @@
 STATUS: BUILDING
 
+## CC. Owner's two lists of 2026-12-30, night (0.8.0). Plan in PLAN.md
+- [x] New website: Home, Features, Download, Blog, Contact. No moon, Learn, Course or phone. PR 185, merged.
+- [x] Blog with eight posts, sitemap, RSS. How an AI adds a post: `apps/web/content/blog/README.md`
+- [x] Optional two minute tour in the app
+- [x] Email in Orbit (PC app only, IMAP and SMTP), own calendars by link, business connectors, Google tools. PR 186 (branch claude/orbit-mail). Not tried with a real mailbox or Google account.
+- [ ] PR 186: CI green, merge, look at the live pages
+- [ ] 0.8.0 as a private draft (`desktop.yml`), check the old-name copy of the installer is attached, install on the owner's PC. Public release needs the owner's word.
+- [ ] YouTube videos with a local voice, captions, thumbnails, titles. Uploading is the owner's.
+- [ ] Read the blog posts once with `unslop`
+Google sign-in in the PC app stays hidden until the repo has GOOGLE_DESKTOP_CLIENT_ID and GOOGLE_DESKTOP_CLIENT_SECRET (OWNER_TODO).
+
 ## BB. Owner's list of 2026-12-30, evening (0.7.8, branch claude/bring-chats, PR 184)
 Website (old design, pastels, plain files): code pushed; `site.yml` builds it (dispatch on the branch only builds; merging to main publishes). Films: `scripts/demo/lessons.mjs` + `encode.mjs`, re-film after the changes below.
 - [x] Local models without Ollama: Qwen4 abliterated fails. Cause: chats went through Ollama, which loads it with a 262144 context, and the model comes in two parts our engine couldn't list. Now every local model runs in our own engine (fetched the first time, `runHere` in lib/engine.ts). Checked with the real files: loads in 11 s, 10.5 tokens/s.

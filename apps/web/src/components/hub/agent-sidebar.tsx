@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { newChannel, openInAgent, removeChannel, useAgentPlace, useChannels } from "@/lib/agent-channels";
 import { isPast, readHubTasks, taskState, useHubTasks, writeHubTasks as write, type HubTask } from "@/lib/hub-tasks";
 import { useInbox } from "@/lib/inbox";
+import { useUnread } from "@/lib/mail";
 import { parseDue } from "@/lib/parse-due";
 
 export function dueLabel(due: string, now: Date) {
@@ -54,6 +55,7 @@ export function Channels({ onPick, inline }: { onPick?: () => void; inline?: boo
   const all = useInbox();
   const place = useAgentPlace();
   const current = channels.find((c) => c.id === place.channel)?.id;
+  const inTalk = place.pane !== "calendar" && place.pane !== "mail";
   const unread = new Set(all.slice(-30).filter((m) => m.from === "moonc" && m.channel && m.channel !== current && (m.kind === "done" || m.kind === "question")).map((m) => m.channel));
   const pick = (id?: string) => {
     openInAgent({ channel: id, pane: "talk" });
@@ -65,12 +67,12 @@ export function Channels({ onPick, inline }: { onPick?: () => void; inline?: boo
       <button onClick={() => pick(newChannel().id)} className={cls}>
         <Plus aria-hidden className="size-4 shrink-0" /> New chat
       </button>
-      <button aria-pressed={!current && place.pane !== "calendar"} onClick={() => pick()} className={cls}>
+      <button aria-pressed={!current && inTalk} onClick={() => pick()} className={cls}>
         Main
       </button>
       {channels.map((c) => (
         <div key={c.id} className="relative flex min-w-0 shrink-0">
-          <button aria-pressed={current === c.id && place.pane !== "calendar"} onClick={() => pick(c.id)} className={`${cls} ${current === c.id ? "pr-9" : ""}`}>
+          <button aria-pressed={current === c.id && inTalk} onClick={() => pick(c.id)} className={`${cls} ${current === c.id ? "pr-9" : ""}`}>
             <span className="max-w-48 min-w-0 flex-1 truncate">{c.name}</span>
             {unread.has(c.id) && <span role="img" aria-label="new" className="size-2 shrink-0 rounded-full agent-dot" />}
           </button>
@@ -98,6 +100,7 @@ export function Channels({ onPick, inline }: { onPick?: () => void; inline?: boo
 export function TaskList({ onOpen, onMemory }: { onOpen?: () => void; onMemory?: () => void }) {
   const tasks = useHubTasks();
   const place = useAgentPlace();
+  const unread = useUnread();
   const [text, setText] = useState("");
   const [showDone, setShowDone] = useState(false);
   // "Due today" and "overdue" move on their own while this stays open.
@@ -164,6 +167,21 @@ export function TaskList({ onOpen, onMemory }: { onOpen?: () => void; onMemory?:
         </>
       )}
       <div className="mt-4 grid gap-0.5">
+        <button
+          aria-pressed={place.pane === "mail"}
+          onClick={() => {
+            openInAgent({ pane: "mail", task: undefined });
+            onOpen?.();
+          }}
+          className={`${row} w-full`}
+        >
+          Email
+          {unread > 0 && (
+            <span aria-label={`${unread} unread`} className="ml-auto text-xs text-muted-foreground tabular-nums">
+              {unread}
+            </span>
+          )}
+        </button>
         <button
           aria-pressed={place.pane === "calendar"}
           onClick={() => {

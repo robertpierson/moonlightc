@@ -3,12 +3,11 @@ import { generateText, isStepCount } from "ai";
 import { googleTools } from "@/lib/google-tools";
 import { mcpTools, readServers } from "@/lib/mcp-server";
 
-// Unattended runs can read Gmail, Calendar and Drive but can't create anything (no one is there to approve).
+// Unattended runs can read what's in Google but can't create anything (no one is there to approve).
 function googleReadOnly(token: unknown) {
   if (typeof token !== "string" || !token) return {};
-  const { tools } = googleTools(token);
-  delete tools.calendar_create;
-  return tools;
+  const { tools, approval } = googleTools(token);
+  return Object.fromEntries(Object.entries(tools).filter(([name]) => !approval[name]));
 }
 import { readConnection } from "@/lib/server-guard";
 import { buildTools, readSearchKey } from "@/lib/tools";

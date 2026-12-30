@@ -34,6 +34,11 @@ const nextConfig: NextConfig = {
   ...(site ? { output: "export", basePath: "/stjarna", trailingSlash: true, images: { unoptimized: true } } : {}),
   // Which release this is (the commit on Vercel, the deploy on Netlify, empty elsewhere), so an open tab can tell a newer one went live.
   env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.DEPLOY_ID ?? "", ON_NETLIFY: process.env.NETLIFY ? "1" : "" },
+  // The PC app signs in to Google by itself, so its Google app ID goes into its build. Google counts the "secret" of a
+  // desktop app as public: it can't be kept secret on someone's own computer, and each sign-in is protected by PKCE.
+  ...(desktop && process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+    ? { compiler: { defineServer: { "process.env.GOOGLE_CLIENT_ID": process.env.GOOGLE_CLIENT_ID, "process.env.GOOGLE_CLIENT_SECRET": process.env.GOOGLE_CLIENT_SECRET } } }
+    : {}),
   // Signs the 5-minute location notes (lib/attest.ts). Only this site reads them back, so on Netlify each deploy makes
   // its own secret. Server code only, never in what browsers get.
   ...(process.env.NETLIFY ? { compiler: { defineServer: { "process.env.ATTEST_SECRET": randomBytes(32).toString("hex") } } } : {}),

@@ -5,6 +5,8 @@ import { describe as describeSchedule, inZone, nextRun, type Schedule } from "./
 import { readHubTasks, taskState, writeHubTasks, type HubTask } from "./hub-tasks";
 import { postInbox, readInbox } from "./inbox";
 import { startJob } from "./hub-worker";
+import { comingUp, refreshCalendars, type CalendarEvent } from "./calendar-links";
+import { readUnread, refreshUnread } from "./mail";
 import { onOtherWindow } from "./other-windows";
 
 // What the Agent does on its own, while Stjarna is open: jobs that repeat, and a brief each morning.
@@ -143,7 +145,7 @@ export function planRepeat(p: Pick<Repeat, "title" | "brief" | "schedule" | "rem
 export const removeRepeat = (id: string) => writeRepeats(readRepeats().filter((r) => r.id !== id));
 
 /** The morning brief: what's ready for them, what's being worked on, and what's due today. */
-export function briefText(tasks: HubTask[], now: Date) {
+export function briefText(tasks: HubTask[], now: Date, { events = [], unread = 0 }: { events?: CalendarEvent[]; unread?: number } = {}) {
   const open = tasks.filter((t) => !t.done);
   const ready = open.filter((t) => taskState(t) === "needs_you");
   const working = open.filter((t) => ["working", "waiting"].includes(taskState(t)));
@@ -153,6 +155,8 @@ export function briefText(tasks: HubTask[], now: Date) {
   const time = (due: string) => new Date(due).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const names = (l: HubTask[]) => l.slice(0, 4).map((t) => t.text).join(", ") + (l.length > 4 ? ` and ${l.length - 4} more` : "");
   const lines = [
+    events.length ? `On today: ${events.slice(0, 5).map((e) => (e.allDay ? e.title : `${e.title} at ${time(e.start)}`)).join(", ")}${events.length > 5 ? ` and ${events.length - 5} more` : ""}.` : "",
+    unread ? `${unread} unread ${unread === 1 ? "email" : "emails"}.` : "",
     ready.length ? `Ready for you: ${names(ready)}.` : "",
     working.length ? `I'm working on ${names(working)}.` : "",
     dueToday.length ? `Due today: ${dueToday.slice(0, 4).map((t) => `${t.text} at ${time(t.due!)}`).join(", ")}.` : "",
@@ -163,6 +167,8 @@ export function briefText(tasks: HubTask[], now: Date) {
 
 /** Run what's due: repeating jobs whose time came, and the morning brief once a day. Called every half minute. */
 export function tick(now = new Date()) {
+  void refreshCalendars(now.getTime());
+  void refreshUnread(now.getTime());
   const zone = readZone();
   const due = readRepeats().filter((r) => r.next <= now.getTime());
   if (due.length) {
@@ -184,6 +190,6 @@ export function tick(now = new Date()) {
   // Once a day, at its time or the first time the app is open after it (not after 4 PM: by then it's no brief).
   if (b.on && b.last !== today && time >= b.time && time < "16:00") {
     writeBrief({ last: today });
-    if (!readInbox().some((x) => x.kind === "brief" && inZone(new Date(x.at), zone).day === today)) postInbox({ from: "moonc", text: briefText(readHubTasks(), now), kind: "brief" });
+    if (!readInbox().some((x) => x.kind === "brief" && inZone(new Date(x.at), zone).day === today)) postInbox({ from: "moonc", text: briefText(readHubTasks(), now, { events: comingUp(now, 1).filter((e) => (e.allDay ? e.start <= today : inZone(new Date(e.start), zone).day === today)), unread: readUnread() }), kind: "brief" });
   }
 }

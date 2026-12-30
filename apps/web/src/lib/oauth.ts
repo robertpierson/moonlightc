@@ -37,10 +37,16 @@ export function oauthProviders(): OAuthProvider[] {
         "https://www.googleapis.com/auth/gmail.readonly",
         "https://www.googleapis.com/auth/calendar.events",
         "https://www.googleapis.com/auth/drive.readonly",
+        // Only files Stjarna makes itself, for new Docs.
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/spreadsheets",
+        "https://www.googleapis.com/auth/contacts.readonly",
+        "https://www.googleapis.com/auth/tasks",
         "https://www.googleapis.com/auth/youtube.readonly",
       ],
-      clientId: T.GOOGLE_CLIENT_ID,
-      clientSecret: T.GOOGLE_CLIENT_SECRET,
+      // Spelled out in full: the PC app's build writes the values in here (next.config.ts).
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
       extraAuthParams: { access_type: "offline", prompt: "consent", include_granted_scopes: "true" },
     },
     {
@@ -85,7 +91,10 @@ export function getOAuthProvider(id: string) {
   return p;
 }
 
-const secret = () => T.OAUTH_STATE_SECRET ?? T.GOOGLE_CLIENT_SECRET ?? T.SPOTIFY_CLIENT_SECRET ?? "";
+const secret = () => T.OAUTH_STATE_SECRET ?? process.env.GOOGLE_CLIENT_SECRET ?? T.SPOTIFY_CLIENT_SECRET ?? "";
+/** This server's address as the browser sees it. The PC app answers on 127.0.0.1, and the sign-in must come back there. */
+export const originOf = (req: Request) => (T.MOONC_DESKTOP === "1" ? `http://${req.headers.get("host")}` : new URL(req.url).origin);
+
 const b64url = (b: Buffer) => b.toString("base64url");
 
 /** Signed, short-lived state carrying the PKCE verifier. */

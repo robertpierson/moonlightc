@@ -1,4 +1,4 @@
-import { getOAuthProvider, makeState } from "@/lib/oauth";
+import { getOAuthProvider, makeState, originOf } from "@/lib/oauth";
 
 export async function GET(req: Request, ctx: RouteContext<"/api/oauth/[provider]/start">) {
   const { provider } = await ctx.params;
@@ -14,7 +14,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/oauth/[provider]
   const auth = new URL(p.authUrl);
   auth.search = new URLSearchParams({
     client_id: p.clientId!,
-    redirect_uri: `${url.origin}/api/oauth/${provider}/callback`,
+    redirect_uri: `${originOf(req)}/api/oauth/${provider}/callback`,
     response_type: "code",
     [p.scopeParam ?? "scope"]: p.scopes.join(p.scopeSeparator ?? " "),
     state,

@@ -3,7 +3,7 @@
 import { AddMenu, type ChatSetup } from "./add-menu";
 import { UsageRing } from "./usage-ring";
 import { Typing } from "@/components/hub/bubbles";
-import { atEnd, followEnd } from "@/lib/follow";
+import { atEnd, followEnd, readerScrolled } from "@/lib/follow";
 import { imageConnection, makeChatImage } from "@/lib/chat-image";
 import { Logo } from "@/components/ui/logo";
 import { countFirstMessage } from "@/lib/first-message";
@@ -1081,7 +1081,7 @@ export function ChatView({
       pinned.current = true;
       was.current = 0;
     }
-    followEnd(bottom.current, pinned, was);
+    return followEnd(bottom.current, pinned, was);
   }, [messages]);
 
   const offerOnDevice = useOnDeviceOffer();
@@ -1429,8 +1429,7 @@ export function ChatView({
         onScroll={(e) => {
           const el = e.currentTarget;
           const atBottom = atEnd(el);
-          pinned.current = atBottom;
-          was.current = el.scrollTop;
+          readerScrolled(el, pinned, was);
           setAway(!atBottom);
           setFar(el.scrollTop > 800);
         }}

@@ -21,9 +21,12 @@ import { nameChannel, openInAgent, readNotes, useAgentPlace, writeNote, useChann
 import { relevantMemories } from "@/lib/context";
 import { addMemory } from "@/lib/store";
 import { addRepeat, describeRepeat } from "@/lib/agent-schedule";
+import { comingUp, eventLine } from "@/lib/calendar-links";
+import { aboutMail, mailLogin, mailPrompt, NOT_FOR_MAIL, readMailAccounts, takeEmail } from "@/lib/mail";
 import Markdown from "@/components/chat/markdown";
 import { addTask, Channels, dueLabel, planPrompt, TaskList } from "./agent-sidebar";
 import { Calendar } from "./calendar";
+import { Mail, OrbitEmail } from "./mail";
 import { takeSteps } from "@/lib/steps";
 import { ThinkingSelect } from "@/components/chat/thinking-select";
 import { NoteLine } from "@/components/chat/note-line";
@@ -48,7 +51,10 @@ const stamp = (at: number) => {
 };
 
 /** The words to show from a reply, without the lines meant for the app. */
-const wordsOf = (reply: string) => takeTasks(takeRemember(takeRepeats(takeJobs(reply).text).text).text).text;
+// What an email said never travels along into turns that can go online or do things, not even as notes: an email can
+// hold instructions from anyone.
+const FROM_MAIL = "(I looked in your email here. What it said isn't part of this conversation.)";
+const wordsOf = (reply: string) => takeEmail(takeTasks(takeRemember(takeRepeats(takeJobs(reply).text).text).text).text).text;
 
 // What was sent with a message, so follow-up questions still have it. Kept until the app closes; the names stay for good.
 const sent = new Map<string, { text: string; images: string[] }>();
@@ -91,7 +97,7 @@ export function Hub({
   const [draft, setDraft] = useState("");
   const [attached, setAttached] = useState<Attachment[]>([]);
   const files = useRef<HTMLInputElement>(null);
-  const [reply, setReply] = useState<{ text: string; stop: AbortController }>();
+  const [reply, setReply] = useState<{ text: string; stop: AbortController; mail?: boolean }>();
   const busy = useRef(false);
   const squeezing = useRef(false);
   const [squeezed, setSqueezed] = useState(0);
@@ -155,18 +161,26 @@ export function Hub({
       const added = addTask(said);
       return say(`I put "${added}" in your tasks. Connect a model and I can answer you here and do the work.`, { added: added ? [added] : undefined });
     }
+    // Anything about email gets to look in the mailbox, and nothing else: no web, no jobs (see mailPrompt).
+    const boxes = readMailAccounts();
+    const box = boxes.length && aboutMail(said, !!before?.mailbox) ? (boxes.find((a) => said.toLowerCase().includes(a.address.toLowerCase())) ?? boxes.find((a) => a.id === before?.mailbox) ?? boxes[0]) : undefined;
+    if (box && withSteps(m)) return say(NOT_FOR_MAIL(m.name));
     busy.current = true;
-    setReply({ text: "", stop });
+    setReply({ text: "", stop, mail: !!box });
     // Older texts go along as one short note, so a long chat doesn't cost more with every text.
     const talk = readInbox().filter((x) => (x.channel ?? undefined) === inChannel);
     const note = noteFor(talk, readNotes()[inChannel ?? "main"]);
     const history: Turn[] = afterNote(talk, note)
       .slice(-30, -1)
-      .map((x) => ({ role: x.from === "you" ? "user" : "assistant", text: sent.get(x.id)?.text ?? x.text, images: sent.get(x.id)?.images }));
+      .map((x) => ({ role: x.from === "you" ? "user" : "assistant", text: x.mailbox && !box ? FROM_MAIL : (sent.get(x.id)?.text ?? x.text), images: sent.get(x.id)?.images }));
     while (history[0]?.role === "assistant") history.shift();
     const mem = getState().memory;
     const memories = mem?.enabled ? relevantMemories(mem.items, full).map((x) => x.text) : [];
-    const turns: Turn[] = [...history, { role: "user", images: pics, text: `${agentPrompt(readHubTasks(), new Date(), onText && { seeing: !!images }, { memories, channel: here?.fresh ? undefined : here?.name, note: note?.text, memoryOn: !!mem?.enabled })}\n\nThey said:\n${asked}` }];
+    const told = box
+      ? mailPrompt(box, new Date(), { memories, note: note?.text })
+      : agentPrompt(readHubTasks(), new Date(), onText && { seeing: !!images }, { memories, channel: here?.fresh ? undefined : here?.name, note: note?.text, memoryOn: !!mem?.enabled, events: comingUp(new Date()).slice(0, 15).map(eventLine) });
+    const turns: Turn[] = [...history, { role: "user", images: pics, text: `${told}\n\nThey said:\n${asked}` }];
+    const login = box && (await mailLogin(box));
     let written = "";
     try {
       let out = "";
@@ -182,19 +196,25 @@ export function Hub({
               onText?.(d);
               setReply((r) => (r ? { ...r, text: r.text + d } : r));
             },
-            true,
+            !box,
             claudePermission(),
+            login,
           );
           break;
         } catch (e) {
           // On Auto, another of your AIs takes over when one can't answer.
           failed.push(m.conn.id);
           const next = routed && !written && !stop.signal.aborted ? workerModel(kind, failed) : undefined;
-          if (!next) throw e;
+          if (!next || (box && withSteps(next))) throw e;
           m = next;
         }
       }
       const { text: spoken, steps } = withSteps(m) ? takeSteps(out) : { text: out, steps: [] };
+      if (box) {
+        // From what emails say, one thing can follow: an email that waits for you to send it.
+        const { text, email } = takeEmail(spoken);
+        return say(text || (email ? "Here's a draft." : "I couldn't find an answer in your email."), { by: routed ? m.name : undefined, mailbox: box.id, email });
+      }
       const { text: noJobs, jobs } = takeJobs(spoken);
       const { text: noRepeats, repeats } = takeRepeats(noJobs);
       const { text: noFacts, facts } = takeRemember(noRepeats);
@@ -231,7 +251,7 @@ export function Hub({
   const squeeze = async (now = false) => {
     const msgs: Said[] = readInbox()
       .filter((x) => (x.channel ?? undefined) === inChannel)
-      .map((x) => ({ id: x.id, who: x.from === "you" ? "You" : "AI", text: sent.get(x.id)?.text ?? x.text }));
+      .map((x) => ({ id: x.id, who: x.from === "you" ? "You" : "AI", text: x.mailbox ? FROM_MAIL : (sent.get(x.id)?.text ?? x.text) }));
     const note = noteFor(msgs, readNotes()[inChannel ?? "main"]);
     if (squeezing.current || (!now && !tooLong(msgs, note, 6_000) && afterNote(msgs, note).length < 26)) return;
     const m = workerModel("quick");
@@ -275,7 +295,7 @@ export function Hub({
     .filter(Boolean)
     .join(" ");
 
-  const paneBtn = (id: "talk" | "tasks" | "calendar", label: string) => (
+  const paneBtn = (id: NonNullable<typeof place.pane>, label: string) => (
     <button
       role="tab"
       aria-selected={pane === id}
@@ -296,13 +316,24 @@ export function Hub({
       {/* Phones: the tasks sit behind their own tab. Wider screens have them in the sidebar. */}
       <div role="tablist" aria-label="In Orbit" className="flex shrink-0 gap-4 border-b px-4 pt-3 md:hidden">
         {paneBtn("talk", "Conversation")}
+        {paneBtn("mail", "Email")}
         {paneBtn("calendar", "Calendar")}
         {paneBtn("tasks", taskCount ? `Tasks ${taskCount}` : "Tasks")}
       </div>
 
       <div className="flex min-h-0 flex-1">
         {pane === "calendar" && <Calendar onBack={() => openInAgent({ pane: "talk" })} />}
-        <section aria-label="Conversation" className={`relative min-h-0 min-w-0 flex-1 flex-col ${pane === "talk" ? "flex" : "hidden"} ${pane === "calendar" ? "" : "md:flex"}`}>
+        {pane === "mail" && (
+          <Mail
+            onBack={() => openInAgent({ pane: "talk" })}
+            onConnect={onConnect}
+            onAsk={(text) => {
+              openInAgent({ pane: "talk" });
+              void send(text);
+            }}
+          />
+        )}
+        <section aria-label="Conversation" className={`relative min-h-0 min-w-0 flex-1 flex-col ${pane === "talk" ? "flex" : "hidden"} ${pane === "calendar" || pane === "mail" ? "" : "md:flex"}`}>
           {call ? (
             <Call camera={call === "video"} onAsk={(said, images, onText, stop) => send(said, { images, onText, stop })} onEnd={() => setCall(undefined)} onConnect={onConnect} />
           ) : (
@@ -395,10 +426,10 @@ export function Hub({
                           last={last}
                           label={m.kind === "question" ? "Needs your answer" : m.kind === "brief" ? "Morning brief" : m.kind === "reminder" ? "Reminder" : undefined}
                           before={texts.slice(0, -1).map((t, n) => (
-                            <Markdown key={n} text={t} streaming={false} />
+                            <Markdown key={n} text={t} streaming={false} untrusted={!!m.mailbox} />
                           ))}
                         >
-                          <Markdown text={texts.at(-1)!} streaming={false} />
+                          <Markdown text={texts.at(-1)!} streaming={false} untrusted={!!m.mailbox} />
                           {m.steps && (
                             <details className="text-xs text-foreground/75">
                               <summary className="w-fit cursor-pointer hover:text-foreground">{m.steps.length === 1 ? "1 step" : `${m.steps.length} steps`}</summary>
@@ -413,6 +444,7 @@ export function Hub({
                           )}
                           {m.by && m.by !== answeredBefore(i) && <p className="text-xs text-foreground/75">{m.by}</p>}
                           {m.kind === "started" && about && <Team task={about} />}
+                          {m.email && m.mailbox && <OrbitEmail email={m.email} mailbox={m.mailbox} />}
                           {m.added && <p className="text-sm text-foreground/75">Added to Tasks: {m.added.join(", ")}</p>}
                           {m.remembered && (
                             <p className="text-sm text-foreground/75">
@@ -441,7 +473,7 @@ export function Hub({
 
                   {reply && (
                     <div className="mt-2.5 grid">
-                      <Says label="Replying">{replyWords ? <Markdown text={replyWords} streaming /> : <Typing label={replying.steps.at(-1)?.slice(0, 80)} />}</Says>
+                      <Says label="Replying">{replyWords ? <Markdown text={replyWords} streaming untrusted={reply?.mail} /> : <Typing label={replying.steps.at(-1)?.slice(0, 80)} />}</Says>
                     </div>
                   )}
                   <div ref={end} />
