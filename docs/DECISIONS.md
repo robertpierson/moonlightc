@@ -404,3 +404,18 @@ Alternatives: the hand-made page in `site/` (the owner did not like it), Netlify
 What: the app sets its Windows ID to `app.moonlightc.desktop`, the same as its Start menu shortcut. At start it gives older taskbar pins that ID, the current icon and the name Stjarna (`apps/desktop/src/shortcuts.mjs`).
 Why: with different IDs Windows showed the name it remembered for MoonlightC.exe, on new pins too. The installer step that renamed pins only helped pins made before an update.
 Alternatives: renaming MoonlightC.exe (breaks updates and links), or clearing the name Windows remembers (it can come back).
+
+## 2026-12-30 Email by app password, in the PC app only
+What: Orbit reads and sends mail over IMAP and SMTP from the app's own local server. The app password sits in the system keychain. The AI only gets reading tools, and only the person's Send button sends.
+Why: works with nearly every provider today, without Google checking the app (weeks, maybe paid) and without mail passing through our server.
+Alternatives: Gmail's API (needs that check), or a mail relay (costs money, sees people's mail). Outlook.com no longer takes passwords, so it is not offered.
+
+## 2026-12-30 What an email said stays away from anything that acts
+What: turns that read mail have no web, files or jobs, and later turns see a placeholder instead. Claude Code and the home PC never get mail. Web pictures, and diagrams with an address in them, load on a press.
+Why: an email is written by a stranger and can hold orders for the AI. With no way out, it can't leak or do anything.
+Alternatives: asking the model to ignore such orders (not dependable).
+
+## 2026-12-30 The PC app signs in to Google by itself
+What: a Google "Desktop app" client is baked in when the app is built, and Google returns to the app's local address.
+Why: the website is off until 2027-01-25, and tokens should not pass through it.
+Alternatives: waiting for the website.

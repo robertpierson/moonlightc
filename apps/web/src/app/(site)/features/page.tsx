@@ -10,7 +10,7 @@ export const viewport = SITE_VIEWPORT;
 export const metadata = pageMeta(
   "/features",
   "Features: chat, code, jobs and local AI in one app · Stjarna",
-  "What Stjarna does: every AI model in one menu, jobs on a calendar, Claude Code in your own folder, open models on your PC, a Chrome extension, connectors and plugins.",
+  "What Stjarna does: every AI model in one menu, your email and calendars, Claude Code in your own folder, open models on your PC, a Chrome extension, connectors and plugins.",
 );
 
 interface Part {
@@ -60,7 +60,8 @@ const PARTS: Part[] = [
     shot: SHOTS.orbit,
     alt: "Orbit answering a question, with tasks at the side",
     points: [
-      ["A calendar that works", "Put a job on any day, once or on repeat, in any time zone. Your reminders sit beside them."],
+      ["Your email", "Add Gmail, iCloud, Yahoo or work mail. Orbit tells you what needs an answer and writes the draft. Only you can press Send."],
+      ["Your calendars", "Google, Outlook and Apple calendars in one view, with a Join button on video calls. Put a job on any day, once or on repeat."],
       ["Morning brief", "What's on today, ready when you sit down."],
       ["No dead ends", "If a model is down or out of credit, the next one picks up the job."],
       ["You set the limits", "Look only, ask first, or go ahead. Risky steps wait for your OK."],
@@ -116,7 +117,7 @@ const PARTS: Part[] = [
     shot: SHOTS.plugins,
     alt: "Plugins and mods in Settings",
     points: [
-      ["Work apps", "Notion, Linear, Jira, Asana, monday.com, Airtable, Stripe, Figma, Canva and more, each with its own sign-in."],
+      ["Work apps", "Notion, Dropbox, Calendly, PayPal, Stripe, Square, Mailchimp, Jira, Figma, Canva and more, each with its own sign-in."],
       ["Your own", "Paste a server's address, or ask the AI to write a command or mode for you."],
     ],
   },
