@@ -5,10 +5,12 @@ STATUS: BUILDING
 - [x] Blog with eight posts, sitemap, RSS. How an AI adds a post: `apps/web/content/blog/README.md`
 - [x] Optional two minute tour in the app
 - [x] Email in Orbit (PC app only, IMAP and SMTP), own calendars by link, business connectors, Google tools. PR 186 (branch claude/orbit-mail). Not tried with a real mailbox or Google account.
-- [ ] PR 186: CI green, merge, look at the live pages
-- [ ] 0.8.0 as a private draft (`desktop.yml`), check the old-name copy of the installer is attached, install on the owner's PC. Public release needs the owner's word.
+- [x] PR 186 and 187 merged, live pages checked. 187 also closes a hole where a sender's name could add someone to your answer.
+- [x] 0.8.0 is a private draft on GitHub (built from e114271, with the old-name copy of the installer) and installed on the owner's PC. In the installed app the email part loads and a public Google calendar reads. No real mailbox tried.
+- [ ] Publish 0.8.0: only when the owner says so. Then check the Download and Features pages after the site rebuilds.
+- [ ] Next, not blocked: Claude Code without tools so it can help with email, the extension's side panel while the web app is down, more plugins, more for developers
 - [x] Six YouTube videos with a local voice, captions, thumbnails, titles (`Videos\Stjarna` on the owner's PC, made by `apps/web/scripts/demo/youtube.mjs`). Uploading is the owner's, steps in OWNER_TODO. Then put each YouTube ID in the matching blog post (`video:`).
-- [ ] Read the blog posts once with `unslop`
+- [x] Read the blog posts once with `unslop`
 Google sign-in in the PC app stays hidden until the repo has GOOGLE_DESKTOP_CLIENT_ID and GOOGLE_DESKTOP_CLIENT_SECRET (OWNER_TODO).
 
 ## BB. Owner's list of 2026-12-30, evening (0.7.8, branch claude/bring-chats, PR 184)

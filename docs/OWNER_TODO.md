@@ -2,7 +2,10 @@
 
 Do them in any order. When one is done, tell Claude "done, continue". Older "try this" lists are in the git history of this file.
 
-## Try this: email and calendar in Orbit (after 0.8.0 is on your PC, 5 minutes)
+## Make 0.8.0 public (1 minute)
+It is on your PC and ready for everyone else. Try the email steps below first, then tell Claude "publish 0.8.0".
+
+## Try this: email and calendar in Orbit (0.8.0 is on your PC, 5 minutes)
 1. Open Stjarna, press Orbit, then Email on the left. Pick Gmail.
 2. Press the link to Google's App passwords page. Sign in, type Stjarna as the name, press Create, copy the 16 letters.
    (No such page? Turn on 2-Step Verification in your Google account first.)
