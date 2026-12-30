@@ -74,7 +74,7 @@ export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspac
           aria-current={current === t.id ? "page" : undefined}
           onClick={() => onChange(t.id)}
           title={`${t.label} (Ctrl+${t.key})`}
-          className="h-7 flex-1 rounded-md text-[0.8125rem] text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-[current=page]:bg-background aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:shadow-sm aria-[current=page]:ring-1 aria-[current=page]:ring-foreground/10 dark:aria-[current=page]:bg-foreground/15"
+          className="h-7 flex-1 rounded-md text-[0.8125rem] text-foreground/75 transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-[current=page]:bg-background aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:shadow-sm aria-[current=page]:ring-1 aria-[current=page]:ring-foreground/10 dark:aria-[current=page]:bg-foreground/15"
         >
           {t.label}
         </button>

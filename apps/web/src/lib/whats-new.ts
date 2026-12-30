@@ -10,6 +10,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
       "Chat, Cloud and Agent share one switch. New session is a quiet row, and its shortcut shows when you point at it.",
       "The message box keeps its controls in one row, with voice and Send on the right.",
       "Fewer lines and boxes, lighter text and smaller type on the start screen.",
+      "Pick how blurry a Clear window is in Settings > Appearance.",
       "Text in a Clear window stays easy to read over a bright wallpaper.",
     ],
   },

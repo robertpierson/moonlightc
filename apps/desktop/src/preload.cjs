@@ -86,6 +86,7 @@ contextBridge.exposeInMainWorld("moonc", {
     // Is this window see-through? Changing it swaps in a new window on the spot.
     clearWindow: process.argv.includes("--moonc-clear"),
     setClearWindow: process.platform === "win32" ? (on) => invoke("settings:clearWindow", on) : undefined,
+    setClearBlur: (blur) => invoke("settings:clearBlur", blur),
     setKeepRunning: (on) => invoke("settings:keepRunning", on),
     setupWake: () => invoke("setup:wake"),
     setupAutoSignIn: () => invoke("setup:autoSignIn"),

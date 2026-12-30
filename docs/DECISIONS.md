@@ -335,3 +335,9 @@ What: hierarchy comes from space and material, not lines. Borders under the head
 Why: owner called 0.6.99 too clunky and asked for an Apple feel without copying Apple. The bold, blurry text came from a tight text shadow, now wide and faint.
 Readability: dark mode shades the desktop 30% by default (light 15%) and panes are smoke, not white, so text reads over a snowy wallpaper. The shade is a fixed layer (`body::before`). On body it would paint the whole canvas and ignore the rounded corners.
 Alternatives: a separate "Mac" theme (one more setting to find), San Francisco as the font (Apple does not license it for Windows apps).
+
+## 2026-12-29 Blur in a Clear window: Off, Light or Strong
+What: Settings > Appearance > Clear window > Blur. Saved in `clear-window.json`, applied live to every open window (`glass.mjs`, accent states 0, 3 and 4). A PC that can't blur says so and stays Off.
+Why: owner asked to control how much blur there is. Windows has no blur radius to set from an app.
+Alternatives: a real slider needs undocumented DirectComposition calls (or changing Windows' own window manager, like DWMBlurGlass), which can crash the app or the desktop. Not worth it.
+Watch: Light is the older Windows blur. Others report slow dragging and resizing with it on Windows 11 build 22621 and newer.
