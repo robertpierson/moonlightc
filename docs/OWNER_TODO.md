@@ -2,6 +2,13 @@
 
 Do them in order. When done, tell Claude "done, continue".
 
+## Try this: Stjarna 0.7.8 (Dec 30, 2026, 2 minutes)
+1. Press Effort under the message box and slide all the way right to Ultra. Send something.
+2. Press the + in the message box. Files, projects, commands, web search and Deep Research are there.
+3. Press the ring next to Send. It shows how full the chat is, your limits and Compact.
+4. Pick your Qwen model and say hi. The first time it gets its engine, about a minute. After that it starts in seconds.
+5. Private chat: the arrow next to New.
+
 ## Connect Chrome to Stjarna (Dec 30, 2026, 20 seconds, once)
 The new extension files are already in place. Chrome has to load them once.
 1. In Chrome, type chrome://extensions in the address bar and press Enter.
@@ -29,8 +36,8 @@ Your reenvision-test site used up the allowance: about 28,600 of its requests fa
 4. Ask: how many contributions do I have this year. The page glows blue while it reads.
 5. If Home PC isn't in the menu, open https://moonlightc.vercel.app/app in the same Chrome, sign in with your two-step code, then open the panel again.
 
-## Desktop 0.7.5 (Stjarna): say "publish 0.7.5"
-It goes on your own PC first. Publishing gives it to everyone else.
+## Desktop 0.7.8 (Stjarna): say "publish 0.7.8"
+It goes on your own PC first. Publishing gives it to everyone else. Until then the website shows 0.7.8 but its Download button gives 0.6.95.
 
 ## New name: places only you can change (whenever, nothing breaks meanwhile)
 1. Google sign-in screen: open https://console.cloud.google.com/auth/branding, change App name to Stjarna, press Save.

@@ -389,3 +389,13 @@ Alternatives: a list per model (what it was, confusing), or greying out levels (
 ## 2026-12-30 Blur keeps three strengths
 What: Blur is a slide bar that settles on Off, Light or Strong.
 Why: Windows has no strengths in between for a see-through window. A bar that seemed smooth but did nothing in between would be fake.
+
+## 2026-12-30 Every model on the PC runs in our own engine
+What: models that Ollama downloaded are read from its folder and run in Stjarna's llama.cpp, fetched the first time one is used. The Ollama section in Settings is gone and no text names it. Ollama itself is only started for a kind of model our engine does not know.
+Why: the owner does not want to depend on another program, and their split Qwen model failed there. Models that come in parts are hard-linked under the names llama.cpp expects, so nothing is copied.
+Alternatives: fixing it with Ollama settings (still another program), or converting models (long, doubles the disk space).
+
+## 2026-12-30 The website is built as plain files
+What: `.github/workflows/site.yml` takes the app pages out of apps/web, builds with `output: "export"` and puts it on GitHub Pages. The share picture is drawn beforehand (`scripts/site/opengraph-image.png`). `scripts/site/check.mjs` opens every built page on a computer and a phone.
+Why: Vercel is off until 2027-01-25, and the owner wants the original site back. One source, so the site and the app never drift apart.
+Alternatives: the hand-made page in `site/` (the owner did not like it), Netlify (the owner said not to).
