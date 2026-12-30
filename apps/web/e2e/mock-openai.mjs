@@ -122,6 +122,21 @@ createServer(async (req, res) => {
 
 `);
     }
+    // Orbit looking through email: it searches, reads Ann's, then sums up or writes the answer.
+    if (/unread emails|answer ann/i.test(prompt) && body.tools?.some((t) => t.function.name === "email_search")) {
+      const got = body.messages.filter((m) => m.role === "tool").map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content)));
+      const say = (delta, finish_reason = null) => res.write(`data: ${JSON.stringify({ id: "x", object: "chat.completion.chunk", created: 0, model: body.model, choices: [{ index: 0, delta, finish_reason }] })}\n\n`);
+      const call = (name, args) => (say({ role: "assistant", tool_calls: [{ index: 0, id: `call_${name}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] }), say({}, "tool_calls"));
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      if (got.length === 0) call("email_search", { unread: true });
+      else if (got.length === 1) call("email_read", { id: 3 });
+      else {
+        const read = got[1].includes("40 boxes") ? "Ann Ray wants 40 boxes by Friday at noon." : `I couldn't read it: ${got[1]}`;
+        say({ content: /answer ann/i.test(prompt) ? `${read}\n<email to="ann@bakery.example" subject="Re: Order for Friday" id="3">\nHi Ann,\n\nYes, 40 boxes by Friday noon works.\n</email>` : `${read} Tools: ${body.tools.map((t) => t.function.name).join(", ")}.` });
+        say({}, "stop");
+      }
+      return res.end("data: [DONE]\n\n");
+    }
     if (prompt.includes("check my email") && body.tools?.some((t) => t.function.name === "gmail_search") && !toolMsg) {
       res.writeHead(200, { "content-type": "text/event-stream" });
       const call = { index: 0, id: "call_mail", type: "function", function: { name: "gmail_search", arguments: JSON.stringify({ query: "newer_than:1d" }) } };

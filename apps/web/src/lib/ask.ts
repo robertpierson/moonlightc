@@ -37,13 +37,13 @@ export const plainError = (msg: string) => {
  * One answer from a model outside a chat screen (the terminal command, Hub's background work), through the same path
  * a chat uses. A chatId starting with "once-" never continues or keeps a Claude Code session. With `web` it can read pages (and search, with a search key). `permission` replaces the Code permission when Claude Code answers. Calls onText as it's written; resolves with the whole text, or rejects with the model's error.
  */
-export async function askModel(m: Picked, turns: Turn[], chatId: string, signal: AbortSignal, onText: (t: string) => void = () => {}, web = false, permission?: ClaudePermission) {
+export async function askModel(m: Picked, turns: Turn[], chatId: string, signal: AbortSignal, onText: (t: string) => void = () => {}, web = false, permission?: ClaudePermission, mail?: unknown) {
   const messages: UIMessage[] = turns.slice(-100).map((t, i) => ({ id: `${chatId}-${i}`, role: t.role === "assistant" ? "assistant" : "user", parts: [...(t.images ?? []).map((url) => ({ type: "file" as const, mediaType: url.slice(5, url.indexOf(";")), url })), { type: "text", text: String(t.text).slice(0, 200_000) }] }));
   // Reading pages and searching run on the server. Models on this PC get them in the desktop app, whose server runs
   // here too; elsewhere a model on this device can't be reached by the server, so it gets none.
   const local = getProvider(m.conn.providerId).local;
   const tools = web && (!local || !!desktop()) ? { search: getState().searchKey, serverOnly: true } : undefined;
-  const body = { tools, connection: { apiKey: m.conn.apiKey, providerId: m.conn.providerId, baseURL: m.conn.baseURL }, modelId: m.id, permission, thinking: chatId.startsWith("once-compact") ? undefined : getState().thinking };
+  const body = { tools, mail, connection: { apiKey: m.conn.apiKey, providerId: m.conn.providerId, baseURL: m.conn.baseURL }, modelId: m.id, permission, thinking: chatId.startsWith("once-compact") ? undefined : getState().thinking };
   let text = "";
   try {
     const stream = await routeLocal(new DefaultChatTransport({ api: "/api/chat" }), () => body).sendMessages({ trigger: "submit-message", chatId, messageId: undefined, messages, abortSignal: signal, body });

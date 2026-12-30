@@ -5,6 +5,8 @@ import { localSeesPictures, screenshotsAsImages } from "@/lib/screen-for-local";
 import { readConnection } from "@/lib/server-guard";
 import { discordTools, slackTools, spotifyTools, xTools } from "@/lib/account-tools";
 import { googleTools } from "@/lib/google-tools";
+import { mailHere } from "@/lib/mail-server";
+import { mailTools } from "@/lib/mail-tools";
 import { mcpTools, readServers } from "@/lib/mcp-server";
 import { buildTools, readSearchKey, type SearchKey } from "@/lib/tools";
 
@@ -37,6 +39,8 @@ interface Body {
   homeScreen?: boolean;
   computer?: boolean;
   google?: { accessToken?: string };
+  /** The mailbox Orbit may look through this turn (PC app only). */
+  mail?: unknown;
   accounts?: { spotify?: string; slack?: string; discord?: string; x?: string };
   /** Code assistant: true = may change files; "plan" = plan only, no file changes. */
   code?: boolean | "plan";
@@ -176,7 +180,10 @@ export async function POST(req: Request) {
     // Desktop app: files in the folders the user shared (writing asks first).
     const grants = body.files && process.env.MOONC_DESKTOP === "1" ? await readGrants() : [];
     const files = grants.length ? fileTools(grants) : undefined;
-    const tools = { ...files?.tools, ...builtIn, ...mcp?.tools, ...google?.tools, ...accountTools, ...readModTools(body.modTools), ...imageTool, ...memoryTool, ...skillTool, ...browserTools, ...homeTools, ...(desktopComputer ? { computer: computerTool } : {}), ...(body.code === true ? codeTools : {}) };
+    // Looking through email is kept apart from everything else: an email can carry instructions from a stranger, so a
+    // turn that reads email gets no web, no files and no other tools it could be talked into using.
+    const mail = body.mail && mailHere() ? mailTools(body.mail) : undefined;
+    const tools: ToolSet = mail ?? { ...files?.tools, ...builtIn, ...mcp?.tools, ...google?.tools, ...accountTools, ...readModTools(body.modTools), ...imageTool, ...memoryTool, ...skillTool, ...browserTools, ...homeTools, ...(desktopComputer ? { computer: computerTool } : {}), ...(body.code === true ? codeTools : {}) };
     const hasTools = Object.keys(tools).length > 0;
 
     const pool = readPool(body.pool);

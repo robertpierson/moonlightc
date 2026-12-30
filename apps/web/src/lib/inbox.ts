@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { taskState, type HubTask } from "./hub-tasks";
+import type { OrbitDraft } from "./mail";
 import { onOtherWindow } from "./other-windows";
 
 /** One message in the Orbit conversation. Kept on this device only. */
@@ -25,6 +26,10 @@ export interface InboxMessage {
   steps?: string[];
   /** What this reply saved to memory, shown under it. */
   remembered?: string[];
+  /** It looked in this mailbox to answer. */
+  mailbox?: string;
+  /** An email it wrote for you. You read it and send it yourself, in Email. */
+  email?: OrbitDraft;
 }
 
 const KEY = "moonc:inbox";
@@ -91,7 +96,7 @@ export function takeTasks(reply: string): { text: string; tasks: string[] } {
 }
 
 /** What the agent is told before each reply: who it is, the date, its jobs and the person's list. */
-export function agentPrompt(tasks: HubTask[], now: Date, call?: { seeing: boolean }, extra: { memories?: string[]; channel?: string; memoryOn?: boolean; note?: string } = {}) {
+export function agentPrompt(tasks: HubTask[], now: Date, call?: { seeing: boolean }, extra: { memories?: string[]; channel?: string; memoryOn?: boolean; note?: string; events?: string[] } = {}) {
   const open = tasks.filter((t) => !t.done);
   const jobs = open.filter((t) => t.job);
   const todo = open.filter((t) => !t.job);
@@ -103,6 +108,7 @@ export function agentPrompt(tasks: HubTask[], now: Date, call?: { seeing: boolea
     extra.memories?.length ? `What you know about them (from their memory, which they can see and edit): ${extra.memories.join("; ")}.` : "",
     jobs.length ? `Your jobs: ${jobs.map((t) => `"${t.text}" (${state[taskState(t)]}${t.job?.question ? `, waiting on their answer to: ${t.job.question}` : ""})`).join("; ")}.` : "",
     todo.length ? `Their list: ${todo.map((t) => `${t.text}${t.due ? ` (due ${t.due.replace("T", " ")})` : ""}`).join("; ")}.` : "",
+    extra.events?.length ? `On their calendar in the next days: ${extra.events.join("; ")}.` : "",
     `Text back the way a friend texts: short, warm, plain words, one to three sentences. Leave an empty line between separate thoughts and each one shows as its own message. When they ask for code, an explanation or a list, give it in full.`,
     `When they ask for something that takes real work (building, designing, finding, comparing, researching, drafting, planning, writing something long), don't do it in your reply. Start a background job instead: end your reply with one line that starts with JOB: then a short title, then " :: ", then everything the job needs from what they said. In your reply, say in one sentence that you're on it and how you'll go about it. You split the work between helpers, check it and don't stop until it's done, then tell them here. A job can't see pictures, so describe what matters from them.`,
     `When they ask you to remember or remind them of something, end with one line that starts with TASK: then the thing and its time, like call mom tomorrow 5pm.`,

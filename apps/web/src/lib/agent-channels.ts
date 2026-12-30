@@ -93,7 +93,7 @@ export interface AgentPlace {
   channel?: string;
   task?: string;
   /** Phones show one side at a time. */
-  pane?: "talk" | "tasks" | "calendar";
+  pane?: "talk" | "tasks" | "calendar" | "mail";
 }
 const PLACE_KEY = "moonc:agent-channel";
 const NOWHERE: AgentPlace = {};

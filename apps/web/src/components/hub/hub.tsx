@@ -21,9 +21,12 @@ import { nameChannel, openInAgent, readNotes, useAgentPlace, writeNote, useChann
 import { relevantMemories } from "@/lib/context";
 import { addMemory } from "@/lib/store";
 import { addRepeat, describeRepeat } from "@/lib/agent-schedule";
+import { comingUp, eventLine } from "@/lib/calendar-links";
+import { aboutMail, mailLogin, mailPrompt, readMailAccounts, takeEmail } from "@/lib/mail";
 import Markdown from "@/components/chat/markdown";
 import { addTask, Channels, dueLabel, planPrompt, TaskList } from "./agent-sidebar";
 import { Calendar } from "./calendar";
+import { Mail, OrbitEmail } from "./mail";
 import { takeSteps } from "@/lib/steps";
 import { ThinkingSelect } from "@/components/chat/thinking-select";
 import { NoteLine } from "@/components/chat/note-line";
@@ -48,7 +51,7 @@ const stamp = (at: number) => {
 };
 
 /** The words to show from a reply, without the lines meant for the app. */
-const wordsOf = (reply: string) => takeTasks(takeRemember(takeRepeats(takeJobs(reply).text).text).text).text;
+const wordsOf = (reply: string) => takeEmail(takeTasks(takeRemember(takeRepeats(takeJobs(reply).text).text).text).text).text;
 
 // What was sent with a message, so follow-up questions still have it. Kept until the app closes; the names stay for good.
 const sent = new Map<string, { text: string; images: string[] }>();
@@ -155,6 +158,10 @@ export function Hub({
       const added = addTask(said);
       return say(`I put "${added}" in your tasks. Connect a model and I can answer you here and do the work.`, { added: added ? [added] : undefined });
     }
+    // Anything about email gets to look in the mailbox, and nothing else: no web, no jobs (see mailPrompt).
+    const boxes = readMailAccounts();
+    const box = boxes.length && aboutMail(said, !!before?.mailbox) ? (boxes.find((a) => said.toLowerCase().includes(a.address.toLowerCase())) ?? boxes.find((a) => a.id === before?.mailbox) ?? boxes[0]) : undefined;
+    if (box && withSteps(m)) return say(`${m.name} can't look through your email. Pick another model under the message box and ask again.`);
     busy.current = true;
     setReply({ text: "", stop });
     // Older texts go along as one short note, so a long chat doesn't cost more with every text.
@@ -166,7 +173,11 @@ export function Hub({
     while (history[0]?.role === "assistant") history.shift();
     const mem = getState().memory;
     const memories = mem?.enabled ? relevantMemories(mem.items, full).map((x) => x.text) : [];
-    const turns: Turn[] = [...history, { role: "user", images: pics, text: `${agentPrompt(readHubTasks(), new Date(), onText && { seeing: !!images }, { memories, channel: here?.fresh ? undefined : here?.name, note: note?.text, memoryOn: !!mem?.enabled })}\n\nThey said:\n${asked}` }];
+    const told = box
+      ? mailPrompt(box, new Date(), { memories, note: note?.text })
+      : agentPrompt(readHubTasks(), new Date(), onText && { seeing: !!images }, { memories, channel: here?.fresh ? undefined : here?.name, note: note?.text, memoryOn: !!mem?.enabled, events: comingUp(new Date()).slice(0, 15).map(eventLine) });
+    const turns: Turn[] = [...history, { role: "user", images: pics, text: `${told}\n\nThey said:\n${asked}` }];
+    const login = box && (await mailLogin(box));
     let written = "";
     try {
       let out = "";
@@ -182,8 +193,9 @@ export function Hub({
               onText?.(d);
               setReply((r) => (r ? { ...r, text: r.text + d } : r));
             },
-            true,
+            !box,
             claudePermission(),
+            login,
           );
           break;
         } catch (e) {
@@ -195,6 +207,13 @@ export function Hub({
         }
       }
       const { text: spoken, steps } = withSteps(m) ? takeSteps(out) : { text: out, steps: [] };
+      if (box) {
+        // From what emails say, only two things can follow: a to-do, and an email that waits for you to send it.
+        const { text: words, email } = takeEmail(spoken);
+        const { text, tasks } = takeTasks(words);
+        const added = tasks.slice(0, 5).map((a) => addTask(a)).filter((a): a is string => !!a);
+        return say(text || (email ? "Here's a draft." : "I couldn't find an answer in your email."), { by: routed ? m.name : undefined, mailbox: box.id, email, added: added.length ? added : undefined });
+      }
       const { text: noJobs, jobs } = takeJobs(spoken);
       const { text: noRepeats, repeats } = takeRepeats(noJobs);
       const { text: noFacts, facts } = takeRemember(noRepeats);
@@ -275,7 +294,7 @@ export function Hub({
     .filter(Boolean)
     .join(" ");
 
-  const paneBtn = (id: "talk" | "tasks" | "calendar", label: string) => (
+  const paneBtn = (id: NonNullable<typeof place.pane>, label: string) => (
     <button
       role="tab"
       aria-selected={pane === id}
@@ -296,13 +315,24 @@ export function Hub({
       {/* Phones: the tasks sit behind their own tab. Wider screens have them in the sidebar. */}
       <div role="tablist" aria-label="In Orbit" className="flex shrink-0 gap-4 border-b px-4 pt-3 md:hidden">
         {paneBtn("talk", "Conversation")}
+        {paneBtn("mail", "Email")}
         {paneBtn("calendar", "Calendar")}
         {paneBtn("tasks", taskCount ? `Tasks ${taskCount}` : "Tasks")}
       </div>
 
       <div className="flex min-h-0 flex-1">
         {pane === "calendar" && <Calendar onBack={() => openInAgent({ pane: "talk" })} />}
-        <section aria-label="Conversation" className={`relative min-h-0 min-w-0 flex-1 flex-col ${pane === "talk" ? "flex" : "hidden"} ${pane === "calendar" ? "" : "md:flex"}`}>
+        {pane === "mail" && (
+          <Mail
+            onBack={() => openInAgent({ pane: "talk" })}
+            onConnect={onConnect}
+            onAsk={(text) => {
+              openInAgent({ pane: "talk" });
+              void send(text);
+            }}
+          />
+        )}
+        <section aria-label="Conversation" className={`relative min-h-0 min-w-0 flex-1 flex-col ${pane === "talk" ? "flex" : "hidden"} ${pane === "calendar" || pane === "mail" ? "" : "md:flex"}`}>
           {call ? (
             <Call camera={call === "video"} onAsk={(said, images, onText, stop) => send(said, { images, onText, stop })} onEnd={() => setCall(undefined)} onConnect={onConnect} />
           ) : (
@@ -413,6 +443,7 @@ export function Hub({
                           )}
                           {m.by && m.by !== answeredBefore(i) && <p className="text-xs text-foreground/75">{m.by}</p>}
                           {m.kind === "started" && about && <Team task={about} />}
+                          {m.email && m.mailbox && <OrbitEmail email={m.email} mailbox={m.mailbox} />}
                           {m.added && <p className="text-sm text-foreground/75">Added to Tasks: {m.added.join(", ")}</p>}
                           {m.remembered && (
                             <p className="text-sm text-foreground/75">
