@@ -23,7 +23,7 @@ const SITE_ONLY = process.env.NEXT_PUBLIC_STATIC_SITE === "1";
 const TITLE = SITE_ONLY ? "Stjarna: every AI in one app" : "Stjarna: free AI in your browser";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_ONLY ? "https://robertpierson.github.io/stjarna/" : "https://moonlightc.vercel.app"),
+  metadataBase: new URL(SITE_ONLY ? "https://robertpierson.github.io" : "https://moonlightc.vercel.app"),
   appleWebApp: { capable: true, title: "Stjarna", statusBarStyle: "black-translucent" },
   icons: { apple: `${SITE_ONLY ? "/stjarna" : ""}/icons/apple-touch-icon.png` },
   title: TITLE,
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Stjarna",
-    url: "/",
+    url: SITE_ONLY ? "/stjarna/" : "/",
     title: TITLE,
     description: SITE_ONLY ? "Claude, GPT, Gemini and more in one place, with your own keys. Free and open source." : "No key, no account. Start chatting in seconds, then add any model you like. Open source.",
   },

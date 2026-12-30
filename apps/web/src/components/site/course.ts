@@ -53,7 +53,7 @@ export const COURSE: Module[] = [
         goal: "Have at least one AI model ready to chat with.",
         film: "connect",
         steps: [
-          { title: "Open Models and keys", body: "In the web app, click Connect a model (or the key button at the top right)." },
+          { title: "Open Models and keys", body: "In the web app, click Connect a model, or Settings, then Models and keys." },
           { title: "Pick the company", body: "Choose Anthropic, OpenAI, Google or another. The form links straight to the page where that company makes keys." },
           { title: "Paste the key and check it", body: "Click Check key and connect. Stjarna makes one real test call and lists every model the key unlocks." },
         ],
