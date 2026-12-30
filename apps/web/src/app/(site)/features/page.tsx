@@ -4,13 +4,14 @@ import { BASE } from "@/components/site/app-link";
 import { Cta, PageHero, SITE_VIEWPORT, SitePage } from "@/components/site/chrome";
 import { SHOTS } from "@/components/site/media";
 import { QUESTIONS, Questions } from "@/components/site/questions";
+import { getLatestRelease } from "@/lib/releases";
 import { pageMeta } from "@/lib/site";
 
 export const viewport = SITE_VIEWPORT;
 export const metadata = pageMeta(
   "/features",
   "Features: chat, code, jobs and local AI in one app · Stjarna",
-  "What Stjarna does: every AI model in one menu, your email and calendars, Claude Code in your own folder, open models on your PC, a Chrome extension, connectors and plugins.",
+  "What Stjarna does: every AI model in one menu, jobs on a calendar, Claude Code in your own folder, open models on your PC, a Chrome extension, connectors and plugins.",
 );
 
 interface Part {
@@ -20,7 +21,8 @@ interface Part {
   body: string;
   shot: StaticImageData | string;
   alt: string;
-  points: [string, string][];
+  /** Title, text and, for something the download only has from that version on, the version. */
+  points: [string, string, since?: string][];
   more?: [href: string, label: string];
 }
 
@@ -60,9 +62,10 @@ const PARTS: Part[] = [
     shot: SHOTS.orbit,
     alt: "Orbit answering a question, with tasks at the side",
     points: [
-      ["Your email", "Add Gmail, iCloud, Yahoo or work mail. Orbit tells you what needs an answer and writes the draft. Only you can press Send."],
-      ["Your calendars", "Google, Outlook and Apple calendars in one view, with a Join button on video calls. Put a job on any day, once or on repeat."],
-      ["Morning brief", "What's on today and how many emails are unread, ready when you sit down."],
+      ["A calendar that works", "Put a job on any day, once or on repeat, in any time zone. Your reminders sit beside them."],
+      ["Your email", "Add Gmail, iCloud, Yahoo or work mail. Orbit tells you what needs an answer and writes the draft. Only you can press Send.", "0.8.0"],
+      ["Your other calendars", "Google, Outlook and Apple calendars in the same view, with a Join button on video calls.", "0.8.0"],
+      ["Morning brief", "What's on today, ready when you sit down."],
       ["No dead ends", "If a model is down or out of credit, the next one picks up the job."],
       ["You set the limits", "Look only, ask first, or go ahead. Risky steps wait for your OK."],
     ],
@@ -117,7 +120,7 @@ const PARTS: Part[] = [
     shot: SHOTS.plugins,
     alt: "Plugins and mods in Settings",
     points: [
-      ["Work apps", "Notion, Dropbox, Calendly, PayPal, Stripe, Square, Mailchimp, Jira, Figma, Canva and more, each with its own sign-in."],
+      ["Work apps", "Notion, Linear, Jira, Asana, monday.com, Airtable, Stripe, Figma, Canva and more, each with its own sign-in."],
       ["Your own", "Paste a server's address, or ask the AI to write a command or mode for you."],
     ],
   },
@@ -148,7 +151,8 @@ const PARTS: Part[] = [
   },
 ];
 
-export default function Features() {
+export default async function Features() {
+  const newest = (await getLatestRelease())?.version ?? "0";
   return (
     <SitePage>
       <PageHero title="What Stjarna does" body="It puts every AI you use in one app on your computer: the big names, with your own keys, and open models that run on your PC. Then it lets them do real work.">
@@ -177,7 +181,7 @@ export default function Features() {
               <p className="mt-4 max-w-[60ch] text-lg text-[var(--mist)] sm:text-xl">{p.body}</p>
               <Image src={p.shot} alt={p.alt} width={1280} height={800} sizes="(min-width: 1024px) 60rem, 92vw" className="frame mt-9 h-auto w-full" />
               <dl className="mt-9 grid gap-x-12 gap-y-7 sm:grid-cols-2">
-                {p.points.map(([t, d]) => (
+                {p.points.filter(([, , since]) => !since || newest.localeCompare(since, "en", { numeric: true }) >= 0).map(([t, d]) => (
                   <div key={t}>
                     <dt className="text-lg font-semibold tracking-tight">{t}</dt>
                     <dd className="mt-1 text-[17px] text-[var(--mist)]">{d}</dd>
