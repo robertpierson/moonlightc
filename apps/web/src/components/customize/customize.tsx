@@ -2,14 +2,14 @@
 
 import { Check, Download, Link2, Save, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
-import { applyDistro, BACKDROP_EVENT, CLEAR_SHADE, fadeTheme, setLook, useLook } from "./look";
+import { applyDistro, BACKDROP_EVENT, clearShade, fadeTheme, setLook, useLook } from "./look";
 import { useTheme } from "next-themes";
 import { setSunPlace, sunPlace } from "@/lib/sun";
 import { Laptop, Moon, Sun, Sunset } from "lucide-react";
 import { AppPreview, ThemeShowcase } from "./preview";
 import { EFFECTS } from "./effects";
 import { clearBackdrop, loadBackdrop, MAX_BACKDROP, saveBackdrop } from "@/lib/backdrop-file";
-import { desktop } from "@/lib/desktop";
+import { desktop, type ClearBlur } from "@/lib/desktop";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -525,7 +525,7 @@ const FONT_FAMILY: Record<string, string | undefined> = {
 function ClearSetting({ look }: { look: Look }) {
   const settings = desktop()!.settings;
   const [on, setOn] = useState(!!settings.clearWindow);
-  const { setTheme } = useTheme();
+  const { setTheme, resolvedTheme } = useTheme();
   return (
     <section aria-labelledby="clear-h" className="grid gap-3">
       <h2 id="clear-h" className="text-lg font-semibold">
@@ -548,13 +548,62 @@ function ClearSetting({ look }: { look: Look }) {
           />
         </label>
         {settings.clearWindow && on && (
+          <BlurChoice />
+        )}
+        {settings.clearWindow && on && (
           <label className="grid gap-1">
             How clear
-            <input type="range" min={0} max={0.8} step={0.05} value={0.8 - (look.clearShade ?? CLEAR_SHADE)} onChange={(e) => setLook({ clearShade: Math.round((0.8 - Number(e.target.value)) * 100) / 100 })} className="accent-primary" />
+            <input type="range" min={0} max={0.8} step={0.05} value={0.8 - (look.clearShade ?? clearShade(resolvedTheme === "dark"))} onChange={(e) => setLook({ clearShade: Math.round((0.8 - Number(e.target.value)) * 100) / 100 })} className="accent-primary" />
           </label>
         )}
       </div>
     </section>
+  );
+}
+
+/** How strongly Windows blurs what's behind the window. It offers these strengths and nothing in between. */
+function BlurChoice() {
+  const settings = desktop()!.settings;
+  const [blur, setBlur] = useState<ClearBlur>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    settings.get().then((s) => setBlur(s.clearBlur), () => {});
+  }, [settings]);
+  // An older PC app has no choice to offer.
+  if (!settings.setClearBlur || !blur) return null;
+  const pick = (next: ClearBlur) => {
+    setBlur(next);
+    setFailed(false);
+    settings.setClearBlur!(next).then((done) => {
+      if (done) return;
+      setBlur("off");
+      setFailed(true);
+    }, () => setBlur(blur));
+  };
+  return (
+    <div className="grid gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        Blur
+        <div role="radiogroup" aria-label="Blur" className="flex rounded-lg bg-foreground/[0.06] p-0.5">
+          {(
+            [
+              ["off", "Off"],
+              ["light", "Light"],
+              ["strong", "Strong"],
+            ] as const
+          ).map(([id, name]) => (
+            <button key={id} type="button" role="radio" aria-checked={blur === id} onClick={() => pick(id)} className="h-7 min-w-16 rounded-md px-3 text-foreground/75 transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-checked:bg-selected aria-checked:text-selected-foreground">
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+      {failed && (
+        <p role="status" className="text-muted-foreground">
+          This PC can&apos;t blur behind windows.
+        </p>
+      )}
+    </div>
   );
 }
 

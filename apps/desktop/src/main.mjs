@@ -21,7 +21,7 @@ import { installCommand, startCliHost } from "./cli-host.mjs";
 import * as updater from "./updater.mjs";
 import { startBrowserMcp } from "./browser-mcp.mjs";
 import { extensionFolder, syncExtension } from "./extension.mjs";
-import { gel } from "./glass.mjs";
+import { gel, gelOf, isBlur, setGel } from "./glass.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const devURL = process.env.MOONC_DEV_URL; // e.g. http://localhost:3000 while developing
@@ -257,6 +257,21 @@ const webPreferences = { preload: path.join(here, "preload.cjs"), contextIsolati
 // from the moment it's made, so a change opens a new window in the same place and closes the old one. The page tints itself so text stays readable.
 const clearFile = () => path.join(app.getPath("userData"), "clear-window.json");
 const clearOn = () => process.platform === "win32" && fs.existsSync(clearFile());
+function clearBlur() {
+  try {
+    const { blur } = JSON.parse(fs.readFileSync(clearFile(), "utf8"));
+    return isBlur(blur) ? blur : "strong";
+  } catch {
+    return "strong";
+  }
+}
+/** Off, light or strong, on every open window. False, and off from then on, when this PC can't blur. */
+async function setClearBlur(blur) {
+  if (!clearOn() || !isBlur(blur)) return false;
+  const done = (await Promise.all([win, ...extras].filter((w) => !w.isDestroyed()).map((w) => setGel(w, blur)))).every(Boolean);
+  if (clearOn()) fs.writeFileSync(clearFile(), JSON.stringify({ blur: done ? blur : "off" }));
+  return done;
+}
 /** @type {Electron.BrowserWindowConstructorOptions} */
 const CLEAR_WINDOW = { transparent: true, frame: false, titleBarStyle: "hidden", titleBarOverlay: { color: "#00000000", symbolColor: "#8b93a7", height: 36 }, backgroundColor: "#00000000" };
 
@@ -270,7 +285,7 @@ function createWindow(page = "/app", show = !testRun && !startHidden, extra = fa
   if (extra) extras.add(w);
   else win = w;
   w.on("focus", () => (front = w));
-  if (clear) gel(w, health.log);
+  if (clear) gel(w, health.log, clearBlur());
   lockDown(w);
   const loaded = w.loadURL(appURL + page).catch(() => {});
   health.watchWindow(w);
@@ -921,7 +936,7 @@ handle("secrets:set", (_e, key, value) => {
   else all[key] = safeStorage.encryptString(value).toString("base64");
   fs.writeFileSync(secretsFile(), JSON.stringify(all), { mode: 0o600 });
 });
-handle("settings:get", () => ({ openAtLogin: app.getLoginItemSettings().openAtLogin, keepRunning: health.keepRunning(), stayAwake: health.stayAwakeOn() }));
+handle("settings:get", (e) => ({ openAtLogin: app.getLoginItemSettings().openAtLogin, keepRunning: health.keepRunning(), stayAwake: health.stayAwakeOn(), clearBlur: gelOf(windowOf(e)) }));
 handle("settings:stayAwake", (_e, on) => health.setStayAwake(!!on));
 handle("settings:keepRunning", (_e, on) => {
   const now = health.setKeepRunning(!!on);
@@ -930,6 +945,7 @@ handle("settings:keepRunning", (_e, on) => {
   return now;
 });
 handle("settings:clearWindow", (e, on) => setClear(!!on, windowOf(e)));
+handle("settings:clearBlur", (_e, blur) => setClearBlur(blur));
 handle("window:new", (_e, chatId) => newWindow(chatId));
 const MINI_VIEWS = ["chat", "cowork", "code", "projects", "studio", "settings"];
 handle("mini:open", (_e, view) => {

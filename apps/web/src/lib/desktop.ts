@@ -1,6 +1,7 @@
 // The desktop app exposes this bridge (apps/desktop/src/preload.cjs). On the website it doesn't exist,
 // so every desktop-only feature checks `desktop()` and stays hidden.
 
+export type ClearBlur = "off" | "light" | "strong";
 export interface Hardware {
   cpu: string;
   cores: number;
@@ -136,12 +137,14 @@ export interface MooncBridge {
     quit(): Promise<void>;
   };
   settings: {
-    get(): Promise<{ openAtLogin: boolean; keepRunning: boolean; stayAwake?: boolean }>;
+    get(): Promise<{ openAtLogin: boolean; keepRunning: boolean; stayAwake?: boolean; clearBlur?: ClearBlur }>;
     setStayAwake(on: boolean): Promise<boolean>;
     setKeepRunning(on: boolean): Promise<boolean>;
     /** The desktop shows through this window (Windows app 0.6.99 and newer). Changing it swaps in a new window, so this page closes. False when you chose to keep what's running. */
     clearWindow?: boolean;
     setClearWindow?(on: boolean): Promise<boolean>;
+    /** How strongly Windows blurs what's behind a Clear window (0.7.1 and newer). False when this PC can't blur. */
+    setClearBlur?(blur: ClearBlur): Promise<boolean>;
     setOpenAtLogin(on: boolean): Promise<void>;
     keepAwake(on: boolean): Promise<void>;
     setupWake(): Promise<{ ok: boolean; error?: string }>;

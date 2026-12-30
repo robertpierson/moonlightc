@@ -2,6 +2,19 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.7.1",
+    date: "December 29, 2026",
+    title: "A lighter look",
+    items: [
+      "The sidebar floats as one rounded panel in a Clear window, and the title sits in the top bar.",
+      "Chat, Cloud and Agent share one switch. New session is a quiet row, and its shortcut shows when you point at it.",
+      "The message box keeps its controls in one row, with voice and Send on the right.",
+      "Fewer lines and boxes, lighter text and smaller type on the start screen.",
+      "Pick how blurry a Clear window is in Settings > Appearance.",
+      "Text in a Clear window stays easy to read over a bright wallpaper.",
+    ],
+  },
+  {
     version: "0.7.0",
     date: "December 29, 2026",
     title: "More than one window",

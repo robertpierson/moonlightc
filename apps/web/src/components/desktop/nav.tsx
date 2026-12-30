@@ -63,18 +63,18 @@ export function paletteSections(hidden: string[] = []): { id: View; label: strin
   return [...modes, ...items].filter((i) => i.id === "chat" || !hidden.includes(i.id));
 }
 
-/** Chat (with Code inside), Cloud and Agent. Plain words, no icons. */
+/** Chat (with Code inside), Cloud and Agent. Plain words, no icons, in one segmented control. */
 export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspace: Workspace; onChange: (w: Workspace) => void; hidden?: string[] }) {
   const current = workspace === "code" ? "chat" : workspace;
   return (
-    <div aria-label="Mode" role="group" className="flex gap-4 border-b px-1">
+    <div aria-label="Mode" role="group" className="flex rounded-lg bg-foreground/[0.06] p-0.5">
       {modeTabs(hidden).map((t) => (
         <button
           key={t.id}
           aria-current={current === t.id ? "page" : undefined}
           onClick={() => onChange(t.id)}
           title={`${t.label} (Ctrl+${t.key})`}
-          className="-mb-px border-b-2 border-transparent pt-1 pb-2 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+          className="h-7 flex-1 rounded-md text-[0.8125rem] text-foreground/75 transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-[current=page]:bg-background aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:shadow-sm aria-[current=page]:ring-1 aria-[current=page]:ring-foreground/10 dark:aria-[current=page]:bg-foreground/15"
         >
           {t.label}
         </button>
@@ -145,7 +145,7 @@ export function SettingsButton({ active, onClick, onProfile }: { active: boolean
   const mac = useSyncExternalStore(noSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform), () => false);
   const keys = prettyShortcut(useLook().shortcuts.palette, mac);
   return (
-    <div className="flex items-center gap-1 border-t p-2">
+    <div className="flex items-center gap-1 p-2">
       {accountsEnabled && user === null ? (
         <Link href="/signin?next=/app" title="Sign in to sync your chats" className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1.5 text-sm hover:bg-accent">
           {/* Signed out in a browser: nothing personal shows (the desktop app is your own PC). */}

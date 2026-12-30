@@ -1491,8 +1491,8 @@ export function ChatView({
         <div className="mx-auto flex w-full max-w-[var(--chat-width,52rem)] flex-col gap-6 px-4 py-6">
           {messages.length === 0 && (
             <div className="flex flex-col items-center gap-3 pt-2 text-center">
-              <Crescent className="mb-2 size-20 text-foreground" />
-              <h2 className="text-3xl font-semibold tracking-tight">
+              <Crescent className="mb-1 size-12 text-foreground" />
+              <h2 className="text-[1.75rem] leading-tight font-medium tracking-[-0.02em] text-balance">
                 {mode.private
                   ? "Private chat"
                   : cowork
@@ -1830,7 +1830,7 @@ export function ChatView({
             </Button>
           </div>
         )}
-        <div className="relative rounded-2xl border bg-card p-2 shadow-sm focus-within:ring-2 focus-within:ring-ring/40">
+        <div className="composer relative rounded-[1.375rem] border bg-card p-2 shadow-sm transition-shadow focus-within:shadow-md focus-within:ring-1 focus-within:ring-ring/40">
           {menu.length > 0 && (
             <ul
               id="command-menu"
@@ -1901,8 +1901,7 @@ export function ChatView({
               ))}
             </ul>
           )}
-          <div className="flex items-end gap-2">
-            <Textarea
+          <Textarea
               aria-label="Message"
               placeholder={
                 canSend
@@ -1987,29 +1986,10 @@ export function ChatView({
                 }
               }}
               rows={1}
-              className={`max-h-60 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent ${bigInput ? "min-h-32 text-lg md:text-lg" : "min-h-10"}`}
+              className={`max-h-60 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent ${bigInput ? "min-h-20 text-[1.0625rem] md:text-[1.0625rem]" : "min-h-11"}`}
             />
-            {streaming ? (
-              <Button
-                type="button"
-                size="icon-lg"
-                aria-label="Stop generating"
-                onClick={() => stop()}
-              >
-                <Square className="fill-current" />
-              </Button>
-            ) : (
-              <Button
-                type="submit"
-                size="icon-lg"
-                aria-label="Send message"
-                disabled={!input.trim() && attachments.length === 0}
-              >
-                <ArrowUp />
-              </Button>
-            )}
-          </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-1">
+          <div className="flex items-end gap-1">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 [&_button]:text-[0.8125rem] [&_button]:font-normal">
             <input
               ref={fileInput}
               type="file"
@@ -2030,26 +2010,6 @@ export function ChatView({
             >
               <Paperclip />
             </Button>
-            {/* Chrome can't ask for the microphone inside a side panel, so voice stays in the full app. */}
-            {!panel && (<>
-            <MicButton onText={(t) => setInput((v) => (v ? `${v} ${t}` : t))} />
-            <TalkButton
-              busy={streaming}
-              replyId={
-                lastAssistant >= 0 && !streaming
-                  ? messages[lastAssistant].id
-                  : undefined
-              }
-              replyText={() =>
-                lastAssistant >= 0
-                  ? messages[lastAssistant].parts
-                      .flatMap((p) => (p.type === "text" ? [p.text] : []))
-                      .join(" ")
-                  : ""
-              }
-              onSay={(t) => void submit(undefined, t)}
-            />
-            </>)}
             {onCompare && !cowork && !panel && !mode.private && (
               <Button
                 type="button"
@@ -2094,6 +2054,50 @@ export function ChatView({
             {modeSlot(messages.length > 0)}
             <ContextMeter messages={messages} model={model} chatId={chat.id} />
           </div>
+          <div className="flex shrink-0 items-center gap-0.5">
+            {/* Chrome can't ask for the microphone inside a side panel, so voice stays in the full app. */}
+            {!panel && (<>
+            <MicButton onText={(t) => setInput((v) => (v ? `${v} ${t}` : t))} />
+            <TalkButton
+              busy={streaming}
+              replyId={
+                lastAssistant >= 0 && !streaming
+                  ? messages[lastAssistant].id
+                  : undefined
+              }
+              replyText={() =>
+                lastAssistant >= 0
+                  ? messages[lastAssistant].parts
+                      .flatMap((p) => (p.type === "text" ? [p.text] : []))
+                      .join(" ")
+                  : ""
+              }
+              onSay={(t) => void submit(undefined, t)}
+            />
+            </>)}
+            {streaming ? (
+              <Button
+                type="button"
+                size="icon"
+                className="rounded-full"
+                aria-label="Stop generating"
+                onClick={() => stop()}
+              >
+                <Square className="fill-current" />
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                size="icon"
+                className="rounded-full"
+                aria-label="Send message"
+                disabled={!input.trim() && attachments.length === 0}
+              >
+                <ArrowUp />
+              </Button>
+            )}
+          </div>
+          </div>
         </div>
       </form>
       {messages.length === 0 &&
@@ -2103,7 +2107,7 @@ export function ChatView({
           <>
             {/* The Agent shows its ideas from the first visit too, so a newcomer sees what it can do before getting a key. */}
             {(usable || cowork) && !needsSearch && (
-            <ul className="mx-auto w-full max-w-[var(--chat-width,52rem)] divide-y divide-border/60 px-4 pb-2">
+            <ul className="mx-auto w-full max-w-[var(--chat-width,52rem)] px-4 pb-2">
               {(cowork
                 ? desktop()
                   ? COWORK_STARTERS
@@ -2116,7 +2120,7 @@ export function ChatView({
                   <button
                     type="button"
                     aria-label={label}
-                    className="group flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={() => {
                       setInput(text);
                       requestAnimationFrame(() => {
@@ -2132,7 +2136,7 @@ export function ChatView({
                       aria-hidden
                       className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
                     />
-                    <span className="font-medium">{label}</span>
+                    <span>{label}</span>
                     <span className="truncate text-muted-foreground">
                       {hint}
                     </span>
@@ -2146,14 +2150,13 @@ export function ChatView({
               // Shown before a model is connected too, so a first visit sees what the app does.
               <nav
                 aria-label="More to try"
-                className="mx-auto flex w-full max-w-[var(--chat-width,52rem)] flex-wrap items-center justify-center gap-2 px-4 pb-6 text-sm text-muted-foreground"
+                className="mx-auto flex w-full max-w-[var(--chat-width,52rem)] flex-wrap items-center gap-x-1 px-4 pt-1 pb-6 text-sm"
               >
-                <span>More to try:</span>
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
-                  className="rounded-full"
+                  variant="ghost"
+                  className="font-normal text-muted-foreground"
                   onClick={() =>
                     dispatchEvent(
                       new CustomEvent("moonc:go", { detail: "code" }),
@@ -2165,8 +2168,8 @@ export function ChatView({
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
-                  className="rounded-full"
+                  variant="ghost"
+                  className="font-normal text-muted-foreground"
                   onClick={() =>
                     dispatchEvent(
                       new CustomEvent("moonc:go", { detail: "compare" }),
@@ -2178,8 +2181,8 @@ export function ChatView({
                 <Button
                   asChild
                   size="sm"
-                  variant="outline"
-                  className="rounded-full"
+                  variant="ghost"
+                  className="font-normal text-muted-foreground"
                 >
                   <Link href="/kits">Study kits</Link>
                 </Button>
@@ -2209,9 +2212,10 @@ function ToolsSwitch({ providerId }: { providerId?: string }) {
   return (
     <Button
       type="button"
-      variant={on ? "secondary" : "ghost"}
+      variant="ghost"
       size="sm"
       aria-pressed={on}
+      className={on ? "aria-pressed:border-transparent! aria-pressed:bg-foreground/10! aria-pressed:text-foreground!" : "text-muted-foreground"}
       title={
         on
           ? "Tools on: the AI can search the web, read links, run Python and use your connectors."

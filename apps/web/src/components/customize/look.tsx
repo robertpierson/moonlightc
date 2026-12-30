@@ -10,7 +10,7 @@ import { cssTheme, DEFAULT_LOOK, EDITABLE, type Distro, type Look } from "@/lib/
 import { getState, hasUnsavedChanges, update, useStore } from "@/lib/store";
 
 /** Clear window: just enough shade for light text to read on a bright wallpaper. */
-export const CLEAR_SHADE = 0.15;
+export const clearShade = (dark: boolean) => (dark ? 0.3 : 0.15);
 export const useLook = () => useStore((s) => s.look) ?? DEFAULT_LOOK;
 export const setLook = (patch: Partial<Look>) => update((s) => ({ ...s, look: { ...(s.look ?? DEFAULT_LOOK), ...patch }, distroId: undefined }));
 
@@ -75,7 +75,8 @@ function Backdrop() {
     const root = document.documentElement;
     if (on) root.dataset.backdrop = "";
     else delete root.dataset.backdrop;
-    if (clear) root.style.setProperty("--clear-shade", `${Math.round((look.clearShade ?? CLEAR_SHADE) * 100)}%`);
+    if (clear && look.clearShade !== undefined) root.style.setProperty("--clear-shade", `${Math.round(look.clearShade * 100)}%`);
+    else root.style.removeProperty("--clear-shade");
     if (on) root.style.setProperty("--wallpaper-tint", `color-mix(in oklch, var(--background) ${Math.round(look.wallpaperTint * 100)}%, transparent)`);
   }, [on, clear, look.wallpaperTint, look.clearShade]);
   useEffect(() => (canvas.current ? runEffect(canvas.current, b.effect, b.amount) : undefined), [b.effect, b.amount]);
