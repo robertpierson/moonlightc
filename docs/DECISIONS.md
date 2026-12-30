@@ -371,3 +371,7 @@ Why: resending the whole chat every time costs the most tokens. Alternative: dro
 ## 2026-12-30 Dialogs in a Clear window blur the page, not the overlay
 What: the page behind a dialog gets a filter blur, and the overlay has no backdrop blur.
 Why: in a see-through window a backdrop blur is drawn over the sharp letters without hiding them, which looked like a glow.
+
+## 2026-12-30 The PC app and the Chrome extension talk over 127.0.0.1
+What: the extension asks the app for work over plain HTTP on this PC. The app writes its port and a new key into the extension's folder at each start, and has to prove it knows the key before the extension sends it. One browser at a time. The page in the app uses the same messages as in Chrome.
+Why: Cloud and Claude Code on the PC can use a shared tab without the website in between. The rules on what may be touched stay in the extension. Alternatives: Chrome native messaging (needs registry entries and a second program), a WebSocket (a new dependency for the same result).

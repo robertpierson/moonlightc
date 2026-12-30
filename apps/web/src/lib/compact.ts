@@ -43,7 +43,7 @@ export async function compact(m: Picked, msgs: Said[], note: Note | undefined, s
   let text = before?.text ?? "";
   for (let i = 0; i < all.length; i += PIECE) {
     const ask = `Keep notes on a conversation so it can go on without the older messages. Keep what the person wants, facts, names, numbers, links, decisions, what is done and what is still open. Leave out small talk. Short bullet points, under 300 words, notes only.${text ? `\n\nNotes so far:\n${text}` : ""}\n\nWhat was said${text ? " since" : ""}:\n${all.slice(i, i + PIECE)}`;
-    text = (await askModel(m, [{ role: "user", text: ask }], "compact", signal, undefined, false, "plan")).trim().slice(0, 6000) || text;
+    text = (await askModel(m, [{ role: "user", text: ask }], `once-compact-${crypto.randomUUID()}`, signal, undefined, false, "plan")).trim().slice(0, 6000) || text;
   }
   if (!text) return;
   return { text, upTo: fresh[cut - 1].id, count: (before?.count ?? 0) + cut };

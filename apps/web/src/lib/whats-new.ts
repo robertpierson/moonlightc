@@ -15,6 +15,7 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
       "You can set how hard a model thinks right in Orbit.",
       "Commands and files it used fold into one line.",
       "The Private button starts a chat that is never saved.",
+      "The app and the Chrome extension find each other by themselves. Cloud and Claude Code can use a tab once you share it.",
       "Find on this PC brings in your ChatGPT and Claude chats.",
       "Settings went from 15 tabs to 8, with far less text.",
       "New looks from the old stories: Rökkr, Mani, Sol, Bifrost, Sindri, Vidar and Odin.",

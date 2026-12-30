@@ -51,8 +51,22 @@ function fromMoonlightC(json: { chats: unknown[] }): Chat[] {
     const chat = c as Partial<Chat>;
     if (typeof chat.id !== "string" || !Array.isArray(chat.messages) || !chat.messages.length) return [];
     // Projects aren't imported, and a lock needs this device's PIN, so neither comes along.
-    const { projectId: _project, locked: _locked, ...rest } = chat as Chat;
-    return [{ ...rest, title: typeof chat.title === "string" ? chat.title : "Imported chat", updatedAt: typeof chat.updatedAt === "number" ? chat.updatedAt : Date.now() }];
+    // The file may come from someone else, so only what was said comes in: words and attached files. A hidden note, a mode
+    // or a made-up tool result would steer the model without showing in the chat.
+    const id = chat.id;
+    const messages = chat.messages.flatMap((m, i): UIMessage[] => {
+      if ((m?.role !== "user" && m?.role !== "assistant") || !Array.isArray(m.parts)) return [];
+      const parts = m.parts.flatMap((p): UIMessage["parts"] =>
+        p?.type === "text" && typeof p.text === "string"
+          ? [{ type: "text", text: p.text }]
+          : p?.type === "file" && typeof p.url === "string" && p.url.startsWith("data:")
+            ? [{ type: "file", url: p.url, mediaType: String(p.mediaType), ...(typeof p.filename === "string" ? { filename: p.filename } : {}) }]
+            : [],
+      );
+      return parts.length ? [{ id: typeof m.id === "string" ? m.id : `${id}-${i}`, role: m.role, parts }] : [];
+    });
+    if (!messages.length) return [];
+    return [{ id, messages, titled: chat.titled === true, pinned: chat.pinned === true, ...(chat.workspace === "cowork" ? { workspace: "cowork" as const } : {}), title: typeof chat.title === "string" ? chat.title : "Imported chat", updatedAt: typeof chat.updatedAt === "number" ? chat.updatedAt : Date.now() }];
   });
 }
 
@@ -81,13 +95,14 @@ export async function readExport(file: File) {
 
 /**
  * Reads exports and adds their chats, newest first, as many as this browser's storage holds (about 5 MB in all).
- * Says in words what happened.
+ * Says in words what happened. `scanned`: files the app found by itself, where only ChatGPT and Claude exports count.
  */
-export async function importChats(files: File[]) {
+export async function importChats(files: File[], scanned = false) {
   const names = new Set<string>();
   const found = new Map<string, Chat>();
   for (const f of files) {
     const { from, chats } = await readExport(f);
+    if (scanned && from === "Stjarna") continue;
     names.add(from);
     for (const c of chats) if (!found.has(c.id)) found.set(c.id, c);
   }

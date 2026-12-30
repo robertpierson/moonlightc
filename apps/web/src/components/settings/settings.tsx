@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { TASKS } from "@/lib/auto-model";
+import { useExtension } from "@/lib/browser-ext";
 import { desktop } from "@/lib/desktop";
 import { findModel, getState, resetState, update, updateNow, useStore } from "@/lib/store";
 import { importChats } from "@/lib/import-chats";
@@ -548,7 +549,7 @@ function AutoSurvey() {
 }
 
 function BrowserExtension() {
-  const [version] = useState(() => document.documentElement.dataset.mooncExtension);
+  const version = useExtension();
   return (
     <Page title="Chrome extension" description="Chat beside any page. The AI touches a tab only while Use the tab I'm on is on.">
       {version ? (
@@ -692,9 +693,9 @@ function Privacy() {
     location.reload();
   };
   const [looking, setLooking] = useState(false);
-  const bringIn = async (files: File[]) => {
+  const bringIn = async (files: File[], scanned = false) => {
     try {
-      toast.success(await importChats(files));
+      toast.success(await importChats(files, scanned));
     } catch (err) {
       toast.error(err instanceof Error && !(err instanceof SyntaxError) ? err.message : "That file isn't a ChatGPT or Claude export.");
     }
@@ -705,7 +706,7 @@ function Privacy() {
     try {
       const found = await pc.find();
       const files = await Promise.all(found.map(async (f) => ((bytes) => (bytes ? [new File([bytes], f.name)] : []))(await pc.read(f.id))));
-      if (files.flat().length) await bringIn(files.flat());
+      if (files.flat().length) await bringIn(files.flat(), true);
       else toast("No export in Downloads, Desktop or Documents yet.", { description: "In ChatGPT or Claude, open Settings, Data controls, Export data. They email you a .zip. Download it, then press this again." });
     } finally {
       setLooking(false);

@@ -202,7 +202,7 @@ export function Hub({
       const { text, tasks: asked } = takeTasks(noFacts);
       // "I'm on it" has to be true. If nothing was started and nothing is running, it gets one chance to start it.
       if (!jobs.length && !repeats.length && !asked.length && !facts.length && promises(text) && !readHubTasks().some((t) => ["working", "waiting"].includes(taskState(t)))) {
-        const more = await askModel(m, [...turns, { role: "assistant", text: out }, { role: "user", text: KEEP_PROMISE }], "inbox-promise", stop.signal, undefined, false, claudePermission()).catch(() => "");
+        const more = await askModel(m, [...turns, { role: "assistant", text: out }, { role: "user", text: KEEP_PROMISE }], `once-${crypto.randomUUID()}`, stop.signal, undefined, false, "plan").catch(() => "");
         jobs.push(...takeJobs(more).jobs);
       }
       const remembered = getState().memory?.enabled ? facts.slice(0, 5) : [];

@@ -21,7 +21,7 @@ import * as terminals from "./terminals.mjs";
 import { installCommand, startCliHost } from "./cli-host.mjs";
 import * as updater from "./updater.mjs";
 import { startBrowserMcp } from "./browser-mcp.mjs";
-import { extensionFolder, syncExtension } from "./extension.mjs";
+import { extensionFolder, extensionLink, linkExtension, syncExtension } from "./extension.mjs";
 import { gel, gelOf, isBlur, setGel } from "./glass.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -786,6 +786,12 @@ let claudeSignIn;
 // The token stays in this process; only the percentages and reset times go to the window.
 // App updates: the window shows "Restart to update" once a checked installer is downloaded.
 handle("update:status", () => updater.status());
+// Stjarna's Chrome extension on this PC. Which tabs it may use, and what it asks about first, stays the extension's call.
+handle("extension:version", () => extensionLink()?.version() ?? "");
+handle("extension:call", (_e, method, params, timeout) => {
+  if (!extensionLink()) throw new Error("The Chrome extension isn't connected.");
+  return extensionLink().call(String(method), params, timeout);
+});
 handle("extension:open", () => (syncExtension(true), shell.openPath(extensionFolder())));
 handle("update:check", () => updater.check());
 handle("update:install", () => updater.install(() => (health.skipKeeper(), (quitting = true), app.quit())));
@@ -1060,6 +1066,7 @@ app.whenReady().then(async () => {
       updater.install(() => (health.skipKeeper(), (quitting = true), app.quit()), true);
     }, 60_000);
     syncExtension();
+    linkExtension((v) => BrowserWindow.getAllWindows().forEach((w) => !w.isDestroyed() && w.webContents.send("extension:version", v))).catch(() => {});
   }
   // So "why did it stop?" and "why did the PC sleep?" have answers next time.
   if (app.isPackaged && !testRun) {

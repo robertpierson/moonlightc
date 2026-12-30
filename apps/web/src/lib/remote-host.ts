@@ -2,7 +2,7 @@
 
 import { reportError } from "./analytics";
 import type { MooncBridge } from "./desktop";
-import { claudeText } from "./claude-code";
+import { claudeText, tabRuns } from "./claude-code";
 import { relayInUse } from "./relay-stats";
 import { cleanMessages, cleanTools, streamLocalChat } from "./local-chat";
 import { ensureOllama } from "./ollama";
@@ -180,6 +180,7 @@ export function createHostHandler(
   const browserRuns = new Map<string, { from: string; reqId: string }>();
   const browserCalls = new Map<string, string>(); // callId -> the device that must answer
   const offTool = b.claude.onTool?.((runId, callId, name, args) => {
+    if (tabRuns.has(runId)) return;
     const run = browserRuns.get(runId);
     if (!run) return void b.claude.toolResult?.(callId, { error: "That chat ended." });
     browserCalls.set(callId, run.from);

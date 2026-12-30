@@ -769,6 +769,27 @@ test("Opening Stjarna again while a window is up opens another one", async () =>
   await expect.poll(() => w.isClosed()).toBe(true);
 });
 
+test("Cloud notices the Chrome extension by itself, and its answers reach the page", async () => {
+  await openSection("chat");
+  await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Cloud" }).click();
+  const chips = page.getByRole("region", { name: "What the agent can use" });
+  const tell = (v) => app.evaluate(({ BrowserWindow }, x) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send("extension:version", x)), v);
+  await expect(chips).toContainText("Browser: add extension");
+  await tell("9.9");
+  await expect(chips).toContainText("Browser tabs");
+  // Nothing is really connected in this test, and the page hears that in plain words.
+  const answer = await page.evaluate(
+    () =>
+      new Promise((done) => {
+        addEventListener("message", (e) => e.data?.source === "moonc-ext" && done(e.data));
+        postMessage({ source: "moonc-app", id: "t1", method: "tabs" }, location.origin);
+      }),
+  );
+  expect(answer).toMatchObject({ id: "t1", error: "The Chrome extension isn't connected." });
+  await tell("");
+  await expect(chips).toContainText("Browser: add extension");
+});
+
 // Clear window: what's behind Stjarna really shows through it. Pictures of the real screen, so CI only.
 test("Clear window lets the desktop show through", async () => {
   test.skip(process.platform !== "win32" || !process.env.CI, "needs a Windows screen nobody is using");

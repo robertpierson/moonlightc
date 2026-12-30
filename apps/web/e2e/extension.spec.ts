@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { chromium, expect, test, type BrowserContext, type Page, type Worker } from "@playwright/test";
 
@@ -340,4 +341,39 @@ test("while it works: blue edge, a Stjarna tab group, menus that open, and a tab
   await expect(app("navigate", { url: "https://tools.example/three", newTab: true })).rejects.toThrow(/No tab is shared/);
   // Baseline of the server's side: the sign-in is only handed to Stjarna's own page.
   expect((await context.request.get(`${baseURL}/api/panel-session`)).status()).toBe(403);
+});
+
+test("the PC app and the extension find each other, and a shared tab is the only one it can use", async () => {
+  // The app writes this file into the extension's folder. Loaded by hand here, as there is no PC app in this test.
+  const { startExtensionLink } = (await import("../../desktop/src/extension-link.mjs")) as unknown as {
+    startExtensionLink(): Promise<{ port: number; key: string; version(): string; call(m: string, p?: object): Promise<unknown>; close(): void }>;
+  };
+  const link = await startExtensionLink();
+  const file = path.join(EXT, "link.json");
+  fs.writeFileSync(file, JSON.stringify({ port: link.port, key: link.key }));
+  try {
+    await worker.evaluate(() => void (globalThis as unknown as { mooncLink(): void }).mooncLink());
+    await slow.poll(() => link.version()).toMatch(/^\d/);
+    await worker.evaluate(() => (globalThis as unknown as { mooncStop(): Promise<void> }).mooncStop());
+    expect(await link.call("tabs")).toEqual([]);
+    await expect(link.call("read")).rejects.toThrow(/No tab is shared/);
+
+    const shop = await context.newPage();
+    await shop.goto(SHOP);
+    await worker.evaluate(async () => {
+      const g = globalThis as unknown as { chrome: { tabs: { query(q: object): Promise<{ id: number }[]> } }; mooncShare(id: number): Promise<void> };
+      await g.mooncShare((await g.chrome.tabs.query({ url: "https://shop.example/*" })).at(-1)!.id);
+    });
+    expect(await link.call("read")).toMatchObject({ text: expect.stringContaining("Welcome") });
+    await link.call("click", { text: "Say hi" });
+    await expect(shop.locator("#msg")).toHaveText("Hi there!");
+    // Buying still asks in the extension's own window.
+    const [prompt, bought] = [context.waitForEvent("page"), link.call("click", { text: "Buy now" })];
+    await answer(await prompt, "Deny");
+    expect(await bought).toMatchObject({ denied: true });
+    await expect(shop.locator("#msg")).toHaveText("Hi there!");
+  } finally {
+    fs.rmSync(file, { force: true });
+    link.close();
+  }
 });
