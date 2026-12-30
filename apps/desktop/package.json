@@ -1,10 +1,10 @@
 {
   "name": "@moonc/desktop",
   "productName": "MoonlightC",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "private": true,
   "description": "Every AI in one place, with your own keys.",
-  "author": "MoonlightC contributors",
+  "author": "Stjarna contributors",
   "license": "MIT",
   "main": "src/main.mjs",
   "scripts": {
@@ -34,7 +34,7 @@
   "homepage": "https://moonlightc.vercel.app",
   "build": {
     "appId": "app.moonlightc.desktop",
-    "productName": "MoonlightC",
+    "productName": "Stjarna",
     "artifactName": "MoonlightC-${version}-${os}-${arch}.${ext}",
     "directories": {
       "output": "dist",
@@ -68,13 +68,14 @@
     ],
     "protocols": [
       {
-        "name": "MoonlightC",
+        "name": "Stjarna",
         "schemes": [
           "moonlightc"
         ]
       }
     ],
     "win": {
+      "executableName": "MoonlightC",
       "target": [
         {
           "target": "nsis",

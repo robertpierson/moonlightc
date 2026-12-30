@@ -17,7 +17,7 @@ export function routeLocal(net: ChatTransport<UIMessage>, body: () => unknown, b
       if (provider === "claude-code") return Promise.resolve(claudeCodeStream(b?.modelId ?? "", o.messages, o.chatId, o.abortSignal, b?.thinking, b?.projectId));
       // Models on this PC: start Ollama's engine quietly first, so the Ollama window is never needed.
       if (provider === "ollama") return ensureOllama().then(() => net.sendMessages(o));
-      // MoonlightC's own engine: load the model first (it runs hidden on this PC).
+      // Stjarna's own engine: load the model first (it runs hidden on this PC).
       if (provider === "engine") return ensureEngineModel(b?.modelId ?? "").then(() => net.sendMessages(o));
       return net.sendMessages(o);
     },

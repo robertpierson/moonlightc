@@ -12,7 +12,7 @@ describe("local preview addresses", () => {
     expect(localUrl("http://localhost.evil.com:80")).toBeUndefined();
     expect(localUrl("javascript:alert(1)")).toBeUndefined();
     expect(localUrl("http://localhost:11434")).toBeUndefined(); // the local AI models, not a site
-    expect(localUrl("http://127.0.0.1:3100/app", "http://127.0.0.1:3100")).toBeUndefined(); // MoonlightC itself
+    expect(localUrl("http://127.0.0.1:3100/app", "http://127.0.0.1:3100")).toBeUndefined(); // Stjarna itself
   });
 
   it("finds the address a dev server prints, also in Claude Code's tool results", () => {

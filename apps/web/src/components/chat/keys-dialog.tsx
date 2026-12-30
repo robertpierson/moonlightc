@@ -299,7 +299,7 @@ export function KeysDialog({
         <DialogHeader>
           <DialogTitle>Models and keys</DialogTitle>
           <DialogDescription>
-            Bring your own key. MoonlightC checks it with the provider and shows
+            Bring your own key. Stjarna checks it with the provider and shows
             every model it unlocks. Keys are saved on this device only.
           </DialogDescription>
         </DialogHeader>
@@ -484,7 +484,7 @@ export function KeysPanel() {
         <section aria-label="Recommended" className="grid gap-2 rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm">
           <h3 className="font-medium">Recommended: start free with Google Gemini</h3>
           <p className="text-xs text-muted-foreground">
-            Google gives a free key with no card. Make one on its page, copy it, and come back here. MoonlightC picks it up and connects.
+            Google gives a free key with no card. Make one on its page, copy it, and come back here. Stjarna picks it up and connects.
           </p>
           <a
             className="inline-flex items-center gap-1.5 justify-self-start rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:opacity-90"
@@ -597,7 +597,7 @@ export function KeysPanel() {
 
       <section aria-label="Quick connect" className="grid gap-2">
         <h3 className="text-sm font-medium">Quick connect</h3>
-        <p className="text-xs text-muted-foreground">Pick a company, open its key page, create a key and copy it, then come back here. MoonlightC picks up the copied key, checks it and connects.</p>
+        <p className="text-xs text-muted-foreground">Pick a company, open its key page, create a key and copy it, then come back here. Stjarna picks up the copied key, checks it and connects.</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {QUICK.map(([id, name]) => (
             <Button
@@ -619,7 +619,7 @@ export function KeysPanel() {
         {picked && !waiting && (
           <div className="grid gap-2 rounded-lg border p-3 text-sm">
             <p>
-              Next: open <strong>{new URL(PROVIDERS.find((x) => x.id === picked)!.keyUrl).host}</strong> in a new tab, sign in there, and create an API key. MoonlightC never sees your password.
+              Next: open <strong>{new URL(PROVIDERS.find((x) => x.id === picked)!.keyUrl).host}</strong> in a new tab, sign in there, and create an API key. Stjarna never sees your password.
             </p>
             <a
               className="inline-flex items-center gap-1.5 justify-self-start rounded-lg border px-3 py-1.5 font-medium hover:bg-muted"

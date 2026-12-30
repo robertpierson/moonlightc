@@ -18,7 +18,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/oauth/[provider]
     const error = url.searchParams.get("error");
     if (error) throw new Error(error === "access_denied" ? "You cancelled the connection." : `Google said: ${error}`);
     const state = url.searchParams.get("state") ?? "";
-    if (!state || state !== cookie(req, "moonc_oauth")) throw new Error("The sign-in didn't match. Start again from MoonlightC.");
+    if (!state || state !== cookie(req, "moonc_oauth")) throw new Error("The sign-in didn't match. Start again from Stjarna.");
     const { verifier } = readState(state, provider);
     const p = getOAuthProvider(provider);
     const tokens = await exchange(p, {

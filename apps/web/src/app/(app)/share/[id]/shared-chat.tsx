@@ -131,7 +131,7 @@ export function SharedChat() {
             placeholder="Ask anything"
             className="min-h-11 flex-1 resize-none rounded-xl border bg-transparent px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-          <Button type="submit" size="icon" aria-label="Ask MoonlightC" className="size-11 rounded-xl">
+          <Button type="submit" size="icon" aria-label="Ask Stjarna" className="size-11 rounded-xl">
             <ArrowUp />
           </Button>
         </div>
@@ -139,7 +139,7 @@ export function SharedChat() {
       <footer className="border-t pt-4 text-sm text-muted-foreground">
         Made with{" "}
         <Link className="underline" href="/">
-          MoonlightC
+          Stjarna
         </Link>
         .
       </footer>

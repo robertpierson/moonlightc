@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 /**
- * A MoonlightC mod is a manifest plus (optionally) one JavaScript file.
- * The script runs in a sandboxed iframe with no access to MoonlightC's pages, storage, keys or chats.
- * It talks to MoonlightC only through the `moonc` object described below.
+ * A Stjarna mod is a manifest plus (optionally) one JavaScript file.
+ * The script runs in a sandboxed iframe with no access to Stjarna's pages, storage, keys or chats.
+ * It talks to Stjarna only through the `moonc` object described below.
  */
 
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/);
@@ -54,7 +54,7 @@ export const ModIndexSchema = z.object({
   mods: z.array(z.object({ id: slug, name: z.string(), description: z.string(), manifest: z.string().url() })),
 });
 
-/** Messages between MoonlightC and a mod's sandbox. */
+/** Messages between Stjarna and a mod's sandbox. */
 export type HostToMod = { type: "call"; id: string; tool: string; input: unknown };
 export type ModToHost = { type: "ready" } | { type: "result"; id: string; output?: unknown; error?: string };
 

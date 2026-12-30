@@ -3,7 +3,7 @@
   "name": "Unit Converter",
   "version": "1.0.0",
   "description": "Exact unit conversions for length, weight, temperature, volume and speed, plus a quick converter panel.",
-  "author": "MoonlightC",
+  "author": "Stjarna",
   "homepage": "https://github.com/robertpierson/moonlightc-mods/tree/main/mods/units",
   "permissions": ["tools", "panel"],
   "script": "mod.js",

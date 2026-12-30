@@ -147,7 +147,7 @@ export const setTrusted = (on) => (fs.writeFileSync(file("remote-trust.json"), J
 const autoApprove = () => !app.isPackaged && process.env.MOONC_E2E_AUTO_APPROVE === "1";
 
 // "Only allow remote control from certain places" (off by default): network addresses and/or countries.
-// The other device brings a note signed by the MoonlightC website saying where it is; this PC checks it there.
+// The other device brings a note signed by the Stjarna website saying where it is; this PC checks it there.
 const SITE = process.env.MOONC_SITE || "https://moonlightc.vercel.app";
 export function places() {
   try {
@@ -198,7 +198,7 @@ export async function connect(parent, client, wanted, where, account) {
     return { allowed: false, reason: "Remote control isn't allowed from this place. On the PC, open Settings > Remote control to allow it." };
   }
   // Security level (Settings > Account on the website): some access needs the other device's two-step code, which
-  // its note signed by the MoonlightC website shows (who it is, and when it last entered a code).
+  // its note signed by the Stjarna website shows (who it is, and when it last entered a code).
   const level = Number(account?.level ?? 2);
   const needsCode = (t) => level >= 3 || (level === 1 && (t === "files" || t === "terminal" || t === "storage"));
   if (tiers.some(needsCode)) {
@@ -400,7 +400,7 @@ export function power(clientId, what) {
   need(clientId, "control");
   if (process.platform !== "win32") throw new Error("Power controls work on Windows PCs.");
   const name = sessions.get(clientId)?.name ?? "another device";
-  const note = `MoonlightC: ${name} asked for this. To cancel, run: shutdown /a`;
+  const note = `Stjarna: ${name} asked for this. To cancel, run: shutdown /a`;
   const cmds = {
     lock: ["rundll32.exe", ["user32.dll,LockWorkStation"]],
     sleep: ["powershell.exe", ["-NoProfile", "-Command", "Start-Sleep 2; Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Application]::SetSuspendState('Suspend', $false, $false)"]],

@@ -209,7 +209,7 @@ export interface State {
   remoteCarried?: boolean;
   /** The PIN for locked chats (salted hash; syncs with your account). */
   chatLock?: { salt: string; hash: string };
-  /** A notification when a reply finishes while MoonlightC isn't in front. */
+  /** A notification when a reply finishes while Stjarna isn't in front. */
   notifyDone?: boolean;
   /** Start-with-Windows was switched on once for remote control. */
   loginSet?: boolean;

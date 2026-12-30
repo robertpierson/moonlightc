@@ -53,7 +53,7 @@ export function Projects({ onResume }: { onResume: (command: string, cwd: string
         <section aria-labelledby="proj-h" className="rounded-xl border p-4">
           <h2 id="proj-h" className="text-lg font-semibold">Local projects</h2>
           <p className="text-sm text-muted-foreground">
-            Your Claude Code, Codex, Gemini CLI and Cursor work, git repos and Ollama models in one place. MoonlightC only reads the folders you allow
+            Your Claude Code, Codex, Gemini CLI and Cursor work, git repos and Ollama models in one place. Stjarna only reads the folders you allow
             here and never changes anything unless you click a button.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">

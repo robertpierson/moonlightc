@@ -74,7 +74,7 @@ export async function stop() {
     child = undefined;
     return;
   }
-  // Ollama started outside MoonlightC (for example its own tray app): leave it alone.
+  // Ollama started outside Stjarna (for example its own tray app): leave it alone.
 }
 
 /** Download and run the official installer from ollama.com. */

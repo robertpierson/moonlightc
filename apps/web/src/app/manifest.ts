@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "MoonlightC",
-    short_name: "MoonlightC",
+    name: "Stjarna",
+    short_name: "Stjarna",
     description: "Every AI in one place, with your own keys.",
     categories: ["productivity", "utilities"],
     // Chrome and Edge on a computer show these in a bigger install window, so people see the app before installing.
@@ -20,7 +20,7 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: "#0f1736",
     theme_color: "#0f1736",
-    // Installed on Android, MoonlightC shows in the Share menu of other apps: what's shared lands in the message box.
+    // Installed on Android, Stjarna shows in the Share menu of other apps: what's shared lands in the message box.
     share_target: { action: "/app", method: "GET", params: { title: "title", text: "text", url: "url" } },
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

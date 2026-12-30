@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { localUrl, reachable } from "@/lib/local-preview";
 import { FullScreenButton, ScreenSizes, screenWidth, Stage, type ScreenSize } from "./stage";
 
-/** A site running on this computer, shown inside MoonlightC (like a browser tab next to the chat). */
+/** A site running on this computer, shown inside Stjarna (like a browser tab next to the chat). */
 export function LocalPreviewPanel({ url, onChange, onClose }: { url: string; onChange: (url: string) => void; onClose: () => void }) {
   const [typed, setTyped] = useState(url);
   const [reload, setReload] = useState(0);
@@ -83,7 +83,7 @@ export function LocalPreviewPanel({ url, onChange, onClose }: { url: string; onC
             key={`${url}#${reload}`}
             title={`Preview of ${host}`}
             src={url}
-            // The site keeps its own storage and scripts, but can't reach MoonlightC (different address).
+            // The site keeps its own storage and scripts, but can't reach Stjarna (different address).
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads allow-pointer-lock"
             allow="fullscreen"
             className="mx-auto block h-full border-0 bg-white"

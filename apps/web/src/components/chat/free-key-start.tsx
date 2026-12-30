@@ -87,7 +87,7 @@ export function FreeKeyStart({ onOpenKeys, onConnected, connectedNote = "Google 
           {error}
         </p>
       )}
-      <p className="text-xs text-muted-foreground">The key is saved in this browser. MoonlightC passes each message on to Google and doesn&apos;t keep it.</p>
+      <p className="text-xs text-muted-foreground">The key is saved in this browser. Stjarna passes each message on to Google and doesn&apos;t keep it.</p>
       <div className="flex flex-wrap items-center gap-2 border-t pt-3">
         <span className="text-xs text-muted-foreground">Other companies or your own server:</span>
         <Button type="button" variant="outline" size="sm" onClick={onOpenKeys}>

@@ -1,4 +1,4 @@
-// Gives Claude Code on this PC the browser tools of MoonlightC's Chrome extension, for one reply at a time.
+// Gives Claude Code on this PC the browser tools of Stjarna's Chrome extension, for one reply at a time.
 // A tiny MCP server on 127.0.0.1 with a secret made for that reply. It does nothing itself: each call goes to `call`,
 // which asks the device where the tab is, and the extension there checks what was shared and confirms risky clicks.
 import crypto from "node:crypto";

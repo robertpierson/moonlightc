@@ -1,8 +1,8 @@
-// `moonlightc`: chat with your MoonlightC models from any terminal. The PC app answers, with your own models and keys.
-//   moonlightc                     start a conversation (type /help inside)
-//   moonlightc "question"          one answer, then exit (also reads piped text: git diff | moonlightc "review this")
-//   moonlightc -m sonnet "..."     pick a model by name
-//   moonlightc --models            list your models
+// `stjarna`: chat with your Stjarna models from any terminal. The PC app answers, with your own models and keys.
+//   stjarna                     start a conversation (type /help inside)
+//   stjarna "question"          one answer, then exit (also reads piped text: git diff | stjarna "review this")
+//   stjarna -m sonnet "..."     pick a model by name
+//   stjarna --models            list your models
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -20,15 +20,15 @@ const tty = process.stdout.isTTY;
 const dim = (s) => (tty ? `\x1b[2m${s}\x1b[0m` : s);
 const red = (s) => (tty ? `\x1b[31m${s}\x1b[0m` : s);
 
-const HELP = `moonlightc: chat with your MoonlightC models from the terminal.
+const HELP = `stjarna: chat with your Stjarna models from the terminal.
 
-  moonlightc                   start a conversation
-  moonlightc "question"        one answer, then exit (piped text is added: git diff | moonlightc "review this")
-  moonlightc -m <name> ...     use a model by name (for example: sonnet, gpt, llama)
-  moonlightc --models          list your models
+  stjarna                   start a conversation
+  stjarna "question"        one answer, then exit (piped text is added: git diff | stjarna "review this")
+  stjarna -m <name> ...     use a model by name (for example: sonnet, gpt, llama)
+  stjarna --models          list your models
 
 In a conversation: /model <name>, /models, /new (forget the conversation), /exit. Ctrl+C stops an answer.
-MoonlightC must be installed on this PC; it starts by itself if it isn't running.`;
+Stjarna must be installed on this PC; it starts by itself if it isn't running.`;
 
 let model;
 let ask;
@@ -47,7 +47,7 @@ const conn = () => JSON.parse(fs.readFileSync(FILE, "utf8"));
 async function call(kind, payload, onChunk, signal) {
   const { port, token } = conn();
   const r = await fetch(`http://127.0.0.1:${port}/${kind}`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(payload), signal });
-  if (!r.ok || !r.body) throw new Error(r.status === 403 ? "MoonlightC refused the request. Restart MoonlightC and try again." : `MoonlightC answered ${r.status}.`);
+  if (!r.ok || !r.body) throw new Error(r.status === 403 ? "Stjarna refused the request. Restart Stjarna and try again." : `Stjarna answered ${r.status}.`);
   const dec = new TextDecoder();
   let rest = "";
   for await (const part of r.body) {
@@ -58,7 +58,7 @@ async function call(kind, payload, onChunk, signal) {
   }
 }
 
-/** The app's model list, starting MoonlightC (in the tray) if it isn't running. */
+/** The app's model list, starting Stjarna (in the tray) if it isn't running. */
 async function connect() {
   let started = false;
   for (let i = 0; i < 60; i++) {
@@ -73,17 +73,17 @@ async function connect() {
         const env = { ...process.env };
         delete env.ELECTRON_RUN_AS_NODE;
         spawn(process.execPath, ["--hidden"], { detached: true, stdio: "ignore", env }).unref();
-        process.stderr.write(dim("Starting MoonlightC…\n"));
-      } else if (!started && i === 0 && !fs.existsSync(FILE)) throw new Error("MoonlightC isn't running. Open it, then try again.");
+        process.stderr.write(dim("Starting Stjarna…\n"));
+      } else if (!started && i === 0 && !fs.existsSync(FILE)) throw new Error("Stjarna isn't running. Open it, then try again.");
       if (i > 20 && e instanceof Error && !/fetch failed|ECONNREFUSED|ENOENT/.test(String(e.cause ?? e.message))) throw e;
     }
     await new Promise((r) => setTimeout(r, 500));
   }
-  throw new Error("MoonlightC didn't start. Open it, then try again.");
+  throw new Error("Stjarna didn't start. Open it, then try again.");
 }
 
 const listModels = (m) => {
-  if (!m.models.length) return console.log("No models yet. Open MoonlightC > Models and keys to add one.");
+  if (!m.models.length) return console.log("No models yet. Open Stjarna > Models and keys to add one.");
   for (const x of m.models) console.log(`${x.name === m.current ? "*" : " "} ${x.name}  ${dim(x.company)}`);
 };
 
@@ -124,7 +124,7 @@ async function main() {
   }
 
   // A conversation.
-  console.log(dim(`MoonlightC · ${model ?? models.current ?? "no model yet"} · /help for commands, /exit to leave`));
+  console.log(dim(`Stjarna · ${model ?? models.current ?? "no model yet"} · /help for commands, /exit to leave`));
   let history = [];
   let session = `term-${Date.now()}`;
   let running;
@@ -144,7 +144,7 @@ async function main() {
     else if (q.startsWith("/model")) {
       model = q.slice(6).trim() || undefined;
       session = `term-${Date.now()}`;
-      console.log(dim(model ? `Next answers use "${model}".` : "Using MoonlightC's current model."));
+      console.log(dim(model ? `Next answers use "${model}".` : "Using Stjarna's current model."));
     } else {
       history.push({ role: "user", text: q });
       running = new AbortController();

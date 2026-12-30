@@ -3,13 +3,13 @@ import { SITE_VIEWPORT } from "@/components/site/chrome";
 import { DocPage } from "@/components/site/doc-page";
 import { accountsEnabled } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Privacy · MoonlightC" };
+export const metadata: Metadata = { title: "Privacy · Stjarna" };
 export const viewport = SITE_VIEWPORT;
 
 export default function Privacy() {
   return (
     <DocPage title="Privacy" updated="November 8, 2026">
-      <p>MoonlightC is free, open-source software. We don&apos;t sell AI and we don&apos;t sell data. This page explains exactly what happens to your information.</p>
+      <p>Stjarna is free, open-source software. We don&apos;t sell AI and we don&apos;t sell data. This page explains exactly what happens to your information.</p>
       <h2>What stays on your device</h2>
       <ul>
         <li>Your API keys, chats, modes and settings are stored in your browser&apos;s local storage on your device. If you sign in, they also sync to your account (see below).</li>
@@ -23,7 +23,7 @@ export default function Privacy() {
       </ul>
       <h2>The Chrome extension</h2>
       <ul>
-        <li>The extension does nothing on a tab until you turn on &quot;Use the tab I&apos;m on&quot; in its side panel. The tab you&apos;re on at that moment is shared, and so is the tab in front of you each time you send a message in the panel. A shared tab stays shared, with a banner on it, until you stop or 15 minutes pass without use. The extension reads that tab&apos;s text and clicks or types there when the AI in MoonlightC asks, and passes what it read to MoonlightC in the same browser, which sends it to the AI company you chose. If you chose a model on your own PC, it goes to the MoonlightC app there instead, through our account service. The AI can also open tabs of its own, which are shared the same way. Turning it off stops sharing every tab.</li>
+        <li>The extension does nothing on a tab until you turn on &quot;Use the tab I&apos;m on&quot; in its side panel. The tab you&apos;re on at that moment is shared, and so is the tab in front of you each time you send a message in the panel. A shared tab stays shared, with a banner on it, until you stop or 15 minutes pass without use. The extension reads that tab&apos;s text and clicks or types there when the AI in Stjarna asks, and passes what it read to Stjarna in the same browser, which sends it to the AI company you chose. If you chose a model on your own PC, it goes to the Stjarna app there instead, through our account service. The AI can also open tabs of its own, which are shared the same way. Turning it off stops sharing every tab.</li>
         <li>Which tabs are shared is kept until you close the browser. A log of what the AI did stays in the extension on your device. Neither is sent to us.</li>
       </ul>
       <h2>The providers you choose</h2>
@@ -45,10 +45,10 @@ export default function Privacy() {
           <p>In Settings &gt; Account you can download all your account data or delete your account, which removes everything tied to it.</p>
         </>
       ) : (
-        <p>MoonlightC doesn&apos;t have accounts or usage stats yet. When they arrive, this page will be updated before they go live, and you&apos;ll be able to see, export and delete everything tied to your account.</p>
+        <p>Stjarna doesn&apos;t have accounts or usage stats yet. When they arrive, this page will be updated before they go live, and you&apos;ll be able to see, export and delete everything tied to your account.</p>
       )}
       <h2>Children</h2>
-      <p>MoonlightC is not for children under 13.</p>
+      <p>Stjarna is not for children under 13.</p>
       <h2>Contact</h2>
       <p>Open an issue at github.com/robertpierson/moonlightc for privacy questions.</p>
     </DocPage>

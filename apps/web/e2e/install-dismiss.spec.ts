@@ -13,19 +13,19 @@ const offerInstall = (page: Page) =>
 // The sidebar: the side panel on a computer, the slide-out menu on a phone.
 const sidebar = (page: Page, isMobile: boolean) => (isMobile ? page.getByRole("dialog") : page.getByRole("complementary").filter({ has: page.getByRole("navigation", { name: "Chats" }) }));
 
-test("the sidebar's Install MoonlightC can be hidden, and stays hidden", async ({ page, isMobile }) => {
+test("the sidebar's Install Stjarna can be hidden, and stays hidden", async ({ page, isMobile }) => {
   await page.goto("/app");
   await expect(page.getByRole("combobox", { name: "Message" })).toBeVisible();
   await openMenu(page);
   await offerInstall(page);
-  await expect(sidebar(page, isMobile).getByRole("button", { name: "Install MoonlightC", exact: true })).toBeVisible();
-  await sidebar(page, isMobile).getByRole("button", { name: "Hide Install MoonlightC" }).click();
-  await expect(sidebar(page, isMobile).getByRole("button", { name: "Install MoonlightC", exact: true })).toHaveCount(0);
+  await expect(sidebar(page, isMobile).getByRole("button", { name: "Install Stjarna", exact: true })).toBeVisible();
+  await sidebar(page, isMobile).getByRole("button", { name: "Hide Install Stjarna" }).click();
+  await expect(sidebar(page, isMobile).getByRole("button", { name: "Install Stjarna", exact: true })).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByRole("combobox", { name: "Message" })).toBeVisible();
   await openMenu(page);
   await offerInstall(page);
   await expect(sidebar(page, isMobile).getByRole("navigation", { name: "Chats" })).toBeVisible();
-  await expect(sidebar(page, isMobile).getByRole("button", { name: "Install MoonlightC", exact: true })).toHaveCount(0);
+  await expect(sidebar(page, isMobile).getByRole("button", { name: "Install Stjarna", exact: true })).toHaveCount(0);
 });

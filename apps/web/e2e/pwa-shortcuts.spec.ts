@@ -5,7 +5,7 @@ test("the Remote control shortcut always says what happened", async ({ page }) =
   test.skip(!!process.env.BASE_URL, "accounts are off only on the local server");
   await page.goto("/app?open=remote");
   await expect(page.getByRole("combobox", { name: "Message" })).toBeVisible();
-  await expect(page.getByText("Remote control isn't available in this version of MoonlightC.")).toBeVisible();
+  await expect(page.getByText("Remote control isn't available in this version of Stjarna.")).toBeVisible();
   await expect(page).toHaveURL(/\/app$/);
 });
 

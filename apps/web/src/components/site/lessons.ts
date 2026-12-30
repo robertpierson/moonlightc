@@ -9,7 +9,7 @@ export const LESSONS: { id: string; title: string; intro: string; steps: LessonS
     steps: [
       { t: 0, title: "Open Models and keys", body: "Click Connect a model, or the key button at the top right." },
       { t: 2.17, title: "Pick your AI company", body: "Anthropic, OpenAI, Google and more. This film uses a test server, so it picks Custom." },
-      { t: 4.65, title: "Paste your key and check it", body: "MoonlightC makes a real test call and lists every model the key unlocks." },
+      { t: 4.65, title: "Paste your key and check it", body: "Stjarna makes a real test call and lists every model the key unlocks." },
       { t: 8.46, title: "Ask anything", body: "Type a message and press Enter." },
     ],
   },

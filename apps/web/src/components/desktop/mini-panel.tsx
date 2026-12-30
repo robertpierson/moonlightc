@@ -38,7 +38,7 @@ export function devicesFrom(sessions: Session[]) {
   return [...byDevice.values()];
 }
 
-/** The small panel from the desktop app's tray icon: how MoonlightC is doing, and quick ways in. */
+/** The small panel from the desktop app's tray icon: how Stjarna is doing, and quick ways in. */
 export function MiniPanel() {
   const b = desktop();
   const user = useUser();
@@ -73,9 +73,9 @@ export function MiniPanel() {
   if (!b)
     return (
       <main className="grid min-h-dvh place-content-center gap-3 p-6 text-center text-sm">
-        <p>This panel is part of the MoonlightC desktop app.</p>
+        <p>This panel is part of the Stjarna desktop app.</p>
         <Button asChild>
-          <Link href="/app">Open MoonlightC</Link>
+          <Link href="/app">Open Stjarna</Link>
         </Button>
       </main>
     );
@@ -85,7 +85,7 @@ export function MiniPanel() {
     <main className="flex h-dvh flex-col gap-3 overflow-x-hidden overflow-y-auto bg-background p-3 text-sm text-foreground select-none">
       <LookApplier />
       <header className="flex items-baseline justify-between gap-2">
-        <h1 className="font-semibold">MoonlightC</h1>
+        <h1 className="font-semibold">Stjarna</h1>
         <span className="truncate text-xs text-muted-foreground">
           {pc} · {b.version}
         </span>
@@ -149,7 +149,7 @@ export function MiniPanel() {
         </label>
       )}
 
-      <nav aria-label="Open in MoonlightC" className="grid grid-cols-3 gap-1.5">
+      <nav aria-label="Open in Stjarna" className="grid grid-cols-3 gap-1.5">
         {VIEWS.map((v) => (
           <button key={v.id} onClick={() => b.mini.open(v.id)} className="grid justify-items-center gap-1 rounded-lg border p-2 text-xs hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
             <v.icon className="size-4" />

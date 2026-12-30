@@ -24,7 +24,7 @@ export async function fetchMod(manifestUrl: string): Promise<InstalledMod> {
   try {
     manifest = validateManifest(await res.json());
   } catch (e) {
-    throw new Error(`That isn't a valid MoonlightC mod: ${e instanceof Error ? e.message.slice(0, 200) : ""}`);
+    throw new Error(`That isn't a valid Stjarna mod: ${e instanceof Error ? e.message.slice(0, 200) : ""}`);
   }
   let code: string | undefined;
   if (manifest.script) {
@@ -51,7 +51,7 @@ export const setModEnabled = (id: string, enabled: boolean) => update((s) => ({ 
 export const modToolName = (modId: string, tool: string) => `mod_${modId.replace(/-/g, "_")}__${tool}`.slice(0, 64);
 
 /**
- * The sandbox page for one mod. The iframe has no same-origin access, so the script can't read MoonlightC's storage,
+ * The sandbox page for one mod. The iframe has no same-origin access, so the script can't read Stjarna's storage,
  * cookies, keys or chats. It gets a tiny `moonc` API and talks to the app only through postMessage.
  */
 export function sandboxDocument(code: string, panel: boolean) {

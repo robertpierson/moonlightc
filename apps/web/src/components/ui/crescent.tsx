@@ -1,4 +1,4 @@
-/** MoonlightC's crescent, in the current text color. Used where screens used to show a sparkle. */
+/** Stjarna's crescent, in the current text color. Used where screens used to show a sparkle. */
 export function Crescent({ className = "size-6" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={className} fill="currentColor">

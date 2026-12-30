@@ -24,7 +24,7 @@ export function ConsentPrompt() {
   return (
     <div role="dialog" aria-label="Usage stats" className="fixed inset-x-3 bottom-3 z-50 mx-auto grid max-w-lg gap-3 rounded-xl border bg-popover p-4 text-sm shadow-lg">
       <p>
-        Can MoonlightC count which features you use, to improve the app? Only feature names and counts, never your messages, files or keys.{" "}
+        Can Stjarna count which features you use, to improve the app? Only feature names and counts, never your messages, files or keys.{" "}
         <Link href="/privacy" className="text-link underline underline-offset-4">
           Privacy
         </Link>

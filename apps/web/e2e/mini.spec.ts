@@ -62,5 +62,5 @@ test("tray panel: real status, one row per device, working switches and shortcut
 
 test("outside the desktop app it points to the real app", async ({ page }) => {
   await page.goto("/mini");
-  await expect(page.getByRole("link", { name: "Open MoonlightC" })).toHaveAttribute("href", "/app");
+  await expect(page.getByRole("link", { name: "Open Stjarna" })).toHaveAttribute("href", "/app");
 });

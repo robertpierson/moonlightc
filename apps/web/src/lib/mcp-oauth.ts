@@ -21,7 +21,7 @@ function provider(redirectUrl: string, saved: McpAuthState) {
       return redirectUrl;
     },
     get clientMetadata() {
-      return { client_name: "MoonlightC", redirect_uris: [redirectUrl], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" };
+      return { client_name: "Stjarna", redirect_uris: [redirectUrl], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" };
     },
     clientInformation: () => out.clientInformation,
     saveClientInformation: (c) => void (out.clientInformation = c),

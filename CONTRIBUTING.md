@@ -1,6 +1,6 @@
-# Contributing to MoonlightC
+# Contributing to Stjarna
 
-Thanks for helping. A few rules keep MoonlightC trustworthy:
+Thanks for helping. A few rules keep Stjarna trustworthy:
 
 1. **No fake UI.** Every button you add must work end to end. If a feature isn't finished, it isn't visible.
 2. **Tests with every change.** Unit tests (Vitest) for logic, Playwright for flows. Run `pnpm typecheck && pnpm lint && pnpm test`

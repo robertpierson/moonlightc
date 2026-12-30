@@ -86,7 +86,7 @@ await side.screenshot({ path: path.join(OUT, "3-confirm.png") });
 const tile = await ctx.newPage();
 await tile.setViewportSize({ width: 440, height: 280 });
 await tile.setContent(`<body style="margin:0;height:280px;display:grid;place-items:center;font:600 30px system-ui;letter-spacing:-.02em;color:#0b1530;background:linear-gradient(180deg,#cdd6e6,#f4f6fa)">
-  <div style="display:flex;gap:16px;align-items:center"><img src="data:image/png;base64,${fs.readFileSync(path.join(EXT, "icons", "128.png")).toString("base64")}" width="72" height="72">MoonlightC</div></body>`);
+  <div style="display:flex;gap:16px;align-items:center"><img src="data:image/png;base64,${fs.readFileSync(path.join(EXT, "icons", "128.png")).toString("base64")}" width="72" height="72">Stjarna</div></body>`);
 await tile.waitForTimeout(500);
 await tile.screenshot({ path: path.join(OUT, "promo-440x280.png") });
 

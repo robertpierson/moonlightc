@@ -102,7 +102,7 @@ export function DemoVideo({ from = 0, chapters = DEMO_CHAPTERS, className = "", 
           muted
           playsInline
           preload="metadata"
-          aria-label="MoonlightC in use: asking for a trip plan, switching models, then building and using a tip calculator in the Code tab"
+          aria-label="Stjarna in use: asking for a trip plan, switching models, then building and using a tip calculator in the Code tab"
           className="block aspect-[16/10] w-full origin-center will-change-transform"
           onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
           onPlay={() => setPaused(false)}

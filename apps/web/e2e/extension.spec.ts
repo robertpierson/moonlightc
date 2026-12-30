@@ -166,7 +166,7 @@ test("permission levels decide what the AI may do in a tab, and Bypass needs the
   await answer(prompt, "Deny");
   await slow(last).toContainText("said no");
 
-  // Turning Bypass on: MoonlightC's warning, then the extension's own window. After that, buying runs without asking.
+  // Turning Bypass on: Stjarna's warning, then the extension's own window. After that, buying runs without asking.
   await pick(/^Bypass/);
   await app.getByRole("button", { name: "Turn on Bypass" }).click();
   prompt = await context.waitForEvent("page");
@@ -273,7 +273,7 @@ test("only the side panel's page may be framed, and only by this extension", asy
   expect(await csp("/app")).toBe("frame-ancestors 'self'");
 });
 
-test("while it works: blue edge, a MoonlightC tab group, menus that open, and a tab of its own", async ({ baseURL }) => {
+test("while it works: blue edge, a Stjarna tab group, menus that open, and a tab of its own", async ({ baseURL }) => {
   await context.route("https://tools.example/**", (r) =>
     r.fulfill({
       contentType: "text/html",
@@ -311,7 +311,7 @@ test("while it works: blue edge, a MoonlightC tab group, menus that open, and a 
   expect(await app("begin", undefined, true)).toMatchObject({ shared: true, follow: true, tab: { title: "Tools" } });
   const host = page.locator("#moonc-shared-banner");
   await expect(host).toHaveAttribute("data-working", "true");
-  expect(await groupOf("https://tools.example/")).toBe("MoonlightC blue");
+  expect(await groupOf("https://tools.example/")).toBe("Stjarna blue");
 
   await app("click", { text: "Open menu" });
   await expect(page.locator("#out")).toHaveText("menu open");
@@ -327,7 +327,7 @@ test("while it works: blue edge, a MoonlightC tab group, menus that open, and a 
   // A tab of its own joins the group; the page you're on doesn't move.
   expect(await app("navigate", { url: "https://tools.example/two", newTab: true })).toMatchObject({ opened: "https://tools.example/two" });
   expect(page.url()).toBe("https://tools.example/");
-  expect(await groupOf("https://tools.example/two")).toBe("MoonlightC blue");
+  expect(await groupOf("https://tools.example/two")).toBe("Stjarna blue");
 
   await app("end");
   await expect(host).toHaveAttribute("data-working", "false");
@@ -337,6 +337,6 @@ test("while it works: blue edge, a MoonlightC tab group, menus that open, and a 
   expect(await groupOf("https://tools.example/")).toBeNull();
   // Off means it can't open tabs either.
   await expect(app("navigate", { url: "https://tools.example/three", newTab: true })).rejects.toThrow(/No tab is shared/);
-  // Baseline of the server's side: the sign-in is only handed to MoonlightC's own page.
+  // Baseline of the server's side: the sign-in is only handed to Stjarna's own page.
   expect((await context.request.get(`${baseURL}/api/panel-session`)).status()).toBe(403);
 });

@@ -12,7 +12,7 @@ import { linkToast } from "../../kits/kits-gallery";
 
 type Shared = { name: string; kits: string[]; created_at: string };
 
-/** A class link: the kits a teacher picked, each one tap from MoonlightC. The teacher also sees how many opened it. */
+/** A class link: the kits a teacher picked, each one tap from Stjarna. The teacher also sees how many opened it. */
 export function ClassView() {
   const { id } = useParams<{ id: string }>();
   const [cls, setCls] = useState<Shared | null>();
@@ -61,7 +61,7 @@ export function ClassView() {
           <header className="grid gap-2">
             <p className="text-sm font-medium text-muted-foreground">Class</p>
             <h1 className="text-3xl font-semibold">{cls.name}</h1>
-            <p className="text-muted-foreground">Your teacher picked these study kits. Pick one to open it in MoonlightC. Free, no account.</p>
+            <p className="text-muted-foreground">Your teacher picked these study kits. Pick one to open it in Stjarna. Free, no account.</p>
           </header>
           {mine && (
             <section aria-label="For the teacher" className="grid gap-2 rounded-xl border bg-muted p-4 text-sm">
@@ -97,7 +97,7 @@ export function ClassView() {
       <footer className="border-t pt-4 text-sm text-muted-foreground">
         Made with{" "}
         <Link className="underline" href="/">
-          MoonlightC
+          Stjarna
         </Link>
         . Teachers can{" "}
         <Link className="underline" href="/class">

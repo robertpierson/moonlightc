@@ -1,4 +1,4 @@
-// Study kits: a saved set of instructions, shared as a link that opens MoonlightC with the kit turned on.
+// Study kits: a saved set of instructions, shared as a link that opens Stjarna with the kit turned on.
 // Ten ready-made ones live here; anyone can make their own (from Modes or the kits page) and share it.
 // Plain data, so the server can read it too (link previews).
 

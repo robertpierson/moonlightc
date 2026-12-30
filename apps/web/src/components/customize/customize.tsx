@@ -104,7 +104,7 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
       applyDistro(d);
       setImportText("");
     } catch {
-      toast.error("That isn't a valid MoonlightC distro file.");
+      toast.error("That isn't a valid Stjarna distro file.");
     }
   };
 
@@ -194,7 +194,7 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
                 >
                   Save as distro
                 </Button>
-                <Button variant="outline" onClick={() => download("moonlightc-distro.json", JSON.stringify(current(), null, 2))}>
+                <Button variant="outline" onClick={() => download("stjarna-distro.json", JSON.stringify(current(), null, 2))}>
                   <Download /> Export file
                 </Button>
                 <Button
@@ -533,7 +533,7 @@ function ClearSetting({ look }: { look: Look }) {
       </h2>
       <div className="grid gap-3 rounded-xl border p-4 text-sm">
         <label className="flex items-center justify-between gap-3">
-          Let your desktop show through MoonlightC, live wallpapers too
+          Let your desktop show through Stjarna, live wallpapers too
           <Switch
             checked={on}
             disabled={on !== !!settings.clearWindow}
@@ -731,7 +731,7 @@ function ColorMode() {
         setSunPlace({ lat: pos.coords.latitude, lon: pos.coords.longitude });
         setSun(true);
       },
-      () => toast.error("Allow location for MoonlightC to follow the sun where you are."),
+      () => toast.error("Allow location for Stjarna to follow the sun where you are."),
       { maximumAge: 86_400_000, timeout: 15_000 },
     );
   };

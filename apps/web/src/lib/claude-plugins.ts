@@ -1,5 +1,5 @@
 // Claude Code plugins (https://code.claude.com/docs/en/plugins-reference) installed from GitHub.
-// MoonlightC uses the parts that work in a chat app: skills, slash commands, agents (as modes) and remote MCP servers.
+// Stjarna uses the parts that work in a chat app: skills, slash commands, agents (as modes) and remote MCP servers.
 // Hooks, executables, LSP servers and monitors need Claude Code itself, so they're listed as not supported.
 
 export interface PluginSource {

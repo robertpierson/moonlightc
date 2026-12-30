@@ -87,7 +87,7 @@ function ChatImage({ part }: { part: ImagePart }) {
   if (!part.output) return <div className="mb-2 grid aspect-square w-full max-w-sm animate-pulse place-items-center rounded-xl border bg-muted text-sm text-muted-foreground">Painting…</div>;
   if (!url) return <p className="mb-2 text-sm text-muted-foreground">This picture is in the Studio gallery on the device that made it.</p>;
   return (
-    <a href={url} download={`moonlightc-${part.output.imageId}.png`} className="mb-2 block w-full max-w-md" title="Download">
+    <a href={url} download={`stjarna-${part.output.imageId}.png`} className="mb-2 block w-full max-w-md" title="Download">
       {/* eslint-disable-next-line @next/next/no-img-element -- a local blob URL */}
       <img src={url} alt={part.input?.prompt ?? "Picture"} className="w-full rounded-xl border" />
     </a>

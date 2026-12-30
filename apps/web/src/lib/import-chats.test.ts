@@ -38,7 +38,7 @@ describe("importing chats", () => {
     expect(chats[0].messages[1].role).toBe("assistant");
   });
 
-  it("reads MoonlightC's own export, leaving out projects and locks", () => {
+  it("reads Stjarna's own export, leaving out projects and locks", () => {
     const { from, chats } = parseExport({
       settings: {},
       chats: [
@@ -47,7 +47,7 @@ describe("importing chats", () => {
         "junk",
       ],
     });
-    expect(from).toBe("MoonlightC");
+    expect(from).toBe("Stjarna");
     expect(chats).toHaveLength(1);
     expect(chats[0]).toMatchObject({ id: "a", title: "Trip", updatedAt: 5, pinned: true });
     expect(chats[0].projectId).toBeUndefined();

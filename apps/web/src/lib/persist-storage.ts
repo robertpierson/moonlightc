@@ -1,5 +1,5 @@
 /**
- * Ask the browser not to clear MoonlightC's saved chats and projects when the
+ * Ask the browser not to clear Stjarna's saved chats and projects when the
  * device runs low on space. Only for the installed app: browsers grant it
  * quietly there, and a website asking could show a prompt nobody expects.
  */

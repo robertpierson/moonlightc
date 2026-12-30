@@ -122,13 +122,13 @@ export function RemoteView({ deviceId, onSetup, extra, mini, onLive, onOpen, onC
             device.storage_on ? (
               <PcStorage device={device} />
             ) : (
-              <p className="rounded-xl border p-4 text-sm">Remote control and PC storage are off on this computer. On it, open MoonlightC and go to Settings &gt; Remote control or Agent &gt; Storage.</p>
+              <p className="rounded-xl border p-4 text-sm">Remote control and PC storage are off on this computer. On it, open Stjarna and go to Settings &gt; Remote control or Agent &gt; Storage.</p>
             )
           ) : !client ? (
             <div className="grid justify-items-start gap-3 rounded-xl border p-4">
               {!isOnline(device) && (
                 <p role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-                  {device.name} is off, asleep or offline (last seen {new Date(device.last_seen).toLocaleString()}), so nothing can reach it until it&apos;s back on. Leave it on instead of shutting it down: MoonlightC keeps it awake.
+                  {device.name} is off, asleep or offline (last seen {new Date(device.last_seen).toLocaleString()}), so nothing can reach it until it&apos;s back on. Leave it on instead of shutting it down: Stjarna keeps it awake.
                 </p>
               )}
               <p className="text-sm">Choose what this device may do. The person at the computer has to click Allow.</p>
@@ -431,7 +431,7 @@ function Screen({ client, control, mini, files }: { client: RemoteClient; contro
   useEffect(() => {
     if (live !== "pictures") return;
     let on = true;
-    let old = false; // a PC on an older MoonlightC only has whole-screen pictures
+    let old = false; // a PC on an older Stjarna only has whole-screen pictures
     let full = { w: 16, h: 9 };
     let seq = 0;
     let drawn = 0;
@@ -1051,7 +1051,7 @@ function Files({ client }: { client: RemoteClient }) {
 
 const POWER = [
   ["sleep", "Sleep", "Put this PC to sleep? You can't wake it from here unless Wake-on-LAN or a smart plug is set up (Settings > Remote control on the PC)."],
-  ["restart", "Restart", "Restart this PC in 30 seconds? After it restarts, someone has to sign in to Windows before MoonlightC is back."],
+  ["restart", "Restart", "Restart this PC in 30 seconds? After it restarts, someone has to sign in to Windows before Stjarna is back."],
   ["shutdown", "Shut down", "Shut down this PC in 30 seconds? You can't turn it back on from here unless Wake-on-LAN or a smart plug is set up."],
 ] as const;
 

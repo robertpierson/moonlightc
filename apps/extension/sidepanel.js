@@ -1,4 +1,4 @@
-// The side panel: MoonlightC's own chat in a frame, under a bar that decides whether the AI may use the tab you're on.
+// The side panel: Stjarna's own chat in a frame, under a bar that decides whether the AI may use the tab you're on.
 // The switch lives here and not in the web page, so nothing on the web can turn it on.
 const $ = (id) => document.getElementById(id);
 

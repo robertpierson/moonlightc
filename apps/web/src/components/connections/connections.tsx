@@ -341,7 +341,7 @@ function SignInGallery({ have }: { have: McpServer[] }) {
           Show {hiddenCount} more
         </Button>
       )}
-      <p className="text-xs text-muted-foreground">You sign in on the service&apos;s own page. MoonlightC never sees your password.</p>
+      <p className="text-xs text-muted-foreground">You sign in on the service&apos;s own page. Stjarna never sees your password.</p>
     </section>
   );
 }

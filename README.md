@@ -1,9 +1,9 @@
-# MoonlightC
+# Stjarna
 
 Every AI in one place: cloud models, local models, creative tools and your own computers.
 Free and open source (MIT). Bring your own keys; nothing is resold and there are no caps from us.
 
-![MoonlightC home](docs/screenshots/home.png)
+![Stjarna home](docs/screenshots/home.png)
 
 ## What it does
 - **Chat with any model**: Anthropic, OpenAI, Google, xAI, Mistral, DeepSeek, Groq, Together, Perplexity, Cohere,

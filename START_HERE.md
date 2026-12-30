@@ -1,4 +1,4 @@
-# How to start the MoonlightC build
+# How to start the Stjarna build
 
 ## One-time setup
 1. Install Claude Code if it isn't already, and sign in.
@@ -11,7 +11,7 @@
 ## Paste this as your first message
 
 ```
-Build MoonlightC from scratch in this folder. CLAUDE.md is your rulebook and docs/SPEC.md is the product;
+Build Stjarna from scratch in this folder. CLAUDE.md is your rulebook and docs/SPEC.md is the product;
 they override any assumption you make.
 
 I don't code. You do all the engineering: install missing tools with winget, create the GitHub repo, the Supabase

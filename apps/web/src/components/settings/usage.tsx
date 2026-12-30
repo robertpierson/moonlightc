@@ -211,7 +211,7 @@ function PlanLimits() {
             {bar("This week, Sonnet", claude.weekSonnet)}
           </div>
         ) : claude === null || !desktop()?.claude.limits ? (
-          <p className="text-sm text-muted-foreground">Claude plan limits show in the MoonlightC app on the PC where Claude Code is signed in.</p>
+          <p className="text-sm text-muted-foreground">Claude plan limits show in the Stjarna app on the PC where Claude Code is signed in.</p>
         ) : (
           <Loader2 className="size-4 animate-spin" aria-label="Reading your Claude limits" />
         ))}

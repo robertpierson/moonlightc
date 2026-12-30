@@ -60,7 +60,7 @@ export function subscribed(ch: RealtimeChannel) {
       ch.subscribe((status, err) => {
         if (status === "SUBSCRIBED") resolve();
         else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT")
-          reject(new Error(/unauthorized|denied|policy/i.test(String(err?.message ?? "")) ? "Two-step sign-in is needed on both devices." : "Couldn't reach your PC. Check that MoonlightC is open on it."));
+          reject(new Error(/unauthorized|denied|policy/i.test(String(err?.message ?? "")) ? "Two-step sign-in is needed on both devices." : "Couldn't reach your PC. Check that Stjarna is open on it."));
       });
     });
     joins.set(ch, p);
@@ -260,7 +260,7 @@ export async function canReachPcs() {
   return level < 3 || Date.now() - (await lastCodeAt()) < FRESH_MS - 60_000;
 }
 
-/** A note signed by the MoonlightC website saying where this device is (for PCs that allow only certain places). */
+/** A note signed by the Stjarna website saying where this device is (for PCs that allow only certain places). */
 export const whereAmI = async () =>
   fetch("https://moonlightc.vercel.app/api/attest", {
     cache: "no-store",

@@ -6,13 +6,13 @@ import { Cta, PageHero, SectionTitle, SITE_VIEWPORT, SitePage } from "@/componen
 import { PhoneConnected, PhonePcOnline, PhonePickPc, PhoneTwoStep, RemoteScreen } from "@/components/site/demos";
 import { StickySteps } from "@/components/site/scenes";
 
-export const metadata: Metadata = { title: "Remote control · MoonlightC", description: "See and use your home PC from your phone or Chromebook, safely." };
+export const metadata: Metadata = { title: "Remote control · Stjarna", description: "See and use your home PC from your phone or Chromebook, safely." };
 export const viewport = SITE_VIEWPORT;
 
 const SETUP = [
   { title: "Install the desktop app on your PC.", body: "It runs quietly in the tray and keeps the PC reachable.", visual: <PhonePcOnline /> },
   { title: "Sign in with two-step sign-in.", body: "Remote control only works on accounts with a second step, like an authenticator code.", visual: <PhoneTwoStep /> },
-  { title: "Open MoonlightC on another device.", body: "Your phone, a Chromebook, a work laptop. Pick your PC and connect.", visual: <PhonePickPc /> },
+  { title: "Open Stjarna on another device.", body: "Your phone, a Chromebook, a work laptop. Pick your PC and connect.", visual: <PhonePickPc /> },
   { title: "Allow it on the PC.", body: "The first time, the PC asks. Nothing connects until you say yes.", visual: <PhoneConnected /> },
 ];
 

@@ -1,4 +1,4 @@
-// Models offered for MoonlightC's own engine. Each name is one the engine downloads directly (Ollama's library or
+// Models offered for Stjarna's own engine. Each name is one the engine downloads directly (Ollama's library or
 // Hugging Face). Sizes and whether a model fits are read live, not kept here. Checked Dec 25, 2026.
 export interface CatalogModel {
   name: string;

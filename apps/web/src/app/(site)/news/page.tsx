@@ -3,7 +3,7 @@ import { SITE_VIEWPORT } from "@/components/site/chrome";
 import { DocPage } from "@/components/site/doc-page";
 import { WHATS_NEW } from "@/lib/whats-new";
 
-export const metadata: Metadata = { title: "What's new · MoonlightC", description: "Every MoonlightC update in plain words, newest first." };
+export const metadata: Metadata = { title: "What's new · Stjarna", description: "Every Stjarna update in plain words, newest first." };
 export const viewport = SITE_VIEWPORT;
 
 export default function News() {

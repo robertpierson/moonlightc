@@ -88,7 +88,7 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
     engineDownload(input, (text, pct) => toast.loading(`${text} ${label}${pct !== undefined ? `: ${pct}%` : "…"}`, { id, duration: Infinity, action: cancel }))
       .then((modelId) => {
         pick({ connectionId: ENGINE_CONN, modelId });
-        toast.success(`${label} is ready. It runs on this PC in MoonlightC, with no key and no credits.`, { id, duration: 8000 });
+        toast.success(`${label} is ready. It runs on this PC in Stjarna, with no key and no credits.`, { id, duration: 8000 });
       })
       .catch((e) => {
         if (e instanceof Error && /abort/i.test(e.message)) return toast.message(`Paused ${label}. Download it again to pick up where it stopped.`, { id, duration: 6000 });
@@ -284,7 +284,7 @@ export function ModelPicker({ value, onChange, plain, label = "Choose model", co
                     <div className="truncate text-xs text-muted-foreground">
                       {typedSize?.found === false
                         ? "Not found on Ollama or Hugging Face. Check the name."
-                        : `${typedSize?.size ? formatSize(typedSize.size) : typedSize ? "Size unknown" : "Checking size…"} · runs in MoonlightC on this PC, no key or credits`}
+                        : `${typedSize?.size ? formatSize(typedSize.size) : typedSize ? "Size unknown" : "Checking size…"} · runs in Stjarna on this PC, no key or credits`}
                     </div>
                   </div>
                 </CommandItem>

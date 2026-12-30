@@ -45,7 +45,7 @@ test("Cowork > Storage: with no PC sharing yet, it says how to start", async ({ 
   await openStorage(page);
   await expect(page.getByText(/encrypted end to end with post-quantum keys/)).toBeVisible();
   await expect(page.getByText("No PC is sharing storage yet")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Get MoonlightC for your PC" })).toHaveAttribute("href", "/download");
+  await expect(page.getByRole("link", { name: "Get Stjarna for your PC" })).toHaveAttribute("href", "/download");
   await page.screenshot({ path: test.info().outputPath("storage-empty.png") });
 });
 

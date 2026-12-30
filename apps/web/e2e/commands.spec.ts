@@ -61,7 +61,7 @@ test("commands: / opens the menu, prompts fill in, /model switches, your own com
   expect(errors).toEqual([]);
 });
 
-test("/preview shows a site on this computer inside MoonlightC, and refuses the internet", async ({ page, context, isMobile }) => {
+test("/preview shows a site on this computer inside Stjarna, and refuses the internet", async ({ page, context, isMobile }) => {
   await page.goto("/app");
   const box = page.getByLabel("Message", { exact: true });
   await box.fill("/preview example.com");

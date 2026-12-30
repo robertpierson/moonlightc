@@ -1,4 +1,4 @@
-// MoonlightC's own engine for models on this PC (llama.cpp's llama-server, MIT licensed). It's downloaded from the
+// Stjarna's own engine for models on this PC (llama.cpp's llama-server, MIT licensed). It's downloaded from the
 // official llama.cpp GitHub releases on first use and checked against GitHub's sha256, runs hidden on 127.0.0.1 only,
 // loads one model at a time and lets go of the memory after a while without use. Ollama is optional.
 import { app } from "electron";
@@ -131,7 +131,7 @@ async function ollamaRoot() {
   return process.env.OLLAMA_MODELS || (await userEnv("OLLAMA_MODELS")) || path.join(os.homedir(), ".ollama", "models");
 }
 
-/** Every model this PC can run: ones downloaded in MoonlightC, and ones Ollama already has (no second download). */
+/** Every model this PC can run: ones downloaded in Stjarna, and ones Ollama already has (no second download). */
 export async function models() {
   await fsp.mkdir(modelsDir(), { recursive: true });
   const own = [];
@@ -179,7 +179,7 @@ export async function ensure(id) {
   if (loaded?.id === id && child) return status();
   starting = (async () => {
     const c = readCurrent();
-    if (!c) throw new Error("MoonlightC's engine isn't set up yet. Open Settings > Local models and press Get the engine.");
+    if (!c) throw new Error("Stjarna's engine isn't set up yet. Open Settings > Local models and press Get the engine.");
     const m = (await models()).find((x) => x.id === id);
     if (!m) throw new Error("That model isn't on this PC any more. Download it again from the model menu.");
     await stop();
@@ -221,7 +221,7 @@ export async function stop() {
   }
 }
 
-// ---- Downloads: any Hugging Face GGUF, or a model from Ollama's library, straight into MoonlightC (no Ollama needed).
+// ---- Downloads: any Hugging Face GGUF, or a model from Ollama's library, straight into Stjarna (no Ollama needed).
 
 const downloads = new Map(); // id -> AbortController
 
@@ -263,7 +263,7 @@ export function cancelDownload(name) {
 }
 
 export async function removeModel(id) {
-  if (!/^[^/\\]+\.gguf$/i.test(id)) throw new Error("Only models downloaded in MoonlightC can be deleted here.");
+  if (!/^[^/\\]+\.gguf$/i.test(id)) throw new Error("Only models downloaded in Stjarna can be deleted here.");
   if (loaded?.id === id) await stop();
   const split = id.match(/^(.*)-\d{5}-of-(\d{5})\.gguf$/i);
   for (const e of await fsp.readdir(modelsDir())) {

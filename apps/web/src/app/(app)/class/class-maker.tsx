@@ -52,7 +52,7 @@ export function ClassMaker() {
       {sharing === undefined ? (
         <div className="h-64" aria-hidden />
       ) : sharing === false ? (
-        <p className="rounded-xl border p-4 text-sm">Class links are made on the MoonlightC website. Open this page there to make one.</p>
+        <p className="rounded-xl border p-4 text-sm">Class links are made on the Stjarna website. Open this page there to make one.</p>
       ) : (
         <form onSubmit={(e) => void make(e)} className="grid gap-5 rounded-2xl border bg-card p-5 shadow-sm">
           <div className="grid gap-1.5">

@@ -1,7 +1,7 @@
 {
   "name": "@moonc/mods-sdk",
   "version": "0.1.0",
-  "description": "Manifest schema and runtime protocol for MoonlightC mods.",
+  "description": "Manifest schema and runtime protocol for Stjarna mods.",
   "license": "MIT",
   "type": "module",
   "exports": {

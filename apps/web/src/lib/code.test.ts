@@ -27,7 +27,7 @@ describe("code projects", () => {
 
   it("zips files without leading slashes", () => {
     const z = unzipSync(zipProject(proj()));
-    expect(strFromU8(z["App.js"])).toContain("Hello from MoonlightC");
+    expect(strFromU8(z["App.js"])).toContain("Hello from Stjarna");
     expect(Object.keys(z)).toContain("README.md");
   });
 
@@ -52,7 +52,7 @@ describe("code projects", () => {
 });
 
 describe("preview error reporter", () => {
-  it("adds a script that reports the app's errors to MoonlightC, first in the page", async () => {
+  it("adds a script that reports the app's errors to Stjarna, first in the page", async () => {
     const { previewDocument } = await import("./preview");
     const doc = previewDocument({ id: "p", name: "P", template: "web", files: { "/index.html": "<html><head><title>x</title></head><body></body></html>" }, history: [] } as never, "http://x");
     expect(doc.indexOf("mooncPreviewError")).toBeGreaterThan(0);

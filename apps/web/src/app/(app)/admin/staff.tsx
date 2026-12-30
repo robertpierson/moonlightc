@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { serverSupabase } from "@/lib/supabase/server";
 
-// Staff sections of /admin: who's here now, the people using MoonlightC, one person's recent activity, and errors.
+// Staff sections of /admin: who's here now, the people using Stjarna, one person's recent activity, and errors.
 // Each database call checks for an admin with two-step sign-in, because these show emails.
 
 type User = { id: string; email: string; display_name: string | null; created_at: string; last_active: string | null; signup_method: string | null; country: string | null; onboarded: boolean; events_30d: number; errors_7d: number; connections: number; chats: number; devices: number };

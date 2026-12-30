@@ -154,7 +154,7 @@ export function BrowserTab() {
         <span className="size-2 rounded-full bg-[#c9d1dd]" />
         <span className="flex-1 truncate rounded-md bg-white px-2 py-0.5 text-[var(--faint)]">shop.example/cart</span>
       </div>
-      <div className="mx-auto mt-2 w-max rounded-full [background:var(--g-brand)] px-3 py-1 font-medium text-white shadow">MoonlightC can see and use this tab · Stop</div>
+      <div className="mx-auto mt-2 w-max rounded-full [background:var(--g-brand)] px-3 py-1 font-medium text-white shadow">Stjarna can see and use this tab · Stop</div>
       <div className="grid gap-1.5 p-4">
         <div className="h-2 w-1/2 rounded bg-[#dfe4ec]" />
         <div className="h-2 w-3/4 rounded bg-[#eef1f5]" />
@@ -206,7 +206,7 @@ export function QuickConnect() {
   return (
     <div ref={ref} aria-hidden className="app-dark pointer-events-none w-full max-w-sm rounded-2xl border border-white/10 p-4 text-[12px] shadow-2xl shadow-[#0e1628]/40">
       <div className="text-[14px] font-semibold">Models and keys</div>
-      <div className="mt-1 text-white/65">Pick a company, copy a key on its site, and MoonlightC checks it and connects.</div>
+      <div className="mt-1 text-white/65">Pick a company, copy a key on its site, and Stjarna checks it and connects.</div>
       <div className="mt-4 grid grid-cols-2 gap-2">
         {COMPANIES_QC.map((c, i) => (
           <div key={c} className={`flex items-center justify-between rounded-lg border px-3 py-2 transition-colors duration-500 ${i < step ? "border-[#7fa7e0]/40 text-white" : "border-white/10 text-white/75"}`}>

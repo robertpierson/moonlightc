@@ -178,7 +178,7 @@ export function TaskList({ onOpen, onMemory }: { onOpen?: () => void; onMemory?:
   );
 }
 
-/** What the agent does by itself: jobs that repeat, and the morning brief. All of it runs while MoonlightC is open. */
+/** What the agent does by itself: jobs that repeat, and the morning brief. All of it runs while Stjarna is open. */
 function OnItsOwn() {
   const repeats = useRepeats();
   const brief = useBrief();
@@ -203,7 +203,7 @@ function OnItsOwn() {
           ))}
         </ul>
       )}
-      <p className="text-xs text-muted-foreground">Ask for something that repeats, like a news summary every weekday at 8am. These run while MoonlightC is open, at the time or as soon as you open it after.</p>
+      <p className="text-xs text-muted-foreground">Ask for something that repeats, like a news summary every weekday at 8am. These run while Stjarna is open, at the time or as soon as you open it after.</p>
     </div>
   );
 }

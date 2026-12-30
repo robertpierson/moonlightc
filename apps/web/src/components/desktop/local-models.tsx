@@ -165,7 +165,7 @@ export function LocalModels({ onChat }: { onChat: () => void }) {
           <div className="min-w-0 flex-1">
             <h2 id="ollama-h" className="text-lg font-semibold">Ollama (optional)</h2>
             <p className="text-sm text-muted-foreground">
-              {!status ? "Checking Ollama…" : status.running ? `Ollama ${status.version ?? ""} is running. Local models work with no internet.` : status.installed ? "Ollama is installed but stopped." : "You don't need Ollama: MoonlightC's engine above runs models by itself. If you use Ollama anyway, MoonlightC can install and run it for you."}
+              {!status ? "Checking Ollama…" : status.running ? `Ollama ${status.version ?? ""} is running. Local models work with no internet.` : status.installed ? "Ollama is installed but stopped." : "You don't need Ollama: Stjarna's engine above runs models by itself. If you use Ollama anyway, Stjarna can install and run it for you."}
             </p>
             {hw && (
               <p className="mt-1 text-xs text-muted-foreground">
@@ -207,7 +207,7 @@ export function LocalModels({ onChat }: { onChat: () => void }) {
           <>
             <section aria-labelledby="hf-h">
               <h3 id="hf-h" className="mb-1 font-semibold">Find a model</h3>
-              <p className="mb-3 text-sm text-muted-foreground">Search thousands of models on Hugging Face. MoonlightC downloads the recommended size of each.</p>
+              <p className="mb-3 text-sm text-muted-foreground">Search thousands of models on Hugging Face. Stjarna downloads the recommended size of each.</p>
               <form onSubmit={search} className="flex gap-2">
                 <Input aria-label="Search Hugging Face models" placeholder="For example: llama, qwen coder, mistral" value={q} onChange={(e) => setQ(e.target.value)} />
                 <Button type="submit" variant="outline"><Search /> Search</Button>

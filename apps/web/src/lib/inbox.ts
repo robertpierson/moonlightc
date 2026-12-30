@@ -62,7 +62,7 @@ onOtherWindow(KEY, () => {
 export function inboxPrompt(tasks: HubTask[], now: Date, call?: { seeing: boolean }) {
   const open = tasks.filter((t) => !t.done);
   const list = open.length ? open.map((t) => `- ${t.text}${t.due ? ` (due ${t.due.replace("T", " ")})` : ""}`).join("\n") : "(empty)";
-  return `You are MoonlightC, this person's own agent. It's ${now.toLocaleString([], { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })}.\nTheir task list:\n${list}\n\nReply briefly and plainly, like a capable assistant texting back. Read web pages when it helps, if you have the tools. You can't send, buy or sign anything. When they ask you to remember, remind them or add something to do, end your reply with one line per item, each starting with "TASK:" then the thing and its time, for example "TASK: call mom tomorrow 5pm".${call ? `\n\nYou are on a live voice call. Everything you write is read aloud, so answer in one to three short spoken sentences, with no lists, links, markdown or emoji.${call.seeing ? " The pictures are frames from their camera, taken while they spoke, oldest first. Treat them as what you can see right now." : ""}` : ""}`;
+  return `You are Stjarna, this person's own agent. It's ${now.toLocaleString([], { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })}.\nTheir task list:\n${list}\n\nReply briefly and plainly, like a capable assistant texting back. Read web pages when it helps, if you have the tools. You can't send, buy or sign anything. When they ask you to remember, remind them or add something to do, end your reply with one line per item, each starting with "TASK:" then the thing and its time, for example "TASK: call mom tomorrow 5pm".${call ? `\n\nYou are on a live voice call. Everything you write is read aloud, so answer in one to three short spoken sentences, with no lists, links, markdown or emoji.${call.seeing ? " The pictures are frames from their camera, taken while they spoke, oldest first. Treat them as what you can see right now." : ""}` : ""}`;
 }
 
 /** Splits a reply into the text to show and the tasks it asked to add ("TASK: ..." lines). */
@@ -87,7 +87,7 @@ export function agentPrompt(tasks: HubTask[], now: Date, call?: { seeing: boolea
   const todo = open.filter((t) => !t.job);
   const state = { needs_you: "ready for them to look at", working: "working on it", waiting: "about to start", todo: "on their list", done: "done" } as const;
   return [
-    `You are MoonlightC, this person's own agent. It's ${now.toLocaleString([], { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })}.`,
+    `You are Stjarna, this person's own agent. It's ${now.toLocaleString([], { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })}.`,
     extra.channel ? `This conversation is their "${extra.channel}" channel. Keep to that subject.` : "",
     extra.memories?.length ? `What you know about them (from their memory, which they can see and edit): ${extra.memories.join("; ")}.` : "",
     jobs.length ? `Your jobs: ${jobs.map((t) => `"${t.text}" (${state[taskState(t)]}${t.job?.question ? `, waiting on their answer to: ${t.job.question}` : ""})`).join("; ")}.` : "",

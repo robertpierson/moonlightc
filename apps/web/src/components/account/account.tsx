@@ -26,7 +26,7 @@ export function AccountPanel() {
   if (!user)
     return (
       <div className="grid justify-items-start gap-3 rounded-xl border p-4 text-sm">
-        <p>Sign in to keep your chats and settings in sync on all your devices. MoonlightC keeps working without an account.</p>
+        <p>Sign in to keep your chats and settings in sync on all your devices. Stjarna keeps working without an account.</p>
         <Button asChild>
           <Link href="/signin?next=/app">Sign in or create an account</Link>
         </Button>
@@ -168,7 +168,7 @@ function TwoStep() {
     setBusy(true);
     // Clear half-finished setups first; Supabase allows only a few.
     for (const f of factors ?? []) if (f.status !== "verified") await supabase().auth.mfa.unenroll({ factorId: f.id });
-    const { data, error } = await supabase().auth.mfa.enroll({ factorType: "totp", friendlyName: `MoonlightC ${new Date().toLocaleDateString()}` });
+    const { data, error } = await supabase().auth.mfa.enroll({ factorType: "totp", friendlyName: `Stjarna ${new Date().toLocaleDateString()}` });
     setBusy(false);
     if (error) return toast.error(error.message);
     setEnroll({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
@@ -337,7 +337,7 @@ function RelayKey() {
       </h3>
       <p className="text-sm text-muted-foreground">
         Some networks (often school or work Wi-Fi) block the direct connection to your PC, so remote control falls back to slow pictures. A relay fixes that. It&apos;s free from Cloudflare (1,000 GB a month, about 300 hours of remote control) and only used when the direct connection is blocked.
-        {owner && !saved && " As the owner, you already use MoonlightC's relay; add your own key only if you want."}
+        {owner && !saved && " As the owner, you already use Stjarna's relay; add your own key only if you want."}
       </p>
       {saved ? (
         <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -410,7 +410,7 @@ function Data() {
     if (error) return toast.error(error.message);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-    a.download = `moonlightc-account-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `stjarna-account-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   };

@@ -127,7 +127,7 @@ export interface MooncBridge {
   };
   /** A second window or Quick ask. The main window does the once-only work (reminders, automations, remote control). */
   extra?: boolean;
-  /** Opens another MoonlightC window, on that chat if one is named (PC app 0.7.0 and newer). */
+  /** Opens another Stjarna window, on that chat if one is named (PC app 0.7.0 and newer). */
   newWindow?(chatId?: string): Promise<void>;
   /** The small panel from the tray icon. */
   mini: {

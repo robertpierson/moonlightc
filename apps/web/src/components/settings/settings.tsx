@@ -182,7 +182,7 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
         {section === "staff" && admin && (
           <TwoStepGate what="The staff panel" onSetup={() => onSection("account")}>
             <div className="grid justify-items-start gap-3 rounded-xl border p-4 text-sm">
-              <p>Sign-ups, who&apos;s using MoonlightC right now, every person and their recent activity, errors to troubleshoot, downloads and retention. No one else can open it.</p>
+              <p>Sign-ups, who&apos;s using Stjarna right now, every person and their recent activity, errors to troubleshoot, downloads and retention. No one else can open it.</p>
               <Button asChild>
                 <a href="/admin">Open staff panel</a>
               </Button>
@@ -198,7 +198,7 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
 /** Recent changes, newest first. */
 function WhatsNew() {
   return (
-    <Page title="What's new" description="Recent changes to MoonlightC.">
+    <Page title="What's new" description="Recent changes to Stjarna.">
       <div className="grid gap-6">
         {WHATS_NEW.map((r) => (
           <section key={r.version} aria-label={`Version ${r.version}`} className="grid gap-2">
@@ -256,7 +256,7 @@ function squareAvatar(file: File): Promise<string> {
       URL.revokeObjectURL(img.src);
       resolve(c.toDataURL("image/jpeg", 0.85));
     };
-    img.onerror = () => reject(new Error("That file isn't a picture MoonlightC can read."));
+    img.onerror = () => reject(new Error("That file isn't a picture Stjarna can read."));
     img.src = URL.createObjectURL(file);
   });
 }
@@ -266,7 +266,7 @@ function Profile({ onSection }: { onSection: (s: SettingsSection) => void }) {
   const profile = useStore((s) => s.profile) ?? {};
   const set = (p: Partial<NonNullable<typeof profile>>) => update((s) => ({ ...s, profile: { ...s.profile, ...p } }));
   return (
-    <Page title="Profile" description="How MoonlightC greets you. The AI also knows your name. Stored on this device.">
+    <Page title="Profile" description="How Stjarna greets you. The AI also knows your name. Stored on this device.">
       <div className="grid gap-4">
         <Row label="Picture">
           <div className="flex items-center gap-2">
@@ -305,7 +305,7 @@ function Profile({ onSection }: { onSection: (s: SettingsSection) => void }) {
             maxLength={60}
             value={profile.name ?? ""}
             onChange={(e) => set({ name: e.target.value })}
-            placeholder="What should MoonlightC call you?"
+            placeholder="What should Stjarna call you?"
             className="h-9 w-64 rounded-lg border bg-transparent px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
           />
         </Row>
@@ -341,7 +341,7 @@ function General({ onSection }: { onSection: (s: SettingsSection) => void }) {
               aria-label="Tell me when a reply finishes"
               checked={!!notifyDone}
               onCheckedChange={async (v) => {
-                if (v && Notification.permission !== "granted" && (await Notification.requestPermission()) !== "granted") return toast.error("Allow notifications for MoonlightC in your browser first.");
+                if (v && Notification.permission !== "granted" && (await Notification.requestPermission()) !== "granted") return toast.error("Allow notifications for Stjarna in your browser first.");
                 updateNow((s) => ({ ...s, notifyDone: v }));
               }}
             />
@@ -358,7 +358,7 @@ function General({ onSection }: { onSection: (s: SettingsSection) => void }) {
         <AppUpdates />
         <ExtensionFolder />
         {keepRunning !== undefined && (
-          <Row label="Always on" hint="Keeps the window open: the X won't close it, and if something else ends MoonlightC it comes back within a few seconds. To really close it, turn this off first.">
+          <Row label="Always on" hint="Keeps the window open: the X won't close it, and if something else ends Stjarna it comes back within a few seconds. To really close it, turn this off first.">
             <Switch
               aria-label="Always on"
               checked={keepRunning}
@@ -370,7 +370,7 @@ function General({ onSection }: { onSection: (s: SettingsSection) => void }) {
           </Row>
         )}
         {stayAwake !== undefined && (
-          <Row label="Keep this PC awake" hint="While MoonlightC is open, Windows won't put this PC to sleep by itself. The screen can still turn off, and you can still sleep or shut down the PC yourself. On a laptop this uses more battery.">
+          <Row label="Keep this PC awake" hint="While Stjarna is open, Windows won't put this PC to sleep by itself. The screen can still turn off, and you can still sleep or shut down the PC yourself. On a laptop this uses more battery.">
             <Switch
               aria-label="Keep this PC awake"
               checked={stayAwake}
@@ -404,7 +404,7 @@ function AutoModel({ onAddKey }: { onAddKey: () => void }) {
   return (
     <Page
       title="Auto model"
-      description="Choose a model for each kind of task. Then pick “Auto” in the model menu and MoonlightC sends each message to the right one."
+      description="Choose a model for each kind of task. Then pick “Auto” in the model menu and Stjarna sends each message to the right one."
     >
       {!hasModels ? (
         <div className="grid justify-items-start gap-3 rounded-xl border p-4 text-sm">
@@ -449,17 +449,17 @@ function ExtensionFolder() {
   );
 }
 
-/** Which MoonlightC this is, at the bottom of the Settings list (in the desktop app, its version). */
+/** Which Stjarna this is, at the bottom of the Settings list (in the desktop app, its version). */
 function AppVersion() {
   const v = desktop()?.version;
   return (
     <p className="mt-auto hidden px-2.5 pt-4 text-xs text-muted-foreground md:block" data-testid="app-version">
-      {v ? `MoonlightC ${v} for ${desktop()?.platform === "darwin" ? "Mac" : desktop()?.platform === "win32" ? "Windows" : "Linux"}` : "MoonlightC on the web"}
+      {v ? `Stjarna ${v} for ${desktop()?.platform === "darwin" ? "Mac" : desktop()?.platform === "win32" ? "Windows" : "Linux"}` : "Stjarna on the web"}
     </p>
   );
 }
 
-/** Desktop only: check for a new MoonlightC now, and restart into it once it's downloaded. */
+/** Desktop only: check for a new Stjarna now, and restart into it once it's downloaded. */
 function AppUpdates() {
   const u = desktop()?.update;
   const [st, setSt] = useState<DesktopUpdate>();
@@ -522,7 +522,7 @@ function BrowserExtension() {
     <Page title="Chrome extension" description="Chat beside any page. The AI can read the page, click, type and open links for you, but only while Use the tab I'm on is on.">
       {version ? (
         <p role="status" className="rounded-lg bg-primary/10 p-3 text-sm">
-          The extension is installed (version {version}). Click the MoonlightC icon in the toolbar to open the chat beside a page, then turn on <strong>Use the tab I&apos;m on</strong>.
+          The extension is installed (version {version}). Click the Stjarna icon in the toolbar to open the chat beside a page, then turn on <strong>Use the tab I&apos;m on</strong>.
         </p>
       ) : (
         <ol className="grid list-decimal gap-2 pl-5 text-sm">
@@ -650,7 +650,7 @@ function Privacy() {
     const json = JSON.stringify(getState(), (k, v) => (SECRET_FIELDS.has(k) ? undefined : v), 2);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
-    a.download = `moonlightc-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `stjarna-export-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
     toast.success("Exported your chats and settings.");
@@ -661,7 +661,7 @@ function Privacy() {
     location.reload();
   };
   return (
-    <Page title="Privacy & data" description="Your chats, keys and settings are stored on this device, and sync to your account when you're signed in (keys encrypted). Requests pass through MoonlightC's server to the providers you choose and aren't kept there.">
+    <Page title="Privacy & data" description="Your chats, keys and settings are stored on this device, and sync to your account when you're signed in (keys encrypted). Requests pass through Stjarna's server to the providers you choose and aren't kept there.">
       <div className="grid gap-4">
         <Row label="Export your data" hint="Chats, modes, projects, memory and settings as a JSON file. Keys and sign-in tokens are left out.">
           <Button variant="outline" onClick={exportData}>

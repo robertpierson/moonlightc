@@ -9,7 +9,7 @@ import { fetchClaudeModels } from "./claude-code-models";
 import { getState, updateNow } from "./store";
 
 // Desktop app: the Claude Code CLI installed and signed in on this PC, offered as models in Chat, Cowork and Code.
-// It answers on its own (MoonlightC's tools, artifacts and connectors don't run for it). Never synced.
+// It answers on its own (Stjarna's tools, artifacts and connectors don't run for it). Never synced.
 
 export const CLAUDE_CODE = "claude-code";
 
@@ -45,7 +45,7 @@ export const remember = (chat: string, sid: string) => {
 export const SIGNED_OUT = "Claude Code needs you to sign in again.";
 export const friendly = (msg = "", otherDevice = false) =>
   /authenticat|log ?in|expired/i.test(msg)
-    ? `${SIGNED_OUT} ${otherDevice ? "On your PC, send Claude Code a message in MoonlightC and press Sign in." : "Press Sign in and approve it in your browser."}`
+    ? `${SIGNED_OUT} ${otherDevice ? "On your PC, send Claude Code a message in Stjarna and press Sign in." : "Press Sign in and approve it in your browser."}`
     : /usage credits/i.test(msg)
       ? "That model needs extra usage credits on your Claude plan. Pick Sonnet or Haiku."
       : msg || "Claude Code stopped.";
@@ -60,7 +60,7 @@ export function claudePrompt(messages: UIMessage[], sid?: string) {
   return sid || !earlier.length ? last : `Earlier in this conversation:\n\n${earlier.map((m) => `${m.role === "user" ? "Me" : "You"}: ${textOf(m)}`).join("\n\n")}\n\nNow: ${last}`;
 }
 
-/** A reply from Claude Code, in the AI SDK's chat format. Each MoonlightC chat keeps its own Claude Code session. */
+/** A reply from Claude Code, in the AI SDK's chat format. Each Stjarna chat keeps its own Claude Code session. */
 type Block = { type: string; text?: string; name?: string; input?: Record<string, unknown>; content?: string | { type: string; text?: string }[] };
 
 /** Everything Claude Code wrote or got back from its tools, as plain text (to spot a dev server's address). */

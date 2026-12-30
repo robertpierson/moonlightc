@@ -15,7 +15,7 @@ async function connect(page: Page) {
 }
 
 test("Chat and Code have their own sidebars; only recent chats show; chats move into projects", async ({ page }) => {
-  // 20 old chats and one project, as if the person had been using MoonlightC for a while.
+  // 20 old chats and one project, as if the person had been using Stjarna for a while.
   await page.addInitScript(() => {
     if (localStorage.getItem("moonc:v1")) return;
     const chats = Array.from({ length: 20 }, (_, i) => ({ id: `c${i}`, title: `Old chat ${i + 1}`, messages: [], updatedAt: 1_000 + i }));

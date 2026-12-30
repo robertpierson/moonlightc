@@ -1,4 +1,4 @@
-// The free MoonlightC course: short lessons, each with steps you follow in the real app and one question to check
+// The free Stjarna course: short lessons, each with steps you follow in the real app and one question to check
 // yourself. Every button named here exists in the app; keep this in step with the UI when it changes.
 
 export interface Lesson {
@@ -27,21 +27,21 @@ export const COURSE: Module[] = [
   {
     id: "start",
     title: "Get started",
-    summary: "What MoonlightC is, your first key, and your first chat.",
+    summary: "What Stjarna is, your first key, and your first chat.",
     lessons: [
       {
         slug: "what-it-is",
-        title: "What MoonlightC is",
+        title: "What Stjarna is",
         minutes: 2,
         goal: "Know what you're paying for (nothing) and where your keys live (with you).",
         steps: [
           { title: "One window, every AI", body: "Claude, GPT, Gemini, Grok, Mistral, DeepSeek and hundreds more, in one app. You can switch between them in the middle of a conversation." },
-          { title: "Your own keys", body: "An API key is a password an AI company gives you so apps can use their models. You pay the company directly, at their prices. MoonlightC adds no markup and sells no AI." },
+          { title: "Your own keys", body: "An API key is a password an AI company gives you so apps can use their models. You pay the company directly, at their prices. Stjarna adds no markup and sells no AI." },
           { title: "Three ways to use it", body: "The web app works in any browser. The desktop app adds your own PC: local models, Claude Code and remote control. The Chrome extension lets the AI use tabs you share." },
         ],
         check: {
-          q: "Who do you pay when you use a model in MoonlightC?",
-          options: ["MoonlightC, with a markup", "The AI company, directly, with your own key", "Nobody, ever"],
+          q: "Who do you pay when you use a model in Stjarna?",
+          options: ["Stjarna, with a markup", "The AI company, directly, with your own key", "Nobody, ever"],
           answer: 1,
           why: "Your key bills you at the company's own price. Free mode uses companies' free plans, so it costs nothing.",
         },
@@ -55,12 +55,12 @@ export const COURSE: Module[] = [
         steps: [
           { title: "Open Models and keys", body: "In the web app, click Connect a model (or the key button at the top right)." },
           { title: "Pick the company", body: "Choose Anthropic, OpenAI, Google or another. The form links straight to the page where that company makes keys." },
-          { title: "Paste the key and check it", body: "Click Check key and connect. MoonlightC makes one real test call and lists every model the key unlocks." },
+          { title: "Paste the key and check it", body: "Click Check key and connect. Stjarna makes one real test call and lists every model the key unlocks." },
         ],
         tip: "No key yet? Use Free instead: the next lesson shows how, with free plans that need no card.",
         check: {
           q: "What happens when you click Check key and connect?",
-          options: ["The key is emailed to MoonlightC", "A real test call is made and your models are listed", "Nothing until you send a message"],
+          options: ["The key is emailed to Stjarna", "A real test call is made and your models are listed", "Nothing until you send a message"],
           answer: 1,
           why: "The check proves the key works before you rely on it. Keys stay on your device.",
         },
@@ -96,7 +96,7 @@ export const COURSE: Module[] = [
           { title: "Send a message", body: "Type and press Enter. Shift+Enter makes a new line." },
           { title: "Switch models", body: "Click the model's name under the message box and pick another. The new model continues the same conversation." },
           { title: "Fix your last message", body: "Press the Up arrow in an empty message box to edit what you just sent." },
-          { title: "Let it choose", body: "Pick Auto, and MoonlightC uses the model you set for each kind of task (coding, quick questions, deep thinking). Set them in Settings, then Auto model." },
+          { title: "Let it choose", body: "Pick Auto, and Stjarna uses the model you set for each kind of task (coding, quick questions, deep thinking). Set them in Settings, then Auto model." },
         ],
         check: {
           q: "How do you edit the message you just sent?",
@@ -280,7 +280,7 @@ export const COURSE: Module[] = [
           q: "How do you see the app working?",
           options: ["Open Preview in the Code tab", "Email it to yourself", "Print it"],
           answer: 0,
-          why: "Preview runs the app inside MoonlightC as soon as it's written.",
+          why: "Preview runs the app inside Stjarna as soon as it's written.",
         },
         go: { label: "Open Code", href: "/app" },
       },
@@ -318,12 +318,12 @@ export const COURSE: Module[] = [
         goal: "Let the AI read and act in Notion, Linear, Vercel, Supabase and more.",
         steps: [
           { title: "Open Connectors", body: "Settings, then Connectors. Under Connect with one click, pick a service." },
-          { title: "Sign in and approve", body: "You sign in on the service's own page. MoonlightC never sees your password." },
+          { title: "Sign in and approve", body: "You sign in on the service's own page. Stjarna never sees your password." },
           { title: "Ask about it", body: "\"What's on my Linear board this week?\" The AI asks before it changes anything." },
         ],
         check: {
           q: "Who sees your password when you connect Notion?",
-          options: ["MoonlightC", "Only Notion, on its own sign-in page", "The AI model"],
+          options: ["Stjarna", "Only Notion, on its own sign-in page", "The AI model"],
           answer: 1,
           why: "Connectors use the service's own sign-in, so your password stays with them.",
         },
@@ -373,7 +373,7 @@ export const COURSE: Module[] = [
         slug: "desktop",
         title: "The desktop app",
         minutes: 3,
-        goal: "Install MoonlightC on Windows, Mac or Linux.",
+        goal: "Install Stjarna on Windows, Mac or Linux.",
         steps: [
           { title: "Download", body: "Open the Download page. It picks the right file for your computer." },
           { title: "Install", body: "Windows may say \"Windows protected your PC\" because builds aren't code-signed yet: click More info, then Run anyway. On a Mac, drag it into Applications." },
@@ -391,12 +391,12 @@ export const COURSE: Module[] = [
         slug: "claude-code",
         title: "Connect Claude Code",
         minutes: 6,
-        goal: "Use your Claude plan inside MoonlightC through Claude Code.",
+        goal: "Use your Claude plan inside Stjarna through Claude Code.",
         steps: [
           { title: "Install Claude Code on the PC", body: "In the desktop app, open Code, then a terminal (or any terminal on the PC). On Windows run the first line; on Mac or Linux, the second.", code: "irm https://claude.ai/install.ps1 | iex\ncurl -fsSL https://claude.ai/install.sh | bash" },
           { title: "Start it and sign in", body: "Type claude and press Enter, then /login. Pick Claude account with subscription.", code: "claude\n/login" },
           { title: "Not at that PC? Use the code", body: "If the sign-in page opens on a different device, it can't reach the PC and shows \"This site can't be reached\". Instead, copy the link under \"Browser didn't open? Use the url below to sign in\", open it, click Authorize, copy the code it shows, and paste it where the terminal says Paste code here." },
-          { title: "Use it", body: "Type /exit. MoonlightC finds Claude Code on its own: Claude Code (your plan) appears in the model menu, and Code can run it in your projects." },
+          { title: "Use it", body: "Type /exit. Stjarna finds Claude Code on its own: Claude Code (your plan) appears in the model menu, and Code can run it in your projects." },
         ],
         tip: "If it says your session expired, run claude then /login again. Your projects and chats stay where they are.",
         check: {
@@ -414,7 +414,7 @@ export const COURSE: Module[] = [
         steps: [
           { title: "Install and switch it on", body: "Install the desktop app on the PC. In Settings, then Remote control, turn it on." },
           { title: "Two-step sign-in", body: "Remote control only works on accounts with a second step, like an authenticator code. Set it up in Settings, then Account." },
-          { title: "Connect from another device", body: "Open MoonlightC on your phone, pick your PC and connect. The first time, the PC asks, and nothing connects until you allow it." },
+          { title: "Connect from another device", body: "Open Stjarna on your phone, pick your PC and connect. The first time, the PC asks, and nothing connects until you allow it." },
           { title: "Stay in control", body: "The PC shows a banner while someone is connected, with a button to end it. Each device gets only the abilities you choose." },
         ],
         check: {
@@ -432,7 +432,7 @@ export const COURSE: Module[] = [
         goal: "Share one tab and have the AI read, click and type there.",
         steps: [
           { title: "Install the extension", body: "Follow the steps on the Chrome extension page (Chrome or Edge on a computer)." },
-          { title: "Share a tab", body: "On any page, click the MoonlightC icon. A chat opens beside it. Turn on Use the tab I'm on." },
+          { title: "Share a tab", body: "On any page, click the Stjarna icon. A chat opens beside it. Turn on Use the tab I'm on." },
           { title: "Ask in the panel", body: "\"Summarize this article\" or \"fill in this form with my details\". Risky steps, like sending, wait for your OK." },
           { title: "Stop any time", body: "Click Stop on the tab's banner, or press Alt+Shift+M to stop sharing every tab." },
         ],
@@ -481,7 +481,7 @@ export const COURSE: Module[] = [
           { title: "Open source", body: "Every line is on GitHub under the MIT license. Read it, change it, or run your own copy." },
         ],
         check: {
-          q: "How much of a key does MoonlightC show you?",
+          q: "How much of a key does Stjarna show you?",
           options: ["All of it", "The last 4 characters", "It emails it to you"],
           answer: 1,
           why: "Showing only the end lets you tell keys apart without exposing them.",

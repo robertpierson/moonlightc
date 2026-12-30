@@ -25,7 +25,7 @@ export function UpdateNotice() {
     const show = (s: DesktopUpdate) => {
       if (s.status !== "ready" || !s.version || told === s.version) return;
       told = s.version;
-      toast(`MoonlightC ${s.version} is ready.`, {
+      toast(`Stjarna ${s.version} is ready.`, {
         description: "Restart to update. Your chats are saved.",
         duration: Infinity,
         action: { label: "Restart to update", onClick: () => void u.install() },
@@ -47,7 +47,7 @@ export function UpdateNotice() {
         .catch(() => undefined);
       if (!isOutdated(MINE, live?.build)) return;
       told = true;
-      toast("MoonlightC has an update.", {
+      toast("Stjarna has an update.", {
         description: "Reload to get the latest fixes. Your chats are saved.",
         duration: Infinity,
         action: { label: "Reload", onClick: () => location.reload() },

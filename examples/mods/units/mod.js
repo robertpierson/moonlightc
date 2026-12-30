@@ -1,4 +1,4 @@
-// Unit Converter mod for MoonlightC. Runs in a sandbox; talks to the app only through `moonc`.
+// Unit Converter mod for Stjarna. Runs in a sandbox; talks to the app only through `moonc`.
 const UNITS = {
   length: { mm: 0.001, cm: 0.01, m: 1, km: 1000, in: 0.0254, ft: 0.3048, yd: 0.9144, mi: 1609.344 },
   weight: { mg: 1e-6, g: 0.001, kg: 1, oz: 0.028349523125, lb: 0.45359237, st: 6.35029318 },

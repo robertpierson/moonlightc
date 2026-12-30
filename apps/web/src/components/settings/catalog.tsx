@@ -9,7 +9,7 @@ import { DIRECTORIES, fetchMarketplace, type MarketplaceEntry } from "@/lib/clau
 import { REGISTRY } from "@/lib/mods";
 import { useStore } from "@/lib/store";
 
-// Hand-picked to work well inside MoonlightC (skills, commands and connectors rather than Claude Code-only hooks).
+// Hand-picked to work well inside Stjarna (skills, commands and connectors rather than Claude Code-only hooks).
 const FEATURED = ["frontend-design", "document-skills", "example-skills", "feature-dev", "code-review", "pr-review-toolkit", "notion", "linear", "vercel", "context7", "canva", "figma"];
 
 export type CatalogItem =
@@ -18,7 +18,7 @@ export type CatalogItem =
 
 type ModListing = { id: string; name: string; description: string; manifest: string };
 
-/** One place to find plugins (Anthropic's plugin directory and skills) and MoonlightC mods. */
+/** One place to find plugins (Anthropic's plugin directory and skills) and Stjarna mods. */
 export function Catalog({ onPlugin, onMod }: { onPlugin: (e: MarketplaceEntry) => void; onMod: (manifestUrl: string) => void }) {
   const [items, setItems] = useState<CatalogItem[]>();
   const [error, setError] = useState("");
@@ -75,7 +75,7 @@ export function Catalog({ onPlugin, onMod }: { onPlugin: (e: MarketplaceEntry) =
         <h2 id="catalog-h" className="text-lg font-semibold">
           Catalog
         </h2>
-        <p className="text-sm text-muted-foreground">Plugins and skills made for Claude, and MoonlightC mods. Each one shows exactly what it adds before you install it.</p>
+        <p className="text-sm text-muted-foreground">Plugins and skills made for Claude, and Stjarna mods. Each one shows exactly what it adds before you install it.</p>
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
       {!items ? (

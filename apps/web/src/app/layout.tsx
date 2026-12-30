@@ -21,21 +21,21 @@ export const viewport: Viewport = { themeColor: "#0f1736", viewportFit: "cover" 
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://moonlightc.vercel.app"),
-  appleWebApp: { capable: true, title: "MoonlightC", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Stjarna", statusBarStyle: "black-translucent" },
   icons: { apple: "/icons/apple-touch-icon.png" },
-  title: "MoonlightC: free AI in your browser",
+  title: "Stjarna: free AI in your browser",
   description:
     "Chat with AI for free, with no key and no account. Add free keys from Google or Groq, or bring Claude and GPT. Open source.",
   openGraph: {
     type: "website",
-    siteName: "MoonlightC",
+    siteName: "Stjarna",
     url: "/",
-    title: "MoonlightC: free AI in your browser",
+    title: "Stjarna: free AI in your browser",
     description: "No key, no account. Start chatting in seconds, then add any model you like. Open source.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "MoonlightC: free AI in your browser",
+    title: "Stjarna: free AI in your browser",
     description: "No key, no account. Start chatting in seconds, then add any model you like. Open source.",
   },
 };

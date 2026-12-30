@@ -56,7 +56,7 @@ export function CoworkAccess({ onOpenSettings, onOpenScreen }: { onOpenSettings:
         <Monitor /> {b ? "Screen" : homeScreen ? "Home PC screen" : "Screen: set up"}
       </button>
       {!(phone && !ext && !b) && (
-        <button type="button" className={pill} title={ext ? "Click the MoonlightC icon in Chrome's toolbar and turn on Use the tab I'm on" : "Add the Chrome extension to let the agent use tabs you share"} onClick={() => !ext && onOpenSettings("browser")}>
+        <button type="button" className={pill} title={ext ? "Click the Stjarna icon in Chrome's toolbar and turn on Use the tab I'm on" : "Add the Chrome extension to let the agent use tabs you share"} onClick={() => !ext && onOpenSettings("browser")}>
           {dot(ext)}
           <Globe /> {ext ? "Browser tabs" : "Browser: add extension"}
         </button>
@@ -99,7 +99,7 @@ function HomePcChip({ onSetup, onOpenScreen }: { onSetup: () => void; onOpenScre
   if (found === undefined) return <Loader2 className="animate-spin" aria-label="Looking for your home PC" />;
   if (!found) return <span className="text-muted-foreground">Your files: pick a home PC in the desktop app (Settings &gt; Remote control)</span>;
   const linked = !!pc.client && pc.tiers.includes("files");
-  if (!online && !pc.client) return <span className="text-muted-foreground">Home PC: {found.name} · Offline (turn it on and open MoonlightC to connect)</span>;
+  if (!online && !pc.client) return <span className="text-muted-foreground">Home PC: {found.name} · Offline (turn it on and open Stjarna to connect)</span>;
   // One menu for the home PC: connect the AI to it, or remote-control its screen.
   return (
     <>

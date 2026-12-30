@@ -102,7 +102,7 @@ export function Automations({ onOpenChat }: { onOpenChat: (id: string) => void }
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            Prompts that run on a schedule on this computer while MoonlightC is open or in the tray. You get a notification with each result.
+            Prompts that run on a schedule on this computer while Stjarna is open or in the tray. You get a notification with each result.
           </p>
         </section>
         {adding && <Editor onDone={() => setAdding(false)} />}

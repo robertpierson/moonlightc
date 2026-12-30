@@ -53,7 +53,7 @@ export function KitsGallery() {
       <header className="grid gap-2">
         <h1 className="text-3xl font-semibold">Study kits</h1>
         <p className="max-w-2xl text-muted-foreground">
-          Ready-made learning tools. Each one helps you understand the material, not skip it: hints before answers, questions that check your understanding, and feedback that leaves your writing yours. Pick one and it opens in MoonlightC, free and with no account. Share any kit with a classmate or a class as a link.
+          Ready-made learning tools. Each one helps you understand the material, not skip it: hints before answers, questions that check your understanding, and feedback that leaves your writing yours. Pick one and it opens in Stjarna, free and with no account. Share any kit with a classmate or a class as a link.
         </p>
       </header>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -99,7 +99,7 @@ export function KitsGallery() {
         {sharing ? (
           <form onSubmit={(e) => void make(e)} className="grid gap-3">
             <p className="text-sm text-muted-foreground">
-              Write what the AI should do, then share the link. Whoever opens it gets MoonlightC with your kit turned on. No account needed.
+              Write what the AI should do, then share the link. Whoever opens it gets Stjarna with your kit turned on. No account needed.
             </p>
             <div className="grid gap-1.5">
               <Label htmlFor="kit-name">Name</Label>
@@ -133,7 +133,7 @@ export function KitsGallery() {
             </div>
           </form>
         ) : sharing === false ? (
-          <p className="text-sm text-muted-foreground">You can make your own in MoonlightC under Modes, then share it from there.</p>
+          <p className="text-sm text-muted-foreground">You can make your own in Stjarna under Modes, then share it from there.</p>
         ) : (
           <div className="h-24" aria-hidden />
         )}
@@ -141,7 +141,7 @@ export function KitsGallery() {
       <footer className="border-t pt-4 text-sm text-muted-foreground">
         Made with{" "}
         <Link className="underline" href="/">
-          MoonlightC
+          Stjarna
         </Link>
         .
       </footer>

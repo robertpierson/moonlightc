@@ -77,7 +77,7 @@ export function RemoteHost() {
       .catch(() => {});
   }, [b]);
 
-  // Remote control on: this PC stays awake by itself, and MoonlightC starts (hidden) with Windows, so it's
+  // Remote control on: this PC stays awake by itself, and Stjarna starts (hidden) with Windows, so it's
   // reachable when you're away. Start-with-Windows is set once; you can still turn it off in Settings > General.
   useEffect(() => {
     if (!b) return;

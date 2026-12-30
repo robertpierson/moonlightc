@@ -1,6 +1,6 @@
 "use client";
 
-// Talks to the MoonlightC Chrome extension through its bridge script (which only runs on MoonlightC's pages).
+// Talks to the Stjarna Chrome extension through its bridge script (which only runs on Stjarna's pages).
 
 export const hasExtension = () => typeof document !== "undefined" && !!document.documentElement.dataset.mooncExtension;
 
@@ -12,7 +12,7 @@ export type BrowserNow = { shared: boolean; follow?: boolean; tab?: { title?: st
 
 export function callExtension<T = unknown>(method: string, params?: object, timeoutMs = 180_000): Promise<T> {
   return new Promise((resolve, reject) => {
-    if (!hasExtension()) return reject(new Error("The MoonlightC Chrome extension isn't installed in this browser."));
+    if (!hasExtension()) return reject(new Error("The Stjarna Chrome extension isn't installed in this browser."));
     const id = crypto.randomUUID();
     const done = (e: MessageEvent) => {
       if (e.source !== window || e.data?.source !== "moonc-ext" || e.data.id !== id) return;

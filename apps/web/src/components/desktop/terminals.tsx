@@ -60,7 +60,7 @@ export function TermPane({ tab, active, onExit }: { tab: Tab; active: boolean; o
     bridge.terminals.create({ command: tab.command, cwd: tab.cwd, cols: term.cols, rows: term.rows }).then((t) => {
       if (disposed) return bridge.terminals.kill(t.id);
       id = t.id;
-      // A dev server started here (npm run dev...) prints its address: offer to show it inside MoonlightC.
+      // A dev server started here (npm run dev...) prints its address: offer to show it inside Stjarna.
       const seen = new Set<string>();
       let tail = "";
       offs.push(
@@ -169,7 +169,7 @@ export function Terminals({ request }: { request?: LaunchRequest }) {
         </div>
       </div>
       <p className="border-b px-3 py-1.5 text-xs text-muted-foreground">
-        A real terminal on this computer. Coding tools like Claude Code run here under your own login; MoonlightC only shows the terminal and never reads their credentials.
+        A real terminal on this computer. Coding tools like Claude Code run here under your own login; Stjarna only shows the terminal and never reads their credentials.
       </p>
       {tabs.length === 0 ? (
         <div className="flex flex-1 items-center justify-center">

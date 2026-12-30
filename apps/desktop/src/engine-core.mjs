@@ -1,4 +1,4 @@
-// MoonlightC's own engine for models on this PC: llama.cpp's llama-server (MIT), fetched from its official GitHub
+// Stjarna's own engine for models on this PC: llama.cpp's llama-server (MIT), fetched from its official GitHub
 // releases on first use. Pure helpers here (tested in engine-core.test.mjs); engine.mjs does the work.
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -228,14 +228,14 @@ export async function resolve(input, fetchFn = fetch) {
     };
   }
   const m = s.match(/^([\w.-]+)(?:\/([\w.-]+))?(?::([\w.-]+))?$/);
-  if (!m) throw new Error("That isn't a model name MoonlightC knows.");
+  if (!m) throw new Error("That isn't a model name Stjarna knows.");
   const repoPath = m[2] ? `${m[1]}/${m[2]}` : `library/${m[1]}`;
   const tag = m[3] ?? "latest";
   const r = await fetchFn(`https://registry.ollama.ai/v2/${repoPath}/manifests/${tag}`, { headers: { accept: "application/vnd.docker.distribution.manifest.v2+json" } });
   if (!r.ok) throw new Error(r.status === 404 ? "That model isn't in Ollama's library. Check the name." : "Couldn't reach Ollama's library. Try again.");
   const man = await r.json();
   const layer = (man.layers ?? []).find((l) => l.mediaType === "application/vnd.ollama.image.model");
-  if (!layer) throw new Error("That model has no file MoonlightC can run.");
+  if (!layer) throw new Error("That model has no file Stjarna can run.");
   const base = `${repoPath.replace(/^library\//, "").replace(/\//g, "_")}-${tag}`;
   const proj = (man.layers ?? []).find((l) => l.mediaType === "application/vnd.ollama.image.projector");
   const blob = (l, name) => ({ url: `https://registry.ollama.ai/v2/${repoPath}/blobs/${l.digest}`, name, size: l.size, sha: l.digest.replace(/^sha256:/, "") });

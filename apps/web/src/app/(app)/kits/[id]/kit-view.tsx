@@ -10,7 +10,7 @@ import { countOpen, handOn, kitUrl, opensLine, opensOf, shareToken, unshareKit }
 import { track } from "@/lib/analytics";
 import { linkToast } from "../kits-gallery";
 
-/** One study kit: what it does, and a button that opens MoonlightC with it on. */
+/** One study kit: what it does, and a button that opens Stjarna with it on. */
 export function KitView() {
   const { id } = useParams<{ id: string }>();
   const [kit, setKit] = useState<Kit | null | undefined>(() => readyKit(id));
@@ -77,7 +77,7 @@ export function KitView() {
               )}
             </div>
             <p className="text-sm text-muted-foreground">
-              Free, no account. It opens MoonlightC with this kit turned on{kit.first ? `. Then: ${kit.first}` : "."}
+              Free, no account. It opens Stjarna with this kit turned on{kit.first ? `. Then: ${kit.first}` : "."}
             </p>
             {mine && opens !== null && <p className="text-sm font-medium">{opensLine(opens)}.</p>}
           </div>
@@ -95,7 +95,7 @@ export function KitView() {
       <footer className="border-t pt-4 text-sm text-muted-foreground">
         Made with{" "}
         <Link className="underline" href="/">
-          MoonlightC
+          Stjarna
         </Link>
         .
       </footer>

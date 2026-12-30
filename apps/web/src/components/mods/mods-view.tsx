@@ -14,7 +14,7 @@ import { count } from "@/lib/count";
 
 const PERMISSION_TEXT: Record<string, string> = {
   tools: "Give the AI new tools. You'll see when the AI uses them.",
-  panel: "Show its own panel inside MoonlightC.",
+  panel: "Show its own panel inside Stjarna.",
   network: "Connect to the internet from its sandbox.",
 };
 

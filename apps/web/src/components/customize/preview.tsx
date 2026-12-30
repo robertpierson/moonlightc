@@ -86,7 +86,7 @@ export function ThemeShowcase({ look, inherit }: { look: Partial<Look>; inherit?
       className="pointer-events-none flex h-72 w-full overflow-hidden border bg-background text-[11px] leading-snug text-foreground shadow-sm transition-colors duration-300 select-none sm:h-80 sm:text-xs"
     >
       <div className="hidden w-[30%] max-w-48 shrink-0 flex-col gap-1 border-r bg-sidebar p-3 sm:flex">
-        <p className="mb-1 px-1 font-semibold">MoonlightC</p>
+        <p className="mb-1 px-1 font-semibold">Stjarna</p>
         <p className="mb-2 bg-primary px-2.5 py-1.5 text-primary-foreground" style={{ borderRadius: r(0.8) }}>
           + New session
         </p>
@@ -120,7 +120,7 @@ export function ThemeShowcase({ look, inherit }: { look: Partial<Look>; inherit?
           </div>
         </div>
         <div className="m-3 mt-0 flex items-center gap-2 border bg-card py-1.5 pr-1.5 pl-3" style={{ borderRadius: r(1.2) }}>
-          <span className="flex-1 truncate text-muted-foreground">Message MoonlightC</span>
+          <span className="flex-1 truncate text-muted-foreground">Message Stjarna</span>
           <span className="grid size-6 place-items-center rounded-full bg-primary text-primary-foreground">↑</span>
         </div>
       </div>

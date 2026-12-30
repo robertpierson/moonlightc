@@ -19,7 +19,7 @@ let nextLine = 1;
 
 /** The project running live: its errors, its console, screen sizes and full screen. */
 export function PreviewPane({ project, onFix }: { project: CodeProject; onFix: (error: string) => void }) {
-  // Rebuilt shortly after the files change; runs in a sandbox with no access to MoonlightC.
+  // Rebuilt shortly after the files change; runs in a sandbox with no access to Stjarna.
   const [doc, setDoc] = useState("");
   const [reload, setReload] = useState(0);
   const [failed, setFailed] = useState<string>();

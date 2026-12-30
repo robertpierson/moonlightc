@@ -1,5 +1,5 @@
 // PC storage: your other devices (same account, two-step sign-in) keep files in one folder on this PC, like a
-// private cloud drive. Only the person at this PC can turn it on. MoonlightC only reads and writes bytes in that
+// private cloud drive. Only the person at this PC can turn it on. Stjarna only reads and writes bytes in that
 // folder: it never opens or runs anything there, has no terminal, screen or other folders through it, sends deletes
 // to the Recycle Bin, marks every file as downloaded from the internet (Windows warns before running one), and keeps
 // a space limit. Every change is written to the remote-control activity log.

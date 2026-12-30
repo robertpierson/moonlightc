@@ -14,7 +14,7 @@ import { gathered, hifiAudio, ICE, iceServers, noRelayReason, routeKinds, type R
 
 const OLLAMA = "http://127.0.0.1:11434";
 
-/** Models downloaded in MoonlightC itself go to other devices as "engine:<file>"; Ollama's keep their own names. */
+/** Models downloaded in Stjarna itself go to other devices as "engine:<file>"; Ollama's keep their own names. */
 export const ENGINE_PREFIX = "engine:";
 const ENGINE_URL = "http://127.0.0.1:39391/v1";
 
@@ -144,7 +144,7 @@ export function createHostHandler(
   };
   const storageCall = async (from: string, m: unknown, p: Record<string, unknown>, bytes?: Uint8Array): Promise<{ r: unknown; bytes?: Uint8Array }> => {
     const s = b.storage;
-    if (!s) throw new Error("MoonlightC on this PC is too old for PC storage. Update it there.");
+    if (!s) throw new Error("Stjarna on this PC is too old for PC storage. Update it there.");
     const path = String(p.path ?? "");
     const name = String(p.name ?? "");
     const id = String(p.id ?? "");
@@ -474,7 +474,7 @@ export function createHostHandler(
         if (!uploads.has(id) && uploads.size >= 4) throw new Error("Too many files sending at once. Wait for one to finish.");
         const got = uploads.get(id) ?? { from: req.from, parts: Array<string>(n), at: Date.now() };
         if (got.from !== req.from) throw new Error("Bad upload.");
-        // Pieces are about 90 KB; a much bigger one isn't from MoonlightC.
+        // Pieces are about 90 KB; a much bigger one isn't from Stjarna.
         const piece = String(p.data ?? "");
         if (piece.length > 150_000) throw new Error("Bad upload.");
         got.parts[i] = piece;
@@ -535,7 +535,7 @@ export function createHostHandler(
           try {
             const engineId = model.startsWith(ENGINE_PREFIX) ? model.slice(ENGINE_PREFIX.length) : undefined;
             if (engineId) {
-              if (!b.engine) throw new Error("Update MoonlightC on this PC to use its own models from other devices.");
+              if (!b.engine) throw new Error("Update Stjarna on this PC to use its own models from other devices.");
               await b.engine.ensure(engineId);
             } else await ensureOllama().catch(() => {});
             const { toolCalls } = await streamLocalChat(
@@ -557,7 +557,7 @@ export function createHostHandler(
               to: req.from,
               reqId,
               ...(pending ? { delta: pending } : {}),
-              error: /fetch failed|Failed to fetch|ECONNREFUSED/i.test(msg) ? "The model on the PC didn't answer. Open MoonlightC on the PC and try again." : msg,
+              error: /fetch failed|Failed to fetch|ECONNREFUSED/i.test(msg) ? "The model on the PC didn't answer. Open Stjarna on the PC and try again." : msg,
               done: true,
             });
           }
@@ -565,8 +565,8 @@ export function createHostHandler(
         return { started: true };
       }
       default: {
-        // Storage requests that aren't end-to-end encrypted (an older MoonlightC on the other device) are refused.
-        if (req.method.startsWith("storage.")) throw new Error("Update MoonlightC on the device you're using: PC storage now needs its encrypted connection.");
+        // Storage requests that aren't end-to-end encrypted (an older Stjarna on the other device) are refused.
+        if (req.method.startsWith("storage.")) throw new Error("Update Stjarna on the device you're using: PC storage now needs its encrypted connection.");
         throw new Error("Unknown request.");
       }
     }

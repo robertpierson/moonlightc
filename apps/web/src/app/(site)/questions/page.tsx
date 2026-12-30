@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Cta, SITE_VIEWPORT, SitePage } from "@/components/site/chrome";
 import { QUESTIONS, QuestionList } from "@/components/site/questions";
 
-export const metadata: Metadata = { title: "Questions · MoonlightC", description: "Answers about keys, costs, privacy, the desktop app and the Chrome extension." };
+export const metadata: Metadata = { title: "Questions · Stjarna", description: "Answers about keys, costs, privacy, the desktop app and the Chrome extension." };
 export const viewport = SITE_VIEWPORT;
 
 export default function Questions() {

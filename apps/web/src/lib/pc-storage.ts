@@ -45,8 +45,8 @@ export class StorageLink {
       return hs.finish(reply);
     })().catch((e) => {
       this.session = undefined;
-      // A PC on an older MoonlightC doesn't know the encrypted handshake.
-      if (e instanceof Error && /Unknown request/.test(e.message)) throw new Error("Update MoonlightC on your PC (it updates when you restart it) to use encrypted storage.");
+      // A PC on an older Stjarna doesn't know the encrypted handshake.
+      if (e instanceof Error && /Unknown request/.test(e.message)) throw new Error("Update Stjarna on your PC (it updates when you restart it) to use encrypted storage.");
       throw e;
     }));
   }

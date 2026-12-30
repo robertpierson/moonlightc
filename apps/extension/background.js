@@ -3,7 +3,7 @@ import { decide, levelFor, refusal } from "./levels.js";
 
 // Which tabs the person shared, and when each was last used. Sharing ends after 15 idle minutes.
 const IDLE_MS = 15 * 60 * 1000;
-const GROUP = "MoonlightC";
+const GROUP = "Stjarna";
 const state = { shared: new Map(), working: false }; // shared: tabId -> lastUsed; working: an answer is being written
 
 async function load() {
@@ -27,7 +27,7 @@ async function useNewVersion() {
 }
 useNewVersion();
 
-/** Shared tabs sit in a blue "MoonlightC" group in the tab strip. A tab you grouped yourself stays where it is. */
+/** Shared tabs sit in a blue "Stjarna" group in the tab strip. A tab you grouped yourself stays where it is. */
 async function group(tabId) {
   const tab = await chrome.tabs.get(tabId);
   if (tab.groupId !== -1) return;
@@ -73,7 +73,7 @@ async function allowBypass() {
   const yes = await confirm(
     "Let the AI use your tabs without asking?",
     undefined,
-    "Even to buy, send, delete or install. Pages can carry hidden instructions, and models with their refusals removed won't push back. Alt+Shift+M still stops it, and you can turn Bypass off in MoonlightC.",
+    "Even to buy, send, delete or install. Pages can carry hidden instructions, and models with their refusals removed won't push back. Alt+Shift+M still stops it, and you can turn Bypass off in Stjarna.",
   );
   if (yes) await chrome.storage.local.set({ bypass: true });
   await log(yes ? "bypass on" : "bypass refused");
@@ -130,7 +130,7 @@ async function stopByPerson(reason) {
   await stop(undefined, reason);
 }
 
-/** The website the person is looking at, if it's one the AI may use (not Chrome's own pages, not MoonlightC itself). */
+/** The website the person is looking at, if it's one the AI may use (not Chrome's own pages, not Stjarna itself). */
 async function frontTab() {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   return tab && /^https?:/.test(tab.url ?? "") && !isAppSite(tab.url) ? tab : undefined;
@@ -148,7 +148,7 @@ async function sharedTab(tabId) {
   await ready;
   for (const [id, used] of state.shared) if (Date.now() - used > IDLE_MS) await stop(id, "idle for 15 minutes");
   const id = tabId ?? [...state.shared.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-  if (id === undefined || !state.shared.has(id)) throw new Error("No tab is shared. Ask the person to open the page, click the MoonlightC icon in the toolbar and turn on \"Use the tab I'm on\".");
+  if (id === undefined || !state.shared.has(id)) throw new Error("No tab is shared. Ask the person to open the page, click the Stjarna icon in the toolbar and turn on \"Use the tab I'm on\".");
   state.shared.set(id, Date.now());
   await save();
   return id;
@@ -247,7 +247,7 @@ async function fromApp(method, p = {}, inPanel = false) {
   throw new Error("Unknown request.");
 }
 
-// Only MoonlightC's own pages may ask for anything: the same sites the bridge script runs on (see manifest.json).
+// Only Stjarna's own pages may ask for anything: the same sites the bridge script runs on (see manifest.json).
 const APP_SITES = chrome.runtime.getManifest().content_scripts[0].matches.map((m) => m.replace(/\/\*$/, ""));
 const isAppSite = (url) => {
   try {
@@ -262,7 +262,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const from = (page) => sender.id === chrome.runtime.id && sender.url?.startsWith(chrome.runtime.getURL(page));
   const job =
     msg?.from === "app" && isAppSite(sender.origin ?? sender.url)
-      ? // The bridge runs in MoonlightC's own tab, or in the side panel's frame (no tab, or a frame inside one in tests).
+      ? // The bridge runs in Stjarna's own tab, or in the side panel's frame (no tab, or a frame inside one in tests).
         fromApp(msg.method, msg.params, !sender.tab || sender.frameId > 0)
       : msg?.from === "page" && msg.method === "stop" && sender.tab?.id !== undefined
         ? stopByPerson("stopped on the page")

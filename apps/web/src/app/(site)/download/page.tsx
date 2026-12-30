@@ -12,8 +12,8 @@ import { PageHero, SITE_VIEWPORT, SiteFooter, SiteHeader } from "@/components/si
 export const viewport = SITE_VIEWPORT;
 
 export const metadata: Metadata = {
-  title: "Download · MoonlightC",
-  description: "Get MoonlightC for Windows, macOS, Linux, or install the web app.",
+  title: "Download · Stjarna",
+  description: "Get Stjarna for Windows, macOS, Linux, or install the web app.",
 };
 
 const GROUPS: { platform: Build["platform"]; name: string; note: string }[] = [
@@ -25,7 +25,7 @@ const GROUPS: { platform: Build["platform"]; name: string; note: string }[] = [
   {
     platform: "mac",
     name: "macOS",
-    note: "Builds aren't notarized yet. Drag MoonlightC into Applications and open it. If macOS stops it, open System Settings, then Privacy & Security, scroll down and click Open Anyway.",
+    note: "Builds aren't notarized yet. Drag Stjarna into Applications and open it. If macOS stops it, open System Settings, then Privacy & Security, scroll down and click Open Anyway.",
   },
   {
     platform: "linux",
@@ -42,11 +42,11 @@ export default async function DownloadPage() {
   return (
     <div className="site relative min-h-dvh overflow-x-clip">
       <SiteHeader />
-      <PageHero title="Get MoonlightC" body="On your computer, in your browser, and in Chrome. Free on every one of them.">
+      <PageHero title="Get Stjarna" body="On your computer, in your browser, and in Chrome. Free on every one of them.">
         <PrimaryDownload release={release} className="btn-primary px-7 py-3.5 text-lg" />
       </PageHero>
       <main className="relative mx-auto max-w-5xl px-4 pb-24 sm:px-6">
-        <section aria-label="Three ways to use MoonlightC" className="grid gap-5 md:grid-cols-3">
+        <section aria-label="Three ways to use Stjarna" className="grid gap-5 md:grid-cols-3">
           {[
             {
               shot: SHOTS.chat,
@@ -73,7 +73,7 @@ export default async function DownloadPage() {
           ].map(({ shot, title, body, action }) => (
             <article key={title}>
               <div className="card overflow-hidden rounded-3xl p-2">
-                <Image src={shot} alt={`MoonlightC: ${title}`} width={1280} height={800} className="aspect-[16/10] h-auto w-full rounded-[1.1rem] object-cover object-left-top" />
+                <Image src={shot} alt={`Stjarna: ${title}`} width={1280} height={800} className="aspect-[16/10] h-auto w-full rounded-[1.1rem] object-cover object-left-top" />
               </div>
               <h2 className="mt-5 px-1 text-2xl">{title}</h2>
               <p className="mt-1 px-1 text-[var(--mist)]">{body}</p>
@@ -173,7 +173,7 @@ export default async function DownloadPage() {
             <li>Unzip the file (right-click it, then Extract all).</li>
             <li>In Chrome or Edge, go to chrome://extensions and turn on Developer mode (top right).</li>
             <li>Click Load unpacked and pick the moonlightc-chrome-extension folder you unzipped (the one with manifest.json in it).</li>
-            <li>Click the MoonlightC icon. A chat opens beside the page. Turn on Use the tab I&apos;m on and ask.</li>
+            <li>Click the Stjarna icon. A chat opens beside the page. Turn on Use the tab I&apos;m on and ask.</li>
           </ol>
         </section>
         <div className="-mx-4 sm:-mx-6">

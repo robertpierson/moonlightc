@@ -45,7 +45,7 @@ function showOverlay() {
     "data:text/html;charset=utf-8," +
       encodeURIComponent(`<!doctype html><html><body style="margin:0;height:100vh;box-sizing:border-box;border:4px solid #8fa8ff;background:transparent;font-family:system-ui">
 <div style="position:fixed;top:0;left:50%;transform:translateX(-50%);background:#0f1736;color:#dfe4f0;padding:6px 14px;border-radius:0 0 10px 10px;font-size:13px">
-MoonlightC AI is using this PC · press Ctrl+Alt+Shift+M to stop</div></body></html>`),
+Stjarna AI is using this PC · press Ctrl+Alt+Shift+M to stop</div></body></html>`),
   );
 }
 

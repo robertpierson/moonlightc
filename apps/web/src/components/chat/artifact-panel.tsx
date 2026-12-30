@@ -78,7 +78,7 @@ export function ArtifactPanel({ artifact, onClose }: { artifact: Artifact; onClo
         </Button>
       </header>
       {tab === "preview" ? (
-        // No allow-same-origin: the artifact runs in an opaque origin and can't touch MoonlightC's storage or keys.
+        // No allow-same-origin: the artifact runs in an opaque origin and can't touch Stjarna's storage or keys.
         <Stage full={full} onExit={() => setFull(false)}>
           <iframe title={artifact.title} sandbox="allow-scripts allow-modals allow-forms allow-pointer-lock" allow="fullscreen" srcDoc={artifactDocument(current)} className="block h-full w-full border-0 bg-white" />
         </Stage>

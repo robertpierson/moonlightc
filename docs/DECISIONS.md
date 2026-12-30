@@ -346,3 +346,8 @@ Watch: Light is the older Windows blur. Others report slow dragging and resizing
 What: springs as CSS `linear()` curves, one small script (`components/glass.tsx`) that measures rows and sets variables. The blur choice is a slider with three stops.
 Why: owner asked for lots of liquid glass animation. No new library, nothing loops, and reduced motion turns it off.
 Alternatives: a motion library (more to download), real refraction (page effects cannot bend the desktop behind the window).
+
+## 2026-12-29 The app is called Stjarna
+What: owner picked the name. Visible text, shortcuts, window titles and the extension say Stjarna. Internal names stay MoonlightC (data folder, program file, installer files, sign-in links, repo, address).
+Why: renaming those would sign people out, orphan their chats, or break updates from older versions, which look for MoonlightC-Setup files.
+Alternatives: Skyndi (.com free). Moving the data folder (risk, no gain anyone sees).

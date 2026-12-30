@@ -72,7 +72,7 @@ test("desktop sections: local models, terminal, projects", async () => {
   await openLocalModels();
   await expect(page.getByRole("heading", { name: "Local models" })).toBeVisible();
   await expect(page.getByText(/This computer: .* GB memory/)).toBeVisible({ timeout: 15000 });
-  // MoonlightC's own engine is offered first; Ollama is optional.
+  // Stjarna's own engine is offered first; Ollama is optional.
   await expect(page.getByRole("button", { name: /Get the engine|Update engine/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ollama (optional)" })).toBeVisible();
   expect((await page.evaluate(() => window.moonc.engine.status())).port).toBe(39391);
@@ -695,7 +695,7 @@ test("a Code project's terminal runs in its own folder, and files changed there 
   await page.getByRole("tab", { name: "Code", exact: true }).click();
   const files = page.getByRole("list", { name: "Files" });
   await expect(files.getByRole("button", { name: "made.txt" })).toBeVisible({ timeout: 20_000 });
-  // And the other way: a file added in MoonlightC lands in the folder; nothing that was there goes missing.
+  // And the other way: a file added in Stjarna lands in the folder; nothing that was there goes missing.
   await page.getByRole("button", { name: "New file" }).click();
   await page.getByLabel("New file name").fill("from-app.txt");
   await page.getByLabel("New file name").press("Enter");
@@ -715,7 +715,7 @@ test("the preview can go full screen in the app (CI only: shows a window)", asyn
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement), { timeout: 10_000 }).toBe(false);
 });
 
-test("New window: a second MoonlightC beside the first, sharing chats, and closing it leaves the first", async () => {
+test("New window: a second Stjarna beside the first, sharing chats, and closing it leaves the first", async () => {
   await openSection("chat");
   await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
   const open = async (go) => {
@@ -759,7 +759,7 @@ test("New window: a second MoonlightC beside the first, sharing chats, and closi
   await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
 });
 
-// Clear window: what's behind MoonlightC really shows through it. Pictures of the real screen, so CI only.
+// Clear window: what's behind Stjarna really shows through it. Pictures of the real screen, so CI only.
 test("Clear window lets the desktop show through", async () => {
   test.skip(process.platform !== "win32" || !process.env.CI, "needs a Windows screen nobody is using");
   const own = fs.mkdtempSync(path.join(os.tmpdir(), "moonc-clear-"));

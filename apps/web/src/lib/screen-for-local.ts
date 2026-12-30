@@ -62,7 +62,7 @@ export function screenshotsAsImages(messages: ModelMessage[]): ModelMessage[] {
 }
 
 /**
- * Can this model on the PC see pictures? Ollama lists "vision" among a model's capabilities; MoonlightC's engine
+ * Can this model on the PC see pictures? Ollama lists "vision" among a model's capabilities; Stjarna's engine
  * reports it once a vision part is loaded. undefined means it couldn't tell (then the model is given the chance).
  */
 export async function localSeesPictures(providerId: string, modelId: string, fetchFn: typeof fetch = fetch): Promise<boolean | undefined> {

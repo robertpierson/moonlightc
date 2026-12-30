@@ -146,7 +146,7 @@ export function Landing() {
                 {EVERYTHING.map(({ shot, title, body }) => (
                   <figure key={title} className="w-[20rem] shrink-0 sm:w-[30rem]">
                     <div className="card overflow-hidden rounded-3xl p-2">
-                      <Image src={SHOTS[shot]} alt={`MoonlightC: ${title}`} sizes="(min-width: 640px) 30rem, 20rem" className="h-auto w-full rounded-[1.1rem]" />
+                      <Image src={SHOTS[shot]} alt={`Stjarna: ${title}`} sizes="(min-width: 640px) 30rem, 20rem" className="h-auto w-full rounded-[1.1rem]" />
                     </div>
                     <figcaption className="mt-4 px-1">
                       <span className="block text-lg font-medium">{title}</span>

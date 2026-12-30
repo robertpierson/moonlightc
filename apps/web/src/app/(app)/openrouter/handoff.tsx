@@ -25,11 +25,11 @@ function Inner() {
       <div className="grid max-w-sm gap-3">
         <h1 className="text-xl font-semibold">{link ? "Signed in to OpenRouter" : "Nothing to hand back"}</h1>
         <p className="text-sm text-muted-foreground">
-          {link ? "MoonlightC should open by itself. If it doesn't, click the button. You can close this tab afterwards." : "Start from Sign in with OpenRouter in the MoonlightC app."}
+          {link ? "Stjarna should open by itself. If it doesn't, click the button. You can close this tab afterwards." : "Start from Sign in with OpenRouter in the Stjarna app."}
         </p>
         {link && (
           <a href={link} className="justify-self-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
-            Open MoonlightC
+            Open Stjarna
           </a>
         )}
       </div>

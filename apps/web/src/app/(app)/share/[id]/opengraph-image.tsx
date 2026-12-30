@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 // The picture a shared answer shows in Discord, iMessage, X...: its question and the start of its answer.
-export const alt = "An answer shared from MoonlightC";
+export const alt = "An answer shared from Stjarna";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -42,7 +42,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           <div style={{ width: 38, height: 38, borderRadius: 10, background: "linear-gradient(180deg,#25324f,#0f1626)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <div style={{ width: 24, height: 24, borderRadius: 12, background: "#e9ecf2", boxShadow: "inset -8px -4px 0 0 #1a2440" }} />
           </div>
-          MoonlightC
+          Stjarna
         </div>
         <div style={{ marginTop: 40, fontSize: question.length > 60 ? 54 : 66, fontWeight: 600, letterSpacing: -2, lineHeight: 1.1, display: "flex" }}>{question}</div>
         {answer && <div style={{ marginTop: 28, fontSize: 30, lineHeight: 1.4, color: "#3d4659", display: "flex" }}>{answer}</div>}

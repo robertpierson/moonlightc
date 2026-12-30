@@ -182,7 +182,7 @@ function notify(msg: string) {
   toast.success(msg, { action: { label: "Open Agent", onClick: () => dispatchEvent(new Event(OPEN_HUB_EVENT)) } });
   if (typeof Notification !== "undefined" && Notification.permission === "granted") {
     try {
-      new Notification("MoonlightC", { body: msg, tag: "agent-job" });
+      new Notification("Stjarna", { body: msg, tag: "agent-job" });
     } catch {}
   }
 }
