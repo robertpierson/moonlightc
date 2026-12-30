@@ -2,6 +2,21 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.7.2",
+    date: "December 29, 2026",
+    title: "Liquid glass",
+    items: [
+      "The message box sits at the bottom from the start, with ideas right above it.",
+      "The highlight flows from row to row as you move the mouse.",
+      "Chat, Cloud and Agent slide like a drop of glass. Buttons and switches give when pressed and spring back.",
+      "Menus and windows grow out of the button you pressed.",
+      "Your message lifts out of the box when you send it.",
+      "The edge of the message box catches light near the mouse.",
+      "Blur in a Clear window is a slider with three stops: Off, Light and Strong.",
+      "Reduced motion in your system settings turns all of this off.",
+    ],
+  },
+  {
     version: "0.7.1",
     date: "December 29, 2026",
     title: "A lighter look",

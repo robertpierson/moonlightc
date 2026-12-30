@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "./themes.css";
+import { Glass } from "@/components/glass";
 import { ClearWindow } from "@/components/clear-window";
 import { RegisterSW } from "@/components/register-sw";
 
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <ClearWindow />
+        <Glass />
         {children}
         <RegisterSW />
       </body>

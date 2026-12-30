@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./glass.css";
 @source "../../node_modules/streamdown/dist/*.js";
 @source "../../node_modules/@streamdown/code/dist/*.js";
 @source "../../node_modules/@streamdown/math/dist/*.js";
@@ -9,6 +10,20 @@
 @custom-variant dark (&:is(.dark *));
 /* A mouse or trackpad. Buttons hidden until hover use this, so touch screens of any size (phones, tablets, touch laptops) always show them. */
 @custom-variant mouse (@media (hover: hover) and (pointer: fine));
+
+/* Buttons give right away when pressed, then spring back. */
+@utility glass-press {
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    opacity 0.15s,
+    scale 0.5s var(--spring-bouncy);
+  &:active {
+    transition-duration: 0.15s, 0.15s, 0.15s, 0.15s, 0.15s, 0.08s;
+  }
+}
 
 @theme inline {
   --color-background: var(--background);

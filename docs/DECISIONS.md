@@ -341,3 +341,8 @@ What: Settings > Appearance > Clear window > Blur. Saved in `clear-window.json`,
 Why: owner asked to control how much blur there is. Windows has no blur radius to set from an app.
 Alternatives: a real slider needs undocumented DirectComposition calls (or changing Windows' own window manager, like DWMBlurGlass), which can crash the app or the desktop. Not worth it.
 Watch: Light is the older Windows blur. Others report slow dragging and resizing with it on Windows 11 build 22621 and newer.
+
+## 2026-12-29 Liquid glass motion in plain CSS
+What: springs as CSS `linear()` curves, one small script (`components/glass.tsx`) that measures rows and sets variables. The blur choice is a slider with three stops.
+Why: owner asked for lots of liquid glass animation. No new library, nothing loops, and reduced motion turns it off.
+Alternatives: a motion library (more to download), real refraction (page effects cannot bend the desktop behind the window).

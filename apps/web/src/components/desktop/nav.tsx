@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { accountsEnabled, useUser } from "@/lib/supabase/client";
 import { Avatar } from "@/components/settings/avatar";
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { OPEN_PALETTE } from "@/components/chat/command-palette";
 import { useLook } from "@/components/customize/look";
 import { prettyShortcut } from "@/lib/customize";
@@ -66,15 +66,29 @@ export function paletteSections(hidden: string[] = []): { id: View; label: strin
 /** Chat (with Code inside), Cloud and Agent. Plain words, no icons, in one segmented control. */
 export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspace: Workspace; onChange: (w: Workspace) => void; hidden?: string[] }) {
   const current = workspace === "code" ? "chat" : workspace;
+  const tabs = modeTabs(hidden);
+  const at = tabs.findIndex((t) => t.id === current);
+  // Which way the glass travels, so its front edge leads.
+  const [last, setLast] = useState({ at, right: true });
+  if (last.at !== at) setLast({ at, right: at > last.at });
+  const side = (n: number) => `calc(2px + ${n} * (100% - 4px) / ${tabs.length})`;
   return (
-    <div aria-label="Mode" role="group" className="flex rounded-lg bg-foreground/[0.06] p-0.5">
-      {modeTabs(hidden).map((t) => (
+    <div aria-label="Mode" role="group" className="relative isolate flex rounded-[10px] bg-foreground/[0.06] p-0.5">
+      {at >= 0 && (
+        <span
+          aria-hidden
+          data-dx={last.right ? "right" : "left"}
+          className="glass-drop inset-y-0.5 bg-background shadow-sm ring-1 ring-foreground/10 dark:bg-foreground/15"
+          style={{ left: side(at), right: side(tabs.length - 1 - at) }}
+        />
+      )}
+      {tabs.map((t) => (
         <button
           key={t.id}
           aria-current={current === t.id ? "page" : undefined}
           onClick={() => onChange(t.id)}
           title={`${t.label} (Ctrl+${t.key})`}
-          className="h-7 flex-1 rounded-md text-[0.8125rem] text-foreground/75 transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-[current=page]:bg-background aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:shadow-sm aria-[current=page]:ring-1 aria-[current=page]:ring-foreground/10 dark:aria-[current=page]:bg-foreground/15"
+          className="h-7 flex-1 rounded-lg text-[0.8125rem] text-foreground/75 glass-press hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] motion-reduce:active:scale-100 aria-[current=page]:font-medium aria-[current=page]:text-foreground"
         >
           {t.label}
         </button>

@@ -127,8 +127,8 @@ function Shell() {
       <aside className="hidden w-72 shrink-0 border-r bg-sidebar md:block" />
       <main id="main" className="flex min-w-0 flex-1 flex-col">
         <header className="app-bar h-12 shrink-0" />
-        <div className="flex flex-1 flex-col justify-center">
-          <div className="flex flex-col items-center gap-3 px-4 py-6 text-center">
+        <div className="flex flex-1 flex-col">
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-6 text-center">
             <span aria-hidden className="mb-1 size-12 rounded-2xl bg-primary/10 ring-1 ring-primary/20" />
             <h2 className="text-[1.75rem] leading-tight font-medium tracking-[-0.02em] text-balance">What can I help with?</h2>
           </div>
@@ -842,7 +842,7 @@ ${summary}
       </a>
       <div className={`flex h-dvh min-h-0 ${look.sidebarSide === "right" ? "flex-row-reverse" : ""}`}>
         {!quick && !(view === "code" && navHidden) && (
-          <aside className={`relative hidden w-[min(var(--size-sidebar,18rem),45vw)] shrink-0 md:block bg-sidebar ${look.sidebarSide === "right" ? "border-l" : "border-r"}`}>
+          <aside className={`glass-rim relative hidden w-[min(var(--size-sidebar,18rem),45vw)] shrink-0 md:block bg-sidebar ${look.sidebarSide === "right" ? "border-l" : "border-r"}`}>
             {sidebar}
             <Resizer name="sidebar" label="Resize the sidebar" edge={look.sidebarSide === "right" ? "left" : "right"} min={200} max={640} />
           </aside>
