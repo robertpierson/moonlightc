@@ -110,6 +110,9 @@
 :root[data-theme="contrast"] * {
   outline-color: #ffe000;
 }
+:root[data-theme="contrast"] [aria-label="Mode"] [aria-current] {
+  box-shadow: 0 0 0 2px #ffe000;
+}
 /* Your background (Customize > Background) sits behind the app; the chat area lets it show through. */
 html[data-backdrop] {
   background: var(--background);
@@ -121,69 +124,120 @@ html[data-backdrop] main {
   background: var(--wallpaper-tint, transparent);
 }
 /* Clear window (PC app): the real desktop shows through, blurred by Windows like clear gel (glass.mjs). The page adds
-   only a little shade so text reads; the "How clear" slider moves it. Menus and your own messages stay solid. */
+   only a little shade so text reads; the "How clear" slider moves it. Laid out like a Mac app: the title and its buttons
+   sit in the window's own top bar, and the sidebar is a rounded panel floating on the glass. */
 /* :root, so it also beats a theme that paints its own backdrop (Silver). */
 :root[data-clear] {
+  --clear-bar: 36px;
   --clear-tint: color-mix(in srgb, #fff var(--clear-shade, 15%), transparent);
+  /* A pane on the glass: barely lighter than what is behind it, with a hairline that catches the light. */
+  --pane: rgb(255 255 255 / 0.2);
+  --pane-edge: inset 0 0 0 1px rgb(255 255 255 / 0.3), 0 1px 12px rgb(0 0 0 / 0.08);
   background: transparent;
-  clip-path: inset(0 round 8px);
+  clip-path: inset(0 round 12px);
 }
 :root[data-clear].dark {
-  --clear-tint: color-mix(in srgb, #000 var(--clear-shade, 15%), transparent);
+  --clear-tint: color-mix(in srgb, #000 var(--clear-shade, 30%), transparent);
+  /* Smoke, not milk: small text on a pane has to read over a white wallpaper too. */
+  --pane: rgb(12 14 22 / 0.3);
+  --pane-edge: inset 0 0 0 1px rgb(255 255 255 / 0.09), 0 1px 12px rgb(0 0 0 / 0.16);
 }
 /* Grey text has to hold up over whatever the desktop shows. */
 html[data-clear] body {
-  --muted-foreground: color-mix(in srgb, var(--foreground) 85%, transparent);
-  --card: color-mix(in srgb, var(--background) 38%, transparent);
+  --muted-foreground: color-mix(in srgb, var(--foreground) 82%, transparent);
+  --card: var(--pane);
   --secondary: var(--card);
   --muted: var(--card);
-  --accent: color-mix(in srgb, var(--background) 50%, transparent);
+  --accent: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --border: color-mix(in srgb, var(--foreground) 12%, transparent);
+  background: transparent;
 }
+/* The shade is its own layer: on body it would paint the whole canvas, rounded corners included. */
+html[data-clear] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--clear-tint);
+}
+/* A faint halo keeps light text readable over a bright wallpaper without making the letters look bold. */
 html[data-clear].dark :is(main, aside) {
-  text-shadow: 0 1px 3px rgb(0 0 0 / 0.55);
+  text-shadow: 0 0 1px rgb(0 0 0 / 0.3), 0 0 14px rgb(0 0 0 / 0.45);
 }
 html[data-clear] .bg-primary {
   text-shadow: none;
 }
-/* The bright rim that makes it read as a piece of gel. */
+/* The rim that makes it read as a piece of gel. */
 html[data-clear]:not([data-filled]) body::after {
   content: "";
   position: fixed;
   inset: 0;
   z-index: 60;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22), inset 0 1px 14px rgb(255 255 255 / 0.1);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
   pointer-events: none;
 }
 html[data-clear][data-filled] {
   clip-path: none;
 }
-html[data-clear] body {
-  padding-top: 36px;
-  background: transparent;
-}
+/* Anywhere along the top drags the window, except the panels and buttons that sit there. */
 html[data-clear] .window-strip {
   position: fixed;
   inset: 0 0 auto;
-  height: 36px;
-  background: var(--clear-tint);
+  height: var(--clear-bar);
   -webkit-app-region: drag;
 }
-html[data-clear] .h-dvh {
-  height: calc(100dvh - 36px);
+html[data-clear] :is(aside, [role="dialog"], .app-bar button, .app-bar a) {
+  -webkit-app-region: no-drag;
 }
-html[data-clear] main,
-html[data-clear] aside.bg-sidebar {
-  background: var(--clear-tint);
-}
-html[data-clear] main main {
+html[data-clear] :is(main, aside) {
   background: transparent;
+}
+html[data-clear] :is(#main, #main ~ aside) {
+  padding-top: var(--clear-bar);
+}
+/* Pages without the app frame (sign in, study kits) just start below the bar. */
+html[data-clear] body:not(:has(#main)) {
+  padding-top: var(--clear-bar);
+}
+html[data-clear] body:not(:has(#main)) .h-dvh {
+  height: calc(100dvh - var(--clear-bar));
+}
+/* The title moves up into the top bar, left of the window's own buttons. A notice above it keeps its own row. */
+html[data-clear] #main:not(:has(> [role="status"])) > .app-bar {
+  position: relative;
+  height: var(--clear-bar);
+  margin: calc(-1 * var(--clear-bar)) 0 8px;
+}
+html[data-clear] #main:not(:has(~ aside)) > .app-bar {
+  padding-right: 148px;
+}
+html[data-clear] aside.bg-sidebar {
+  margin: 8px 0 8px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--pane);
+  box-shadow: var(--pane-edge);
+}
+/* On the right it starts below the window's buttons. */
+html[data-clear] .flex-row-reverse > aside.bg-sidebar {
+  margin: var(--clear-bar) 8px 8px 0;
+}
+html[data-clear] .composer {
+  border-color: transparent;
+  background: var(--pane);
+  box-shadow: var(--pane-edge);
 }
 /* Bubbles and picked rows are smoke on the glass, not solid blocks. */
 html[data-clear] .agent-says,
 html[data-clear] .agent-row:hover,
 html[data-clear] .agent-row[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--background) 55%, transparent);
+  background: var(--pane);
+}
+@media (prefers-reduced-transparency: reduce) {
+  html[data-clear] body::before {
+    background: var(--background);
+  }
 }
 /* Density for the "Command" distro. */
 :root[data-density="compact"] {

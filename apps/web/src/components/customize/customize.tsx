@@ -2,7 +2,7 @@
 
 import { Check, Download, Link2, Save, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
-import { applyDistro, BACKDROP_EVENT, CLEAR_SHADE, fadeTheme, setLook, useLook } from "./look";
+import { applyDistro, BACKDROP_EVENT, clearShade, fadeTheme, setLook, useLook } from "./look";
 import { useTheme } from "next-themes";
 import { setSunPlace, sunPlace } from "@/lib/sun";
 import { Laptop, Moon, Sun, Sunset } from "lucide-react";
@@ -525,7 +525,7 @@ const FONT_FAMILY: Record<string, string | undefined> = {
 function ClearSetting({ look }: { look: Look }) {
   const settings = desktop()!.settings;
   const [on, setOn] = useState(!!settings.clearWindow);
-  const { setTheme } = useTheme();
+  const { setTheme, resolvedTheme } = useTheme();
   return (
     <section aria-labelledby="clear-h" className="grid gap-3">
       <h2 id="clear-h" className="text-lg font-semibold">
@@ -550,7 +550,7 @@ function ClearSetting({ look }: { look: Look }) {
         {settings.clearWindow && on && (
           <label className="grid gap-1">
             How clear
-            <input type="range" min={0} max={0.8} step={0.05} value={0.8 - (look.clearShade ?? CLEAR_SHADE)} onChange={(e) => setLook({ clearShade: Math.round((0.8 - Number(e.target.value)) * 100) / 100 })} className="accent-primary" />
+            <input type="range" min={0} max={0.8} step={0.05} value={0.8 - (look.clearShade ?? clearShade(resolvedTheme === "dark"))} onChange={(e) => setLook({ clearShade: Math.round((0.8 - Number(e.target.value)) * 100) / 100 })} className="accent-primary" />
           </label>
         )}
       </div>

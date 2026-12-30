@@ -125,12 +125,12 @@ function Shell() {
   return (
     <div className="flex h-dvh min-h-0" aria-busy="true">
       <aside className="hidden w-72 shrink-0 border-r bg-sidebar md:block" />
-      <main className="flex min-w-0 flex-1 flex-col">
-        <header className="h-14 shrink-0 border-b" />
+      <main id="main" className="flex min-w-0 flex-1 flex-col">
+        <header className="app-bar h-12 shrink-0" />
         <div className="flex flex-1 flex-col justify-center">
           <div className="flex flex-col items-center gap-3 px-4 py-6 text-center">
             <span aria-hidden className="mb-1 size-12 rounded-2xl bg-primary/10 ring-1 ring-primary/20" />
-            <h2 className="text-3xl font-semibold tracking-tight">What can I help with?</h2>
+            <h2 className="text-[1.75rem] leading-tight font-medium tracking-[-0.02em] text-balance">What can I help with?</h2>
           </div>
           <div className="mx-auto w-full max-w-[var(--chat-width,52rem)] px-4 pb-4">
             <div className="h-[6.25rem] rounded-2xl border bg-card" />
@@ -726,7 +726,7 @@ ${summary}
   const sidebar = (
     <div className="flex h-full min-h-0 flex-col" data-workspace={workspace}>
       {!panel && (
-        <div className="grid gap-2 border-b p-2">
+        <div className="grid gap-2 p-2 pb-0">
           <WorkspaceSwitch workspace={workspace} onChange={switchWorkspace} hidden={look.hidden} />
           <SectionNav workspace={workspace} view={view} onChange={go} hidden={look.hidden} />
         </div>
@@ -1060,11 +1060,11 @@ ${summary}
             </div>
           )}
           {(view === "chat" || view === "cowork") && (<>
-          <header className="flex h-14 shrink-0 items-center gap-1 border-b px-2">
+          <header className="app-bar flex h-12 shrink-0 items-center gap-1 px-2">
             <Button variant="ghost" size="icon" className={panel ? "" : quick ? "hidden" : "md:hidden"} aria-label="Open menu" onClick={() => setNavOpen(true)}>
               <Menu />
             </Button>
-            <span className="min-w-0 truncate px-2 font-semibold">{saved && chat.title ? chat.title : "MoonlightC"}</span>
+            <span className="min-w-0 truncate px-2 text-sm font-medium">{saved && chat.title ? chat.title : "MoonlightC"}</span>
             <div className="ml-auto flex items-center">
               {panel ? (
                 <>

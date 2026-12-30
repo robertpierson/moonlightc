@@ -1,6 +1,6 @@
 "use client";
 
-import { AppWindow, ChevronDown, FolderCode, FolderPlus, Settings2, ChevronRight, Copy, Download, FolderInput, FolderOpen, History, Link2, Lock, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search, Trash2, Undo2 } from "lucide-react";
+import { AppWindow, ChevronDown, FolderCode, FolderPlus, Settings2, ChevronRight, Copy, Download, FolderInput, FolderOpen, History, Link2, Lock, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, SquarePen, Search, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
@@ -112,7 +112,7 @@ export function ChatList({ chats, activeId, onSelect, onDeleted, showProject }: 
               <button
                 onClick={() => onSelect(c.id)}
                 aria-current={c.id === activeId ? "page" : undefined}
-                className="flex w-full items-center gap-1.5 rounded-md px-2.5 py-2 pr-9 text-left text-sm hover:bg-accent aria-[current=page]:bg-accent"
+                className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 pr-9 text-left text-sm hover:bg-accent aria-[current=page]:bg-accent"
               >
                 {c.pinned && <Pin className="size-3 shrink-0 text-muted-foreground" />}
                 <span className="min-w-0 truncate">{c.title || "New session"}</span>
@@ -312,14 +312,14 @@ export function Sidebar({
   return (
     <nav aria-label="Chats" className="flex min-h-0 flex-1 flex-col gap-2 p-2">
       <div className="flex gap-1">
-        <Button onClick={onNew} className="flex-1 justify-start" title={`New ${label} (${keys})`}>
-          <Plus /> New {label}
-          <kbd aria-hidden className="ml-auto hidden font-sans text-xs opacity-60 pointer-fine:inline">{keys}</kbd>
+        <Button variant="ghost" onClick={onNew} className="group/new flex-1 justify-start gap-2 font-normal hover:bg-accent" title={`New ${label} (${keys})`}>
+          <SquarePen /> New {label}
+          <kbd aria-hidden className="ml-auto hidden font-sans text-xs text-muted-foreground opacity-0 group-hover/new:opacity-100 group-focus-visible/new:opacity-100 pointer-fine:inline">{keys}</kbd>
         </Button>
         {workspace === "chat" && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" aria-label="More ways to start">
+              <Button variant="ghost" size="icon" aria-label="More ways to start" className="text-muted-foreground hover:bg-accent">
                 <ChevronDown />
               </Button>
             </DropdownMenuTrigger>
@@ -346,7 +346,7 @@ export function Sidebar({
       </div>
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input aria-label={`Search ${label}s`} placeholder={`Search ${label}s`} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={clearOnEscape(q, setQ)} className="pl-8" />
+        <Input aria-label={`Search ${label}s`} placeholder={`Search ${label}s`} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={clearOnEscape(q, setQ)} className="border-transparent bg-foreground/[0.06] pl-8 dark:bg-foreground/[0.06]" />
       </div>
       <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
         {q.trim() ? (

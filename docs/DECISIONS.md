@@ -329,3 +329,9 @@ Watch: Windows rounds no corners on these windows, so the page clips itself (`da
 What: New window opens another window with `--moonc-extra`. The first stays the main one: it lives in the tray and alone runs reminders, automations, repeating Agent jobs and remote control. Extras close for real, and ask first if they have a terminal, Claude Code or computer use running.
 Shared data: every window saves the whole state to localStorage. Each remembers the chats it changed in the last 5 seconds and puts back any that another window's save dropped or had older (`store.ts`). Unsaved Settings edits and the picked model stay per window. In-memory copies (Agent tasks, inbox, channels, repeats, code projects) refresh when another window saves.
 Why: smallest change that is safe. Alternative: move all state into the main process (a rewrite). Known limit: two windows changing the same setting in the same few milliseconds keep only the last one.
+
+## 2026-12-29 Mac-like layout everywhere, glass panes in Clear
+What: hierarchy comes from space and material, not lines. Borders under the header, tabs and start-screen rows are gone. Tabs are a segmented control (words only). In Clear, the title row moves into the window's own 36px bar (`.app-bar`), the sidebar floats as a rounded pane, and the message box uses the same `--pane` glass. The page's shade is one layer on body.
+Why: owner called 0.6.99 too clunky and asked for an Apple feel without copying Apple. The bold, blurry text came from a tight text shadow, now wide and faint.
+Readability: dark mode shades the desktop 30% by default (light 15%) and panes are smoke, not white, so text reads over a snowy wallpaper. The shade is a fixed layer (`body::before`). On body it would paint the whole canvas and ignore the rounded corners.
+Alternatives: a separate "Mac" theme (one more setting to find), San Francisco as the font (Apple does not license it for Windows apps).
