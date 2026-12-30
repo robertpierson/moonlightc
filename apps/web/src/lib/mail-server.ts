@@ -118,7 +118,14 @@ async function inBox<T>(l: MailLogin, box: MailBox, work: (c: ImapFlow) => Promi
 }
 
 const hasFiles = (s?: MessageStructureObject): boolean => !!s && (s.disposition === "attachment" || !!s.childNodes?.some(hasFiles));
-const people = (list?: { name?: string; address?: string }[]) => (list ?? []).map((a) => (a.name && a.name !== a.address ? `${/[,;"]/.test(a.name) ? JSON.stringify(a.name) : a.name} <${a.address}>` : (a.address ?? ""))).join(", ");
+/** Senders choose their own name, so it loses every sign that could end it early and pass for one more address. */
+export const people = (list?: { name?: string; address?: string }[]) =>
+  (list ?? [])
+    .map(({ name, address = "" }) => {
+      const plain = name?.replace(/["\\<>]/g, "").trim();
+      return plain && plain !== address ? `${/[,;]/.test(plain) ? `"${plain}"` : plain} <${address}>` : address;
+    })
+    .join(", ");
 const summary = (m: FetchMessageObject): MailSummary => ({
   uid: m.uid,
   from: { name: m.envelope?.from?.[0]?.name || m.envelope?.from?.[0]?.address || "Unknown", address: m.envelope?.from?.[0]?.address ?? "" },
