@@ -62,7 +62,7 @@ const PARTS: Part[] = [
     points: [
       ["Your email", "Add Gmail, iCloud, Yahoo or work mail. Orbit tells you what needs an answer and writes the draft. Only you can press Send."],
       ["Your calendars", "Google, Outlook and Apple calendars in one view, with a Join button on video calls. Put a job on any day, once or on repeat."],
-      ["Morning brief", "What's on today, ready when you sit down."],
+      ["Morning brief", "What's on today and how many emails are unread, ready when you sit down."],
       ["No dead ends", "If a model is down or out of credit, the next one picks up the job."],
       ["You set the limits", "Look only, ask first, or go ahead. Risky steps wait for your OK."],
     ],
