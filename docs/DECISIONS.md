@@ -419,3 +419,8 @@ Alternatives: asking the model to ignore such orders (not dependable).
 What: a Google "Desktop app" client is baked in when the app is built, and Google returns to the app's local address.
 Why: the website is off until 2027-01-25, and tokens should not pass through it.
 Alternatives: waiting for the website.
+
+## 2026-12-31 A busy screen is kept, not restarted
+What: chats, the code assistant, Orbit and downloads are drawn into their own box at the top of the app. Leaving a screen takes the box off the page and keeps it while it is busy.
+Why: the answer was lost because the screen that received it was thrown away. One mechanism covers every screen, and a kept chat keeps its own model, mode and permissions.
+Alternatives: move the answer into a background store (every tool, approval and saving step would have to move too).

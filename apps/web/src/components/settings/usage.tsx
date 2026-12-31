@@ -3,6 +3,7 @@
 import { getProvider } from "@moonc/core";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { TokenCounter } from "@/components/ui/token-counter";
 import { useStore, type SavedConnection } from "@/lib/store";
 import { bigNumber, budgetState, money, monthValue, REFERENCE_PRICE, summarizeUsage } from "@/lib/usage";
 import { desktop, type ClaudeLimits } from "@/lib/desktop";
@@ -143,6 +144,10 @@ export function UsageDashboard() {
   const v = useMemo(() => monthValue(chats, connections.flatMap((c) => c.models)), [chats, connections]);
   return (
     <section aria-label="This month" className="grid gap-4">
+      <div className="grid justify-items-center gap-3 rounded-xl bg-foreground px-3 py-6 text-background">
+        <TokenCounter className="text-[clamp(1.5rem,7.5vw,3.25rem)] font-semibold" digit="mx-px rounded-md bg-background/15 px-[0.12em]" />
+        <p className="text-center text-sm text-balance text-background/75">tokens used on this device. It counts while an AI writes.</p>
+      </div>
       <div className="grid gap-3 sm:grid-cols-3">
         {[
           ["Compute used", money(v.listValue), v.estimated ? `What your tokens cost at API prices (unlisted models at $${REFERENCE_PRICE.input}/$${REFERENCE_PRICE.output} per million in/out)` : "What your tokens cost at the companies' API prices, whatever plan you're on"],

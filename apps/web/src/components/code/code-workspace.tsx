@@ -13,6 +13,7 @@ import { ArrowUp, Columns2, Download, ExternalLink, FileCode2, FolderDown, Loade
 import dynamic from "next/dynamic";
 import { PanelLoading } from "@/components/panel-loading";
 import { useEffect, useRef, useState } from "react";
+import { Kept, useKeepGoing } from "@/lib/keep-going";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Resizer } from "@/components/ui/resizer";
@@ -59,9 +60,12 @@ function resolveModel(r?: ModelRef) {
   return findModel(r);
 }
 
-function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; chatId?: string; onChange: (p: CodeProject) => void; onChat: (id: string) => void }) {
+function AiPanel({ keptId, project, chatId, onChange, onChat, onOpen }: { keptId: string; project: CodeProject; chatId?: string; onChange: (p: CodeProject) => void; onChat: (id: string) => void; onOpen: () => void }) {
   // Each project holds several chats; this panel shows one (or a new one, saved after its first message).
   const [id] = useState(() => chatId ?? crypto.randomUUID());
+  // Once it's saved, not being in the project any more means you deleted it: nothing is changed or saved for it again.
+  const wasSaved = useRef(!!chatId);
+  const deleted = () => wasSaved.current && !getProject(project.id)?.chats?.some((c) => c.id === id);
   const [initial] = useState(() => project.chats?.find((c) => c.id === id)?.messages ?? []);
   const lastModel = useStore((s) => s.lastModel);
   const [model, setModel] = useState<ModelRef | undefined>(lastModel);
@@ -131,6 +135,7 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
         return;
       }
       if (toolCall.toolName !== "write_files" && toolCall.toolName !== "delete_files") return;
+      if (deleted()) return;
       try {
         const i = toolCall.input as { summary?: string; files?: { path: string; content: string }[]; paths?: string[] };
         if ((getState().codePermission ?? "auto") === "ask") {
@@ -153,6 +158,16 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
     },
   });
   const busy = status === "streaming" || status === "submitted";
+  // It keeps building while you're in another project or section.
+  const elsewhere = useKeepGoing({
+    id: keptId,
+    busy,
+    title: project.name,
+    error: error && plainError(error.message),
+    asks: pending ? "change files" : messages.at(-1)?.parts.some((p) => "state" in p && p.state === "approval-requested") ? "use a tool" : undefined,
+    onOpen,
+    stop,
+  });
   // A failed reply: pick another model and it answers the same request, as in Chat.
   const retryOnSwitch = useRef(false);
   useEffect(() => {
@@ -179,7 +194,7 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
   };
   // Save the chat into its project whenever a reply finishes.
   useEffect(() => {
-    if (busy || !messages.length) return;
+    if (busy || !messages.length || deleted()) return;
     const cur = getProject(projectRef.current.id) ?? projectRef.current;
     const first = messages.find((m) => m.role === "user");
     const text = first?.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim() ?? "";
@@ -192,7 +207,9 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
     const next = { ...cur, chats: [chat, ...(cur.chats ?? []).filter((c) => c.id !== id)] };
     projectRef.current = next;
     saveProject(next);
-    if (!old) onChat(id);
+    wasSaved.current = true;
+    // Opening it here would take you away from the project you're in now.
+    if (!old && !elsewhere) onChat(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- save when a turn settles
   }, [busy, messages]);
   const bottom = useRef<HTMLDivElement>(null);
@@ -206,12 +223,19 @@ function AiPanel({ project, chatId, onChange, onChat }: { project: CodeProject; 
     }
     return followEnd(bottom.current, pinned, was);
   }, [messages]);
+  useEffect(() => {
+    if (elsewhere) return;
+    pinned.current = true;
+    was.current = 0;
+    return followEnd(bottom.current, pinned, was);
+  }, [elsewhere]);
   // "Fix it" on the preview: the error goes to the assistant, which explains it plainly and fixes it.
   const busyRef = useRef(busy);
   useEffect(() => {
     busyRef.current = busy;
   }, [busy]);
   useEffect(() => {
+    if (elsewhere) return;
     const on = (e: Event) => {
       if (busyRef.current) return void toast("The assistant is still working. Try Fix it again when it's done.");
       if (!resolveModel(modelRef.current)) return void needModel();
@@ -223,7 +247,7 @@ Find the cause, explain it in one plain sentence, then fix it.` });
     };
     addEventListener("moonc:code-fix", on);
     return () => removeEventListener("moonc:code-fix", on);
-  }, [sendMessage]);
+  }, [sendMessage, elsewhere]);
 
   return (
     <section aria-label="Code assistant" className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -502,6 +526,8 @@ export function CodeWorkspace({
   }
 
   const update = (p: CodeProject) => saveProject(p);
+  const openChat = chatId ?? [...(project.chats ?? [])].sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id;
+  const aiId = `code:${project.id}:${openChat ?? "new"}`;
   const download = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([zipProject(project) as BlobPart], { type: "application/zip" }));
@@ -639,13 +665,20 @@ export function CodeWorkspace({
       </div>
       <div className="flex min-h-0 flex-1">
         <div className={`${tab === "assistant" ? "flex" : "hidden"} relative min-h-0 min-w-0 flex-col ${chat ? "md:flex" : "md:hidden"} ${side ? "w-full md:w-[min(var(--size-codechat,26rem),75%)] md:shrink-0 md:border-r" : "flex-1"}`}>
-          <AiPanel
-            key={`${project.id}:${chatId ?? (project.chats ?? []).reduce<{ id?: string; t: number }>((m, c) => (c.updatedAt > m.t ? { id: c.id, t: c.updatedAt } : m), { t: 0 }).id ?? "new"}`}
-            project={project}
-            chatId={chatId ?? [...(project.chats ?? [])].sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id}
-            onChange={update}
-            onChat={(id) => onSelect(project.id, id)}
-          />
+          <Kept key={aiId} id={aiId}>
+            <AiPanel
+              key={aiId}
+              keptId={aiId}
+              project={project}
+              chatId={openChat}
+              onChange={update}
+              onChat={(id) => onSelect(project.id, id)}
+              onOpen={() => {
+                onSelect(project.id, openChat);
+                dispatchEvent(new CustomEvent("moonc:go", { detail: "code" }));
+              }}
+            />
+          </Kept>
           {side && <Resizer name="codechat" label="Resize the assistant" edge="right" min={260} max={1600} />}
         </div>
         <div className={`${tab === "assistant" ? "hidden" : "flex"} min-h-0 min-w-0 flex-1 ${side ? "md:flex" : "md:hidden"}`}>

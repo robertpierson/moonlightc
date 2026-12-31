@@ -696,6 +696,7 @@ function Privacy() {
   };
   const wipe = async () => {
     resetState();
+    localStorage.removeItem("moonc:tokens");
     for (const db of ["moonc-gallery", "moonc-code", "moonc-backdrop"]) indexedDB.deleteDatabase(db);
     location.reload();
   };

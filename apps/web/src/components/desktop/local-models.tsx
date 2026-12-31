@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { count } from "@/lib/count";
 import { update, useStore } from "@/lib/store";
+import { Kept } from "@/lib/keep-going";
 import { EngineModels } from "./engine-models";
 
 function OtherServers() {
@@ -43,7 +44,10 @@ export function LocalModels({ onChat }: { onChat: () => void }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto grid max-w-5xl gap-8 px-4 py-6">
-        <EngineModels onChat={onChat} />
+        {/* A download still shows how far it is when you come back. */}
+        <Kept id="engine">
+          <EngineModels onChat={onChat} />
+        </Kept>
         <OtherServers />
       </div>
     </div>

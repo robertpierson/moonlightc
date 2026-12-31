@@ -42,6 +42,7 @@ export const unlockChat = (id: string) => patchChat(id, { locked: false, updated
 let open = false;
 const subs = new Set<() => void>();
 export const setOpen = (v: boolean) => ((open = v), subs.forEach((f) => f()));
+export const isLockOpen = () => open;
 export const useLockOpen = () =>
   useSyncExternalStore(
     (f) => (subs.add(f), () => subs.delete(f)),

@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { launchArgs, ollamaModels, pickAssets, pickBackend, pickRelease, planLaunch, readGgufMeta, resolve } from "./engine-core.mjs";
+import { isWriting, launchArgs, ollamaModels, pickAssets, pickBackend, pickRelease, planLaunch, readGgufMeta, resolve } from "./engine-core.mjs";
 
 const assets = [
   "llama-b7300-bin-win-cpu-x64.zip",
@@ -161,4 +162,19 @@ test("skips the source-only Latest release and takes the newest numbered build",
   assert.equal(rel.tag_name, "b11669");
   assert.deepEqual(names(files), ["llama-b11669-bin-win-cuda-12.4-x64.zip", "cudart-llama-bin-win-cuda-12.4-x64.zip"]);
   assert.deepEqual(names(pickRelease(releases, "darwin", "arm64", "metal").files), ["llama-b11669-bin-macos-arm64.tar.gz"]);
+});
+
+test("knows when the engine is still writing, so a long reply isn't cut off", async () => {
+  let answer = [{ is_processing: false }, { is_processing: true }];
+  const server = http.createServer((_q, r) => answer && r.end(JSON.stringify(answer)));
+  await new Promise((r) => server.listen(0, "127.0.0.1", () => r(undefined)));
+  const { port } = /** @type {import("node:net").AddressInfo} */ (server.address());
+  assert.equal(await isWriting(port), "yes");
+  answer = [{ is_processing: false }];
+  assert.equal(await isWriting(port), "no");
+  answer = undefined;
+  assert.equal(await isWriting(port, 100), "mute");
+  server.closeAllConnections();
+  await new Promise((r) => server.close(r));
+  assert.equal(await isWriting(port), "no");
 });

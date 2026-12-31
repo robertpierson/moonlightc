@@ -73,6 +73,8 @@ export function TalkButton({ busy, replyId, replyText, onSay }: { busy: boolean;
     rec.current?.stop();
     speechSynthesis?.cancel?.();
   }, [on]);
+  // Leaving the screen ends it, also in the middle of a sentence.
+  useEffect(() => () => void (on && speechSynthesis?.cancel?.()), [on]);
 
   if (!supported) return null;
   return (

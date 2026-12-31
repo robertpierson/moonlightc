@@ -28,6 +28,7 @@ import { addTask, Channels, dueLabel, planPrompt, TaskList } from "./agent-sideb
 import { Calendar } from "./calendar";
 import { Mail, OrbitEmail } from "./mail";
 import { takeSteps } from "@/lib/steps";
+import { useKeepGoing } from "@/lib/keep-going";
 import { ThinkingSelect } from "@/components/chat/thinking-select";
 import { NoteLine } from "@/components/chat/note-line";
 import { Says, Team, Typing } from "./bubbles";
@@ -69,7 +70,9 @@ export function Hub({
   onAgent,
   onConnect,
   onMemory,
+  onOpen,
 }: {
+  onOpen: () => void;
   onMemory?: () => void;
   onChat: (text?: string, send?: boolean) => void;
   onAgent: (text?: string, send?: boolean, pc?: boolean) => void;
@@ -106,6 +109,9 @@ export function Hub({
   const answeredBefore = (i: number) => thread.slice(0, i).findLast((x) => x.by)?.by;
   const [call, setCall] = useState<"voice" | "video">();
   const end = useRef<HTMLDivElement>(null);
+  // It finishes its answer while you're somewhere else. A call ends when you leave.
+  const elsewhere = useKeepGoing({ id: "hub", busy: !!reply, title: "Orbit's answer", onOpen });
+  if (elsewhere && call) setCall(undefined);
 
   const open = tasks.filter((t) => !t.done);
   const overdue = open.filter((t) => !t.job && isPast(t.due, now.getTime()));
@@ -115,7 +121,7 @@ export function Hub({
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
-  }, [thread.length, reply?.text, call]);
+  }, [thread.length, reply?.text, call, elsewhere]);
 
   const show = (id: string) => openInAgent({ task: id, pane: "tasks" });
 

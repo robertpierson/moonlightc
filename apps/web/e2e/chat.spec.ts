@@ -34,7 +34,7 @@ test("connect a provider, chat, persist, edit, regenerate, branch", async ({ pag
 
   await send(page, "hello there");
   await expect(page.getByText("Echo from mock-fast: hello there")).toBeVisible();
-  await expect(page.getByText(/tokens/)).toBeVisible();
+  await expect(page.locator('[data-role="assistant"]').getByText(/tokens/)).toBeVisible();
 
   // Switch model mid-chat.
   await page.getByRole("combobox", { name: "Choose model" }).click();

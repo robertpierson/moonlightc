@@ -52,6 +52,7 @@ const PARTS: Part[] = [
     points: [
       ["The same six levels everywhere", "Very low, Low, Medium, High, Max and Ultra, whichever company the model comes from."],
       ["See what you use", "A ring next to Send shows how full the chat is and what you spent this month. Compact shortens a long chat."],
+      ["It keeps going", "Open Settings or another chat while an AI writes. It finishes and tells you. A live counter shows every token as it's used.", "0.8.1"],
     ],
   },
   {

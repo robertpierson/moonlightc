@@ -20,6 +20,8 @@ export interface OllamaStatus {
 
 export interface EngineStatus {
   installed: boolean;
+  /** Busy with a reply (newer apps). */
+  writing?: boolean;
   version?: string;
   backend?: "cuda" | "vulkan" | "cpu" | "metal";
   running: boolean;

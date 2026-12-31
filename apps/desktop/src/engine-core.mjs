@@ -169,6 +169,16 @@ export function launchArgs(file, port, plan, mmproj) {
   return args;
 }
 
+/** Whether the engine is writing a reply right now. "mute" means it gave no answer in time, which happens in the middle of heavy work. */
+export async function isWriting(port, ms = 5000) {
+  try {
+    const slots = await (await fetch(`http://127.0.0.1:${port}/slots`, { signal: AbortSignal.timeout(ms) })).json();
+    return Array.isArray(slots) && slots.some((s) => s.is_processing) ? "yes" : "no";
+  } catch (e) {
+    return e?.name === "TimeoutError" ? "mute" : "no";
+  }
+}
+
 /** llama.cpp finds the other parts of a split model by this name pattern. */
 export const partName = (base, i, of) => `${base}-${String(i + 1).padStart(5, "0")}-of-${String(of).padStart(5, "0")}.gguf`;
 
