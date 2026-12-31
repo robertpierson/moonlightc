@@ -2,7 +2,7 @@
 
 import { canTranscribe } from "@moonc/core";
 import { Loader2, Mic, Square } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
@@ -16,6 +16,16 @@ export function MicButton({ onText }: { onText: (text: string) => void }) {
   const whisper = useStore((s) => s.connections.find((c) => canTranscribe(c.providerId)));
   const [state, setState] = useState<"idle" | "recording" | "working">("idle");
   const stopFn = useRef<() => void>(undefined);
+  // Leaving the screen lets go of the microphone. What you said so far still lands in the message.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+      stopFn.current?.();
+      stopFn.current = undefined;
+    };
+  }, []);
   const Native = browserRecognition();
   if (!whisper && !Native) return null;
 
@@ -27,6 +37,7 @@ export function MicButton({ onText }: { onText: (text: string) => void }) {
       } catch {
         return toast.error("Microphone access was blocked. Allow it in your browser's site settings, then try again.");
       }
+      if (!here.current) return stream.getTracks().forEach((t) => t.stop());
       const rec = new MediaRecorder(stream);
       const chunks: Blob[] = [];
       rec.ondataavailable = (e) => chunks.push(e.data);
@@ -43,7 +54,7 @@ export function MicButton({ onText }: { onText: (text: string) => void }) {
         onText(data.text.trim());
       };
       rec.start();
-      stopFn.current = () => rec.stop();
+      stopFn.current = () => rec.state !== "inactive" && rec.stop();
       setState("recording");
       return;
     }

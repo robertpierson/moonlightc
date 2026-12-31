@@ -84,6 +84,7 @@ export function useKeepGoing({ id, busy, stay, title, error, asks, onOpen, stop 
   stop?: () => unknown;
 }) {
   const away = useSyncExternalStore(subscribe, () => !!entries.get(id) && !entries.get(id)!.slot, () => false);
+  const name = title ?? "The AI";
   const now = useRef({ away, onOpen, stop, title });
   useEffect(() => {
     now.current = { away, onOpen, stop, title };
@@ -119,9 +120,9 @@ export function useKeepGoing({ id, busy, stay, title, error, asks, onOpen, stop 
 
   useEffect(() => {
     if (!asks || !away) return;
-    const t = toast(`${now.current.title ?? "The AI"} needs your OK to ${asks}`, { duration: Infinity, action: { label: "Open", onClick: () => now.current.onOpen?.() } });
+    const t = toast(`${name} needs your OK to ${asks}`, { duration: Infinity, action: { label: "Open", onClick: () => now.current.onOpen?.() } });
     return () => void toast.dismiss(t);
-  }, [asks, away]);
+  }, [asks, away, name]);
 
   // Nobody can read the answer any more, so it stops costing tokens.
   useEffect(() => () => void now.current.stop?.(), []);

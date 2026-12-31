@@ -15,7 +15,15 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => portal?.kill());
 
+// Closing the window only hides it in the tray, so quit it for real.
+const quit = async (app) => {
+  const gone = new Promise((r) => app.process().once("exit", r));
+  await app.evaluate(({ app }) => app.quit()).catch(() => {});
+  await gone;
+};
+
 test("follows the desktop's dark and light setting while it runs, until you pick one yourself", async () => {
+  test.setTimeout(120_000); // two full app starts
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), "stjarna-theme-"));
   // colorScheme null: Playwright would otherwise pretend the desktop is light.
   const launch = () => electron.launch({ args: ["--no-sandbox", "."], colorScheme: null, env: { ...process.env, MOONC_E2E_USER_DATA: userData } });
@@ -33,11 +41,11 @@ test("follows the desktop's dark and light setting while it runs, until you pick
   await page.evaluate(() => dispatchEvent(new StorageEvent("storage", { key: "theme", newValue: "light" })));
   await expect(html()).not.toHaveClass(/\bdark\b/);
   await page.evaluate(() => localStorage.setItem("theme", "light"));
-  await app.close();
+  await quit(app);
   app = await launch();
   page = await app.firstWindow();
   await page.waitForURL(/127\.0\.0\.1:\d+\/app/);
   await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
   await expect(html()).not.toHaveClass(/\bdark\b/);
-  await app.close();
+  await quit(app);
 });

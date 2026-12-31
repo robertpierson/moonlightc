@@ -130,3 +130,74 @@ test("the big counter is on the usage page", async ({ page, isMobile }) => {
   const at = Number((await board.textContent())!.replace(/,/g, ""));
   await expect.poll(async () => Number((await board.textContent())!.replace(/,/g, ""))).toBeGreaterThan(at + 5);
 });
+
+test("a chat you lock while it writes asks for the PIN before it opens again", async ({ page, isMobile }) => {
+  test.skip(isMobile, "uses the sidebar that phones keep in a menu");
+  await ask(page, "please answer slow");
+  await page.getByRole("button", { name: /^Options for please answer slow/ }).click();
+  await page.getByRole("menuitem", { name: "Lock chat" }).click();
+  await page.getByLabel("PIN", { exact: true }).fill("2468");
+  await page.getByLabel("PIN again").fill("2468");
+  await page.getByRole("button", { name: "Save PIN" }).click();
+  await expect(note(page)).toContainText("Your locked chat is ready", { timeout: 20_000 });
+  await note(page).getByRole("button", { name: "Open" }).click();
+  await expect(page.getByRole("button", { name: "Show locked chats" })).toBeVisible();
+  await expect(page.getByText(/word0/)).toHaveCount(0);
+});
+
+test("a code chat you delete while it writes stays deleted", async ({ page, isMobile }) => {
+  test.skip(isMobile, "uses the sidebar that phones keep in a menu");
+  await nav(page, "Code");
+  await page.getByRole("button", { name: "New code project" }).click();
+  await page.getByLabel("Name").fill("Gone");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await page.getByLabel("Describe a change").fill("hello");
+  await page.getByRole("button", { name: "Send to code assistant" }).click();
+  const options = page.getByRole("button", { name: "Options for chat hello" });
+  await expect(options).toBeAttached({ timeout: 20_000 });
+  await page.getByLabel("Describe a change").fill("slow");
+  await page.getByRole("button", { name: "Send to code assistant" }).click();
+  await expect(page.getByText(/word3\b/)).toBeVisible();
+  await options.click();
+  await page.getByRole("menuitem", { name: "Move to Trash" }).click();
+  await page.waitForTimeout(12_000);
+  await expect(options).toHaveCount(0);
+  await expect(page.locator("[data-sonner-toast]", { hasText: "Gone is ready" })).toHaveCount(0);
+});
+
+test("hands-free talking and voice typing let go of the microphone when you leave", async ({ page }) => {
+  await page.evaluate(() => {
+    const w = window as unknown as Record<string, unknown>;
+    w.__open = 0;
+    class Mic {
+      onstart?: () => void;
+      onend?: () => void;
+      start() {
+        w.__open = (w.__open as number) + 1;
+        setTimeout(() => this.onstart?.(), 20);
+      }
+      stop() {
+        w.__open = (w.__open as number) - 1;
+        this.onend?.();
+      }
+      abort() {
+        this.stop();
+      }
+    }
+    w.SpeechRecognition = w.webkitSpeechRecognition = Mic;
+  });
+  const open = () => page.evaluate(() => (window as unknown as { __open: number }).__open);
+  await ask(page, "please answer slow");
+  await page.getByRole("button", { name: "Voice typing" }).click();
+  expect(await open()).toBe(1);
+  await settings(page);
+  await expect.poll(open).toBe(0);
+  await page.goBack();
+  await expect(page.getByText(/word0 .*word99/)).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Talk (hands-free)" }).click();
+  await expect.poll(open).toBe(1);
+  await settings(page);
+  await expect.poll(open).toBe(0);
+  await page.waitForTimeout(1000);
+  expect(await open()).toBe(0);
+});

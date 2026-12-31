@@ -65,6 +65,7 @@ import { consumeOAuthResult } from "@/lib/oauth-client";
 import { finishOpenRouterSignIn, isOpenRouterReturn } from "@/lib/openrouter-auth";
 import { toast } from "sonner";
 import { dropKept, Kept, KeptHost } from "@/lib/keep-going";
+import { isLockOpen } from "@/lib/chat-lock";
 import { TokensUsed } from "@/components/ui/token-counter";
 import { ModHost } from "@/components/mods/mod-host";
 import { AutomationRunner } from "@/components/desktop/automation-runner";
@@ -669,12 +670,14 @@ ${summary}
   // Chats and code projects you deleted, and a private chat you left, stop writing.
   useEffect(() => {
     dropKept((id) => {
-      const [kind, of] = id.split(":");
-      return kind === "chat" ? !(mode.private && of === chat.id) && !chats.some((c) => c.id === of) : kind === "code" && !codeProjects.some((p) => p.id === of);
+      const [kind, of, sub] = id.split(":");
+      return kind === "chat" ? !(mode.private && of === chat.id) && !chats.some((c) => c.id === of) : kind === "code" && !codeProjects.some((p) => p.id === of && (sub === "new" || p.chats?.some((c) => c.id === sub)));
     });
   }, [chats, codeProjects, chat.id, mode.private]);
   const comeBack = () => {
     if (blockedRef.current()) return;
+    // Locked since then: its place in All chats asks for the PIN.
+    if (!isLockOpen() && getState().chats.find((c) => c.id === chat.id)?.locked) return goRef.current("chats");
     setActiveId(chat.id);
     setArtifact(undefined);
     goRef.current(chat.workspace === "cowork" ? "cowork" : "chat");

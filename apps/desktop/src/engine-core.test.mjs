@@ -167,7 +167,7 @@ test("skips the source-only Latest release and takes the newest numbered build",
 test("knows when the engine is still writing, so a long reply isn't cut off", async () => {
   let answer = [{ is_processing: false }, { is_processing: true }];
   const server = http.createServer((_q, r) => answer && r.end(JSON.stringify(answer)));
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  await new Promise((r) => server.listen(0, "127.0.0.1", () => r(undefined)));
   const { port } = /** @type {import("node:net").AddressInfo} */ (server.address());
   assert.equal(await isWriting(port), "yes");
   answer = [{ is_processing: false }];

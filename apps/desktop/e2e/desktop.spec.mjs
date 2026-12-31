@@ -287,7 +287,7 @@ test("chats and settings survive a restart (same local address every launch)", a
   await page.waitForURL(/127\.0\.0\.1:\d+\/app/);
   expect(new URL(page.url()).port).toBe(before);
   await openSettings("Account", "Profile");
-  await expect(page.getByLabel("Your name")).toHaveValue("Restart check");
+  await expect(page.getByLabel("Your name", { exact: true })).toHaveValue("Restart check");
 });
 
 test("remote control: allowed device sees the screen; only what it was allowed; home folder only; panic disconnects", async () => {

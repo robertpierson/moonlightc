@@ -67,6 +67,11 @@ export function ChatList({ chats, activeId, onSelect, onDeleted, showProject }: 
   const [renaming, setRenaming] = useState<string>();
   // Locking the first time: choose a PIN, then that chat is locked.
   const [pinFor, setPinFor] = useState<string>();
+  const lock = (id: string) => {
+    toast.dismiss(`done:chat:${id}`); // a note with its name on it may still be up
+    lockChat(id);
+    onDeleted(id);
+  };
   return (
     <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-0.5">
       {pinFor && (
@@ -74,8 +79,7 @@ export function ChatList({ chats, activeId, onSelect, onDeleted, showProject }: 
           mode="create"
           onClose={() => setPinFor(undefined)}
           onDone={() => {
-            lockChat(pinFor);
-            onDeleted(pinFor);
+            lock(pinFor);
             setPinFor(undefined);
             toast.success("PIN saved and chat locked. It's under All chats > Locked.");
           }}
@@ -233,8 +237,7 @@ ${chatText(c)}`).then(
                   <DropdownMenuItem
                     onSelect={() => {
                       if (!hasPin()) return setPinFor(c.id);
-                      lockChat(c.id);
-                      onDeleted(c.id);
+                      lock(c.id);
                       toast.success("Chat locked. It's under All chats > Locked.");
                     }}
                   >

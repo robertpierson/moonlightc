@@ -63,6 +63,9 @@ function resolveModel(r?: ModelRef) {
 function AiPanel({ keptId, project, chatId, onChange, onChat, onOpen }: { keptId: string; project: CodeProject; chatId?: string; onChange: (p: CodeProject) => void; onChat: (id: string) => void; onOpen: () => void }) {
   // Each project holds several chats; this panel shows one (or a new one, saved after its first message).
   const [id] = useState(() => chatId ?? crypto.randomUUID());
+  // Once it's saved, not being in the project any more means you deleted it: nothing is changed or saved for it again.
+  const wasSaved = useRef(!!chatId);
+  const deleted = () => wasSaved.current && !getProject(project.id)?.chats?.some((c) => c.id === id);
   const [initial] = useState(() => project.chats?.find((c) => c.id === id)?.messages ?? []);
   const lastModel = useStore((s) => s.lastModel);
   const [model, setModel] = useState<ModelRef | undefined>(lastModel);
@@ -132,6 +135,7 @@ function AiPanel({ keptId, project, chatId, onChange, onChat, onOpen }: { keptId
         return;
       }
       if (toolCall.toolName !== "write_files" && toolCall.toolName !== "delete_files") return;
+      if (deleted()) return;
       try {
         const i = toolCall.input as { summary?: string; files?: { path: string; content: string }[]; paths?: string[] };
         if ((getState().codePermission ?? "auto") === "ask") {
@@ -190,7 +194,7 @@ function AiPanel({ keptId, project, chatId, onChange, onChat, onOpen }: { keptId
   };
   // Save the chat into its project whenever a reply finishes.
   useEffect(() => {
-    if (busy || !messages.length) return;
+    if (busy || !messages.length || deleted()) return;
     const cur = getProject(projectRef.current.id) ?? projectRef.current;
     const first = messages.find((m) => m.role === "user");
     const text = first?.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim() ?? "";
@@ -203,6 +207,7 @@ function AiPanel({ keptId, project, chatId, onChange, onChat, onOpen }: { keptId
     const next = { ...cur, chats: [chat, ...(cur.chats ?? []).filter((c) => c.id !== id)] };
     projectRef.current = next;
     saveProject(next);
+    wasSaved.current = true;
     // Opening it here would take you away from the project you're in now.
     if (!old && !elsewhere) onChat(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- save when a turn settles

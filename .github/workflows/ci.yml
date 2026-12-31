@@ -69,6 +69,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @moonc/desktop bundle-web
       - run: xvfb-run -a dbus-run-session -- pnpm --filter @moonc/desktop exec playwright test e2e/linux-theme.spec.mjs
+        env:
+          PLAYWRIGHT_LIST_PRINT_STEPS: "1"
 
   desktop:
     runs-on: windows-latest

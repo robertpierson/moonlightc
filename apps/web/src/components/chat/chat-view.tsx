@@ -973,12 +973,14 @@ export function ChatView({
   }, [error, model]);
 
   const streaming = status === "streaming" || status === "submitted";
+  // As it is now: you can lock or rename the chat while it writes.
+  const listed = useStore((s) => s.chats.find((c) => c.id === chat.id)) ?? chat;
   // It keeps writing while you're in Settings or another chat.
   const elsewhere = useKeepGoing({
     id: `chat:${chat.id}`,
     busy: streaming,
     stay: mode.private && messages.length > 0,
-    title: chat.locked ? "Your locked chat" : chat.title ? `"${chat.title}"` : "Your answer",
+    title: listed.locked ? "Your locked chat" : listed.title ? `"${listed.title}"` : "Your answer",
     error: error?.message,
     asks: ask
       ? `${ask.what} ${ask.where ?? "on your home PC"}`
@@ -1002,7 +1004,7 @@ export function ChatView({
   }, [streaming]);
   // /loop: resend a message on a timer while this chat is open. Waits for a reply in progress to finish.
   useEffect(() => {
-    if (!loop) return;
+    if (!loop || elsewhere) return;
     let next = Date.now() + loop.every;
     const t = setInterval(() => {
       if (Date.now() < next || streamingRef.current) return;
@@ -1010,7 +1012,7 @@ export function ChatView({
       void submitRef.current?.(undefined, loop.prompt);
     }, 5000);
     return () => clearInterval(t);
-  }, [loop]);
+  }, [loop, elsewhere]);
   // Waiting = sent, nothing on screen yet. Some models (Claude Code, local) open an empty reply first.
   const tailMsg = messages.at(-1);
   const waiting =
@@ -2022,23 +2024,28 @@ export function ChatView({
             <UsageRing messages={messages} model={model} note={noted} chatId={chat.id} onCompact={() => squeeze(true)} />
             {/* Chrome can't ask for the microphone inside a side panel, so voice stays in the full app. */}
             {!panel && (<>
-            <MicButton onText={(t) => setInput((v) => (v ? `${v} ${t}` : t))} />
-            <TalkButton
-              busy={streaming}
-              replyId={
-                lastAssistant >= 0 && !streaming
-                  ? messages[lastAssistant].id
-                  : undefined
-              }
-              replyText={() =>
-                lastAssistant >= 0
-                  ? messages[lastAssistant].parts
-                      .flatMap((p) => (p.type === "text" ? [p.text] : []))
-                      .join(" ")
-                  : ""
-              }
-              onSay={(t) => void submit(undefined, t)}
-            />
+            {/* The microphone and the reading aloud stop when you leave the chat. */}
+            {!elsewhere && (
+              <>
+                <MicButton onText={(t) => setInput((v) => (v ? `${v} ${t}` : t))} />
+                <TalkButton
+                  busy={streaming}
+                  replyId={
+                    lastAssistant >= 0 && !streaming
+                      ? messages[lastAssistant].id
+                      : undefined
+                  }
+                  replyText={() =>
+                    lastAssistant >= 0
+                      ? messages[lastAssistant].parts
+                          .flatMap((p) => (p.type === "text" ? [p.text] : []))
+                          .join(" ")
+                      : ""
+                  }
+                  onSay={(t) => void submit(undefined, t)}
+                />
+              </>
+            )}
             </>)}
             {streaming ? (
               <Button
