@@ -6,7 +6,7 @@ STATUS: BUILDING
 - [x] The PC engine never lets go of a model in the middle of a reply (`engine.mjs` `rest`, `untilDone`)
 - [x] Live counter: `lib/live-tokens.ts` counts every reply in `routeLocal`, `ui/token-counter.tsx` shows it (sidebar, Settings Models)
 - [x] Issue 188 (Linux dark mode): the Linux app starts on Device, tested in CI against a stand-in portal (`e2e/linux-theme.spec.mjs`)
-- [ ] PR, CI, installer, publish 0.8.1 (the owner's message is the OK), site, owner's PC
+- [x] PR 189 merged, 0.8.1 public (the owner's message was the OK; it includes 0.8.0, whose draft was never published), site live, owner's PC on 0.8.1
 
 ## CC. Owner's two lists of 2026-12-30, night (0.8.0). Plan in PLAN.md
 - [x] New website: Home, Features, Download, Blog, Contact. No moon, Learn, Course or phone. PR 185, merged.
@@ -15,7 +15,7 @@ STATUS: BUILDING
 - [x] Email in Orbit (PC app only, IMAP and SMTP), own calendars by link, business connectors, Google tools. PR 186 (branch claude/orbit-mail). Not tried with a real mailbox or Google account.
 - [x] PR 186 and 187 merged, live pages checked. 187 also closes a hole where a sender's name could add someone to your answer.
 - [x] 0.8.0 is a private draft on GitHub (built from e114271, with the old-name copy of the installer) and installed on the owner's PC. In the installed app the email part loads and a public Google calendar reads. No real mailbox tried.
-- [ ] Publish 0.8.0: only when the owner says so. Then check the Download and Features pages after the site rebuilds.
+- [x] 0.8.0 went public inside 0.8.1 (section DD)
 - [ ] Next, not blocked: Claude Code without tools so it can help with email, the extension's side panel while the web app is down, more plugins, more for developers
 - [x] Six YouTube videos with a local voice, captions, thumbnails, titles (`Videos\Stjarna` on the owner's PC, made by `apps/web/scripts/demo/youtube.mjs`). Uploading is the owner's, steps in OWNER_TODO. Then put each YouTube ID in the matching blog post (`video:`).
 - [x] Read the blog posts once with `unslop`

@@ -2,10 +2,12 @@
 
 Do them in any order. When one is done, tell Claude "done, continue". Older "try this" lists are in the git history of this file.
 
-## Make 0.8.0 public (1 minute)
-It is on your PC and ready for everyone else. Try the email steps below first, then tell Claude "publish 0.8.0".
+## Try this: it keeps going (0.8.1 is on your PC, 2 minutes)
+1. Ask your local model something long, then open Settings. The counter at the foot of the sidebar keeps rolling.
+2. Wait for the note that the answer is ready, and press Open.
+3. Open Settings, Models for the big counter.
 
-## Try this: email and calendar in Orbit (0.8.0 is on your PC, 5 minutes)
+## Try this: email and calendar in Orbit (5 minutes)
 1. Open Stjarna, press Orbit, then Email on the left. Pick Gmail.
 2. Press the link to Google's App passwords page. Sign in, type Stjarna as the name, press Create, copy the 16 letters.
    (No such page? Turn on 2-Step Verification in your Google account first.)
@@ -45,7 +47,7 @@ Everything is in the folder `Videos\Stjarna` on your PC. Each video has four fil
 7. Click **Next** until **Visibility**, choose **Public**, and **Publish**.
 8. Send Claude the links. They then go into the matching blog posts.
 
-Best order: `abliterated-qwen4`, `abliterated-muse-glimmer`, `free-ai-key`, `what-is-stjarna`, `code-in-your-folder`. Wait with `orbit` until 0.8.0 is public, because the download doesn't have email yet. One every few days is better than all at once.
+Best order: `abliterated-qwen4`, `abliterated-muse-glimmer`, `free-ai-key`, `what-is-stjarna`, `code-in-your-folder`. One every few days is better than all at once.
 
 ## Get found on Google (10 minutes, free)
 1. Open https://search.google.com/search-console and sign in. Choose URL prefix, paste https://robertpierson.github.io/stjarna/ and press Continue.
