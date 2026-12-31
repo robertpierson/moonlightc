@@ -2,6 +2,7 @@
 
 import { ThemeProvider as NextThemes, useTheme } from "next-themes";
 import { useEffect } from "react";
+import { desktop } from "@/lib/desktop";
 import { sunElevation, sunLook, sunPlace } from "@/lib/sun";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
@@ -16,10 +17,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The app used to start dark. Everyone moves to the light look once; a later choice of dark is kept. */
+/**
+ * The app used to start dark. Everyone moves to the light look once; a later choice of dark is kept.
+ * On Linux the app follows the desktop's light or dark setting until you pick one yourself.
+ */
 function LightOnce() {
   const { theme, setTheme } = useTheme();
   useEffect(() => {
+    if (desktop()?.platform === "linux" && !localStorage.getItem("theme")) {
+      localStorage.setItem("moonc:light-look", "1");
+      return setTheme("system");
+    }
     const key = "moonc:light-look";
     if (localStorage.getItem(key)) return;
     localStorage.setItem(key, "1");

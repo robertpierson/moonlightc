@@ -5,6 +5,7 @@ STATUS: BUILDING
 - [x] Busy screens stay alive when you leave them: `lib/keep-going.tsx` (`Kept`, `KeptHost`, `useKeepGoing`). Chats, code assistant, Orbit, model downloads.
 - [x] The PC engine never lets go of a model in the middle of a reply (`engine.mjs` `rest`, `untilDone`)
 - [x] Live counter: `lib/live-tokens.ts` counts every reply in `routeLocal`, `ui/token-counter.tsx` shows it (sidebar, Settings Models)
+- [x] Issue 188 (Linux dark mode): the Linux app starts on Device, tested in CI against a stand-in portal (`e2e/linux-theme.spec.mjs`)
 - [ ] PR, CI, installer, publish 0.8.1 (the owner's message is the OK), site, owner's PC
 
 ## CC. Owner's two lists of 2026-12-30, night (0.8.0). Plan in PLAN.md

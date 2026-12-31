@@ -55,6 +55,21 @@ jobs:
             apps/web/playwright-report
             apps/web/test-results
 
+  # The Linux app follows the desktop's light or dark setting, which it reads from the settings portal.
+  linux-theme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y xvfb dbus libglib2.0-bin python3-dbus python3-gi
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @moonc/desktop bundle-web
+      - run: xvfb-run -a dbus-run-session -- pnpm --filter @moonc/desktop exec playwright test e2e/linux-theme.spec.mjs
+
   desktop:
     runs-on: windows-latest
     steps:
