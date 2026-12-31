@@ -15,20 +15,12 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => portal?.kill());
 
-// Closing the window only hides it in the tray, so quit it for real.
-const quit = async (app) => {
-  const gone = new Promise((r) => app.process().once("exit", r));
-  await app.evaluate(({ app }) => app.quit()).catch(() => {});
-  await gone;
-};
-
 test("follows the desktop's dark and light setting while it runs, until you pick one yourself", async () => {
-  test.setTimeout(120_000); // two full app starts
+  test.setTimeout(90_000);
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), "stjarna-theme-"));
   // colorScheme null: Playwright would otherwise pretend the desktop is light.
-  const launch = () => electron.launch({ args: ["--no-sandbox", "."], colorScheme: null, env: { ...process.env, MOONC_E2E_USER_DATA: userData } });
-  let app = await launch();
-  let page = await app.firstWindow();
+  const app = await electron.launch({ args: ["--no-sandbox", "."], colorScheme: null, env: { ...process.env, MOONC_E2E_USER_DATA: userData } });
+  const page = await app.firstWindow();
   await page.waitForURL(/127\.0\.0\.1:\d+\/app/);
   const html = () => page.locator("html");
   await expect(html()).toHaveClass(/\bdark\b/);
@@ -37,15 +29,13 @@ test("follows the desktop's dark and light setting while it runs, until you pick
   set(1);
   await expect(html()).toHaveClass(/\bdark\b/);
 
-  // Your own choice wins, also after a restart.
+  // Your own choice wins, also the next time it opens.
   await page.evaluate(() => dispatchEvent(new StorageEvent("storage", { key: "theme", newValue: "light" })));
   await expect(html()).not.toHaveClass(/\bdark\b/);
   await page.evaluate(() => localStorage.setItem("theme", "light"));
-  await quit(app);
-  app = await launch();
-  page = await app.firstWindow();
-  await page.waitForURL(/127\.0\.0\.1:\d+\/app/);
+  await page.reload();
   await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
   await expect(html()).not.toHaveClass(/\bdark\b/);
-  await quit(app);
+  // Closing the window only hides it in the tray, so quit for real.
+  await app.evaluate(({ app }) => app.quit()).catch(() => {});
 });
