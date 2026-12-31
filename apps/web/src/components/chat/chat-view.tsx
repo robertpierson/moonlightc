@@ -4,6 +4,7 @@ import { AddMenu, type ChatSetup } from "./add-menu";
 import { UsageRing } from "./usage-ring";
 import { Typing } from "@/components/hub/bubbles";
 import { atEnd, followEnd, readerScrolled } from "@/lib/follow";
+import { useKeepGoing } from "@/lib/keep-going";
 import { imageConnection, makeChatImage } from "@/lib/chat-image";
 import { Logo } from "@/components/ui/logo";
 import { countFirstMessage } from "@/lib/first-message";
@@ -183,6 +184,7 @@ export function ChatView({
   cowork,
   panel,
   actions,
+  onOpen,
 }: {
   chat: Chat;
   model?: ModelRef;
@@ -209,6 +211,8 @@ export function ChatView({
   panel?: boolean;
   /** What /new and /model do. */
   actions?: { newChat: () => void; privateChat: () => void; pickModel: (r: ModelRef) => void };
+  /** Comes back to this chat, from the note that its answer is ready. */
+  onOpen: () => void;
 }) {
   // Unsent text stays when you click away and come back (per chat, on this device).
   const draftKey = `moonc:draft:${chat.id}`;
@@ -969,6 +973,21 @@ export function ChatView({
   }, [error, model]);
 
   const streaming = status === "streaming" || status === "submitted";
+  // It keeps writing while you're in Settings or another chat.
+  const elsewhere = useKeepGoing({
+    id: `chat:${chat.id}`,
+    busy: streaming,
+    stay: mode.private && messages.length > 0,
+    title: chat.locked ? "Your locked chat" : chat.title ? `"${chat.title}"` : "Your answer",
+    error: error?.message,
+    asks: ask
+      ? `${ask.what} ${ask.where ?? "on your home PC"}`
+      : messages.at(-1)?.parts.some((p) => "state" in p && p.state === "approval-requested")
+        ? "use a tool"
+        : undefined,
+    onOpen,
+    stop,
+  });
   // The blue edge on the shared tab goes off when the answer is done (not between its steps, hence the short wait).
   useEffect(() => {
     if (streaming || !browserNow.current) return;
@@ -1032,6 +1051,8 @@ export function ChatView({
       savedMidway.current = true;
       saveMessages(messagesRef.current);
     };
+    // Right away too: it shows in the list while it's written, so you can leave and find it.
+    save();
     const onHidden = () => document.visibilityState === "hidden" && save();
     const timer = setInterval(save, 3000);
     document.addEventListener("visibilitychange", onHidden);
@@ -1083,6 +1104,13 @@ export function ChatView({
     }
     return followEnd(bottom.current, pinned, was);
   }, [messages]);
+  // Back from another screen: at the end, like any chat you open.
+  useEffect(() => {
+    if (elsewhere) return;
+    pinned.current = true;
+    was.current = 0;
+    return followEnd(bottom.current, pinned, was);
+  }, [elsewhere]);
 
   const offerOnDevice = useOnDeviceOffer();
   // A question carried in from a shared answer or a study kit goes out with the same tap that starts the free AI.
@@ -1344,7 +1372,7 @@ export function ChatView({
 
   // Esc stops a reply that's being written (unless a dialog or menu is open and wants Esc itself).
   useEffect(() => {
-    if (!streaming) return;
+    if (!streaming || elsewhere) return;
     const onKey = (e: KeyboardEvent) => {
       if (
         e.key !== "Escape" ||
@@ -1358,7 +1386,7 @@ export function ChatView({
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [streaming, stop]);
+  }, [streaming, elsewhere, stop]);
 
   // A reply finished while you were elsewhere: a notification (Settings > General), clicking it comes back here.
   const wasStreaming = useRef(false);

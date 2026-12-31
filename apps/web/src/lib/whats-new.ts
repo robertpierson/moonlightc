@@ -2,6 +2,18 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.8.1",
+    date: "December 31, 2026",
+    title: "It keeps going",
+    items: [
+      "Leave a chat while the AI writes and it keeps writing. Open Settings, another chat or Orbit. A note tells you when the answer is ready.",
+      "The same goes for the code assistant, Orbit and model downloads. Several chats can answer at once.",
+      "Models on your PC no longer stop when one answer takes longer than 15 minutes.",
+      "A live token counter. It rolls up while an AI writes. See it at the foot of the sidebar, and big in Settings, Models.",
+      "Pause works on every model download.",
+    ],
+  },
+  {
     version: "0.8.0",
     date: "December 30, 2026",
     title: "Your email and calendar",

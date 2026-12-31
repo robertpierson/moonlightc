@@ -30,6 +30,18 @@ export async function syncEngineConnection() {
   });
 }
 
+/** Loads a model, and says why it takes a while when another one is still writing. */
+async function load(id: string) {
+  const { engine } = desktop()!;
+  const now = await engine.status();
+  const wait = now.writing && now.model !== id ? toast.loading("Another model on this PC is still writing. Yours starts when it's done.") : undefined;
+  try {
+    await engine.ensure(id);
+  } finally {
+    if (wait !== undefined) toast.dismiss(wait);
+  }
+}
+
 /** The models loaded that way, so their requests go to this engine. */
 const here = new Set<string>();
 /** A model another program downloaded (Ollama) runs in Stjarna's own engine, which is fetched the first time. Without internet for that, the other program still can. */
@@ -48,7 +60,7 @@ export async function runHere(id: string) {
     }
   }
   try {
-    await b.engine.ensure(`ollama/${id}`);
+    await load(`ollama/${id}`);
     here.add(id);
   } catch (e) {
     // A kind of model only the other program knows still runs there. One that's too big won't fit there either.
@@ -69,21 +81,22 @@ export function viaEngine<T extends object>(body: T): T {
 export async function ensureEngineModel(id: string) {
   const b = desktop();
   if (!b?.engine) throw new Error("Models on this PC work in the Stjarna desktop app.");
-  await b.engine.ensure(id);
+  await load(id);
 }
 
 /**
+ * `onProgress` also gets the name to pause the download with.
  * Download a model by name (an Ollama library name or any Hugging Face GGUF) into Stjarna, getting the engine
  * first if this PC doesn't have it yet. Returns the model's id in the menu.
  */
-export async function engineDownload(name: string, onProgress: (text: string, pct?: number) => void): Promise<string> {
+export async function engineDownload(name: string, onProgress: (text: string, pct?: number, download?: string) => void): Promise<string> {
   const b = desktop();
   if (!b?.engine) throw new Error("Downloads to this PC work in the Stjarna desktop app.");
   if (!(await b.engine.status()).installed) {
     onProgress("Getting Stjarna's engine for this PC");
     await b.engine.install((pct, stage) => onProgress(stage, pct));
   }
-  const r = await b.engine.download(name, (p) => onProgress("Downloading", p.total ? Math.round((p.got / p.total) * 100) : undefined));
+  const r = await b.engine.download(name, (p) => onProgress("Downloading", p.total ? Math.round((p.got / p.total) * 100) : undefined, p.name));
   await syncEngineConnection();
   return r.id;
 }

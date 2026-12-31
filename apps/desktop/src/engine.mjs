@@ -9,7 +9,7 @@ import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { assetSha, launchArgs, ollamaModels, partName, pickBackend, pickRelease, planLaunch, readGgufMeta, resolve } from "./engine-core.mjs";
+import { assetSha, isWriting, launchArgs, ollamaModels, partName, pickBackend, pickRelease, planLaunch, readGgufMeta, resolve } from "./engine-core.mjs";
 import { hardware } from "./hardware.mjs";
 import { userEnv } from "./ollama.mjs";
 
@@ -36,7 +36,24 @@ const readCurrent = () => {
 
 export async function status() {
   const c = readCurrent();
-  return { installed: !!c, version: c?.tag, backend: c?.backend, running: !!child, model: loaded?.id, port: PORT };
+  return { installed: !!c, version: c?.tag, backend: c?.backend, running: !!child, writing: !!child && (await isWriting(PORT, 500)) !== "no", model: loaded?.id, port: PORT };
+}
+
+/** Lets go of the model once nothing has used it for a while. Never in the middle of a reply, however long that takes. */
+async function rest() {
+  if (child && (await isWriting(PORT)) !== "no") idle = setTimeout(rest, IDLE_MS);
+  else await stop();
+}
+
+/** One model runs at a time. A reply that's still being written finishes before another model takes its place. */
+async function untilDone() {
+  for (let mute = 0; child && mute < 24; ) {
+    const now = await isWriting(PORT);
+    if (now === "no") return;
+    // Two minutes without any answer: it hangs.
+    mute = now === "mute" ? mute + 1 : 0;
+    await new Promise((r) => setTimeout(r, 500));
+  }
 }
 
 async function download(url, file, onProgress, signal) {
@@ -186,7 +203,7 @@ const healthy = () =>
 /** Load a model (if it isn't already) and answer when it's ready to chat. */
 export async function ensure(id) {
   clearTimeout(idle);
-  idle = setTimeout(stop, IDLE_MS);
+  idle = setTimeout(rest, IDLE_MS);
   if (loaded?.id === id && child) return status();
   if (starting) await starting.catch(() => {});
   if (loaded?.id === id && child) return status();
@@ -195,6 +212,7 @@ export async function ensure(id) {
     if (!c) throw new Error("Stjarna's engine isn't set up yet. Open Settings > Local models and press Get the engine.");
     const m = (await models()).find((x) => x.id === id);
     if (!m) throw new Error("That model isn't on this PC any more. Download it again from the model menu.");
+    await untilDone();
     await stop();
     await freeOllama();
     const file = m.parts ? await linkParts(m) : m.file;

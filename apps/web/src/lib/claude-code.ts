@@ -150,7 +150,7 @@ export function claudeCodeStream(model: string, messages: UIMessage[], chatId: s
       if (browser) tabRuns.add(id);
       const off = b.claude.onEvent((rid, raw) => {
         if (rid !== id || done) return;
-        let e: { type?: string; subtype?: string; is_error?: boolean; session_id?: string; result?: string; message?: { content?: Block[] } };
+        let e: { type?: string; subtype?: string; is_error?: boolean; session_id?: string; result?: string; usage?: { input_tokens?: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number; output_tokens?: number }; message?: { content?: Block[] } };
         try {
           e = JSON.parse(raw);
         } catch {
@@ -167,6 +167,8 @@ export function claudeCodeStream(model: string, messages: UIMessage[], chatId: s
           wrote = true;
         }
         if (e.type === "result") {
+          const u = e.usage;
+          if (u) ctl.enqueue({ type: "message-metadata", messageMetadata: { spent: { inputTokens: (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0), outputTokens: u.output_tokens ?? 0 } } });
           if (e.is_error || e.subtype !== "success") ctl.enqueue({ type: "error", errorText: friendly(e.result) });
           finish();
         }

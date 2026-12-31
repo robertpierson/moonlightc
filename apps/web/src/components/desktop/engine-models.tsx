@@ -11,6 +11,7 @@ import { ABLITERATED_CATALOG, ENGINE_CATALOG, type CatalogModel } from "@/lib/en
 import { ENGINE_CONN, engineDownload, syncEngineConnection } from "@/lib/engine";
 import { removeFromOllama } from "@/lib/ollama";
 import { formatSize } from "@/lib/ollama-name";
+import { useKeepGoing } from "@/lib/keep-going";
 import { updateNow } from "@/lib/store";
 
 const ADULT = "moonc:abliterated-on";
@@ -68,7 +69,8 @@ export function EngineModels({ onChat }: { onChat: () => void }) {
   const [st, setSt] = useState<EngineStatus>();
   const [list, setList] = useState<EngineModel[]>([]);
   const [setup, setSetup] = useState<{ pct: number; stage: string }>();
-  const [job, setJob] = useState<{ name: string; text: string }>();
+  const [job, setJob] = useState<{ name: string; text: string; download?: string }>();
+  useKeepGoing({ id: "engine", busy: !!job || !!setup });
   const [q, setQ] = useState("");
   const [found, setFound] = useState<CatalogModel[]>();
   const [searching, setSearching] = useState(false);
@@ -100,7 +102,7 @@ export function EngineModels({ onChat }: { onChat: () => void }) {
   const get = async (name: string, label = name, size?: number) => {
     setJob({ name: label, text: size ? `Starting (${formatSize(size)})` : "Starting" });
     try {
-      const id = await engineDownload(name, (text, pct) => setJob({ name: label, text: pct !== undefined ? `${text}: ${pct}%` : text }));
+      const id = await engineDownload(name, (text, pct, download) => setJob({ name: label, download, text: pct !== undefined ? `${text}: ${pct}%` : text }));
       toast.success(`${label} is ready in the model menu.`, {
         action: {
           label: "Chat",
@@ -223,7 +225,7 @@ export function EngineModels({ onChat }: { onChat: () => void }) {
           <span className="min-w-0 flex-1 wrap-anywhere">
             {job.name}: {job.text}
           </span>
-          <Button size="sm" variant="ghost" onClick={() => void b.engine.cancel(job.name)}>
+          <Button size="sm" variant="ghost" disabled={!job.download} onClick={() => void b.engine.cancel(job.download!)}>
             <Pause /> Pause
           </Button>
         </div>

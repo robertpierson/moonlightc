@@ -64,6 +64,8 @@ import { consumeMcpAuth } from "@/lib/mcp-auth-client";
 import { consumeOAuthResult } from "@/lib/oauth-client";
 import { finishOpenRouterSignIn, isOpenRouterReturn } from "@/lib/openrouter-auth";
 import { toast } from "sonner";
+import { dropKept, Kept, KeptHost } from "@/lib/keep-going";
+import { TokensUsed } from "@/components/ui/token-counter";
 import { ModHost } from "@/components/mods/mod-host";
 import { AutomationRunner } from "@/components/desktop/automation-runner";
 import { RenewalReminders } from "@/components/subscriptions/reminders";
@@ -664,10 +666,26 @@ ${summary}
     setActiveId(c.id);
   };
 
+  // Chats and code projects you deleted, and a private chat you left, stop writing.
+  useEffect(() => {
+    dropKept((id) => {
+      const [kind, of] = id.split(":");
+      return kind === "chat" ? !(mode.private && of === chat.id) && !chats.some((c) => c.id === of) : kind === "code" && !codeProjects.some((p) => p.id === of);
+    });
+  }, [chats, codeProjects, chat.id, mode.private]);
+  const comeBack = () => {
+    if (blockedRef.current()) return;
+    setActiveId(chat.id);
+    setArtifact(undefined);
+    goRef.current(chat.workspace === "cowork" ? "cowork" : "chat");
+  };
+
   // The chat itself, shown in Chat/Cowork, and in a side panel during remote control.
   const chatView = (
+    <Kept key={chat.id} id={`chat:${chat.id}`}>
     <ChatView
       key={chat.id}
+      onOpen={comeBack}
       actions={{ newChat: () => start(), privateChat, pickModel }}
       cowork={view === "cowork" || view === "remote" || view === "storage"}
       panel={panel}
@@ -701,6 +719,7 @@ ${summary}
       bigInput={look.bigInput}
       projectId={saved ? chat.projectId : (draftProject)}
     />
+    </Kept>
   );
 
   const sidebar = (
@@ -771,6 +790,7 @@ ${summary}
           }}
         />
       )}
+      {!panel && <TokensUsed onClick={() => openSettings("models")} />}
       {!panel && <SettingsButton active={view === "settings"} onClick={() => openSettings(section)} onProfile={() => openSettings("profile")} />}
       <NewProject
         open={creatingCode}
@@ -786,6 +806,7 @@ ${summary}
 
   return (
     <TooltipProvider>
+      <KeptHost />
       <LookApplier />
       <ModHost />
       {!extra && (
@@ -981,7 +1002,9 @@ ${summary}
           {view === "community" && <Community onSignIn={() => openSettings("account")} />}
           {view === "friends" && <Friends onSignIn={() => openSettings("account")} />}
           {view === "hub" && (
+            <Kept id="hub">
             <Hub
+              onOpen={() => goRef.current("hub")}
               onMemory={() => openSettings("memory")}
               onChat={(text, send) => {
                 start(newChat(), "chat");
@@ -1004,6 +1027,7 @@ ${summary}
               }}
               onConnect={() => setKeysOpen(true)}
             />
+            </Kept>
           )}
           {view === "studio" && (
             <Studio
