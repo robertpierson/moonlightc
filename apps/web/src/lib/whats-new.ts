@@ -12,6 +12,10 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
       "Switch single skills on or off inside a plugin.",
       "On Windows the app now runs as Stjarna.exe. Your chats, settings, shortcuts, taskbar pin and start at sign-in move over by themselves.",
       "On Linux the app, its menu entry and its command are now called stjarna.",
+      "Updates on Windows no longer stop at \"Failed to uninstall old application files\".",
+      "Ten popular community themes in Customize: Catppuccin, Tokyo Night, Dracula, Nord, Gruvbox, Rosé Pine, One, Everforest, GitHub and Solarized.",
+      "Settings, General, About shows your version, the project's links and its license.",
+      "Models on your PC that count text differently now fit on the automatic retry, because Stjarna learns their real size from the first refusal.",
     ],
   },
   {
