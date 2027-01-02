@@ -4,8 +4,26 @@ param(
   [Parameter(Mandatory)] [string] $From,    # installer of the version to start from
   [Parameter(Mandatory)] [string] $To,      # installer of the version to update to
   [Parameter(Mandatory)] [string] $Version, # the version $To installs
-  [Parameter(Mandatory)] [string] $Exe      # the program file $To should leave: Stjarna.exe or MoonlightC.exe
+  [Parameter(Mandatory)] [string] $Exe,     # the program file $To should leave: Stjarna.exe or MoonlightC.exe
+  [switch] $NotRunning                      # update with the app closed instead of open
 )
+Add-Type @"
+using System; using System.Text; using System.Runtime.InteropServices; using System.Collections.Generic;
+public static class Wins {
+  delegate bool Cb(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(Cb cb, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, Cb cb, IntPtr l);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  static string T(IntPtr h) { var s = new StringBuilder(512); GetWindowText(h, s, 512); var c = new StringBuilder(128); GetClassName(h, c, 128); return c + ": " + s; }
+  public static List<string> Of(uint pid) {
+    var o = new List<string>();
+    EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid) { o.Add(T(h)); EnumChildWindows(h, (c, m) => { o.Add("   " + T(c)); return true; }, IntPtr.Zero); } return true; }, IntPtr.Zero);
+    return o;
+  }
+}
+"@
 $ErrorActionPreference = 'Stop'
 $dir = Join-Path $env:LOCALAPPDATA 'Programs\moonlightc'
 $data = Join-Path $env:APPDATA 'MoonlightC'
@@ -15,7 +33,10 @@ $sh = New-Object -ComObject WScript.Shell
 
 function Show-State($label) {
   Write-Host "--- $label"
-  Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'MoonlightC|Stjarna|Un_A|Au_|setup' } | ForEach-Object { Write-Host "  $($_.ProcessId) $($_.Name) $($_.CommandLine)" }
+  Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'MoonlightC|Stjarna|Un_A|Au_|setup' } | ForEach-Object {
+    Write-Host "  $($_.ProcessId) $($_.Name) $($_.CommandLine)"
+    if ($_.Name -match 'setup|Un_A|Au_') { [Wins]::Of([uint32]$_.ProcessId) | Where-Object { $_ -notmatch ': $' } | Select-Object -First 30 | ForEach-Object { Write-Host "      window $_" } }
+  }
   if (Test-Path $dir) { Get-ChildItem $dir -Filter *.exe | ForEach-Object { Write-Host "  file $($_.Name)" } }
 }
 # Done when the installer and anything it started to uninstall the old version have ended, or, since PowerShell can
@@ -52,10 +73,12 @@ $t = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 $p = New-ScheduledTaskPrincipal -UserId $env:USERNAME -RunLevel Highest -LogonType Interactive
 Register-ScheduledTask -TaskName MoonlightC -Action $a -Trigger $t -Principal $p -Force | Out-Null
 
-Start-Process $oldExe -ArgumentList '--hidden'
-Start-Sleep 25
-Show-State 'the first version running'
-if (-not (Get-Process ([IO.Path]::GetFileNameWithoutExtension($oldExe)) -ErrorAction SilentlyContinue)) { throw 'the first version did not start' }
+if (-not $NotRunning) {
+  Start-Process $oldExe -ArgumentList '--hidden'
+  Start-Sleep 25
+  Show-State 'the first version running'
+  if (-not (Get-Process ([IO.Path]::GetFileNameWithoutExtension($oldExe)) -ErrorAction SilentlyContinue)) { throw 'the first version did not start' }
+}
 
 # The app's updater adds --force-run, which has the installer open the new version through the Windows desktop shell.
 # A test machine has no desktop shell for that, and the installer waits on it for good (the files are all in place
