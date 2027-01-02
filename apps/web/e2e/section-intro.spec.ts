@@ -8,7 +8,9 @@ test("each tab says what it's for the first time, once", async ({ page }) => {
   await chat.getByRole("button", { name: "Got it" }).click();
   await expect(chat).toHaveCount(0);
 
-  const modes = page.getByRole("group", { name: "Mode" }).locator("visible=true");
+  // The tabs: beside the chats on wider screens, along the bottom on phones.
+  const tabs = () => page.getByRole("group", { name: "Mode" }).or(page.getByRole("navigation", { name: "Tabs" })).locator("visible=true");
+  const modes = tabs();
   await expect(modes.getByRole("button", { name: "Cloud" })).toHaveAttribute("title", /Hand off a whole job/);
   await modes.getByRole("button", { name: "Cloud" }).click();
   const cloud = page.getByRole("region", { name: "About Cloud" });
@@ -20,6 +22,6 @@ test("each tab says what it's for the first time, once", async ({ page }) => {
 
   // Closed stays closed.
   await page.reload();
-  await page.getByRole("group", { name: "Mode" }).locator("visible=true").getByRole("button", { name: "Chat" }).click();
+  await tabs().getByRole("button", { name: "Chat" }).click();
   await expect(page.getByRole("region", { name: "About Chat" })).toHaveCount(0);
 });
