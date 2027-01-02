@@ -1,6 +1,6 @@
 import type { ModelMessage } from "ai";
 import { describe, expect, it } from "vitest";
-import { answerRoom, contextSize, fitMessages, isOverflow, rememberSize, shorten, sizeFromError, tokensOf } from "./fit-context";
+import { answerRoom, contextSize, DEFAULT_RATIO, fitMessages, guessedBudget, isOverflow, learnRatio, rememberSize, requestFromError, shorten, sizeFromError, tokenRatio, tokensOf } from "./fit-context";
 
 // A small simulated memory: 4,000 tokens, like a model on a PC with its memory nearly full.
 const SIZE = 4000;
@@ -87,5 +87,39 @@ describe("the model's memory", () => {
     expect(isOverflow(e)).toBe(true);
     expect(sizeFromError(e)).toBe(16384);
     expect(isOverflow("rate limited")).toBe(false);
+  });
+
+  it("reads how big the refused request really was", () => {
+    expect(requestFromError("request (22403 tokens) exceeds the available context size (16384 tokens), try increasing it")).toBe(22403);
+    expect(requestFromError("This model's maximum context length is 8192 tokens. However, you requested 9000 tokens")).toBe(9000);
+    expect(requestFromError("rate limited")).toBeUndefined();
+  });
+
+  it("a model whose tokenizer counts far more than the guess still fits on the retry", () => {
+    // Mr. Stark's case: after reading two web pages in one answer, the engine counted much more than the letters suggest.
+    const big = (n: number) => "Qwen4 35B model card. ".repeat(Math.ceil(n / 22)).slice(0, n);
+    const turn: ModelMessage[] = [
+      { role: "user", content: "make it continuously better, you can look online" },
+      { role: "assistant", content: [{ type: "tool-call", toolCallId: "a", toolName: "fetch_page", input: { url: "https://x" } }] },
+      { role: "tool", content: [{ type: "tool-result", toolCallId: "a", toolName: "fetch_page", output: { type: "text", value: big(60_000) } }] },
+      { role: "assistant", content: [{ type: "tool-call", toolCallId: "b", toolName: "fetch_page", input: { url: "https://y" } }] },
+      { role: "tool", content: [{ type: "tool-result", toolCallId: "b", toolName: "fetch_page", output: { type: "text", value: big(60_000) } }] },
+    ];
+    const fixed = 3000;
+    const realCount = (ms: ModelMessage[]) => Math.ceil((fixed + tokensOf(ms)) * 3.3); // the engine counts far more than the guess
+    const send = () => {
+      const out = fitMessages(turn, guessedBudget(16_384, tokenRatio("engine", "qwen-test")), fixed).messages;
+      return { out, guessed: fixed + tokensOf(out), real: realCount(out) };
+    };
+    expect(tokenRatio("engine", "qwen-test")).toBe(DEFAULT_RATIO);
+    const first = send();
+    expect(first.real).toBeGreaterThan(16_384); // refused, like his screenshot
+    learnRatio("engine", "qwen-test", first.real, first.guessed);
+    const retry = send();
+    expect(retry.real).toBeLessThanOrEqual(16_384 - answerRoom(16_384));
+    expect(retry.out.at(-1)).toMatchObject({ role: "tool" }); // the newest page is still there, shortened
+    // A guess is only ever made bigger.
+    learnRatio("engine", "qwen-test", 100, 1000);
+    expect(tokenRatio("engine", "qwen-test")).toBeGreaterThan(3.3);
   });
 });
