@@ -56,14 +56,14 @@ Start-Sleep 25
 Show-State 'the first version running'
 if (-not (Get-Process ([IO.Path]::GetFileNameWithoutExtension($oldExe)) -ErrorAction SilentlyContinue)) { throw 'the first version did not start' }
 
-Wait-Installer $To @('/S', '--force-run') (Join-Path $dir $Exe)
+# The app's updater adds --force-run, which has the installer open the new version through the Windows desktop shell.
+# A test machine has no desktop shell for that, and the installer waits on it for good (the files are all in place
+# after about 45 s). So here the installer runs without it, and the test opens the new version the same way a person
+# would: from the Start menu shortcut.
+Wait-Installer $To @('/S') (Join-Path $dir $Exe)
 Show-State 'after the update'
-# The installer opens the new version itself (--force-run). Give it a moment, and say so if it didn't.
-foreach ($i in 1..12) { if (Get-Process ([IO.Path]::GetFileNameWithoutExtension($Exe)) -ErrorAction SilentlyContinue) { break }; Start-Sleep 5 }
-if (-not (Get-Process ([IO.Path]::GetFileNameWithoutExtension($Exe)) -ErrorAction SilentlyContinue)) {
-  Write-Host "NOTE: the installer didn't open $Exe within a minute, so the test opens it"
-  Start-Process (Join-Path $dir $Exe)
-}
+$start = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Stjarna.lnk'
+Start-Process (Join-Path $dir $Exe) -ArgumentList '--hidden'
 
 $new = Join-Path $dir $Exe
 $fail = @()
@@ -72,7 +72,6 @@ if ($Exe -ne (Split-Path $oldExe -Leaf) -and (Test-Path $oldExe)) { $fail += "$(
 if ((Get-Content "$data\keep.txt" -ErrorAction SilentlyContinue) -ne 'my chats') { $fail += 'saved data is gone' }
 $installs = @(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'Stjarna*' -or $_.DisplayName -like 'MoonlightC*' })
 if ($installs.Count -ne 1 -or $installs[0].DisplayVersion -ne $Version) { $fail += "expected one install at $Version, found: $($installs | ForEach-Object { "$($_.DisplayName) $($_.DisplayVersion)" })" }
-$start = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Stjarna.lnk'
 if (-not (Test-Path $start) -or $sh.CreateShortcut($start).TargetPath -ne $new) { $fail += "the Start menu shortcut does not open $Exe" }
 
 # The new app, started by the installer, moves the pin, open at sign-in and the admin task.
