@@ -90,6 +90,7 @@ import { ModesDialog, useModes } from "./modes";
 import { addKit, loadKit, readyKit } from "@/lib/kits";
 import { noteSource } from "@/lib/first-message";
 import { CommandPalette } from "./command-palette";
+import { SectionIntro } from "./section-intro";
 import { Tour } from "./tour";
 import { AllChats, NEW_FOLDER_EVENT, Sidebar } from "./sidebar";
 
@@ -1004,6 +1005,7 @@ ${summary}
           {view === "storage" && <StorageView onSetup={() => openSettings("account")} />}
           {view === "community" && <Community onSignIn={() => openSettings("account")} />}
           {view === "friends" && <Friends onSignIn={() => openSettings("account")} />}
+          {view === "hub" && !quick && <SectionIntro place="hub" />}
           {view === "hub" && (
             <Kept id="hub">
             <Hub
@@ -1084,6 +1086,7 @@ ${summary}
               }}
             />
           )}
+          {!panel && !quick && <SectionIntro place={view === "cowork" ? "cowork" : "chat"} />}
           {chatView}
           </>)}
           {(view === "chat" || view === "cowork" || view === "hub" || view === "code") && !quick && <PhoneTabs workspace={workspace} onChange={switchWorkspace} hidden={look.hidden} />}

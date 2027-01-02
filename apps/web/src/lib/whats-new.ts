@@ -4,8 +4,12 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
   {
     version: "0.8.3",
     date: "January 2, 2027",
-    title: "Stjarna everywhere",
+    title: "Skills, tab notes and Stjarna everywhere",
     items: [
+      "The first time you open Chat, Cloud or Orbit, a short note says what it's for. Point at a tab to see it again.",
+      "Add skills in the standard SKILL.md format from a folder on your computer, in Settings, Mods. A link to a skill folder on GitHub works too.",
+      "The AI can read a skill's other files, such as its references and templates. It never runs a skill's scripts.",
+      "Switch single skills on or off inside a plugin.",
       "On Windows the app now runs as Stjarna.exe. Your chats, settings, shortcuts, taskbar pin and start at sign-in move over by themselves.",
       "On Linux the app, its menu entry and its command are now called stjarna.",
     ],

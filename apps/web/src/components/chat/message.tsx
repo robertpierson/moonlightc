@@ -390,7 +390,8 @@ export function Message({
                 </p>
               ) : p.type === "tool-load_skill" ? (
                 <p key={i} className="mb-2 flex items-center gap-1 text-sm text-muted-foreground">
-                  <Puzzle className="size-3.5" /> Using skill {String((p as unknown as { input?: { name?: string } }).input?.name ?? "")}
+                  <Puzzle className="size-3.5" /> {(p as unknown as { input?: { file?: string } }).input?.file ? `Reading ${String((p as unknown as { input: { file: string } }).input.file)} from skill ` : "Using skill "}
+                  {String((p as unknown as { input?: { name?: string } }).input?.name ?? "")}
                 </p>
               ) : p.type === "tool-save_memory" ? (
                 <p key={i} className="mb-2 flex items-center gap-1 text-sm text-muted-foreground">
