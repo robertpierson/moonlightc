@@ -111,6 +111,7 @@
       "identity": "-"
     },
     "linux": {
+      "executableName": "stjarna",
       "target": [
         {
           "target": "AppImage",
