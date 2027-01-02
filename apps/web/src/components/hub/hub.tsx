@@ -358,7 +358,8 @@ export function Hub({
                   <span className="truncate">{working.length > 1 ? `Working on ${working.length} things` : working[0].text}</span>
                 </button>
               )}
-              <div className="min-h-0 flex-1 overflow-y-auto">
+              {/* Focusable, so the conversation can be scrolled from the keyboard when it's longer than the screen. */}
+              <div tabIndex={0} className="min-h-0 flex-1 overflow-y-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset">
                 <div role="log" aria-label="Messages" className="mx-auto grid min-h-full w-full max-w-3xl content-end gap-1.5 px-4 py-6 sm:px-8 md:pt-20">
                   {!inChannel && (
                   <Says label="Your brief">

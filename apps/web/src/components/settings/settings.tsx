@@ -1,6 +1,7 @@
 "use client";
 
 import { startTour } from "@/components/chat/tour";
+import { showIntrosAgain } from "@/components/chat/section-intro";
 import { Brain, MonitorSmartphone, Download, FolderOpen, KeyRound, Palette, Puzzle, Shield, SlidersHorizontal, Trash2, Upload, UserRound, X } from "lucide-react";
 import { SaveBar } from "./save-bar";
 import { beginEditing, endEditing, emptyAllTrash } from "@/lib/store";
@@ -339,6 +340,11 @@ function Profile({ onSection, onClose }: { onSection: (s: SettingsSection) => vo
         <Row label="Tour" hint="Two minutes, one step at a time, in the real app.">
           <Button variant="outline" size="sm" onClick={() => (startTour(), onClose())}>
             Take the tour
+          </Button>
+        </Row>
+        <Row label="Tab notes" hint="The short note on what Chat, Cloud and Orbit are for, at the top of each the first time.">
+          <Button variant="outline" size="sm" onClick={() => (showIntrosAgain(), toast.success("The notes show again on each tab."))}>
+            Show them again
           </Button>
         </Row>
         <Row label="Your name">

@@ -28,6 +28,17 @@ export const THEMES = [
   { id: "sage", name: "Sage", note: "Quiet green light" },
   { id: "dune", name: "Dune", note: "Sand and sun" },
   { id: "lilac", name: "Lilac", note: "Gentle violet light" },
+  // Popular community themes, each with its own dark and light side (issue #190).
+  { id: "catppuccin", name: "Catppuccin", note: "Mocha and Latte pastels", community: true },
+  { id: "tokyonight", name: "Tokyo Night", note: "Night and Day blues", community: true },
+  { id: "dracula", name: "Dracula", note: "Dracula and Alucard", community: true },
+  { id: "nord", name: "Nord", note: "Polar night and snow storm", community: true },
+  { id: "gruvbox", name: "Gruvbox", note: "Warm retro colors", community: true },
+  { id: "rosepine", name: "Rosé Pine", note: "Main and Dawn", community: true },
+  { id: "onedark", name: "One", note: "One Dark and One Light", community: true },
+  { id: "everforest", name: "Everforest", note: "Soft greens and earth", community: true },
+  { id: "github", name: "GitHub", note: "GitHub's light and dark", community: true },
+  { id: "solarized", name: "Solarized", note: "Balanced light and dark", community: true },
 ] as const;
 export type ThemeId = (typeof THEMES)[number]["id"];
 
@@ -51,11 +62,22 @@ const PAIRS: Partial<Record<ThemeId, [dark: string, light: string]>> = {
   terminal: ["terminal", "terminal-light"],
   contrast: ["contrast", "contrast-light"],
   blossom: ["blossom-dark", "blossom"],
+  catppuccin: ["catppuccin-dark", "catppuccin-light"],
+  tokyonight: ["tokyonight-dark", "tokyonight-light"],
+  dracula: ["dracula-dark", "dracula-light"],
+  nord: ["nord-dark", "nord-light"],
+  gruvbox: ["gruvbox-dark", "gruvbox-light"],
+  rosepine: ["rosepine-dark", "rosepine-light"],
+  onedark: ["onedark-dark", "onedark-light"],
+  everforest: ["everforest-dark", "everforest-light"],
+  github: ["github-dark", "github-light"],
+  solarized: ["solarized-dark", "solarized-light"],
 };
 const FAMILY_OF: Partial<Record<ThemeId, ThemeId>> = { silver: "graphite", frost: "midnight", sage: "forest", dune: "ember", lilac: "plum", paper: "oled" };
 export const themeFamily = (t: ThemeId): ThemeId => FAMILY_OF[t] ?? t;
-/** The themes shown as cards: one per family. */
-export const THEME_FAMILIES = THEMES.filter((t) => !(t.id in FAMILY_OF));
+/** The themes shown as cards: one per family. Stjarna's own first, then the popular community ones. */
+export const THEME_FAMILIES = THEMES.filter((t) => !(t.id in FAMILY_OF) && !("community" in t));
+export const COMMUNITY_THEMES = THEMES.filter((t) => "community" in t);
 /** The CSS theme to use for a theme in light or dark mode (undefined = Pale sun, from globals.css). */
 export function cssTheme(t: ThemeId, dark: boolean): string | undefined {
   const f = themeFamily(t);

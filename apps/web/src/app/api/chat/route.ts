@@ -1,5 +1,5 @@
 import { coolFor, fallbackModel, getProvider, languageModel, ProviderError, thinkingOptions } from "@moonc/core";
-import { answerRoom, contextSize, fitMessages, rememberSize, sizeFromError, tokensOf } from "@/lib/fit-context";
+import { contextSize, fitMessages, guessedBudget, learnRatio, LETTERS_PER_TOKEN, rememberSize, requestFromError, shorten, sizeFromError, tokenRatio, tokensOf } from "@/lib/fit-context";
 import { fileTools, readGrants } from "@/lib/local-files";
 import { APICallError, convertToModelMessages, isStepCount, jsonSchema, tool, type ToolSet, createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage } from "ai";
 import { localSeesPictures, screenshotsAsImages } from "@/lib/screen-for-local";
@@ -139,7 +139,7 @@ export async function POST(req: Request) {
       : {};
     // Plugin skills live on the device; the model asks for one and the browser hands it over.
     const skillTool: ToolSet = body.skills
-      ? { load_skill: tool({ description: "Load the full instructions of one of your skills (name as plugin:skill).", inputSchema: jsonSchema({ type: "object", properties: { name: { type: "string" } }, required: ["name"] }) }) }
+      ? { load_skill: tool({ description: "Load the full instructions of one of your skills (name as plugin:skill), or one of its other files (file, a path the instructions or an earlier load_skill listed).", inputSchema: jsonSchema({ type: "object", properties: { name: { type: "string" }, file: { type: "string" } }, required: ["name"] }) }) }
       : {};
     // Chrome extension: tabs the person shared. These run in the browser; risky clicks ask on the page itself.
     const tabId = { tabId: { type: "number" as const, description: "From browser_tabs; leave out for the most recently used shared tab." } };
@@ -193,7 +193,7 @@ export async function POST(req: Request) {
     const skipped: { id: string; wait: number }[] = [];
     // The free pool can end up at any company, so there the level is only said in words.
     const think = thinkingOptions(pool ? "" : c.providerId, pool ? "" : body.modelId, typeof body.thinking === "string" ? body.thinking : undefined);
-    const instructions =
+    let instructions =
       [
         typeof body.instructions === "string" ? body.instructions.slice(0, 80000) : "",
         think.note ?? "",
@@ -206,8 +206,22 @@ export async function POST(req: Request) {
     // (web pages and tool results can pile up in the middle of one answer). Big cloud models don't need it.
     const local = !pool && !!getProvider(c.providerId).local && c.providerId !== "claude-code";
     const memory = local ? await contextSize(c.providerId, body.modelId) : undefined;
-    const fixed = memory ? tokensOf(instructions ?? "") + tokensOf(hasTools ? Object.entries(tools).map(([k, t]) => [k, (t as { description?: string }).description, (t as { inputSchema?: unknown }).inputSchema]) : []) : 0;
-    const fit = (ms: typeof messages) => (memory ? fitMessages(ms, memory - answerRoom(memory), fixed).messages : ms);
+    const toolTokens = memory && hasTools ? tokensOf(Object.entries(tools).map(([k, t]) => [k, (t as { description?: string }).description, (t as { inputSchema?: unknown }).inputSchema])) : 0;
+    // The instructions (with a long chat's notes in them) can't be left out like old messages can. When they'd take most
+    // of a small memory, they keep their start and end, so the conversation itself still has room.
+    const room = memory ? guessedBudget(memory, tokenRatio(c.providerId, body.modelId)) : 0;
+    if (memory && instructions && tokensOf(instructions) + toolTokens > room * 0.6) {
+      instructions = shorten(instructions, Math.max(2000, Math.floor((room * 0.6 - toolTokens) * LETTERS_PER_TOKEN)), true);
+    }
+    const fixed = memory ? tokensOf(instructions ?? "") + toolTokens : 0;
+    // The guess of each request's size, so a refusal that says the real size can correct the guess for this model.
+    let guessed = 0;
+    const fit = (ms: typeof messages) => {
+      if (!memory) return ms;
+      const out = fitMessages(ms, guessedBudget(memory, tokenRatio(c.providerId, body.modelId)), fixed).messages;
+      guessed = fixed + tokensOf(out);
+      return out;
+    };
     messages = fit(messages);
     const result = streamText({
       model: pool
@@ -231,8 +245,11 @@ export async function POST(req: Request) {
       onError: async ({ error }: { error: unknown }) => {
         await mcp?.close();
         // Learn the real size from the engine's refusal, so the next request fits.
-        const size = local ? sizeFromError(error instanceof Error ? error.message : String(error)) : undefined;
+        const said = `${error instanceof Error ? error.message : String(error)} ${String((error as { responseBody?: unknown })?.responseBody ?? "")}`;
+        const size = local ? sizeFromError(said) : undefined;
         if (size) rememberSize(c.providerId, body.modelId, size);
+        const real = local ? requestFromError(said) : undefined;
+        if (real && guessed) learnRatio(c.providerId, body.modelId, real, guessed);
       },
     });
 

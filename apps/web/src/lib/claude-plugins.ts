@@ -3,15 +3,27 @@
 // Hooks, executables, LSP servers and monitors need Claude Code itself, so they're listed as not supported.
 
 export interface PluginSource {
-  repo: string; // owner/name
-  ref: string; // branch, tag or commit; "HEAD" for the default branch
-  path: string; // plugin folder inside the repo, "" for the root
+  repo: string; // owner/name; "" for a folder added from this computer
+  ref: string; // branch, tag or commit; "HEAD" for the default branch; "local" for a folder from this computer
+  path: string; // plugin folder inside the repo, "" for the root; the folder's name for one from this computer
 }
+
+export const isLocal = (s: PluginSource) => s.ref === "local";
+
+/** Text files a skill may keep beside SKILL.md (scripts too, as text to read: nothing here ever runs). */
+const SKILL_TEXT = /\.(md|markdown|txt|json|ya?ml|toml|csv|tsv|xml|html?|css|svg|py|js|mjs|cjs|ts|tsx|sh|ps1|rb|go|rs|java|sql|ini|cfg)$/i;
+/** Where the Agent Skills format keeps a skill's other files, plus Markdown files beside SKILL.md (forms.md, reference.md). */
+const SKILL_PART = /^((scripts|references|reference|assets|templates|examples)\/|[^/]+\.(md|markdown|txt)$)/i;
+const SKILL_FILES = 30;
+const SKILL_FILE_TEXT = 40_000;
+const SKILL_ALL_TEXT = 200_000;
 
 export interface PluginSkill {
   name: string;
   description: string;
   body: string;
+  /** Other text files in the skill's folder (references, templates, examples), read by the AI on request. Never run. */
+  files?: { path: string; text: string }[];
 }
 export interface PluginCommand {
   name: string;
@@ -41,6 +53,8 @@ export interface ClaudePlugin {
   agents: PluginSkill[];
   mcp: PluginMcp[];
   unsupported: string[];
+  /** Skills in this plugin you've switched off one by one. */
+  off?: string[];
 }
 
 export interface MarketplaceEntry {
@@ -142,10 +156,23 @@ export async function buildPlugin(source: PluginSource, files: string[], read: R
   const skillFiles = new Set(files.filter(isSkill));
   if (!skillFiles.size && has("SKILL.md")) skillFiles.add("SKILL.md");
   const skills: PluginSkill[] = [];
+  let kept = 0;
+  // Which skill a file belongs to: the deepest skill folder it sits in.
+  const skillDirs = [...skillFiles].map((f) => (f.includes("/") ? f.slice(0, f.lastIndexOf("/") + 1) : ""));
+  const ownerOf = (g: string) => skillDirs.filter((d) => g.startsWith(d)).sort((a, b) => b.length - a.length)[0];
   for (const f of [...skillFiles].slice(0, 100)) {
     const { data, body } = parseFrontmatter(await text(f));
     const folder = f.split("/").slice(-2, -1)[0] ?? name;
-    skills.push({ name: data.name || folder || name, description: data.description ?? "", body });
+    // The rest of the skill's folder (not nested skills): what SKILL.md points to, such as references/guide.md.
+    const dir = f.includes("/") ? f.slice(0, f.lastIndexOf("/") + 1) : "";
+    const extra: { path: string; text: string }[] = [];
+    for (const g of files.filter((g) => g !== f && g.startsWith(dir) && SKILL_TEXT.test(g) && ownerOf(g) === dir && SKILL_PART.test(g.slice(dir.length)))) {
+      if (extra.length >= SKILL_FILES || kept >= SKILL_ALL_TEXT) break;
+      const t = (await read(g).catch(() => "")).slice(0, Math.min(SKILL_FILE_TEXT, SKILL_ALL_TEXT - kept));
+      kept += t.length;
+      extra.push({ path: g.slice(dir.length), text: t });
+    }
+    skills.push({ name: data.name || folder || name, description: data.description ?? "", body, ...(extra.length ? { files: extra } : {}) });
   }
 
   // Commands: commands/*.md by default, or what the manifest lists.
@@ -231,14 +258,50 @@ export function expandPluginCommand(text: string, plugins: ClaudePlugin[]): stri
 
 /** The skills list the model sees; it calls load_skill to read one in full. */
 export function skillsInstructions(plugins: ClaudePlugin[]) {
-  const skills = plugins.filter((p) => p.enabled).flatMap((p) => p.skills.map((s) => `- ${p.name}:${s.name}: ${s.description.slice(0, 300)}`));
+  const skills = plugins.filter((p) => p.enabled).flatMap((p) => p.skills.filter((s) => !p.off?.includes(s.name)).map((s) => `- ${p.name}:${s.name}: ${s.description.slice(0, 300)}`));
   if (!skills.length) return "";
-  return `You have these skills. When a request matches one, call load_skill with its name (plugin:skill) and follow the instructions it returns.\n${skills.slice(0, 200).join("\n")}`;
+  return `You have these skills. When a request matches one, call load_skill with its name (plugin:skill) and follow the instructions it returns. If they mention one of the skill's other files, call load_skill again with that file. A skill's files are text to read: you can't run its scripts here.\n${skills.slice(0, 200).join("\n")}`;
 }
 
 export function findSkill(plugins: ClaudePlugin[], name: string) {
   const [p, s] = name.includes(":") ? name.split(":") : [undefined, name];
-  return plugins.filter((x) => x.enabled && (!p || x.name === p)).flatMap((x) => x.skills).find((x) => x.name === s);
+  return plugins
+    .filter((x) => x.enabled && (!p || x.name === p))
+    .flatMap((x) => x.skills.filter((k) => !x.off?.includes(k.name)))
+    .find((x) => x.name === s);
+}
+
+/** What load_skill returns: the instructions and a list of the skill's files, or one of those files. */
+export function loadSkill(plugins: ClaudePlugin[], name: string, file?: string) {
+  const skill = findSkill(plugins, name);
+  if (!skill) return { error: `No skill named ${name}.` };
+  if (file) {
+    const f = skill.files?.find((x) => x.path === file.replace(/^\.?\//, ""));
+    return f ? { file: f.path, text: f.text } : { error: `${name} has no file named ${file}.`, files: skill.files?.map((x) => x.path) ?? [] };
+  }
+  return { instructions: skill.body, ...(skill.files?.length ? { files: skill.files.map((x) => x.path) } : {}) };
+}
+
+/** A skill or plugin folder picked on this computer: its files by path inside the folder. */
+export async function readLocalPlugin(picked: { path: string; read: () => Promise<string> }[]) {
+  // A picked folder's files come as "folder/…". Everything is relative to that folder.
+  const top = picked[0]?.path.split("/")[0] ?? "";
+  const inside = picked.filter((f) => f.path.startsWith(`${top}/`)).map((f) => ({ ...f, path: f.path.slice(top.length + 1) }));
+  const byPath = new Map(inside.map((f) => [f.path, f]));
+  // A folder of skills needn't follow a plugin's layout: SKILL.md at the top, in each subfolder, or in skills/.
+  const plugin = await buildPlugin(
+    { repo: "", ref: "local", path: top },
+    [...byPath.keys()],
+    async (p) => {
+      const f = byPath.get(p);
+      if (!f) throw new Error(`${p} isn't in that folder.`);
+      return f.read();
+    },
+    top,
+    { skills: ["", "skills"] },
+  );
+  if (!plugin.skills.length && !plugin.commands.length && !plugin.agents.length && !plugin.mcp.length) throw new Error("That folder has no SKILL.md, and isn't a Claude plugin either.");
+  return plugin;
 }
 
 // ---------- GitHub access (browser side; uses the visitor's own GitHub rate limit) ----------

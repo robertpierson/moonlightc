@@ -214,6 +214,8 @@ export interface State {
   chatLock?: { salt: string; hash: string };
   /** The tour's step. Unset: not offered yet. -1: finished or turned down. */
   tour?: number;
+  /** Tabs whose first-visit note ("what this is for") you've closed. */
+  intros?: string[];
   /** A notification when a reply finishes while Stjarna isn't in front. */
   notifyDone?: boolean;
   /** Start-with-Windows was switched on once for remote control. */
