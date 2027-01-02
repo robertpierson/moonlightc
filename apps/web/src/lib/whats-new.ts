@@ -2,6 +2,17 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.8.2",
+    date: "January 2, 2027",
+    title: "Long chats with models on your PC keep going",
+    items: [
+      "When a chat fills most of a local model's memory, Stjarna makes room before the next message. The model writes notes on what matters and keeps your latest messages word for word.",
+      "What you're building stays whole. The latest version of a website or file goes along word for word, so the AI can keep working on it.",
+      "Web pages and tool results that pile up in one answer get trimmed to fit, oldest first, so the answer doesn't stop halfway.",
+      "If a model still says the chat is too long, Stjarna makes room and tries that answer again by itself.",
+    ],
+  },
+  {
     version: "0.8.1",
     date: "December 31, 2026",
     title: "It keeps going",
