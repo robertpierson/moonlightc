@@ -2,6 +2,15 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.8.3",
+    date: "January 2, 2027",
+    title: "Stjarna everywhere",
+    items: [
+      "On Windows the app now runs as Stjarna.exe. Your chats, settings, shortcuts, taskbar pin and start at sign-in move over by themselves.",
+      "On Linux the app, its menu entry and its command are now called stjarna.",
+    ],
+  },
+  {
     version: "0.8.2",
     date: "January 2, 2027",
     title: "Long chats with models on your PC keep going",

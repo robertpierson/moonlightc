@@ -111,7 +111,7 @@ export function startKeeper(exe = process.execPath) {
     `Wait-Process -Id ${process.pid} -ErrorAction SilentlyContinue`,
     "Start-Sleep 3",
     // Never in the middle of an install.
-    "while (Get-Process -Name 'MoonlightC-Setup*','Un_A','Au_' -ErrorAction SilentlyContinue) { Start-Sleep 3 }",
+    "while (Get-Process -Name 'Stjarna-Setup*','Stjarna-update*','MoonlightC-Setup*','Un_A','Au_' -ErrorAction SilentlyContinue) { Start-Sleep 3 }",
     `$k = Get-Content -Raw -LiteralPath ${quote(keepFile())} | ConvertFrom-Json`,
     `if ($k.on -and -not $k.skip) { Start-Process -FilePath ${quote(exe)} -ArgumentList '--hidden' }`,
   ].join("; ");

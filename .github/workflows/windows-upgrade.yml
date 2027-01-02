@@ -1,0 +1,94 @@
+name: Windows upgrade
+# Updates a real install of 0.8.1 (the last version whose program file is MoonlightC.exe) to this build, the way
+# the app's own updater does, and checks that saved data, shortcuts, taskbar pins, open at sign-in and the
+# start-as-administrator task all still work with Stjarna.exe.
+on:
+  pull_request:
+    paths: ["apps/desktop/**", ".github/workflows/windows-upgrade.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @moonc/desktop bundle-web
+      - run: pnpm --filter @moonc/desktop exec electron-builder --win nsis --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Install 0.8.1 and set it up the way someone uses it
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh release download v0.8.1 -R "$env:GITHUB_REPOSITORY" -p "Stjarna-Setup-0.8.1-x64.exe" -D old
+          Start-Process old\Stjarna-Setup-0.8.1-x64.exe -ArgumentList '/S' -Wait
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\moonlightc'
+          if (-not (Test-Path "$dir\MoonlightC.exe")) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Depth 1 | Out-String | Write-Host; throw '0.8.1 did not install MoonlightC.exe' }
+          $data = Join-Path $env:APPDATA 'MoonlightC'
+          New-Item -ItemType Directory -Force $data | Out-Null
+          Set-Content "$data\keep.txt" 'my chats'
+          $pins = Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'
+          New-Item -ItemType Directory -Force $pins | Out-Null
+          $sh = New-Object -ComObject WScript.Shell
+          $l = $sh.CreateShortcut("$pins\Stjarna.lnk"); $l.TargetPath = "$dir\MoonlightC.exe"; $l.Save()
+          New-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'app.moonlightc.desktop' -Value "`"$dir\MoonlightC.exe`" --hidden" -Force | Out-Null
+          $a = New-ScheduledTaskAction -Execute "$dir\MoonlightC.exe" -Argument '--hidden'
+          $t = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+          $p = New-ScheduledTaskPrincipal -UserId $env:USERNAME -RunLevel Highest -LogonType Interactive
+          Register-ScheduledTask -TaskName MoonlightC -Action $a -Trigger $t -Principal $p -Force | Out-Null
+          # Running while the update starts, the hardest case for the installer.
+          Start-Process "$dir\MoonlightC.exe" -ArgumentList '--hidden'
+          Start-Sleep 25
+          if (-not (Get-Process MoonlightC -ErrorAction SilentlyContinue)) { throw '0.8.1 did not start' }
+      - name: Update to this build the way the app's updater does
+        shell: pwsh
+        working-directory: apps/desktop
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = node -p "require('./package.json').version"
+          Start-Process "dist\Stjarna-Setup-$v-x64.exe" -ArgumentList '/S','--force-run' -Wait
+      - name: Check everything moved to Stjarna.exe
+        shell: pwsh
+        working-directory: apps/desktop
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = node -p "require('./package.json').version"
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\moonlightc'
+          $data = Join-Path $env:APPDATA 'MoonlightC'
+          $sh = New-Object -ComObject WScript.Shell
+          $fail = @()
+          if (Test-Path "$dir\MoonlightC.exe") { $fail += 'MoonlightC.exe is still installed' }
+          if (-not (Test-Path "$dir\Stjarna.exe")) { $fail += 'Stjarna.exe is missing' }
+          if ((Get-Content "$data\keep.txt" -ErrorAction SilentlyContinue) -ne 'my chats') { $fail += 'saved data is gone' }
+          $installs = @(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'Stjarna*' -or $_.DisplayName -like 'MoonlightC*' })
+          if ($installs.Count -ne 1 -or $installs[0].DisplayVersion -ne $v) { $fail += "expected one install at $v, found: $($installs | ForEach-Object { "$($_.DisplayName) $($_.DisplayVersion)" })" }
+          $start = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Stjarna.lnk'
+          if (-not (Test-Path $start) -or $sh.CreateShortcut($start).TargetPath -ne "$dir\Stjarna.exe") { $fail += 'Start menu shortcut does not open Stjarna.exe' }
+          # The new app (started by the installer) moves the pin, open at sign-in and the admin task.
+          $pin = Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Stjarna.lnk'
+          $moved = $false
+          foreach ($i in 1..60) {
+            Start-Sleep 5
+            $pinOk = (Test-Path $pin) -and $sh.CreateShortcut($pin).TargetPath -eq "$dir\Stjarna.exe"
+            $runOk = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').'app.moonlightc.desktop' -eq "`"$dir\Stjarna.exe`" --hidden"
+            $taskOk = (Get-ScheduledTask -TaskName MoonlightC).Actions[0].Execute -eq "$dir\Stjarna.exe"
+            if ($pinOk -and $runOk -and $taskOk) { $moved = $true; break }
+          }
+          if (-not $moved) { $fail += "after 5 minutes: pin $pinOk, open at sign-in $runOk, admin task $taskOk" }
+          if (-not (Get-Process Stjarna -ErrorAction SilentlyContinue)) { $fail += 'Stjarna.exe is not running after the update' }
+          if (Get-Process MoonlightC -ErrorAction SilentlyContinue) { $fail += 'MoonlightC.exe is still running' }
+          Get-Content "$data\app-health.log" -Tail 30 -ErrorAction SilentlyContinue | Write-Host
+          Get-Process Stjarna -ErrorAction SilentlyContinue | Stop-Process -Force
+          if ($fail.Count) { $fail | ForEach-Object { Write-Host "FAILED: $_" }; exit 1 }
+          Write-Host 'Update from 0.8.1 kept data, shortcuts, pin, open at sign-in and the admin task.'
