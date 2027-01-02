@@ -5,14 +5,14 @@ import { Review } from "@/components/mods/mods-view";
 import { fetchMod, type InstalledMod } from "@/lib/mods";
 import { Catalog } from "./catalog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { fetchTools, NeedsSignIn, save } from "@/components/connections/connections";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { fetchMarketplace, fetchPlugin, parseGitHubInput, type ClaudePlugin, type MarketplaceEntry, type PluginMcp, type PluginSource } from "@/lib/claude-plugins";
+import { fetchMarketplace, fetchPlugin, isLocal, parseGitHubInput, readLocalPlugin, type ClaudePlugin, type MarketplaceEntry, type PluginMcp, type PluginSource } from "@/lib/claude-plugins";
 import { desktop } from "@/lib/desktop";
 import { beginMcpSignIn } from "@/lib/mcp-auth-client";
 import { getState, update, useStore } from "@/lib/store";
@@ -96,9 +96,18 @@ export function ClaudePlugins() {
     });
   };
 
+  const folder = useRef<HTMLInputElement>(null);
+  const fromFolder = (list: FileList | null) => {
+    const picked = [...(list ?? [])].filter((f) => f.size <= 2_000_000 && !/(^|\/)(\.git|node_modules)\//.test(f.webkitRelativePath)).slice(0, 2000);
+    if (!picked.length) return;
+    run(`plugin:${picked[0].webkitRelativePath.split("/")[0]}`, async () => {
+      setPreview(await readLocalPlugin(picked.map((f) => ({ path: f.webkitRelativePath, read: () => f.text() }))));
+    });
+  };
+
   const install = (p: Draft) => {
     const existing = installed.find((x) => x.name === p.name);
-    const plugin: ClaudePlugin = { ...p, id: existing?.id ?? crypto.randomUUID(), enabled: existing?.enabled ?? true, installedAt: Date.now() };
+    const plugin: ClaudePlugin = { ...p, id: existing?.id ?? crypto.randomUUID(), enabled: existing?.enabled ?? true, installedAt: Date.now(), ...(existing?.off ? { off: existing.off } : {}) };
     update((s) => ({ ...s, plugins: [...(s.plugins ?? []).filter((x) => x.id !== plugin.id), plugin] }));
     setPreview(undefined);
     toast.success(`${p.displayName ?? p.name} ${existing ? "updated" : "installed"}.`);
@@ -209,9 +218,31 @@ export function ClaudePlugins() {
       />
       {modReview && <Review mod={modReview} onClose={() => setModReview(undefined)} />}
 
+      <section aria-labelledby="add-skill-h" className="grid gap-2">
+        <h3 id="add-skill-h" className="font-medium">
+          Add skills from this computer
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          Pick a folder with a SKILL.md in it, or a folder of skill folders. Skills in the standard SKILL.md format work as they are. The AI reads their instructions and files, and never runs their scripts.
+        </p>
+        <div>
+          <input
+            ref={folder}
+            type="file"
+            className="hidden"
+            aria-label="Skill folder"
+            {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
+            onChange={(e) => (fromFolder(e.target.files), (e.target.value = ""))}
+          />
+          <Button variant="outline" disabled={!!busy} onClick={() => folder.current?.click()}>
+            Choose a folder
+          </Button>
+        </div>
+      </section>
+
       <section aria-labelledby="add-plugin-h" className="grid gap-2">
         <h3 id="add-plugin-h" className="font-medium">
-          Add a plugin from GitHub
+          Add a plugin or skill from GitHub
         </h3>
         <form onSubmit={find} className="flex gap-2">
           <Input aria-label="GitHub link or owner/repo" placeholder="https://github.com/owner/repo or owner/repo" value={link} onChange={(e) => setLink(e.target.value)} />
@@ -268,13 +299,17 @@ function Preview({ plugin: p, existing, onInstall, onCancel }: { plugin: Draft; 
         <span className="font-medium">{p.displayName ?? p.name}</span>
         {p.version && <Badge variant="secondary">v{p.version}</Badge>}
         <Summary p={p} />
-        <a className="ml-auto text-sm text-link underline underline-offset-4" href={ghLink(p.source)} target="_blank" rel="noreferrer">
-          Source <ExternalLink className="inline size-3" />
-        </a>
+        {isLocal(p.source) ? (
+          <span className="ml-auto text-sm text-muted-foreground">From the folder {p.source.path}</span>
+        ) : (
+          <a className="ml-auto text-sm text-link underline underline-offset-4" href={ghLink(p.source)} target="_blank" rel="noreferrer">
+            Source <ExternalLink className="inline size-3" />
+          </a>
+        )}
       </div>
       {p.description && <p className="text-sm">{p.description}</p>}
       <dl className="grid gap-2 text-sm">
-        {p.skills.length > 0 && <Item label="Skills (the AI loads them when a request matches)" items={p.skills.map((s) => `${s.name}: ${s.description}`)} />}
+        {p.skills.length > 0 && <Item label="Skills (the AI loads them when a request matches)" items={p.skills.map((s) => `${s.name}: ${s.description}${s.files?.length ? ` (with ${count(s.files.length, "file")} it can read)` : ""}`)} />}
         {p.commands.length > 0 && <Item label="Slash commands (type them in the message box)" items={p.commands.map((c) => `/${c.name}${c.argumentHint ? ` ${c.argumentHint}` : ""}${c.description ? `: ${c.description}` : ""}`)} />}
         {p.agents.length > 0 && <Item label="Modes (from the plugin's agents)" items={p.agents.map((a) => `${a.name}${a.description ? `: ${a.description}` : ""}`)} />}
         {p.mcp.length > 0 && <Item label="Connectors (you connect each one after installing)" items={p.mcp.map((m) => (m.kind === "http" ? `${m.name}: ${m.url}` : `${m.name}: runs "${[m.command, ...(m.args ?? [])].join(" ")}" (desktop app only)`))} />}
@@ -335,13 +370,43 @@ function Installed({ plugin: p, busy, onUpdate, onRemove }: { plugin: ClaudePlug
         <label className="flex items-center gap-2 text-sm">
           On <Switch checked={p.enabled} aria-label={`Use ${p.name}`} onCheckedChange={(v) => update((s) => ({ ...s, plugins: (s.plugins ?? []).map((x) => (x.id === p.id ? { ...x, enabled: v } : x)) }))} />
         </label>
-        <Button size="icon" variant="ghost" aria-label={`Update ${p.name}`} disabled={busy} onClick={onUpdate}>
-          <RefreshCw className={busy ? "animate-spin" : ""} />
-        </Button>
+        {!isLocal(p.source) && (
+          <Button size="icon" variant="ghost" aria-label={`Update ${p.name}`} disabled={busy} onClick={onUpdate}>
+            <RefreshCw className={busy ? "animate-spin" : ""} />
+          </Button>
+        )}
         <Button size="icon" variant="ghost" aria-label={`Remove ${p.name}`} onClick={onRemove}>
           <Trash2 />
         </Button>
       </div>
+      {isLocal(p.source) && <p className="text-xs text-muted-foreground">Added from the folder {p.source.path} on this computer. To update it, choose the folder again.</p>}
+      {p.enabled && p.skills.length > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-muted-foreground">
+            {count(p.skills.length - (p.off?.filter((n) => p.skills.some((s) => s.name === n)).length ?? 0), "skill")} the AI can use
+          </summary>
+          <ul className="mt-2 grid gap-1.5" aria-label={`Skills in ${p.name}`}>
+            {p.skills.map((k) => (
+              <li key={k.name} className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{k.name}</p>
+                  {k.description && <p className="line-clamp-2 text-muted-foreground">{k.description}</p>}
+                </div>
+                <Switch
+                  checked={!p.off?.includes(k.name)}
+                  aria-label={`Use the skill ${k.name}`}
+                  onCheckedChange={(v) =>
+                    update((s) => ({
+                      ...s,
+                      plugins: (s.plugins ?? []).map((x) => (x.id === p.id ? { ...x, off: v ? (x.off ?? []).filter((n) => n !== k.name) : [...new Set([...(x.off ?? []), k.name])] } : x)),
+                    }))
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {p.commands.length > 0 && <p className="text-sm text-muted-foreground">Commands: {p.commands.map((c) => `/${c.name}`).join(", ")}</p>}
       {p.mcp.map((m) => {
         const on = servers.some((s) => s.id === serverId(p.id, m.name));

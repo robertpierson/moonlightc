@@ -2,6 +2,16 @@
 // Newer entries follow the owner's house style: short, active, "you", no dashes or semicolons.
 export const WHATS_NEW: { version: string; date: string; title?: string; items: string[] }[] = [
   {
+    version: "0.8.3",
+    date: "January 2, 2027",
+    title: "Skills from anywhere",
+    items: [
+      "Add skills in the standard SKILL.md format from a folder on your computer, in Settings, Mods. A link to a skill folder on GitHub works too.",
+      "The AI can read a skill's other files, such as its references and templates. It never runs a skill's scripts.",
+      "Switch single skills on or off inside a plugin.",
+    ],
+  },
+  {
     version: "0.8.2",
     date: "January 2, 2027",
     title: "Long chats with models on your PC keep going",
