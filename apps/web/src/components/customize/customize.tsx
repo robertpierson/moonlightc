@@ -31,6 +31,7 @@ import {
   shortcutFromEvent,
   THEMES,
   THEME_FAMILIES,
+  COMMUNITY_THEMES,
   themeFamily,
   type ThemeId,
   type Distro,
@@ -261,29 +262,42 @@ export function Customize({ availableViews }: { availableViews: ViewId[] }) {
               {shown === look.theme ? ", your theme now" : ", preview only"}
             </figcaption>
           </figure>
-          <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" onMouseLeave={() => setPeek(undefined)}>
-            {THEME_FAMILIES.map((t) => (
-              <button
-                key={t.id}
-                role="radio"
-                aria-checked={themeFamily(look.theme) === t.id}
-                onClick={() => {
-                  fadeTheme(() => setLook({ theme: t.id, overrides: {} }));
-                  setPeek(undefined);
-                }}
-                onMouseEnter={() => setPeek(t.id)}
-                onFocus={() => setPeek(t.id)}
-                onBlur={() => setPeek(undefined)}
-                className="grid gap-2 rounded-xl border p-2.5 text-left hover:border-primary aria-checked:border-primary aria-checked:ring-2 aria-checked:ring-ring/40"
-              >
-                <AppPreview look={{ ...look, theme: t.id, overrides: {} }} inherit={t.id === "moonlight" && look.theme === "moonlight"} />
-                <span className="px-1">
-                  <span className="block font-medium">{t.name}</span>
-                  <span className="block text-xs text-muted-foreground">{t.note}</span>
-                </span>
-              </button>
-            ))}
-          </div>
+          {[
+            { label: "Theme", list: THEME_FAMILIES },
+            { label: "Community themes", list: COMMUNITY_THEMES },
+          ].map((g) => (
+            <div key={g.label} className="grid gap-2">
+              {g.label !== "Theme" && (
+                <div className="pt-2">
+                  <h3 className="font-medium">Popular community themes</h3>
+                  <p className="text-sm text-muted-foreground">The palettes many people already use in their editor and terminal, each with a light and a dark side.</p>
+                </div>
+              )}
+            <div role="radiogroup" aria-label={g.label} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" onMouseLeave={() => setPeek(undefined)}>
+              {g.list.map((t) => (
+                <button
+                  key={t.id}
+                  role="radio"
+                  aria-checked={themeFamily(look.theme) === t.id}
+                  onClick={() => {
+                    fadeTheme(() => setLook({ theme: t.id, overrides: {} }));
+                    setPeek(undefined);
+                  }}
+                  onMouseEnter={() => setPeek(t.id)}
+                  onFocus={() => setPeek(t.id)}
+                  onBlur={() => setPeek(undefined)}
+                  className="grid gap-2 rounded-xl border p-2.5 text-left hover:border-primary aria-checked:border-primary aria-checked:ring-2 aria-checked:ring-ring/40"
+                >
+                  <AppPreview look={{ ...look, theme: t.id, overrides: {} }} inherit={t.id === "moonlight" && look.theme === "moonlight"} />
+                  <span className="px-1">
+                    <span className="block font-medium">{t.name}</span>
+                    <span className="block text-xs text-muted-foreground">{t.note}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            </div>
+          ))}
           {more && myThemes.length > 0 && (
             <div role="radiogroup" aria-label="My themes" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {myThemes.map((t) => {
