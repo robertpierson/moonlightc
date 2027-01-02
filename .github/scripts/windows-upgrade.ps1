@@ -91,29 +91,17 @@ if (-not $NotRunning) {
   if (-not (Get-Process ([IO.Path]::GetFileNameWithoutExtension($oldExe)) -ErrorAction SilentlyContinue)) { throw 'the first version did not start' }
 }
 
-# The app's updater adds --force-run, which has the installer open the new version through the Windows desktop shell.
-# A test machine has no desktop shell for that, and the installer waits on it for good (the files are all in place
-# after about 45 s). So here the installer runs without it, and the test opens the new version the same way a person
-# would: from the Start menu shortcut.
-if ($PreClean) {
-  # The bundled web server has paths longer than Windows' old 260-letter limit, which the old uninstaller can't move.
-  $server = Join-Path $dir 'resources\app-server'
-  $longest = (Get-ChildItem -LiteralPath $server -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName.Length } | Measure-Object -Maximum).Maximum
-  Write-Host "longest path under app-server: $longest letters"
-  cmd /c "rd /s /q ""\\?\$server"""
-  Write-Host "app-server removed: $(-not (Test-Path -LiteralPath $server))"
-}
-if ($UninstallFirst) {
-  Wait-Installer (Join-Path $dir 'Uninstall MoonlightC.exe') @('/S') $env:WINDIR
-  Start-Sleep 10
-  Show-State 'after the normal uninstall'
-  if ((Get-Content "$data\keep.txt" -ErrorAction SilentlyContinue) -ne 'my chats') { throw 'the normal uninstall removed saved data' }
-  Write-Host "saved data still there after the normal uninstall"
-}
-Wait-Installer $To @('/S') (Join-Path $dir $Exe)
+# Exactly what the app's updater runs.
+Wait-Installer $To @('/S', '--force-run') (Join-Path $dir $Exe)
 Show-State 'after the update'
 $start = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Stjarna.lnk'
-Start-Process (Join-Path $dir $Exe) -ArgumentList '--hidden'
+# The installer opens the new version itself. Say so if it didn't (a test machine has no desktop to open it on).
+$name = [IO.Path]::GetFileNameWithoutExtension($Exe)
+foreach ($i in 1..12) { if (Get-Process $name -ErrorAction SilentlyContinue) { break }; Start-Sleep 5 }
+if (Get-Process $name -ErrorAction SilentlyContinue) { Write-Host "the installer opened $Exe by itself" } else {
+  Write-Host "NOTE: the installer didn't open $Exe within a minute, so the test opens it"
+  Start-Process (Join-Path $dir $Exe) -ArgumentList '--hidden'
+}
 
 $new = Join-Path $dir $Exe
 $fail = @()
