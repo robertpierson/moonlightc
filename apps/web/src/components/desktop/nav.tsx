@@ -11,6 +11,7 @@ import { useState, useSyncExternalStore } from "react";
 import { OPEN_PALETTE } from "@/components/chat/command-palette";
 import { useLook } from "@/components/customize/look";
 import { prettyShortcut } from "@/lib/customize";
+import { tabHint } from "@/lib/explainers";
 
 const noSubscribe = () => () => {};
 
@@ -88,7 +89,7 @@ export function WorkspaceSwitch({ workspace, onChange, hidden = [] }: { workspac
           key={t.id}
           aria-current={current === t.id ? "page" : undefined}
           onClick={() => onChange(t.id)}
-          title={`${t.label} (Ctrl+${t.key})`}
+          title={tabHint(t.id, t.key)}
           className="h-7 flex-1 rounded-lg text-[0.8125rem] text-foreground/75 glass-press hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] motion-reduce:active:scale-100 aria-[current=page]:font-medium aria-[current=page]:text-foreground"
         >
           {t.label}
@@ -119,6 +120,7 @@ export function PhoneTabs({ workspace, onChange, hidden = [] }: { workspace: Wor
           key={t.id}
           aria-current={current === t.id ? "page" : undefined}
           onClick={() => onChange(t.id)}
+          title={tabHint(t.id, t.key)}
           className="min-h-12 flex-1 text-sm text-muted-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
         >
           {t.label}
