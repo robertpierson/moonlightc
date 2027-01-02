@@ -32,7 +32,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           gh release download v0.8.1 -R "$env:GITHUB_REPOSITORY" -p "Stjarna-Setup-0.8.1-x64.exe" -D old
-          Start-Process old\Stjarna-Setup-0.8.1-x64.exe -ArgumentList '/S' -Wait
+          $p = Start-Process old\Stjarna-Setup-0.8.1-x64.exe -ArgumentList '/S' -PassThru
+          if (-not $p.WaitForExit(600000)) { throw 'the 0.8.1 installer did not finish' }
           $dir = Join-Path $env:LOCALAPPDATA 'Programs\moonlightc'
           if (-not (Test-Path "$dir\MoonlightC.exe")) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Depth 1 | Out-String | Write-Host; throw '0.8.1 did not install MoonlightC.exe' }
           $data = Join-Path $env:APPDATA 'MoonlightC'
@@ -57,7 +58,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $v = node -p "require('./package.json').version"
-          Start-Process "dist\Stjarna-Setup-$v-x64.exe" -ArgumentList '/S','--force-run' -Wait
+          # Waits for the installer only. Start-Process -Wait would also wait for the app it starts, which keeps running.
+          $p = Start-Process "dist\Stjarna-Setup-$v-x64.exe" -ArgumentList '/S','--force-run' -PassThru
+          if (-not $p.WaitForExit(600000)) { throw 'the installer did not finish in 10 minutes' }
+          Write-Host "installer exit code $($p.ExitCode)"
       - name: Check everything moved to Stjarna.exe
         shell: pwsh
         working-directory: apps/desktop
