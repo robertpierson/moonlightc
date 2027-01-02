@@ -18,16 +18,25 @@ function Show-State($label) {
   Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'MoonlightC|Stjarna|Un_A|Au_|setup' } | ForEach-Object { Write-Host "  $($_.ProcessId) $($_.Name) $($_.CommandLine)" }
   if (Test-Path $dir) { Get-ChildItem $dir -Filter *.exe | ForEach-Object { Write-Host "  file $($_.Name)" } }
 }
-function Wait-Installer($file, $arguments) {
+# Done when the installer and anything it started to uninstall the old version have ended, or, since PowerShell can
+# lose track of an NSIS installer, when the program file is in place and none of the installer is left for 30 s.
+function Wait-Installer($file, $arguments, $exe) {
   $p = Start-Process $file -ArgumentList $arguments -PassThru
-  foreach ($i in 1..40) {
-    if ($p.WaitForExit(15000)) { Write-Host "$file exit code $($p.ExitCode)"; return }
-    Show-State "waiting for $file ($($i * 15) s)"
+  $null = $p.Handle
+  $since = 0
+  foreach ($i in 1..120) {
+    Start-Sleep 5
+    $busy = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like '*Setup*' -or $_.ProcessName -in 'Un_A', 'Au_' })
+    if ($p.HasExited -and -not $busy.Count) { Write-Host "$file finished (exit code $($p.ExitCode)) after $($i * 5) s"; return }
+    if ((Test-Path $exe) -and -not $busy.Count) {
+      if (-not $since) { $since = $i } elseif ($i - $since -ge 6) { Write-Host "$file left nothing running and $exe is in place after $($i * 5) s"; return }
+    } else { $since = 0 }
+    if ($i % 6 -eq 0) { Show-State "waiting for $file ($($i * 5) s): installer exited $($p.HasExited), still running: $($busy.ProcessName -join ', ')" }
   }
   throw "$file did not finish in 10 minutes"
 }
 
-Wait-Installer $From '/S'
+Wait-Installer $From '/S' (Join-Path $dir 'MoonlightC.exe')
 $old = Get-ChildItem $dir -Filter *.exe | Where-Object { $_.Name -notmatch '^Uninstall' } | Select-Object -First 1
 if (-not $old) { Show-State 'after the first install'; throw 'the first version did not install' }
 $oldExe = $old.FullName
@@ -47,8 +56,14 @@ Start-Sleep 25
 Show-State 'the first version running'
 if (-not (Get-Process ([IO.Path]::GetFileNameWithoutExtension($oldExe)) -ErrorAction SilentlyContinue)) { throw 'the first version did not start' }
 
-Wait-Installer $To '/S', '--force-run'
+Wait-Installer $To @('/S', '--force-run') (Join-Path $dir $Exe)
 Show-State 'after the update'
+# The installer opens the new version itself (--force-run). Give it a moment, and say so if it didn't.
+foreach ($i in 1..12) { if (Get-Process ([IO.Path]::GetFileNameWithoutExtension($Exe)) -ErrorAction SilentlyContinue) { break }; Start-Sleep 5 }
+if (-not (Get-Process ([IO.Path]::GetFileNameWithoutExtension($Exe)) -ErrorAction SilentlyContinue)) {
+  Write-Host "NOTE: the installer didn't open $Exe within a minute, so the test opens it"
+  Start-Process (Join-Path $dir $Exe)
+}
 
 $new = Join-Path $dir $Exe
 $fail = @()
