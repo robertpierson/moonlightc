@@ -122,6 +122,30 @@ export function rememberSize(providerId: string, modelId: string, size: number) 
   known.set(keyOf(providerId, modelId), size);
 }
 
+/** How many tokens the engine said the refused request had, as in "request (22403 tokens) exceeds ...". */
+export function requestFromError(message: string): number | undefined {
+  const m = /request \((\d+) tokens?\)|prompt (?:is|has|of) (\d+) tokens|(\d+) tokens? (?:in|for) (?:the|your) (?:prompt|request|messages)|requested (\d+) tokens/i.exec(message);
+  const n = Number(m?.[1] ?? m?.[2] ?? m?.[3] ?? m?.[4]);
+  return n > 0 ? n : undefined;
+}
+
+// Counting by letters is a guess: a model's own tokenizer, its chat template and the way it lays out tools can make
+// the real count higher. Until a model says otherwise, assume a quarter more than the guess. When an engine refuses a
+// request and says how big it really was, the guess for that model is corrected from then on.
+export const DEFAULT_RATIO = 1.25;
+const ratios = new Map<string, number>();
+export const tokenRatio = (providerId: string, modelId: string) => ratios.get(keyOf(providerId, modelId)) ?? DEFAULT_RATIO;
+
+/** `real` tokens were counted by the engine for a request guessed at `guessed`: guess bigger next time, never smaller. */
+export function learnRatio(providerId: string, modelId: string, real: number, guessed: number) {
+  if (!(real > 0 && guessed > 0)) return;
+  const next = Math.min(4, Math.max(tokenRatio(providerId, modelId), (real / guessed) * 1.1));
+  ratios.set(keyOf(providerId, modelId), next);
+}
+
+/** The budget, in guessed tokens, for what goes to a model with `size` tokens of memory. */
+export const guessedBudget = (size: number, ratio: number) => Math.floor((size - answerRoom(size)) / ratio);
+
 /** The memory the running model really has. Stjarna's engine and Ollama say; otherwise what was learned from an error. */
 export async function contextSize(providerId: string, modelId: string, fetchFn: typeof fetch = fetch): Promise<number | undefined> {
   const got = known.get(keyOf(providerId, modelId));
