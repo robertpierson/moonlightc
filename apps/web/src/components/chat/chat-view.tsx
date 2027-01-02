@@ -33,7 +33,7 @@ import {
 } from "@/lib/browser-ext";
 import {
   expandPluginCommand,
-  findSkill,
+  loadSkill,
   skillsInstructions,
 } from "@/lib/claude-plugins";
 import { AUTO, classifyTask, isAuto, resolveAuto } from "@/lib/auto-model";
@@ -890,14 +890,11 @@ export function ChatView({
         return;
       }
       if (toolCall.toolName === "load_skill") {
-        const name = String((toolCall.input as { name?: string }).name ?? "");
-        const skill = findSkill(activePlugins(projectTools().pluginIds), name);
+        const { name, file } = toolCall.input as { name?: string; file?: string };
         addToolOutput({
           tool: "load_skill",
           toolCallId: toolCall.toolCallId,
-          output: skill
-            ? { instructions: skill.body }
-            : { error: `No skill named ${name}.` },
+          output: loadSkill(activePlugins(projectTools().pluginIds), String(name ?? ""), typeof file === "string" && file ? file : undefined),
         } as never);
         return;
       }

@@ -4,7 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import { NewProject } from "./new-project";
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithApprovalResponses, lastAssistantMessageIsCompleteWithToolCalls } from "ai";
 import { followEnd, readerScrolled } from "@/lib/follow";
-import { findSkill, skillsInstructions } from "@/lib/claude-plugins";
+import { loadSkill, skillsInstructions } from "@/lib/claude-plugins";
 import { activePlugins, activeServers, mcpPayload } from "@/lib/project-tools";
 import { askForFileSearch, CodePanel } from "./code-panel";
 import { PermissionMode } from "./permission-mode";
@@ -130,8 +130,8 @@ function AiPanel({ keptId, project, chatId, onChange, onChat, onOpen }: { keptId
     onToolCall: async ({ toolCall }): Promise<void> => {
       if (toolCall.dynamic) return;
       if (toolCall.toolName === "load_skill") {
-        const skill = findSkill(activePlugins(projectRef.current.pluginIds), String((toolCall.input as { name?: string }).name ?? ""));
-        addToolOutput({ tool: "load_skill", toolCallId: toolCall.toolCallId, output: skill ? { instructions: skill.body } : { error: "No such skill." } } as never);
+        const { name, file } = toolCall.input as { name?: string; file?: string };
+        addToolOutput({ tool: "load_skill", toolCallId: toolCall.toolCallId, output: loadSkill(activePlugins(projectRef.current.pluginIds), String(name ?? ""), typeof file === "string" && file ? file : undefined) } as never);
         return;
       }
       if (toolCall.toolName !== "write_files" && toolCall.toolName !== "delete_files") return;

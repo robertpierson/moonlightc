@@ -73,3 +73,36 @@ test("a link that isn't GitHub gets a clear message", async ({ page }) => {
   await page.getByRole("button", { name: "Find plugin" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Paste a GitHub link" })).toBeVisible();
 });
+
+test("add standard SKILL.md skills from a folder on this computer, and switch one off", async ({ page }) => {
+  const { mkdtempSync, mkdirSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const root = join(mkdtempSync(join(tmpdir(), "skills-")), "team-skills");
+  for (const [path, text] of Object.entries({
+    "brand-voice/SKILL.md": "---\nname: brand-voice\ndescription: Write in our brand voice\n---\nShort sentences. See references/words.md.",
+    "brand-voice/references/words.md": "Say customer, not user.",
+    "brand-voice/scripts/check.py": "print('never runs')",
+    "release-notes/SKILL.md": "---\nname: release-notes\ndescription: Draft release notes\n---\nList changes by theme.",
+  })) {
+    mkdirSync(join(root, path, ".."), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+  await page.goto("/app");
+  await nav(page, "Mods");
+  await page.getByLabel("Skill folder").setInputFiles(root);
+  const preview = page.getByRole("region", { name: "Plugin team-skills" });
+  await expect(preview).toContainText("2 skills");
+  await expect(preview).toContainText("brand-voice: Write in our brand voice (with 2 files it can read)");
+  await expect(preview).toContainText("From the folder team-skills");
+  await preview.getByRole("button", { name: "Install plugin" }).click();
+
+  const skills = page.getByRole("list", { name: "Skills in team-skills" });
+  await page.getByText("2 skills the AI can use").click();
+  await skills.getByRole("switch", { name: "Use the skill release-notes" }).click();
+  await expect(page.getByText("1 skill the AI can use")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Update team-skills" })).toHaveCount(0);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("moonc:v1")!).plugins[0]);
+  expect(saved.off).toEqual(["release-notes"]);
+  expect(saved.skills.find((s: { name: string }) => s.name === "brand-voice").files.map((f: { path: string }) => f.path).sort()).toEqual(["references/words.md", "scripts/check.py"]);
+});

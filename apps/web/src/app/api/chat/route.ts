@@ -139,7 +139,7 @@ export async function POST(req: Request) {
       : {};
     // Plugin skills live on the device; the model asks for one and the browser hands it over.
     const skillTool: ToolSet = body.skills
-      ? { load_skill: tool({ description: "Load the full instructions of one of your skills (name as plugin:skill).", inputSchema: jsonSchema({ type: "object", properties: { name: { type: "string" } }, required: ["name"] }) }) }
+      ? { load_skill: tool({ description: "Load the full instructions of one of your skills (name as plugin:skill), or one of its other files (file, a path the instructions or an earlier load_skill listed).", inputSchema: jsonSchema({ type: "object", properties: { name: { type: "string" }, file: { type: "string" } }, required: ["name"] }) }) }
       : {};
     // Chrome extension: tabs the person shared. These run in the browser; risky clicks ask on the page itself.
     const tabId = { tabId: { type: "number" as const, description: "From browser_tabs; leave out for the most recently used shared tab." } };

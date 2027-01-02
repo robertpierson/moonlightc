@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPlugin, expandPluginCommand, findSkill, parseFrontmatter, parseGitHubInput, parseMarketplace, skillsInstructions, type ClaudePlugin } from "./claude-plugins";
+import { buildPlugin, expandPluginCommand, findSkill, loadSkill, parseFrontmatter, parseGitHubInput, parseMarketplace, readLocalPlugin, skillsInstructions, type ClaudePlugin } from "./claude-plugins";
 
 const src = { repo: "acme/tools", ref: "HEAD", path: "" };
 
@@ -77,5 +77,50 @@ describe("claude plugins", () => {
     const p = await buildPlugin(src, Object.keys(files), async (f) => files[f], "docs", { skills: ["./skills/xlsx"] });
     expect(p.name).toBe("docs");
     expect(p.skills.map((s) => s.name)).toEqual(["xlsx"]);
+  });
+
+  it("keeps a skill's own files for the AI to read, and no one else's", async () => {
+    const files: Record<string, string> = {
+      "skills/pdf/SKILL.md": "---\nname: pdf\ndescription: PDFs\n---\nSee forms.md and scripts/fill.py.",
+      "skills/pdf/forms.md": "How to fill forms.",
+      "skills/pdf/scripts/fill.py": "print('fill')",
+      "skills/pdf/logo.png": "binary",
+      "skills/pdf/src/deep/other.md": "not in a skill folder the format names",
+      "skills/xlsx/SKILL.md": "---\nname: xlsx\ndescription: Sheets\n---\nx",
+      "skills/xlsx/references/api.md": "xlsx api",
+      "README.md": "repo readme",
+    };
+    const p = await buildPlugin(src, Object.keys(files), async (f) => files[f], "docs");
+    expect(p.skills.find((s) => s.name === "pdf")?.files).toEqual([
+      { path: "forms.md", text: "How to fill forms." },
+      { path: "scripts/fill.py", text: "print('fill')" },
+    ]);
+    expect(p.skills.find((s) => s.name === "xlsx")?.files).toEqual([{ path: "references/api.md", text: "xlsx api" }]);
+
+    const installed: ClaudePlugin = { ...p, id: "1", enabled: true, installedAt: 0 };
+    expect(loadSkill([installed], "docs:pdf")).toEqual({ instructions: "See forms.md and scripts/fill.py.", files: ["forms.md", "scripts/fill.py"] });
+    expect(loadSkill([installed], "docs:pdf", "./forms.md")).toEqual({ file: "forms.md", text: "How to fill forms." });
+    expect(loadSkill([installed], "docs:pdf", "../xlsx/references/api.md")).toMatchObject({ error: expect.stringContaining("no file") });
+    expect(loadSkill([installed], "docs:nope")).toEqual({ error: "No skill named docs:nope." });
+    expect(skillsInstructions([installed])).toContain("can't run its scripts");
+
+    // One skill switched off: the AI doesn't see it or load it.
+    const off = { ...installed, off: ["pdf"] };
+    expect(skillsInstructions([off])).not.toContain("docs:pdf");
+    expect(findSkill([off], "docs:pdf")).toBeUndefined();
+    expect(findSkill([off], "docs:xlsx")?.body).toBe("x");
+  });
+
+  it("reads skills from a folder picked on this computer", async () => {
+    const picked = (files: Record<string, string>) => Object.entries(files).map(([path, text]) => ({ path, read: async () => text }));
+    const one = await readLocalPlugin(picked({ "my-skill/SKILL.md": "---\nname: brand-voice\ndescription: Write like us\n---\nShort sentences.", "my-skill/references/words.md": "Say customer." }));
+    expect(one.name).toBe("my-skill");
+    expect(one.source).toEqual({ repo: "", ref: "local", path: "my-skill" });
+    expect(one.skills).toEqual([{ name: "brand-voice", description: "Write like us", body: "Short sentences.", files: [{ path: "references/words.md", text: "Say customer." }] }]);
+
+    const many = await readLocalPlugin(picked({ "kit/a/SKILL.md": "---\nname: a\ndescription: A\n---\na", "kit/skills/b/SKILL.md": "---\nname: b\ndescription: B\n---\nb" }));
+    expect(many.skills.map((s) => s.name).sort()).toEqual(["a", "b"]);
+
+    await expect(readLocalPlugin(picked({ "empty/notes.txt": "hi" }))).rejects.toThrow("no SKILL.md");
   });
 });
