@@ -50,7 +50,8 @@ import {
   type ChatCommand,
 } from "@/lib/commands";
 import { useTheme } from "next-themes";
-import { afterNote, compact, noteFor, tooLong, type Said } from "@/lib/compact";
+import { afterNote, compact, fitFor, noteFor, tooLong, type Said } from "@/lib/compact";
+import { isOverflow } from "@/lib/fit-context";
 import { NoteLine } from "./note-line";
 import { fadeTheme } from "@/components/customize/look";
 import { estimateCost } from "@moonc/core";
@@ -579,8 +580,17 @@ export function ChatView({
   const noteNow = (now: UIMessage[]) =>
     noteFor(now, getState().chats.find((c) => c.id === chat.id)?.note);
   const squeezing = useRef(false);
-  /** Turns the older messages into that note: by itself once they add up, or right away with /compact. */
-  const squeeze = async (now = false) => {
+  /** A model on this PC and its memory in tokens (what the engine starts it with), or nothing for cloud models. */
+  const localMemory = () => {
+    const f = findModel(model);
+    const id = f?.conn.providerId;
+    if (id !== "engine" && id !== "ollama") return undefined;
+    return Math.min(f?.model.contextLength ?? 16_384, 16_384);
+  };
+  /** Turns the older messages into that note: by itself once they add up, or right away with /compact. For a model on
+   * this PC it happens before a message goes out whenever the chat takes more than half its memory, and the model
+   * decides what to keep (see compact.ts). */
+  const squeeze = async (now = false, quiet = false) => {
     if (mode.private)
       return void (now && toast("Private chats aren't saved, so they can't be compacted."));
     const said: Said[] = messagesRef.current.map((m) => ({
@@ -589,7 +599,12 @@ export function ChatView({
       text: textOf(m),
     }));
     const note = noteNow(messagesRef.current);
-    if (squeezing.current || (!now && !tooLong(said, note, 40_000))) return;
+    const memory = localMemory();
+    const load = memory
+      ? (afterNote(said, note).reduce((n, x) => n + x.text.length, 0) + (note?.text.length ?? 0)) / 3
+      : 0;
+    const full = !!memory && load > memory * 0.5;
+    if (squeezing.current || (!now && !full && !tooLong(said, note, 40_000))) return;
     const s = getState();
     const found = findModel(
       isFree(model)
@@ -600,16 +615,18 @@ export function ChatView({
     );
     if (!found) return;
     squeezing.current = true;
-    const id = now ? toast.loading("Compacting this chat…") : undefined;
+    const id = now && !quiet ? toast.loading("Compacting this chat…") : full ? toast.loading("Making room in the model's memory…") : undefined;
     try {
       const next = await compact(
         { ...found.model, conn: found.conn },
         said,
         note,
         new AbortController().signal,
+        memory ? fitFor(memory) : undefined,
       );
       if (next) patchChat(chat.id, { note: next });
-      if (now)
+      if (!now && full) toast.dismiss(id);
+      if (now && !quiet)
         toast.success(
           next
             ? "Compacted. The AI still knows what was said, and each message uses less."
@@ -617,7 +634,8 @@ export function ChatView({
           { id },
         );
     } catch (e) {
-      if (now)
+      if (!now && full) toast.dismiss(id);
+      if (now && !quiet)
         toast.error(
           `Couldn't compact this chat: ${e instanceof Error ? e.message : String(e)}`,
           { id },
@@ -626,6 +644,11 @@ export function ChatView({
       squeezing.current = false;
     }
   };
+
+  const squeezeRef = useRef(squeeze);
+  useEffect(() => {
+    squeezeRef.current = squeeze;
+  });
 
   // The browser tabs the AI may use for the answer being written.
   const browserNow = useRef<BrowserNow>(undefined);
@@ -683,8 +706,10 @@ export function ChatView({
                   (t) => ({ shared: t.length > 0 }),
                   () => undefined,
                 );
-        // Older messages go along as a short note once the chat has been compacted.
+        // Older messages go along as a short note once the chat has been compacted. A model on this PC gets room made
+        // first when the chat has grown past half its memory (retrying an answer included).
         messagesRef.current = o.messages;
+        await squeezeRef.current();
         return routed.sendMessages({
           ...o,
           messages: afterNote(o.messages, noteNow(o.messages)),
@@ -1066,6 +1091,21 @@ export function ChatView({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streaming, mode.private]);
+
+  // A model on this PC refused because the chat didn't fit its memory: make room once and try that answer again by
+  // itself. The server now knows the model's real size from the refusal, so the retry is fitted to it.
+  const overflowTried = useRef<string>(undefined);
+  useEffect(() => {
+    if (!error || streaming || !isOverflow(error.message)) return;
+    const last = messages.findLast((m) => m.role === "user")?.id;
+    if (!last || overflowTried.current === last) return;
+    overflowTried.current = last;
+    void (async () => {
+      await squeeze(true, true);
+      regenerate(request());
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per refused message
+  }, [error, streaming]);
 
   // Persist whenever a turn settles (including after Stop, which keeps the partial answer).
   useEffect(() => {

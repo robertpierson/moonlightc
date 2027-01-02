@@ -1,4 +1,5 @@
 import { coolFor, fallbackModel, getProvider, languageModel, ProviderError, thinkingOptions } from "@moonc/core";
+import { answerRoom, contextSize, fitMessages, rememberSize, sizeFromError, tokensOf } from "@/lib/fit-context";
 import { fileTools, readGrants } from "@/lib/local-files";
 import { APICallError, convertToModelMessages, isStepCount, jsonSchema, tool, type ToolSet, createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage } from "ai";
 import { localSeesPictures, screenshotsAsImages } from "@/lib/screen-for-local";
@@ -192,6 +193,22 @@ export async function POST(req: Request) {
     const skipped: { id: string; wait: number }[] = [];
     // The free pool can end up at any company, so there the level is only said in words.
     const think = thinkingOptions(pool ? "" : c.providerId, pool ? "" : body.modelId, typeof body.thinking === "string" ? body.thinking : undefined);
+    const instructions =
+      [
+        typeof body.instructions === "string" ? body.instructions.slice(0, 80000) : "",
+        think.note ?? "",
+        desktopComputer ? COMPUTER_INSTRUCTIONS : "",
+        localScreen ? LOCAL_COMPUTER_NOTE : "",
+        body.code === "plan" ? "Plan mode: don't change any files. Read the request and the current files, then reply with a short, numbered plan of the changes you would make and why." : "",
+      ].filter(Boolean).join("\n\n") || undefined;
+    let messages = localScreen ? screenshotsAsImages(await convertToModelMessages(body.messages)) : await convertToModelMessages(body.messages);
+    // Models on this PC have a small memory: what goes to them is made to fit, before the request and before each step
+    // (web pages and tool results can pile up in the middle of one answer). Big cloud models don't need it.
+    const local = !pool && !!getProvider(c.providerId).local && c.providerId !== "claude-code";
+    const memory = local ? await contextSize(c.providerId, body.modelId) : undefined;
+    const fixed = memory ? tokensOf(instructions ?? "") + tokensOf(hasTools ? Object.entries(tools).map(([k, t]) => [k, (t as { description?: string }).description, (t as { inputSchema?: unknown }).inputSchema]) : []) : 0;
+    const fit = (ms: typeof messages) => (memory ? fitMessages(ms, memory - answerRoom(memory), fixed).messages : ms);
+    messages = fit(messages);
     const result = streamText({
       model: pool
         ? (fallbackModel(
@@ -202,23 +219,20 @@ export async function POST(req: Request) {
         : languageModel(c, body.modelId),
       // Claude keeps what it already read for a few minutes, so a long chat costs about a tenth to read again.
       ...(think.providerOptions || c.providerId === "anthropic" ? { providerOptions: (c.providerId === "anthropic" ? { anthropic: { ...think.providerOptions?.anthropic, cacheControl: { type: "ephemeral" } } } : think.providerOptions) as never } : {}),
-      instructions:
-        [
-          typeof body.instructions === "string" ? body.instructions.slice(0, 80000) : "",
-          think.note ?? "",
-          desktopComputer ? COMPUTER_INSTRUCTIONS : "",
-          localScreen ? LOCAL_COMPUTER_NOTE : "",
-          body.code === "plan" ? "Plan mode: don't change any files. Read the request and the current files, then reply with a short, numbered plan of the changes you would make and why." : "",
-        ].filter(Boolean).join("\n\n") || undefined,
+      instructions,
       temperature: typeof body.temperature === "number" && !think.noTemperature ? Math.min(2, Math.max(0, body.temperature)) : undefined,
-      messages: localScreen ? screenshotsAsImages(await convertToModelMessages(body.messages)) : await convertToModelMessages(body.messages),
+      messages,
       abortSignal: req.signal,
+      ...(memory ? { prepareStep: ({ messages: now }: { messages: typeof messages }) => ({ messages: fit(now) }) } : {}),
       ...(hasTools ? { tools, toolApproval: { ...mcp?.approval, ...google?.approval, ...slack?.approval, ...files?.approval }, stopWhen: isStepCount(body.research || desktopComputer || body.code ? 40 : 8) } : {}),
       onEnd: async () => {
         await mcp?.close();
       },
-      onError: async () => {
+      onError: async ({ error }: { error: unknown }) => {
         await mcp?.close();
+        // Learn the real size from the engine's refusal, so the next request fits.
+        const size = local ? sizeFromError(error instanceof Error ? error.message : String(error)) : undefined;
+        if (size) rememberSize(c.providerId, body.modelId, size);
       },
     });
 
