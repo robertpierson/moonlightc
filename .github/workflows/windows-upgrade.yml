@@ -1,0 +1,62 @@
+name: Windows upgrade
+# Updates real installs of earlier versions to this build the way the app's own updater does (the installer run with
+# /S --force-run), with the app open and closed, and checks that saved data, shortcuts, taskbar pins, open at sign-in
+# and the start-as-administrator task all still work afterwards.
+on:
+  pull_request:
+    paths: ["apps/desktop/**", ".github/workflows/windows-upgrade.yml", ".github/scripts/windows-upgrade.ps1"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @moonc/desktop bundle-web
+      - run: pnpm --filter @moonc/desktop exec electron-builder --win nsis --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: apps/desktop/dist/Stjarna-Setup-*-x64.exe
+          retention-days: 3
+
+  upgrade:
+    needs: build
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 0.8.1 and 0.8.2 are published (program file MoonlightC.exe). "this" updates this build over itself, the way
+        # the next version will update it.
+        from: ["0.8.1", "0.8.2", "this"]
+        app: [open, closed]
+    name: from ${{ matrix.from }}, app ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+          path: new
+      - name: Update and check
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $v = node -p "require('./apps/desktop/package.json').version"
+          $to = "new\Stjarna-Setup-$v-x64.exe"
+          if ('${{ matrix.from }}' -eq 'this') { $from = $to } else {
+            gh release download "v${{ matrix.from }}" -R "$env:GITHUB_REPOSITORY" -p "Stjarna-Setup-${{ matrix.from }}-x64.exe" -D old
+            $from = "old\Stjarna-Setup-${{ matrix.from }}-x64.exe"
+          }
+          ./.github/scripts/windows-upgrade.ps1 -From $from -To $to -Version $v -Exe Stjarna.exe -NotRunning:('${{ matrix.app }}' -eq 'closed')

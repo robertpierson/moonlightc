@@ -11,17 +11,28 @@ permissions:
 
 jobs:
   # One draft for the version, made before the builds start, so parallel builds don't each create their own.
+  # Publishing a release makes its tag, which starts this workflow again. That version is already out, so nothing is
+  # built: a second build would replace files people are downloading.
   draft:
     runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.draft.outputs.published }}
     steps:
       - uses: actions/checkout@v4
-      - run: |
+      - id: draft
+        run: |
           v="v$(node -p "require('./apps/desktop/package.json').version")"
+          if [ "$(gh release view "$v" --json isDraft -q .isDraft 2>/dev/null)" = "false" ]; then
+            echo "$v is already published, so it isn't built again."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           gh release view "$v" > /dev/null 2>&1 || gh release create "$v" --draft --title "${v#v}" --notes "Stjarna ${v#v}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   build:
     needs: draft
+    if: needs.draft.outputs.published != 'true'
     strategy:
       fail-fast: false
       matrix:

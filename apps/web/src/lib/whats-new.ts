@@ -4,11 +4,18 @@ export const WHATS_NEW: { version: string; date: string; title?: string; items: 
   {
     version: "0.8.3",
     date: "January 2, 2027",
-    title: "Skills from anywhere",
+    title: "Skills, tab notes and Stjarna everywhere",
     items: [
+      "The first time you open Chat, Cloud or Orbit, a short note says what it's for. Point at a tab to see it again.",
       "Add skills in the standard SKILL.md format from a folder on your computer, in Settings, Mods. A link to a skill folder on GitHub works too.",
       "The AI can read a skill's other files, such as its references and templates. It never runs a skill's scripts.",
       "Switch single skills on or off inside a plugin.",
+      "On Windows the app now runs as Stjarna.exe. Your chats, settings, shortcuts, taskbar pin and start at sign-in move over by themselves.",
+      "On Linux the app, its menu entry and its command are now called stjarna.",
+      "Updates on Windows no longer stop at \"Failed to uninstall old application files\".",
+      "Ten popular community themes in Customize: Catppuccin, Tokyo Night, Dracula, Nord, Gruvbox, Rosé Pine, One, Everforest, GitHub and Solarized.",
+      "Settings, General, About shows your version, the project's links and its license.",
+      "Models on your PC that count text differently now fit on the automatic retry, because Stjarna learns their real size from the first refusal.",
     ],
   },
   {

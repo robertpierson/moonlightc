@@ -23,6 +23,7 @@ import { installCommand, startCliHost } from "./cli-host.mjs";
 import * as updater from "./updater.mjs";
 import { startBrowserMcp } from "./browser-mcp.mjs";
 import { repoBringBack, repoCommit, repoDiff, repoPutAside, repoStatus } from "./repo.mjs";
+import { moveFromOldName } from "./rename.mjs";
 import { APP_ID, fixShortcuts } from "./shortcuts.mjs";
 import { extensionFolder, extensionLink, linkExtension, syncExtension } from "./extension.mjs";
 import { gel, gelOf, isBlur, setGel } from "./glass.mjs";
@@ -1060,9 +1061,9 @@ app.on("open-url", (e, url) => {
 });
 app.on("second-instance", (_e, argv) => onSecondCopy(argv));
 function onSecondCopy(argv) {
-  // "MoonlightC.exe --quit": close cleanly (used by updates) so nothing in memory is lost.
+  // "Stjarna.exe --quit": close cleanly (used by updates) so nothing in memory is lost.
   if (argv.includes("--quit")) return health.skipKeeper(), app.quit();
-  // "MoonlightC.exe --selftest": run the screen-capture self-test now (results in selftest-result.json).
+  // "Stjarna.exe --selftest": run the screen-capture self-test now (results in selftest-result.json).
   if (argv.includes("--selftest")) return void ((selftest ??= {}), runSelftest().catch(() => {}));
   if (argv.includes("--hidden")) return;
   if (argv.includes("--new-window")) return newWindow();
@@ -1109,6 +1110,9 @@ app.whenReady().then(async () => {
   listenForSecondCopy().catch(() => {});
   if (selftest) runSelftest().catch(() => {});
   if (!testRun) health.applyStayAwake();
+  // MoonlightC.exe became Stjarna.exe: move what Windows remembers by the old file's path (see rename.mjs).
+  if (process.platform === "win32" && app.isPackaged && !testRun)
+    moveFromOldName({ exe: process.execPath, dataDir: app.getPath("userData"), elevated, setLoginItem: () => app.setLoginItemSettings({ openAtLogin: true, args: ["--hidden"] }), log: health.log }).catch((e) => health.log(`moving from the old name: ${e?.message ?? e}`));
   if (app.isPackaged && !testRun) {
     setTimeout(() => void updater.check(), 60_000);
     setInterval(() => void updater.check(), 6 * 3_600_000);
