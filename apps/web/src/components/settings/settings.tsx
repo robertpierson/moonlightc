@@ -42,9 +42,10 @@ import type { ViewId } from "@/lib/customize";
 const Connections = dynamic(() => import("@/components/connections/connections").then((m) => m.Connections), { loading: () => <PanelLoading /> });
 const Customize = dynamic(() => import("@/components/customize/customize").then((m) => m.Customize), { loading: () => <PanelLoading /> });
 const ModsView = dynamic(() => import("@/components/mods/mods-view").then((m) => m.ModsView), { loading: () => <PanelLoading /> });
+const About = dynamic(() => import("@/components/settings/about").then((m) => m.About), { loading: () => <PanelLoading /> });
 const LocalModels = dynamic(() => import("@/components/desktop/local-models").then((m) => m.LocalModels), { loading: () => <PanelLoading /> });
 
-export type SettingsSection = "profile" | "account" | "general" | "usage" | "memory" | "models" | "auto" | "modes" | "commands" | "connectors" | "plugins" | "files" | "remote" | "storage" | "browser" | "local" | "appearance" | "privacy" | "new" | "staff";
+export type SettingsSection = "profile" | "account" | "general" | "usage" | "memory" | "models" | "auto" | "modes" | "commands" | "connectors" | "plugins" | "files" | "remote" | "storage" | "browser" | "local" | "appearance" | "privacy" | "new" | "about" | "staff";
 
 // Sections with inNav: false open from a link inside another page (Memory from General), not the list.
 const SECTIONS: { id: SettingsSection; label: string; desktopOnly?: boolean; webOnly?: boolean; needsAccounts?: boolean; adminOnly?: boolean; inNav?: false }[] = [
@@ -67,13 +68,14 @@ const SECTIONS: { id: SettingsSection; label: string; desktopOnly?: boolean; web
   { id: "appearance", label: "Appearance" },
   { id: "privacy", label: "Privacy & data" },
   { id: "new", label: "What's new", inNav: false },
+  { id: "about", label: "About" },
   { id: "staff", label: "Staff", needsAccounts: true, adminOnly: true, inNav: false },
 ];
 
 /** The list on the left: pages that belong together share a tab. A tab with one page here is named after that page. */
 const GROUPS: { label: string; icon: React.ReactNode; has: SettingsSection[] }[] = [
   { label: "Account", icon: <UserRound />, has: ["profile", "account", "staff"] },
-  { label: "General", icon: <SlidersHorizontal />, has: ["general", "new"] },
+  { label: "General", icon: <SlidersHorizontal />, has: ["general", "new", "about"] },
   { label: "Models", icon: <KeyRound />, has: ["models", "auto", "local", "usage"] },
   { label: "Memory", icon: <Brain />, has: ["memory", "modes", "commands"] },
   { label: "Add-ons", icon: <Puzzle />, has: ["connectors", "plugins", "browser"] },
@@ -214,6 +216,7 @@ export function Settings({ section, onSection, availableViews, onClose, onChat }
         {section === "appearance" && <Customize availableViews={availableViews} />}
         {section === "privacy" && <Privacy />}
         {section === "new" && <WhatsNew />}
+        {section === "about" && <About onWhatsNew={() => onSection("new")} />}
         {section === "staff" && admin && (
           <TwoStepGate what="The staff panel" onSetup={() => onSection("account")}>
             <div className="grid justify-items-start gap-3 rounded-xl border p-4 text-sm">
