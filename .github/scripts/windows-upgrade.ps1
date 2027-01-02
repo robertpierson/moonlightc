@@ -45,6 +45,7 @@ Write-Host "installed $oldExe"
 New-Item -ItemType Directory -Force $data, $pins | Out-Null
 Set-Content "$data\keep.txt" 'my chats'
 $l = $sh.CreateShortcut("$pins\Stjarna.lnk"); $l.TargetPath = $oldExe; $l.Save()
+if (-not (Test-Path $run)) { New-Item $run -Force | Out-Null }
 New-ItemProperty $run -Name 'app.moonlightc.desktop' -Value "`"$oldExe`" --hidden" -Force | Out-Null
 $a = New-ScheduledTaskAction -Execute $oldExe -Argument '--hidden'
 $t = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
