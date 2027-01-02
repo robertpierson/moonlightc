@@ -26,8 +26,9 @@ public static class Wins {
 "@
 $ErrorActionPreference = 'Stop'
 # An update moves the old files into the installer's temp folder with a rename, which only works on the same drive.
-# People's temp folder sits next to the install, on C:. The test machine's points at D:, so the update would fail
-# here for a reason no one else meets. Use the usual folder.
+# People's temp folder sits next to the install, on C:. A test machine's may point at another drive, so the update
+# would fail there for a reason no one else meets. Use the usual folder.
+Write-Host "temp folder was $env:TEMP"
 $env:TEMP = $env:TMP = Join-Path $env:LOCALAPPDATA 'Temp'
 New-Item -ItemType Directory -Force $env:TEMP | Out-Null
 Write-Host "temp folder $env:TEMP"
