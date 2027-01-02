@@ -41,8 +41,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        open: [true, false]
-    name: baseline (app open ${{ matrix.open }})
+        how: [open, closed, preclean, uninstall]
+    name: baseline (${{ matrix.how }})
     steps:
       - uses: actions/checkout@v4
       - name: Update a real 0.8.1 install to 0.8.2
@@ -52,4 +52,4 @@ jobs:
         run: |
           gh release download v0.8.1 -R "$env:GITHUB_REPOSITORY" -p "Stjarna-Setup-0.8.1-x64.exe" -D old
           gh release download v0.8.2 -R "$env:GITHUB_REPOSITORY" -p "Stjarna-Setup-0.8.2-x64.exe" -D new
-          ./.github/scripts/windows-upgrade.ps1 -From old\Stjarna-Setup-0.8.1-x64.exe -To new\Stjarna-Setup-0.8.2-x64.exe -Version 0.8.2 -Exe MoonlightC.exe -NotRunning:([bool]::Parse('${{ matrix.open }}') -eq $false)
+          ./.github/scripts/windows-upgrade.ps1 -From old\Stjarna-Setup-0.8.1-x64.exe -To new\Stjarna-Setup-0.8.2-x64.exe -Version 0.8.2 -Exe MoonlightC.exe -NotRunning:('${{ matrix.how }}' -ne 'open') -PreClean:('${{ matrix.how }}' -eq 'preclean') -UninstallFirst:('${{ matrix.how }}' -eq 'uninstall')

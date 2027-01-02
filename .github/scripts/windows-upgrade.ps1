@@ -5,7 +5,9 @@ param(
   [Parameter(Mandatory)] [string] $To,      # installer of the version to update to
   [Parameter(Mandatory)] [string] $Version, # the version $To installs
   [Parameter(Mandatory)] [string] $Exe,     # the program file $To should leave: Stjarna.exe or MoonlightC.exe
-  [switch] $NotRunning                      # update with the app closed instead of open
+  [switch] $NotRunning,                     # update with the app closed instead of open
+  [switch] $PreClean,                       # remove the old version's bundled web server folder first (long paths)
+  [switch] $UninstallFirst                  # uninstall the old version the normal way, then install the new one
 )
 Add-Type @"
 using System; using System.Text; using System.Runtime.InteropServices; using System.Collections.Generic;
@@ -55,6 +57,8 @@ function Wait-Installer($file, $arguments, $exe) {
   foreach ($i in 1..120) {
     Start-Sleep 5
     $busy = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like '*Setup*' -or $_.ProcessName -in 'Un_A', 'Au_' })
+    $boxes = @($busy | ForEach-Object { [Wins]::Of([uint32]$_.Id) } | Where-Object { $_ -match '^\s*Static: .*(fail|error|cannot|can.t)' })
+    if ($boxes.Count) { Show-State "the installer shows an error"; throw "$file stopped at an error box: $($boxes[0].Trim())" }
     if ($p.HasExited -and -not $busy.Count) { Write-Host "$file finished (exit code $($p.ExitCode)) after $($i * 5) s"; return }
     if ((Test-Path $exe) -and -not $busy.Count) {
       if (-not $since) { $since = $i } elseif ($i - $since -ge 6) { Write-Host "$file left nothing running and $exe is in place after $($i * 5) s"; return }
@@ -91,6 +95,21 @@ if (-not $NotRunning) {
 # A test machine has no desktop shell for that, and the installer waits on it for good (the files are all in place
 # after about 45 s). So here the installer runs without it, and the test opens the new version the same way a person
 # would: from the Start menu shortcut.
+if ($PreClean) {
+  # The bundled web server has paths longer than Windows' old 260-letter limit, which the old uninstaller can't move.
+  $server = Join-Path $dir 'resources\app-server'
+  $longest = (Get-ChildItem -LiteralPath $server -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName.Length } | Measure-Object -Maximum).Maximum
+  Write-Host "longest path under app-server: $longest letters"
+  cmd /c "rd /s /q ""\\?\$server"""
+  Write-Host "app-server removed: $(-not (Test-Path -LiteralPath $server))"
+}
+if ($UninstallFirst) {
+  Wait-Installer (Join-Path $dir 'Uninstall MoonlightC.exe') @('/S') $env:WINDIR
+  Start-Sleep 10
+  Show-State 'after the normal uninstall'
+  if ((Get-Content "$data\keep.txt" -ErrorAction SilentlyContinue) -ne 'my chats') { throw 'the normal uninstall removed saved data' }
+  Write-Host "saved data still there after the normal uninstall"
+}
 Wait-Installer $To @('/S') (Join-Path $dir $Exe)
 Show-State 'after the update'
 $start = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Stjarna.lnk'
