@@ -3,11 +3,11 @@
 import { ExternalLink } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { desktop } from "@/lib/desktop";
-import { REPO } from "@/lib/releases";
 import { SITE_URL } from "@/lib/site";
 import { WHATS_NEW } from "@/lib/whats-new";
 
-const GITHUB = `https://github.com/${REPO}`;
+// The same repository lib/releases.ts reads (that file runs on the server only, so it isn't imported here).
+const GITHUB = "https://github.com/robertpierson/stjarna";
 const LINKS = [
   { label: "Website", href: `${SITE_URL}/` },
   { label: "Source code on GitHub", href: GITHUB },
